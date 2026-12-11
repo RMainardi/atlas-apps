@@ -1,6 +1,6 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.5",
+  "versionName": "1.0.0-beta.6",
   "baseVersionCode": 100,
   "controller": "Atlas.ia",
   "privacyEmail": "atlas.ecossistema@gmail.com",
@@ -165,11 +165,15 @@
         "atlas.piloto.01.home"
       ],
       "tips": [
-        "Adicione itens de compras, limpeza ou despensa.",
+        "Use o Modo mercado no topo: adicione itens e toque neles para marcar como comprados.",
         "Registre a validade dos itens da despensa e ative os lembretes.",
         "Compartilhe a lista de compras pelo WhatsApp em Recursos."
       ],
       "priority": [
+        "Cardápio da semana",
+        "Tarefas domésticas",
+        "Pets",
+        "Veículo",
         "Revisar validade",
         "Orçamento da lista",
         "Modelo de compras",
@@ -189,11 +193,12 @@
         "atlas.piloto.01.approval"
       ],
       "tips": [
-        "Registre solicitações que precisam da sua aprovação.",
+        "Na Fila de revisão, marque prioridade e prazo; aprove ou rejeite uma ou várias de uma vez.",
         "Aprove ou rejeite cada uma; as decisões ficam registradas.",
         "Nenhuma ação externa é executada automaticamente."
       ],
       "priority": [
+        "Modelos, políticas",
         "Revisão de solicitações",
         "Histórico de decisões"
       ]
@@ -210,11 +215,13 @@
         "atlas.piloto.01.audit"
       ],
       "tips": [
-        "Cadastre conferências com área e prazo.",
+        "O painel mostra conferências vencidas, no prazo e concluídas; filtre por responsável.",
         "Use checklists por empresa e contrato em Recursos.",
         "Acompanhe concluídos, vencidos e pendências do dia."
       ],
       "priority": [
+        "Prazos, áreas",
+        "Trilha de evidências",
         "Relatório de pendências",
         "Checklists por empresa",
         "Indicadores por área"
@@ -233,11 +240,16 @@
         "atlas.autonomo."
       ],
       "tips": [
-        "Escolha sua profissão no topo; cada uma tem dados separados.",
+        "Escolha sua profissão no topo; cada uma tem dados separados. Em Recursos, veja resultados, fidelidade e confirmações.",
         "Cadastre clientes e agende atendimentos na aba Agenda.",
         "Registre pagamentos, despesas e insumos para ver o resultado do mês."
       ],
-      "priority": []
+      "priority": [
+        "Resultados do mês",
+        "Clientes: fidelidade",
+        "Agenda: confirmações",
+        "Validade de orçamento"
+      ]
     }
   ]
 }
