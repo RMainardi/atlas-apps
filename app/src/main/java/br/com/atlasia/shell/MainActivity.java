@@ -7,6 +7,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.app.NotificationManager;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -54,6 +57,7 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 41;
     private static final int REQ_SAVE = 42;
     private static final int REQ_AUTH = 43;
+    private static final int REQ_NOTIFY = 44;
     private static final long RELOCK_MS = 3 * 60 * 1000L;
     private static final String KS_ALIAS = "atlas_vault_wrap";
     private static final List<String> PRODUCTS = Arrays.asList(
@@ -140,6 +144,24 @@ public class MainActivity extends Activity {
         authPending = true;
         internalLaunch = true;
         startActivityForResult(i, REQ_AUTH);
+    }
+
+    private boolean notificationsEnabled() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm == null || nm.areNotificationsEnabled();
+    }
+
+    private void notifyPermission(boolean ok) {
+        if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onNotifyPermission&&atlasShell.onNotifyPermission(" + ok + ")", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == REQ_NOTIFY) {
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            notifyPermission(ok && notificationsEnabled());
+        }
     }
 
     private void notifyLock() {
@@ -338,6 +360,25 @@ public class MainActivity extends Activity {
                 } else {
                     prefs().edit().putBoolean("device_lock", false).apply();
                     notifyLock();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setReminders(String json) {
+            ReminderReceiver.schedule(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            runOnUiThread(() -> {
+                ReminderReceiver.ensureChannel(MainActivity.this);
+                if (Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                    internalLaunch = true;
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY);
+                } else {
+                    notifyPermission(notificationsEnabled());
                 }
             });
         }

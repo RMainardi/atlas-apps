@@ -10,6 +10,13 @@ Dez APKs independentes gerados a partir dos pilotos ATLAS (Ciclo 53): Hub, vida.
 - **Arquivos**: exportar e importar backups, CSV, TXT e ICS pelo seletor de arquivos do Android; impressão nativa.
 - **Hub**: abre os outros apps instalados ou leva à página de download.
 
+## Novidades da 1.0.0-beta.3
+- Visual unificado: lista principal primeiro, ferramentas agrupadas em “Recursos”, sem rótulos de laboratório, Hub sem painéis técnicos.
+- Primeiros passos em cada app (menu ☰ › Como usar).
+- Lembretes no Android (menu ☰ › Lembretes): resumo diário por app e aviso antes de atendimentos no autônomo.ia, sem nomes nem valores na notificação.
+- saúde.ia: treino do dia com séries e cargas, cronômetro de descanso e metas semanais sem punição.
+- vida.ia: atividades no lugar de missões; XP e níveis retirados da tela (dados preservados).
+
 ## Estrutura
 - `web/`: HTML originais dos pilotos (iguais ao pacote do Ciclo 53).
 - `shell/`: camada de segurança, LGPD e convite, mais a política de privacidade.

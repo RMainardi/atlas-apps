@@ -28,7 +28,7 @@ const AAD2=enc.encode('atlas-vault-v2|'+P.id), AAD1=enc.encode('atlas-vault-v1|'
 async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD2},key,enc.encode(JSON.stringify(obj)));return {v:2,app:P.id,kind:KIND,iv:b64(iv),ct:b64(ct),saved:new Date().toISOString()}}
 async function openV2(rec,k){if(!rec||rec.v!==2||rec.app!==P.id)throw Error('Dados incompatíveis com este aplicativo.');try{return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv),additionalData:AAD2},k,unb64(rec.ct))))}catch{throw Error('Não foi possível abrir os dados protegidos deste aparelho.')}}
 async function openV1(rec,pass){if(!rec||rec.v!==1||rec.app!==P.id)throw Error('Dados incompatíveis com este aplicativo.');const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:unb64(rec.salt),iterations:rec.iter||310000},base,{name:'AES-GCM',length:256},false,['decrypt']);try{return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv),additionalData:AAD1},k,unb64(rec.ct))))}catch{throw Error('Senha incorreta.')}}
-function persist(){if(!P.vault||!key)return Promise.resolve();dirty=true;if(saving)return saving;saving=(async()=>{try{while(dirty){dirty=false;real.setItem(V2,JSON.stringify(await seal(Object.fromEntries(mem))))}banner('')}catch(e){banner('Atenção: não foi possível gravar os dados com segurança ('+(e.message||e)+'). Exporte um backup agora.')}finally{saving=null}})();return saving}
+function persist(){if(!P.vault||!key)return Promise.resolve();dirty=true;if(saving)return saving;saving=(async()=>{try{while(dirty){dirty=false;real.setItem(V2,JSON.stringify(await seal(Object.fromEntries(mem))))}banner('');pushReminders()}catch(e){banner('Atenção: não foi possível gravar os dados com segurança ('+(e.message||e)+'). Exporte um backup agora.')}finally{saving=null}})();return saving}
 window.atlasShell={flush:()=>persist(),onPause:()=>persist(),onResume:()=>{},onDeviceLock:on=>{toast(on?'Desbloqueio pelo celular ligado.':'Desbloqueio pelo celular desligado.');if($('#atlas-overlay')&&!$('#atlas-overlay').hidden)menu()},version:'2.0'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 window.addEventListener('pagehide',()=>persist());
@@ -81,7 +81,7 @@ function legacyScreen(){
   el('details',{class:'atlas-forgot'},el('summary',{text:'Esqueci a senha'}),el('p',{text:'Sem a senha, os dados antigos não podem ser abertos. Você pode apagá-los e começar de novo, depois restaurar um backup exportado anteriormente.'}),el('button',{type:'button',class:'atlas-danger',text:'Apagar dados e recomeçar',onclick:eraseFlow})));
  $('#atlas-pass').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
-async function eraseFlow(){const t=prompt('Isto apaga TODOS os dados do '+P.name+' neste aparelho e não pode ser desfeito. Para confirmar, digite APAGAR');if(t===null)return;if(t.trim().toUpperCase()!=='APAGAR'){alert('Nada foi apagado.');return}for(const k of [V1,V2,FAIL,CONSENT,...ownedPlain()])real.removeItem(k);mem.clear();key=null;if(KIND==='browser')await idbDel(P.id);location.reload()}
+async function eraseFlow(){const t=prompt('Isto apaga TODOS os dados do '+P.name+' neste aparelho e não pode ser desfeito. Para confirmar, digite APAGAR');if(t===null)return;if(t.trim().toUpperCase()!=='APAGAR'){alert('Nada foi apagado.');return}for(const k of [V1,V2,FAIL,CONSENT,WELCOME,REM,...ownedPlain()])real.removeItem(k);mem.clear();key=null;try{if(canRemind)native.setReminders('[]')}catch{}if(KIND==='browser')await idbDel(P.id);location.reload()}
 
 /* ---------- convite por WhatsApp ---------- */
 function inviteText(ids,who){const base=CFG.siteUrl||'',list=CFG.products.filter(p=>ids.includes(p.id));const head=(who?who.trim().slice(0,40)+' te convidou para':'Te convido a')+' experimentar '+(list.length===1?'o '+list[0].name:'os apps do ATLAS')+' — gratuito, sem cadastro e com os dados guardados só no seu celular, de forma protegida.';const lines=list.map(p=>'• '+p.name+': '+p.short+(base?' → '+base+'#'+p.id:''));return [head,'',...lines,'',base?'Baixe aqui (Android): '+base:'Peça o arquivo de instalação a quem te convidou.','Na instalação, o Android pode pedir para permitir apps desta fonte. É uma versão de teste (beta).'].join('\n')}
@@ -99,7 +99,7 @@ function inviteScreen(){
 function lockItem(){if(!P.vault||!native||!native.deviceLockAvailable)return [];let on=false,avail=false;try{avail=native.deviceLockAvailable();on=native.deviceLockEnabled()}catch{}
  if(!avail)return [el('p',{class:'atlas-small',text:'Para exigir digital ou PIN ao abrir, ative primeiro o bloqueio de tela do celular.'})];
  return [el('button',{type:'button',class:'atlas-menu-item',id:'atlas-lock-toggle','aria-pressed':String(on),text:on?'Desbloqueio com digital/PIN do celular: ligado':'Exigir digital/PIN do celular ao abrir',onclick:()=>native.setDeviceLock(!on)})]}
-function menu(){overlay('Menu',el('button',{type:'button',class:'atlas-menu-item',text:'Convidar pelo WhatsApp',onclick:inviteScreen}),...lockItem(),el('button',{type:'button',class:'atlas-menu-item',text:'Privacidade e termos',onclick:()=>privacyView(menu)}),...(P.vault?[el('button',{type:'button',class:'atlas-menu-item',text:'Meus dados (exportar ou apagar)',onclick:dataScreen})]:[]),el('button',{type:'button',text:'Fechar',onclick:closeOverlay}),el('p',{class:'atlas-small',text:P.name+' · versão '+CFG.versionName+' · teste beta'}))}
+function menu(){overlay('Menu',el('button',{type:'button',class:'atlas-menu-item',text:'Convidar pelo WhatsApp',onclick:inviteScreen}),...(canRemind?[el('button',{type:'button',class:'atlas-menu-item',text:'Lembretes',onclick:reminderScreen})]:[]),...((P.tips||[]).length?[el('button',{type:'button',class:'atlas-menu-item',text:'Como usar',onclick:()=>welcome(true)})]:[]),...lockItem(),el('button',{type:'button',class:'atlas-menu-item',text:'Privacidade e termos',onclick:()=>privacyView(menu)}),...(P.vault?[el('button',{type:'button',class:'atlas-menu-item',text:'Meus dados (exportar ou apagar)',onclick:dataScreen})]:[]),el('button',{type:'button',text:'Fechar',onclick:closeOverlay}),el('p',{class:'atlas-small',text:P.name+' · versão '+CFG.versionName+' · teste beta'}))}
 function dataScreen(){overlay('Meus dados',el('p',{text:'Seus dados ficam cifrados neste aparelho. Exportar: use a opção de backup do próprio aplicativo (seção “Dados e backup” ou “Exportar”). Prefira o backup protegido por senha e guarde o arquivo em local seguro.'}),el('p',{text:'Apagar: remove todos os dados deste aplicativo neste aparelho, inclusive o consentimento. Desinstalar o app também apaga tudo.'}),el('p',{text:'Dúvidas sobre privacidade: '+CFG.privacyEmail}),el('button',{type:'button',class:'atlas-danger',text:'Apagar todos os dados',onclick:eraseFlow}),el('button',{type:'button',text:'Voltar',onclick:menu}))}
 function menuButton(){if($('#atlas-menu-btn'))return;document.body.append(el('button',{id:'atlas-menu-btn',type:'button','aria-label':'Menu ATLAS: convidar, privacidade e segurança',text:'☰',onclick:menu}))}
 
@@ -112,9 +112,65 @@ if(native){
  if(native.print)window.print=()=>native.print();
 }
 
+/* ATLAS shell — organização da tela, primeiros passos e lembretes (inserido em atlas-shell.js pelo build). */
+/* ---------- organização da tela ---------- */
+const RENAME=[[/\s*\((piloto|simulação|várias)\)\s*$/i,''],[/^Visão complementar$/,'Resumo e metas'],[/^Ferramentas de .+$/,'Perguntas e análises'],[/^Previsão de parcelas.*/,'Compras parceladas'],[/^Ficha de musculação$/,'Ficha principal (anterior)'],[/^Treinador — análise livre$/,'Orientação da semana'],[/^Limite de fila simulada$/,'Limite da fila'],[/^Histórico local de decisões simuladas$/,'Histórico de decisões'],[/^Simular política de autorização$/,'Política por área'],[/^Histórico de evidências fictícias$/,'Histórico de evidências'],[/^Conferências por responsável fictício$/,'Conferências por responsável']];
+const HIDE=[/^Atualização segura dos pilotos$/,/^Verificar integridade de aplicativo$/,/^Versões e downloads$/,/^Histórico do Hub$/,/^Versões homologadas$/,/^Histórico de alterações$/,/^Histórico integral/];
+function summaryText(d){const s=d.querySelector(':scope>summary');return s?s.textContent.trim():''}
+function tidy(){
+ for(const d of document.querySelectorAll('details')){const t=summaryText(d);if(HIDE.some(r=>r.test(t))){d.hidden=true;d.classList.add('atlas-hidden');continue}let n=t;for(const [r,v] of RENAME)n=n.replace(r,v);if(n!==t){const s=d.querySelector(':scope>summary');if(s.childElementCount===0)s.textContent=n}}
+ if(P.id==='hub'){document.querySelectorAll('section[aria-labelledby="release18"],#hubDownloads').forEach(s=>s.hidden=true);document.getElementById('hubSelect')?.parentElement?.classList.add('atlas-hidden');document.querySelectorAll('article>label:first-child').forEach(l=>{if(/Selecionar para baixar/.test(l.textContent))l.classList.add('atlas-hidden')});document.querySelectorAll('article p.notice').forEach(n=>{if(/não homologado/.test(n.textContent))n.classList.add('atlas-hidden')});document.body.classList.add('atlas-hub');return}
+ const isBackup=d=>!!d.querySelector('#backup,#atlas4Export')||/^Dados e backup$|^Relatórios e backup/.test(summaryText(d));
+ const panels=[...document.querySelectorAll('details.card')].filter(d=>!d.hidden&&!isBackup(d)&&!d.closest('#filters')&&!d.closest('#atlas-overlay'));
+ if(!panels.length)return;
+ const prio=P.priority||[],rank=d=>{const t=summaryText(d),i=prio.findIndex(x=>t.startsWith(x));return i<0?prio.length:i};
+ const sec=el('section',{id:'atlas-tools','aria-labelledby':'atlas-tools-h'},el('h2',{id:'atlas-tools-h',text:'Recursos'}));
+ panels.map((d,i)=>[d,rank(d),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([d])=>{d.open=false;sec.append(d)});
+ const app=document.getElementById('app'),rows=document.getElementById('rows');
+ if(rows&&rows.parentNode){rows.after(sec)}else if(app){app.after(sec)}else document.querySelector('main')?.append(sec);
+}
+/* ---------- primeiros passos ---------- */
+const WELCOME='atlas.welcome.v1.'+P.id;
+function welcome(force){if(!force&&real.getItem(WELCOME))return;const tips=P.tips||[];if(!tips.length)return;
+ overlay('Como começar',el('p',{text:P.short+'.'}),el('ol',{class:'atlas-tips'},...tips.map(t=>el('li',{text:t}))),el('p',{class:'atlas-small',text:'O botão ☰ no canto da tela reúne convites, lembretes, privacidade e seus dados.'}),el('button',{type:'button',class:'atlas-primary',text:'Começar',onclick:()=>{real.setItem(WELCOME,'1');closeOverlay()}}))}
+/* ---------- lembretes ---------- */
+const REM='atlas.reminders.v1.'+P.id, canRemind=!!(native&&native.setReminders)&&P.id!=='hub';
+function remCfg(){try{return Object.assign({on:false,time:'08:00',days:[1,3,5],before:60},JSON.parse(real.getItem(REM)||'{}'))}catch{return {on:false,time:'08:00',days:[1,3,5],before:60}}}
+const plural=(n,s,p)=>n+' '+(n===1?s:p);
+function dayDigest(d,isToday){const S=typeof state!=='undefined'?state:null;if(!S)return '';const rows=Array.isArray(S.rows)?S.rows:[],pend=rows.filter(r=>r.status==='pending');
+ switch(P.id){
+  case 'foco':{const n=pend.filter(r=>isToday?r.date<=d:r.date===d).length;return n?plural(n,'tarefa para hoje','tarefas para hoje'):''}
+  case 'estudo':{const n=rows.filter(r=>isToday?r.due<=d:r.due===d).length;return n?plural(n,'cartão para revisar','cartões para revisar'):''}
+  case 'vida':{const n=pend.filter(r=>r.date===d).length;return n?plural(n,'atividade planejada para hoje','atividades planejadas para hoje'):''}
+  case 'financas':{const n=rows.filter(r=>r.type==='Despesa'&&r.date===d).length;return n?plural(n,'despesa prevista para hoje','despesas previstas para hoje'):''}
+  case 'casa':{const lim=shiftDay(d,3),v=rows.filter(r=>r.expiry13&&r.expiry13>=d&&r.expiry13<=lim).length,t=pend.filter(r=>r.date===d).length;return [t?plural(t,'item para hoje','itens para hoje'):'',v?plural(v,'item vencendo em até 3 dias','itens vencendo em até 3 dias'):''].filter(Boolean).join(' · ')}
+  case 'gestao':{const n=pend.filter(r=>isToday?r.date<=d:r.date===d).length;return n?plural(n,'pendência no prazo de hoje','pendências no prazo de hoje'):''}
+  case 'pessoal':{const n=isToday?pend.length:0;return n?plural(n,'solicitação aguardando revisão','solicitações aguardando revisão'):''}
+  case 'autonomo':{const n=(S.appointments||[]).filter(a=>a.date===d&&['agendado','confirmado'].includes(a.status)).length;return n?plural(n,'atendimento hoje','atendimentos hoje'):''}
+  case 'saude':return 'Hora de se movimentar. Registre sua atividade quando terminar.';
+ }return ''}
+function shiftDay(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function localIso(t){return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function schedule(now=new Date()){const c=remCfg();if(!c.on)return [];const out=[],today0=localIso(now),[hh,mm]=c.time.split(':').map(Number);
+ for(let i=0;i<7;i++){const d=shiftDay(today0,i),at=new Date(d+'T00:00:00');at.setHours(hh,mm,0,0);if(at<=now)continue;if(P.id==='saude'&&!c.days.includes(at.getDay()))continue;const body=dayDigest(d,i===0);if(body)out.push({at:at.getTime(),title:P.name,body})}
+ if(P.id==='autonomo'&&typeof state!=='undefined'){for(const a of state.appointments||[]){if(!['agendado','confirmado'].includes(a.status))continue;const at=new Date(a.date+'T'+a.time+':00');at.setMinutes(at.getMinutes()-c.before);if(at>now&&at-now<7*864e5)out.push({at:at.getTime(),title:P.name,body:'Você tem um atendimento às '+a.time+'.'})}}
+ return out.sort((a,b)=>a.at-b.at).slice(0,60)}
+let remTimer=null;function pushReminders(){if(!canRemind)return;clearTimeout(remTimer);remTimer=setTimeout(()=>{try{native.setReminders(JSON.stringify(schedule()))}catch{}},1500)}
+window.atlasShell.onNotifyPermission=ok=>{const m=$('#atlas-rem-msg');if(m)m.textContent=ok?'Lembretes ativados.':'O Android não permitiu notificações. Ative em Configurações › Apps › '+P.name+' › Notificações.';if(!ok){const c=remCfg();c.on=false;real.setItem(REM,JSON.stringify(c))}pushReminders()};
+function reminderScreen(){const c=remCfg(),DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+ const daysBox=P.id==='saude'?[el('p',{text:'Dias do lembrete'}),el('div',{class:'atlas-days'},...DAYS.map((n,i)=>el('label',{class:'atlas-day'},el('input',{type:'checkbox',value:String(i),...(c.days.includes(i)?{checked:''}:{})}),n)))]:[];
+ const before=P.id==='autonomo'?field('atlas-rem-before','Avisar antes de cada atendimento (minutos)','number',{min:'5',max:'720',value:String(c.before)}):[];
+ overlay('Lembretes',el('p',{text:'Um aviso no celular no horário escolhido, só nos dias com algo pendente. A notificação não mostra nomes nem valores.'}),
+  el('div',{class:'atlas-check'},el('input',{type:'checkbox',id:'atlas-rem-on',...(c.on?{checked:''}:{})}),el('label',{for:'atlas-rem-on',text:'Ativar lembretes deste app'})),
+  ...field('atlas-rem-time','Horário','time',{value:c.time}),...daysBox,...before,el('p',{id:'atlas-rem-msg',class:'atlas-msg info',role:'status'}),
+  el('button',{type:'button',class:'atlas-primary',text:'Salvar',onclick:()=>{const n={on:$('#atlas-rem-on').checked,time:$('#atlas-rem-time').value||'08:00',days:P.id==='saude'?[...document.querySelectorAll('.atlas-day input:checked')].map(i=>+i.value):c.days,before:P.id==='autonomo'?Math.min(720,Math.max(5,parseInt($('#atlas-rem-before').value,10)||60)):c.before};
+   if(!/^\d{2}:\d{2}$/.test(n.time)){$('#atlas-rem-msg').textContent='Horário inválido.';return}if(P.id==='saude'&&n.on&&!n.days.length){$('#atlas-rem-msg').textContent='Escolha ao menos um dia.';return}
+   real.setItem(REM,JSON.stringify(n));if(n.on&&native.requestNotificationPermission)native.requestNotificationPermission();else{$('#atlas-rem-msg').textContent=n.on?'Lembretes ativados.':'Lembretes desativados.'}pushReminders();toast('Lembretes salvos.')}}),
+  el('button',{type:'button',text:'Voltar',onclick:menu}))}
+
 /* ---------- inicialização ---------- */
 function runApp(){document.querySelectorAll('script[type="text/atlas-app"]').forEach(old=>{const s=document.createElement('script');s.textContent=old.textContent;old.replaceWith(s)})}
-function start(){if(started)return;started=true;closeOverlay();runApp();menuButton()}
+function start(){if(started)return;started=true;closeOverlay();runApp();try{tidy()}catch(e){console.error('tidy',e)}menuButton();welcome(false);pushReminders()}
 function boot(){
  if(!window.isSecureContext||!crypto.subtle||(P.vault&&KIND==='browser'&&!window.indexedDB)){overlay('Ambiente não seguro',el('p',{class:'atlas-msg error',role:'alert',text:'Este aplicativo precisa ser aberto pelo app instalado ou por um endereço https. Os dados não foram abertos.'}));return}
  if(!P.vault){start();return}

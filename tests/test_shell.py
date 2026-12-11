@@ -28,7 +28,7 @@ def wait_js(p,expr,timeout=15):
 def ctx_new(b,native=False):
  c=b.new_context(viewport={'width':390,'height':844});c.route('**/probe.html',lambda r:r.fulfill(body='<html><body></body></html>',content_type='text/html'))
  if native:c.add_init_script("""window.__calls=[];window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',deviceLockAvailable:()=>true,deviceLockEnabled:()=>window.__lock===true,
-  setDeviceLock:on=>{window.__calls.push(['lock',on]);window.__lock=on;setTimeout(()=>atlasShell.onDeviceLock(on),0)},saveFile:(n,m,d)=>window.__calls.push(['save',n,m,atob(d).slice(0,200)]),shareText:(t,w)=>window.__calls.push(['share',t,w]),print:()=>window.__calls.push(['print'])};""")
+  setDeviceLock:on=>{window.__calls.push(['lock',on]);window.__lock=on;setTimeout(()=>atlasShell.onDeviceLock(on),0)},saveFile:(n,m,d)=>window.__calls.push(['save',n,m,atob(d).slice(0,200)]),shareText:(t,w)=>window.__calls.push(['share',t,w]),print:()=>window.__calls.push(['print']),setReminders:j=>window.__calls.push(['rem',JSON.parse(j)]),requestNotificationPermission:()=>{window.__calls.push(['perm']);setTimeout(()=>atlasShell.onNotifyPermission(true),0)}};""")
  return c
 def page(c,path):
  p=c.new_page();p.on('pageerror',lambda e:errors.append(path+': '+str(e)));p.on('dialog',lambda d:d.accept('APAGAR') if d.type=='prompt' else d.accept());p.set_default_timeout(15000);p.goto(B+path);return p
@@ -39,6 +39,11 @@ def consent(p):
  assert 'Marque todas' in p.inner_text('#atlas-overlay')
  for cb in p.locator('#atlas-overlay input[type=checkbox]').all():cb.check()
  p.get_by_role('button',name='Concordo e quero continuar').click()
+def begin(p,expect=True):
+ wait_js(p,"document.querySelector('#atlas-overlay h1')&&document.querySelector('#atlas-overlay h1').textContent==='Como começar'||typeof mutate==='function'&&document.getElementById('atlas-overlay')?.hidden!==false")
+ b2=p.locator('#atlas-overlay button',has_text='Começar')
+ if b2.count() and b2.is_visible():b2.click();return True
+ return False
 MARK={'autonomo':f"mutate(s=>{{s.profile.name='{SECRET}'}})"};GET={'autonomo':'state.profile.name'}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
@@ -46,18 +51,25 @@ with sync_playwright() as pw:
   c=ctx_new(b);path='site/web/'+prod['file'];p=page(c,path)
   check(p.evaluate("typeof mutate==='undefined'"),f"{prod['id']}: app não executa antes do consentimento")
   consent(p);wait_js(p,"typeof mutate==='function'")
+  check(begin(p),f"{prod['id']}: primeiros passos exibidos na primeira abertura")
   check(p.locator('#atlas-pass').count()==0 and p.locator('#atlas-menu-btn').is_visible(),f"{prod['id']}: abre direto após o consentimento, sem senha")
+  sums=p.evaluate("[...document.querySelectorAll('details>summary')].filter(s=>s.offsetParent).map(s=>s.textContent.trim())")
+  check(not any(re.search(r'\((piloto|simulação)\)|fictíci|Visão complementar',s) for s in sums),f"{prod['id']}: sem rótulos de laboratório nas seções")
+  if prod['id']!='autonomo':check(p.evaluate("!!document.querySelector('#atlas-tools details')&&document.getElementById('rows').compareDocumentPosition(document.getElementById('atlas-tools'))===4"),f"{prod['id']}: ferramentas agrupadas em Recursos depois da lista principal")
+  body=p.evaluate('document.body.innerText');check('laboratório' not in body.lower() and 'dados fictícios' not in body.lower(),f"{prod['id']}: sem avisos de laboratório")
+  p.click('#atlas-menu-btn');check(p.locator('#atlas-overlay button',has_text='Lembretes').count()==0,f"{prod['id']}: navegador sem ponte nativa não oferece lembretes");p.get_by_role('button',name='Fechar').click()
   if prod.get('sensitive'):check('c-health' in raw(c)['atlas.lgpd.consent.'+prod['id']],'saúde: consentimento específico de dados sensíveis registrado')
   p.evaluate(MARK.get(prod['id'],f"mutate(s=>{{s.marker53='{SECRET}'}})"));p.evaluate('atlasShell.flush()')
   r=raw(c);vk='atlas.vault.v2.'+prod['id']
   check(vk in r and SECRET not in json.dumps(r) and not any(any(k.startswith(x) for x in prod['keys']) for k in r),f"{prod['id']}: armazenamento só contém dados cifrados")
   check(json.loads(r[vk])['kind']=='browser' and len(json.loads(r[vk])['iv'])==16,f"{prod['id']}: cofre v2 com chave do navegador e IV de 96 bits")
-  p.reload();wait_js(p,"typeof mutate==='function'")
+  p.reload();wait_js(p,"typeof mutate==='function'");p.wait_for_timeout(200)
+  check(not begin(p),f"{prod['id']}: primeiros passos não reaparecem")
   check(p.evaluate(GET.get(prod['id'],'state.marker53'))==SECRET and p.locator('#atlas-pass').count()==0,f"{prod['id']}: reabre direto com os dados, sem pedir senha nem consentimento de novo")
   check(p.evaluate('document.documentElement.scrollWidth<=innerWidth'),f"{prod['id']}: largura 390 sem rolagem lateral")
   c.close()
  # finanças: rede bloqueada, backup, chave ausente, apagar dados
- c=ctx_new(b);p=page(c,'site/web/financas.html');consent(p);wait_js(p,"typeof mutate==='function'")
+ c=ctx_new(b);p=page(c,'site/web/financas.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
  r=p.evaluate("fetch('https://example.com/coleta?x=1').then(()=>'enviou',e=>'bloqueado')");check(r=='bloqueado','CSP impede envio de dados para a internet')
  p.locator('summary',has_text='Dados e backup').click()
  with p.expect_download() as dl:p.click('#backup')
@@ -83,15 +95,49 @@ with sync_playwright() as pw:
  r=raw(c);check(p.evaluate(f"state.rows.some(r=>r.title==='{SECRET}')") and 'atlas.vault.v1.financas' not in r and 'atlas.vault.v2.financas' in r and SECRET not in json.dumps(r),'beta.1: dados convertidos para o novo cofre e cofre antigo removido')
  p.reload();wait_js(p,"typeof mutate==='function'");check(p.locator('#atlas-pass').count()==0,'beta.1: após a conversão, abre sem senha');c.close()
  # ponte nativa simulada (Android): chave do Keystore, desbloqueio pelo celular, salvar arquivo
- c=ctx_new(b,native=True);p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'")
+ c=ctx_new(b,native=True);p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
  check(json.loads(raw(c)['atlas.vault.v2.saude'])['kind']=='native','Android: dados cifrados com a chave fornecida pelo Keystore')
  p.click('#atlas-menu-btn');p.get_by_role('button',name='Exigir digital/PIN do celular ao abrir').click();wait_js(p,"window.__calls.some(c=>c[0]==='lock'&&c[1]===true)")
  p.wait_for_selector('text=Desbloqueio com digital/PIN do celular: ligado');check(True,'Android: menu liga o desbloqueio pela digital/PIN e mostra o estado')
  p.get_by_role('button',name='Fechar').click()
  p.evaluate("(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['{\"teste\":1}'],{type:'application/json'}));a.download='saude-backup.json';a.click()})()");wait_js(p,"window.__calls.some(c=>c[0]==='save')")
  s=p.evaluate("window.__calls.find(c=>c[0]==='save')");check(s[1]=='saude-backup.json' and s[3]=='{"teste":1}','Android: exportação entregue ao seletor de arquivos nativo');c.close()
+ # saúde: primeira ferramenta é o treino do dia; lembretes com dias da semana (ponte nativa simulada)
+ c=ctx_new(b,native=True);p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
+ check(p.evaluate("document.querySelector('#atlas-tools details>summary').textContent.trim()")=='Treino do dia: séries e cargas','saúde: Treino do dia é o primeiro recurso')
+ p.click('#atlas-menu-btn');p.get_by_role('button',name='Lembretes').click();p.check('#atlas-rem-on');p.fill('#atlas-rem-time','07:30')
+ for i in range(7):
+  cb=p.locator(f'.atlas-day input[value="{i}"]')
+  (cb.check() if i in (1,3,5) else cb.uncheck())
+ p.get_by_role('button',name='Salvar').click();wait_js(p,"window.__calls.some(c=>c[0]==='perm')");wait_js(p,"window.__calls.some(c=>c[0]==='rem'&&c[1].length)",8)
+ rem=p.evaluate("window.__calls.filter(c=>c[0]==='rem').pop()[1]")
+ check(all(time.localtime(r['at']/1000).tm_wday in (0,2,4) and time.strftime('%H:%M',time.localtime(r['at']/1000))=='07:30' for r in rem) and 1<=len(rem)<=3,'saúde: lembretes só nos dias escolhidos, no horário escolhido')
+ check('Lembretes ativados' in p.inner_text('#atlas-overlay'),'permissão de notificação solicitada e confirmada');c.close()
+ # foco: resumo diário sem títulos das tarefas
+ c=ctx_new(b,native=True);p=page(c,'site/web/foco.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
+ p.evaluate(f"mutate(s=>{{s.rows.push({{id:'t1',title:'{SECRET}',date:shift(today(),1),priority:'Alta',status:'pending'}},{{id:'t2',title:'Outra',date:shift(today(),1),priority:'Normal',status:'pending'}})}})")
+ p.click('#atlas-menu-btn');p.get_by_role('button',name='Lembretes').click();p.check('#atlas-rem-on');p.fill('#atlas-rem-time','08:00');p.get_by_role('button',name='Salvar').click()
+ wait_js(p,"window.__calls.some(c=>c[0]==='rem'&&c[1].some(r=>r.body.includes('2 tarefas')))",8)
+ rem=p.evaluate("window.__calls.filter(c=>c[0]==='rem').pop()[1]")
+ check(any(r['body']=='2 tarefas para hoje' for r in rem) and SECRET not in json.dumps(rem),'foco: lembrete conta tarefas do dia sem expor títulos')
+ p.get_by_role('button',name='Voltar').click();p.get_by_role('button',name='Lembretes').click();p.uncheck('#atlas-rem-on');p.get_by_role('button',name='Salvar').click()
+ wait_js(p,"window.__calls.filter(c=>c[0]==='rem').pop()[1].length===0",8);check(True,'desativar lembretes cancela os agendamentos');c.close()
+ # autônomo: aviso antes do atendimento, sem nome do cliente
+ c=ctx_new(b,native=True);p=page(c,'site/web/autonomo.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
+ p.evaluate(f"mutate(s=>{{s.clients.push({{id:'c1',name:'{SECRET}',phone:''}});s.appointments.push({{id:'a1',client:'c1',date:shift(today(),1),time:'10:00',items:[{{id:'s0',name:'Serviço',price:1000,duration:30}}],status:'agendado',note:'',reminded:false,payments:[],noticeLog:{{}}}})}})")
+ p.click('#atlas-menu-btn');p.get_by_role('button',name='Lembretes').click();p.check('#atlas-rem-on');p.fill('#atlas-rem-before','45');p.get_by_role('button',name='Salvar').click()
+ wait_js(p,"window.__calls.some(c=>c[0]==='rem'&&c[1].some(r=>r.body.includes('10:00')))",8)
+ rem=p.evaluate("window.__calls.filter(c=>c[0]==='rem').pop()[1]");a=[r for r in rem if '10:00' in r['body']][0]
+ check(time.strftime('%H:%M',time.localtime(a['at']/1000))=='09:15' and SECRET not in json.dumps(rem),'autônomo: aviso 45 min antes do atendimento, sem nome do cliente');c.close()
+ # vida: sem XP e sem missões na tela
+ c=ctx_new(b);p=page(c,'site/web/vida.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
+ p.evaluate("mutate(s=>s.rows.push({id:'v1',title:'Caminhar',area:'Saúde',date:today(),xp:10,status:'done'}))")
+ for d in p.locator('#atlas-tools details').all():d.evaluate('e=>e.open=true')
+ p.click('#create');body=p.evaluate('document.body.innerText')
+ check(not re.search(r'\bXP\b|[Mm]iss[ãõ]|[Nn]ível',body) and p.locator('#f_xp').is_hidden(),'vida: XP, níveis e missões fora da tela (dados preservados)');c.close()
  # Hub e convite
- c=ctx_new(b);p=page(c,'site/web/index.html');p.wait_for_selector('#atlas-menu-btn');check(p.locator('#atlas-overlay').count()==0 or p.locator('#atlas-overlay').is_hidden(),'Hub abre sem etapas extras')
+ c=ctx_new(b);p=page(c,'site/web/index.html');begin(p);p.wait_for_selector('#atlas-menu-btn');check(p.locator('#atlas-overlay').is_hidden(),'Hub abre sem senha nem consentimento')
+ body=p.evaluate('document.body.innerText');check(not re.search(r'ciclo \d+|Verificar integridade|Versões homologadas|Selecionar para baixar|não homologado',body),'Hub sem painéis técnicos de laboratório')
  p.click('#atlas-menu-btn');p.get_by_role('button',name='Convidar pelo WhatsApp').click();p.fill('#atlas-inv-name','Régis')
  t=p.input_value('#atlas-inv-text');check('Régis te convidou' in t and INFO['siteUrl']+'#financas' in t and 'Baixe aqui (Android)' in t and 'senha' not in t,'mensagem de convite com nome, apps e link de download')
  p.uncheck('#inv-casa');check('casa.ia' not in p.input_value('#atlas-inv-text'),'seleção de apps altera a mensagem')

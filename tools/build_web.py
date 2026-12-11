@@ -21,6 +21,16 @@ TEXT = [
   "Versão beta. Não há conta, sincronização ou IA conectada; cada app guarda os dados só no aparelho, cifrados."),
  ("Use apenas dados fictícios; não há integração com ERP.", "Não há integração com ERP."),
  ("restaure apenas dados fictícios no piloto correspondente", "restaure o backup no aplicativo correspondente"),
+ ("Laboratório local. Extraia todos os arquivos para a mesma pasta. ", ""),
+ ("Central de aplicativos · ciclo 46", "Central de aplicativos"),
+ ("Laboratório independente, sem migração automática de versões antigas.", "ATLAS · versão beta. Seus dados ficam só neste aparelho."),
+ ("<title>ATLAS Hub — laboratório</title>", "<title>ATLAS Hub</title>"),
+ ("Simulação com dados fictícios. Use identificadores", "Use identificadores"),
+ ("<p>Conferências fictícias. O indicador", "<p>O indicador"),
+ ("'pendencias-ficticias-'", "'pendencias-'"),
+ ("Ex.: criar checklist fictício por contrato.", "Ex.: criar checklist por contrato."),
+ ("Conferência fictícia", "Conferência"), ("Evidência / observação fictícia", "Evidência / observação"),
+ ("Solicitação simulada", "Solicitação"), ("Adicionar checklist fictício", "Adicionar checklist"),
  (" Use dados fictícios.", ""),
  ("laboratório 0.6", "beta"),
 ]
@@ -32,7 +42,7 @@ def transform(src, prod, cfg, site_url):
     n = t.count("<script>")
     assert n >= 1, prod["id"]
     t = t.replace("<script>", '<script type="text/atlas-app">')
-    conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys")},
+    conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "priority")},
             "products": [{k: p[k] for k in ("id", "name", "short", "file")} for p in cfg["products"]],
             "controller": cfg["controller"], "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
             "versionName": cfg["versionName"], "siteUrl": site_url}

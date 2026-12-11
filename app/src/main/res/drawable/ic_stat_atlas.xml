@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone monocromático da notificação: letra A estilizada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2L3,22h4.2l1.8,-4.2h6l1.8,4.2H21L12,2zM10.4,14.4L12,10.3l1.6,4.1h-3.2z" />
+</vector>

@@ -1,6 +1,6 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.2",
+  "versionName": "1.0.0-beta.3",
   "baseVersionCode": 100,
   "controller": "Atlas.ia",
   "privacyEmail": "atlas.ecossistema@gmail.com",
@@ -17,7 +17,13 @@
       "vault": false,
       "keys": [
         "atlas-hub-favorites-v1"
-      ]
+      ],
+      "tips": [
+        "Toque em um app para abri-lo. Se ainda não estiver instalado, você vai para a página de download.",
+        "Cada app guarda os próprios dados, separados e cifrados no seu celular.",
+        "Use o menu ☰ › Convidar para mandar o link por WhatsApp."
+      ],
+      "priority": []
     },
     {
       "id": "vida",
@@ -29,6 +35,17 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.life"
+      ],
+      "tips": [
+        "Toque em “Nova atividade” para planejar algo do seu dia.",
+        "Marque como concluída quando fizer; dá para reabrir.",
+        "Em Recursos, crie hábitos e metas no seu ritmo, sem cobrança."
+      ],
+      "priority": [
+        "Hábitos e consistência",
+        "Metas e marcos",
+        "Revisão dos últimos 7 dias",
+        "Repetir atividades"
       ]
     },
     {
@@ -41,6 +58,17 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.money"
+      ],
+      "tips": [
+        "Toque em “Novo lançamento” para registrar uma receita ou despesa.",
+        "Crie suas contas em Recursos › Contas e transferências para ver os saldos.",
+        "Importe um extrato CSV ou OFX do banco para ganhar tempo."
+      ],
+      "priority": [
+        "Contas e transferências",
+        "Compras parceladas",
+        "Revisar possíveis assinaturas",
+        "Importar"
       ]
     },
     {
@@ -54,6 +82,21 @@
       "sensitive": true,
       "keys": [
         "atlas.piloto.01.health"
+      ],
+      "tips": [
+        "Toque em “Registrar atividade” depois de caminhar, correr ou treinar.",
+        "Monte suas fichas e anote cargas e repetições em Recursos › Treino do dia.",
+        "Defina uma meta semanal, sem cobrança, em Recursos › Metas da semana."
+      ],
+      "priority": [
+        "Treino do dia",
+        "Cronômetro de descanso",
+        "Metas da semana",
+        "Fichas de treino",
+        "Calculadora de ritmo",
+        "Recordes pessoais",
+        "Orientação da semana",
+        "Evolução esportiva"
       ]
     },
     {
@@ -66,6 +109,17 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.focus"
+      ],
+      "tips": [
+        "Toque em “Nova tarefa” e escolha o prazo e a prioridade.",
+        "Veja a semana em Recursos › Agenda de sete dias.",
+        "Organize tarefas por projeto, com subtarefas."
+      ],
+      "priority": [
+        "Agenda de sete dias",
+        "Gerenciar projetos",
+        "Repetir tarefas",
+        "Planejamento e reprogramação"
       ]
     },
     {
@@ -78,6 +132,17 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.study"
+      ],
+      "tips": [
+        "Crie um cartão com pergunta, resposta e matéria.",
+        "Revise os cartões do dia; o app agenda a próxima revisão sozinho.",
+        "Importe vários cartões de uma vez em Recursos."
+      ],
+      "priority": [
+        "Sessão guiada de revisão",
+        "Cartão de lacuna",
+        "Planejamento de revisão",
+        "Importar cartões"
       ]
     },
     {
@@ -90,6 +155,18 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.home"
+      ],
+      "tips": [
+        "Adicione itens de compras, limpeza ou despensa.",
+        "Registre a validade dos itens da despensa e ative os lembretes.",
+        "Compartilhe a lista de compras pelo WhatsApp em Recursos."
+      ],
+      "priority": [
+        "Revisar validade",
+        "Orçamento da lista",
+        "Modelo de compras",
+        "Compartilhar lista",
+        "Histórico de preços"
       ]
     },
     {
@@ -102,6 +179,15 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.approval"
+      ],
+      "tips": [
+        "Registre solicitações que precisam da sua aprovação.",
+        "Aprove ou rejeite cada uma; as decisões ficam registradas.",
+        "Nenhuma ação externa é executada automaticamente."
+      ],
+      "priority": [
+        "Revisão de solicitações",
+        "Histórico de decisões"
       ]
     },
     {
@@ -114,6 +200,16 @@
       "vault": true,
       "keys": [
         "atlas.piloto.01.audit"
+      ],
+      "tips": [
+        "Cadastre conferências com área e prazo.",
+        "Use checklists por empresa e contrato em Recursos.",
+        "Acompanhe concluídos, vencidos e pendências do dia."
+      ],
+      "priority": [
+        "Relatório de pendências",
+        "Checklists por empresa",
+        "Indicadores por área"
       ]
     },
     {
@@ -127,7 +223,13 @@
       "thirdParty": true,
       "keys": [
         "atlas.autonomo."
-      ]
+      ],
+      "tips": [
+        "Escolha sua profissão no topo; cada uma tem dados separados.",
+        "Cadastre clientes e agende atendimentos na aba Agenda.",
+        "Registre pagamentos, despesas e insumos para ver o resultado do mês."
+      ],
+      "priority": []
     }
   ]
 }
