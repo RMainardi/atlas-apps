@@ -205,5 +205,72 @@ for _ in range(5):
         f"Uma garrafa contém {num(L)} litros de suco. Quantos mililitros isso representa?",
         ml, [ml // 10, ml * 10, int(L * 100)], f"1 L = 1000 mL, portanto {num(L)} L = {num(ml)} mL.", fmt=lambda v: f"{num(v)} mL", n=4)
 
+
+# ---------- lote 2: novos modelos ----------
+from math import comb, factorial, gcd
+for n in [3, 4, 5, 6, 7]:
+    add("concurso", "Raciocínio Lógico", "Raciocínio Lógico", "Análise combinatória", 2,
+        f"De quantas maneiras diferentes {n} pessoas podem se sentar lado a lado em um banco com {n} lugares?",
+        factorial(n), [n * n, factorial(n - 1), n * (n - 1), 2 ** n, factorial(n) // 2],
+        f"Permutação simples: P{n} = {n}! = {factorial(n)}.", fmt=num)
+for n, k in [(5, 2), (6, 2), (7, 3), (8, 2), (10, 3), (6, 3)]:
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Análise combinatória", 3,
+        f"Uma comissão de {k} pessoas será escolhida entre {n} candidatos, sem distinção de cargos. Quantas comissões diferentes são possíveis?",
+        comb(n, k), [factorial(n) // factorial(n - k), n * k, comb(n, k) * 2, n + k, comb(n, k - 1)],
+        f"A ordem não importa: combinação C({n},{k}) = {n}! / ({k}!·{n - k}!) = {comb(n, k)}. Se a ordem importasse (arranjo), seriam {factorial(n) // factorial(n - k)}.", fmt=num)
+for n, k in [(5, 2), (6, 3), (8, 3), (10, 2)]:
+    add("concurso", "Raciocínio Lógico", "Raciocínio Lógico", "Análise combinatória", 3,
+        f"Entre {n} funcionários, serão escolhidos um presidente e um vice{' e um secretário' if k == 3 else ''} de uma comissão. De quantas formas isso pode ser feito?",
+        factorial(n) // factorial(n - k), [comb(n, k), n ** k, n * k, factorial(n), factorial(n) // factorial(n - k) // 2],
+        f"Os cargos são diferentes, então a ordem importa: arranjo A({n},{k}) = {' × '.join(str(n - i) for i in range(k))} = {factorial(n) // factorial(n - k)}.", fmt=num)
+for _ in range(8):
+    a = R.choice([2, 3, 4, 5]); b = R.choice([1, 2, 3, 5, 10]); x = R.choice([3, 4, 5, 6, 10])
+    y = a * x + b
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Função afim", 2,
+        f"Um aplicativo de transporte cobra uma taxa fixa de {brl(b)} mais {brl(a)} por quilômetro rodado. Quanto custa uma corrida de {x} km?",
+        float(y), [float(a * x), float((a + b) * x), float(y + a), float(a + b + x), float(b * x + a)],
+        f"f(x) = {num(a)}x + {num(b)} ⇒ f({x}) = {num(a)} × {x} + {num(b)} = {brl(y)}.", fmt=brl)
+for _ in range(6):
+    c = R.choice([40, 50, 80, 100, 120, 200]); l = R.choice([20, 25, 30, 50])
+    v = c * (1 + l / 100)
+    add("concurso", "Matemática", "Matemática Financeira", "Lucro e preço de venda", 2,
+        f"Um comerciante compra um produto por {brl(c)} e quer vendê-lo com lucro de {l}% sobre o custo. Qual deve ser o preço de venda?",
+        v, [c * l / 100, c / (1 - l / 100), c + l, c * (1 - l / 100), v + 10],
+        f"Preço = custo × (1 + {l}%) = {brl(c)} × {num(1 + l / 100)} = {brl(v)}.", fmt=brl)
+for _ in range(6):
+    a = R.choice([4, 6, 8, 10, 12, 15]); b = R.choice([6, 9, 10, 14, 20])
+    m = a * b // gcd(a, b)
+    add("escolar", "Ensino Fundamental", "Matemática", "MMC", 2,
+        f"Dois ônibus saem juntos do terminal às 6h. Um parte novamente a cada {a} minutos e o outro a cada {b} minutos. Depois de quantos minutos eles voltarão a sair juntos pela primeira vez?",
+        m, [a * b if a * b != m else m + a, gcd(a, b) if gcd(a, b) > 1 else m - a, a + b, m * 2], f"É o MMC({a}, {b}) = {m} minutos: o menor múltiplo comum aos dois intervalos.", fmt=lambda v: f"{num(v)} minuto" + ("s" if v != 1 else ""), n=4)
+for _ in range(6):
+    b = R.choice([4, 6, 8, 10, 12]); h = R.choice([3, 5, 6, 7, 9])
+    add("escolar", "Ensino Fundamental", "Matemática", "Área do triângulo", 1,
+        f"Qual é a área de um triângulo com base de {b} cm e altura de {h} cm?",
+        b * h / 2, [b * h, b + h, (b + h) * 2], f"Área = base × altura / 2 = {b} × {h} / 2 = {num(b * h / 2)} cm².", fmt=lambda v: f"{num(v)} cm²", n=4)
+for _ in range(6):
+    a = R.choice([2, 3, 4, 5]); b = R.choice([2, 3, 4, 6]); c = R.choice([1, 2, 3, 5])
+    v = a * b * c
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Volume", 2,
+        f"Uma caixa-d’água tem formato de paralelepípedo com {a} m de comprimento, {b} m de largura e {c} m de altura. Quantos litros ela comporta quando cheia?",
+        v * 1000, [v, v * 100, (a + b + c) * 1000, v * 10000, 2 * (a * b + a * c + b * c) * 1000],
+        f"V = {a} × {b} × {c} = {v} m³. Como 1 m³ = 1000 L, a capacidade é {num(v * 1000)} L.", fmt=lambda v: f"{num(v)} litros")
+for _ in range(5):
+    h = R.choice([1, 2, 3]); m = R.choice([15, 20, 30, 45])
+    tot = h * 60 + m
+    add("escolar", "Ensino Fundamental", "Matemática", "Medidas de tempo", 1,
+        f"Um filme dura {h} h {m} min. Quantos minutos isso representa?",
+        tot, [h * 100 + m, h + m, h * 60], f"{h} h = {h * 60} min; {h * 60} + {m} = {tot} min.", fmt=lambda v: f"{num(v)} min", n=4)
+for _ in range(6):
+    a = R.choice([800, 1000, 1200, 1500, 2000]); b = a + R.choice([100, 200, 300, 400, 500])
+    pct = (b - a) / a * 100
+    if abs(pct - round(pct)) > 1e-9:
+        continue
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Variação percentual", 2,
+        f"O aluguel de um imóvel passou de {brl(a)} para {brl(b)}. Qual foi o aumento percentual?",
+        pct, [(b - a) / b * 100, b - a, pct / 2, pct + 5, (b - a) / 10],
+        f"Aumento = ({num(b)} − {num(a)}) / {num(a)} = {num(b - a)} / {num(a)} = {num(pct)}%. A base é sempre o valor inicial.",
+        fmt=lambda v: f"{num(v, 1)}%")
+
 json.dump(OUT, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 print(len(OUT), "questões geradas")

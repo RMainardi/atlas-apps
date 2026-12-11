@@ -25,6 +25,10 @@ for t in en.Q: qs.append(item("enem", *t))
 ce = load("lote1_concurso_escolar")
 for t in ce.CONC: qs.append(item("concurso", *t))
 for t in ce.ESC: qs.append(item("escolar", *t))
+l2 = load("lote2")
+for t in l2.ENEM: qs.append(item("enem", *t))
+for t in l2.CONC: qs.append(item("concurso", *t))
+for t in l2.ESC: qs.append(item("escolar", *t))
 
 errs = []
 seen = set()
@@ -44,6 +48,6 @@ for i, q in enumerate(qs):
     q["id"] = "q" + hashlib.sha1(q["enun"].encode()).hexdigest()[:8]
 assert len({q["id"] for q in qs}) == len(qs)
 pos = Counter(q["c"] for q in qs)
-json.dump({"v": 1, "lote": 1, "q": qs}, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+json.dump({"v": 1, "lote": 2, "q": qs}, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(len(qs), "questões;", dict(Counter(q["pub"] for q in qs)), "posições do gabarito:", dict(sorted(pos.items())))
 print(dict(Counter((q["pub"], q["disc"]) for q in qs)))
