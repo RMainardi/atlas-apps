@@ -8,4 +8,4 @@ Questões **originais do ATLAS**, com gabarito comentado, para três públicos: 
 
 As provas oficiais (Inep, OBMEP, Planalto) não são copiadas: o app traz links para as fontes públicas.
 
-Lote 2: 539 questões (260 ENEM, 163 concursos, 116 fundamental e médio). Meta: cerca de 1000, entregues em lotes.
+Lote 3: 624 questões (305 ENEM, 175 concursos, 144 fundamental e médio). Meta: cerca de 1000, entregues em lotes.

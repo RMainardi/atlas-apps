@@ -272,5 +272,89 @@ for _ in range(6):
         f"Aumento = ({num(b)} − {num(a)}) / {num(a)} = {num(b - a)} / {num(a)} = {num(pct)}%. A base é sempre o valor inicial.",
         fmt=lambda v: f"{num(v, 1)}%")
 
+
+# ---------- lote 3: novos modelos ----------
+from math import gcd
+for _ in range(10):
+    a, b = R.choice([(1, 2), (1, 3), (2, 3), (1, 4), (3, 4), (2, 5)]); c, d = R.choice([(1, 2), (1, 3), (1, 4), (1, 6), (2, 3)])
+    s = Fraction(a, b) + Fraction(c, d)
+    add("escolar", "Ensino Fundamental", "Matemática", "Frações", 2,
+        f"Quanto é {a}/{b} + {c}/{d}?", s, [Fraction(a + c, b + d), Fraction(a * c, b * d), s + Fraction(1, b * d)],
+        f"Reduzindo ao mesmo denominador {b * d // gcd(b, d)}: {a}/{b} + {c}/{d} = " + (f"{s.numerator}/{s.denominator}." if s.denominator != 1 else f"{s.numerator} inteiro."),
+        fmt=lambda v: f"{v.numerator}/{v.denominator}" if v.denominator != 1 else str(v.numerator), n=4)
+for _ in range(8):
+    p0 = R.choice([60, 80, 120, 150, 200, 250, 90]); d = R.choice([10, 15, 20, 25, 30, 40])
+    f = p0 * (1 - d / 100)
+    add("escolar", "Ensino Fundamental", "Matemática", "Porcentagem", 1,
+        f"Uma camiseta custa {brl(p0)} e está com {d}% de desconto. Qual é o preço com desconto?",
+        f, [p0 * d / 100, p0 - d, p0 * (1 + d / 100)], f"Desconto = {d}% de {brl(p0)} = {brl(p0 * d / 100)}. Preço final = {brl(p0)} − {brl(p0 * d / 100)} = {brl(f)}.", fmt=brl, n=4)
+for _ in range(8):
+    tot = R.choice([1200, 1500, 2400, 3000, 3600, 6000]); a, b = R.choice([(1, 2), (2, 3), (1, 3), (3, 5), (1, 4)])
+    pa = tot * a / (a + b)
+    if pa != int(pa): continue
+    add("concurso", "Matemática", "Matemática", "Divisão proporcional", 2,
+        f"Dois sócios vão dividir um lucro de {brl(tot)} na razão {a} para {b}. Quanto recebe o sócio com a menor parte?",
+        pa, [tot / 2, tot * a / b, tot - pa, tot / (a + b), pa + tot / 10],
+        f"Divide-se o total em {a} + {b} = {a + b} partes: {brl(tot)} / {a + b} = {brl(tot / (a + b))} por parte. A menor parte recebe {a} × {brl(tot / (a + b))} = {brl(pa)}.", fmt=brl)
+for _ in range(8):
+    n1, n2, n3 = R.sample([4, 5, 6, 7, 8, 9, 10], 3); p1, p2, p3 = R.choice([(1, 2, 3), (2, 3, 5), (1, 1, 2), (3, 3, 4)])
+    m = Fraction(n1 * p1 + n2 * p2 + n3 * p3, p1 + p2 + p3)
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Média ponderada", 2,
+        f"Em um curso, as provas têm pesos {p1}, {p2} e {p3}. Um aluno tirou {n1}, {n2} e {n3}, respectivamente. Qual foi sua média ponderada?",
+        float(m), [float(Fraction(n1 + n2 + n3, 3)), float(m) + 0.5, float(m) - 0.5, float(n1 * p1 + n2 * p2 + n3 * p3)],
+        f"Média ponderada = ({n1}×{p1} + {n2}×{p2} + {n3}×{p3}) / ({p1}+{p2}+{p3}) = {n1 * p1 + n2 * p2 + n3 * p3}/{p1 + p2 + p3} = {num(float(m))}.", fmt=lambda v: num(v, 2))
+for _ in range(8):
+    v = sorted(R.sample(range(10, 60), 6)); v.insert(R.randint(0, 6), R.choice(v))
+    s = sorted(v); med = s[3]; moda = max(set(v), key=v.count)
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Mediana e moda", 2,
+        f"As temperaturas máximas (°C) de uma semana foram: {', '.join(map(str, v))}. Qual é a mediana desses valores?",
+        med, [round(sum(v) / 7, 1), moda if moda != med else med + 1, s[2], s[4], max(v) - min(v)],
+        f"Em ordem crescente: {', '.join(map(str, s))}. Com 7 valores, a mediana é o 4º: {med}. A moda (valor mais frequente) é {moda}.", fmt=lambda x: f"{num(x, 1)} °C")
+for kmh in [36, 54, 72, 90, 108, 18]:
+    add("enem", "Ciências da Natureza e suas Tecnologias", "Física", "Conversão de unidades", 1,
+        f"Um veículo trafega a {kmh} km/h. Qual é essa velocidade em metros por segundo?",
+        kmh / 3.6, [kmh * 3.6, kmh / 60, kmh * 1000 / 60, kmh / 36], f"Para converter km/h em m/s, divide-se por 3,6: {kmh} / 3,6 = {num(kmh / 3.6)} m/s.", fmt=lambda x: f"{num(x, 1)} m/s")
+for m, v in [(500, 250), (270, 100), (1000, 1250), (780, 100), (200, 250), (900, 1000)]:
+    d = m / v
+    add("enem", "Ciências da Natureza e suas Tecnologias", "Química", "Densidade", 2,
+        f"Um objeto de {m} g ocupa um volume de {v} cm³. Qual é a sua densidade?",
+        d, [v / m, m * v / 1000, d * 10, d + 1], f"d = m / V = {m} g / {v} cm³ = {num(d)} g/cm³." + (" Como é menor que 1 g/cm³, flutuaria na água." if d < 1 else ""), fmt=lambda x: f"{num(x, 2)} g/cm³")
+for _ in range(8):
+    p = R.choice([1000, 1500, 2000, 4000, 5500]); h = R.choice([0.5, 1, 2]); dias = 30; tar = R.choice([0.8, 0.9, 1.0])
+    kwh = p * h * dias / 1000; cost = kwh * tar
+    add("enem", "Ciências da Natureza e suas Tecnologias", "Física", "Consumo de energia", 2,
+        f"Um aparelho de {num(p)} W é usado {num(h)} h por dia, durante {dias} dias. Se o kWh custa {brl(tar)}, qual o custo mensal desse uso?",
+        cost, [cost * 10, p * h * tar, kwh, cost / 2, cost * 1000 / 30], f"Energia = {num(p / 1000)} kW × {num(h)} h × {dias} = {num(kwh)} kWh. Custo = {num(kwh)} × {brl(tar)} = {brl(cost)}.", fmt=brl)
+for _ in range(6):
+    x = R.randint(3, 12); y = R.randint(1, 10)
+    if x == y: continue
+    s, d = x + y, x - y
+    add("escolar", "Ensino Médio", "Matemática", "Sistema de equações", 2,
+        f"Dois números somam {s} e a diferença entre eles é {d}. Qual é o maior deles?",
+        x, [y, s // 2 if s // 2 != x else s, d, s + d], f"x + y = {s} e x − y = {d}. Somando: 2x = {s + d} ⇒ x = {x} (e y = {y}).", fmt=num, n=4)
+for _ in range(6):
+    f = R.randint(25, 45); k = R.randint(2, 4); diff = f - k * 0
+    # idade do pai é k vezes a do filho daqui a n anos
+    son = R.randint(5, 15); dad = k * son
+    add("concurso", "Raciocínio Lógico", "Raciocínio Lógico", "Problemas com idades", 2,
+        f"Hoje, a idade de um pai é {k} vezes a do filho. Juntos, eles têm {dad + son} anos. Quantos anos tem o filho?",
+        son, [dad, (dad + son) // 2, son + k, (dad + son) // k], f"Filho = x, pai = {k}x. Então x + {k}x = {dad + son} ⇒ {k + 1}x = {dad + son} ⇒ x = {son}.", fmt=lambda v: f"{num(v)} anos")
+for a in [20, 35, 48, 55, 67, 72]:
+    add("escolar", "Ensino Fundamental", "Matemática", "Ângulos", 1,
+        f"Qual é o complemento de um ângulo de {a}°?",
+        90 - a, [180 - a, a, 360 - a], f"Ângulos complementares somam 90°: 90° − {a}° = {90 - a}°. O suplemento seria {180 - a}°.", fmt=lambda v: f"{num(v)}°", n=4)
+for _ in range(6):
+    a1 = R.randint(1, 6); r = R.randint(2, 5); n = R.choice([10, 12, 20])
+    an = a1 + (n - 1) * r; sn = (a1 + an) * n // 2
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Soma da PA", 3,
+        f"Uma pessoa guardou R$ {a1},00 na primeira semana e, a cada semana, R$ {r},00 a mais que na anterior. Quanto terá guardado ao final de {n} semanas?",
+        float(sn), [float(an), float(a1 * n + r), float(an * n), float(sn - an), float(sn + r * n)],
+        f"PA com a₁ = {a1} e r = {r}: a{n} = {a1} + {n - 1}×{r} = {an}. Soma = (a₁ + aₙ)·n/2 = ({a1} + {an})×{n}/2 = {brl(sn)}.", fmt=brl)
+for b, e in [(3.2, 5), (1.5, 8), (6.02, 23), (4, 3), (2.5, -3), (7.1, -6)]:
+    add("enem", "Matemática e suas Tecnologias", "Matemática", "Notação científica", 2,
+        f"Qual número está escrito como {num(b)} × 10^{e}?",
+        b * 10 ** e, [b * 10 ** (e - 1), b * 10 ** (e + 1), b * e, b * 10 ** (e + 2)], f"Desloca-se a vírgula {abs(e)} casa(s) para a {'direita' if e > 0 else 'esquerda'}: {num(b)} × 10^{e} = {num(b * 10 ** e, 8)}.",
+        fmt=lambda x: num(x, 8))
+
 json.dump(OUT, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 print(len(OUT), "questões geradas")

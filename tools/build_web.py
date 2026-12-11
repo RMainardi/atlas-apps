@@ -33,7 +33,7 @@ TEXT = [
  ("Solicitação simulada", "Solicitação"), ("Adicionar checklist fictício", "Adicionar checklist"),
  (" Use dados fictícios.", ""),
  ("laboratório 0.6", "beta"),
- ("'Aprovações simuladas'", "'Aprovações'"), ("Aprovar simulação", "Aprovar"),
+ ("'Aprovações simuladas'", "'Aprovações'"), ("Aprovar simulação", "Aprovar"), ("Senha protege o arquivo, não a base ativa.", "A senha protege o arquivo de backup."),
  ("<small>Simulação: nenhuma ação externa ou aprovação automática.", "<small>Nenhuma ação externa ou aprovação automática."),
  ("'decisoes-simuladas.txt'", "'decisoes.txt'"), ("<p>Apenas simulação. Não altera solicitações nem envia ações externas.", "<p>Prévia: não altera solicitações nem envia ações externas."),
  ("Política simulada", "Política"), ("solicitações pendentes (simulação).", "solicitações pendentes (prévia)."),
