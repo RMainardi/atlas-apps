@@ -2,14 +2,20 @@ package br.com.atlasia.shell;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.os.SystemClock;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.view.View;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -27,9 +33,16 @@ import androidx.webkit.WebViewAssetLoader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.security.KeyStore;
+import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * Casca Android do ATLAS: abre o aplicativo web empacotado em assets/www por uma origem https local
@@ -40,6 +53,9 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int REQ_FILE = 41;
     private static final int REQ_SAVE = 42;
+    private static final int REQ_AUTH = 43;
+    private static final long RELOCK_MS = 3 * 60 * 1000L;
+    private static final String KS_ALIAS = "atlas_vault_wrap";
     private static final List<String> PRODUCTS = Arrays.asList(
             "hub", "vida", "financas", "saude", "foco", "estudo", "casa", "pessoal", "gestao", "autonomo");
     private static final List<String> FILES = Arrays.asList(
@@ -50,6 +66,11 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader loader;
     private ValueCallback<Uri[]> fileCallback;
     private byte[] pendingSave;
+    private boolean internalLaunch;
+    private boolean authPending;
+    private boolean enablingLock;
+    private boolean loaded;
+    private long pausedAt;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -74,7 +95,93 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "AtlasNative");
+        if (lockActive()) {
+            web.setVisibility(View.INVISIBLE);
+            requestAuth(false);
+        } else {
+            loadApp();
+        }
+    }
+
+    private void loadApp() {
+        loaded = true;
+        web.setVisibility(View.VISIBLE);
         web.loadUrl(startUrl(getIntent()));
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("atlas_vault", MODE_PRIVATE);
+    }
+
+    private boolean deviceSecure() {
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        return km != null && km.isDeviceSecure();
+    }
+
+    private boolean lockActive() {
+        return prefs().getBoolean("device_lock", false) && deviceSecure();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void requestAuth(boolean enabling) {
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(
+                getString(R.string.app_name), enabling ? "Confirme para ligar o desbloqueio pelo celular" : "Confirme para abrir");
+        if (i == null) {
+            if (enabling) {
+                toast("Ative o bloqueio de tela do celular para usar esta opção.");
+                notifyLock();
+            } else if (!loaded) {
+                loadApp();
+            }
+            return;
+        }
+        enablingLock = enabling;
+        authPending = true;
+        internalLaunch = true;
+        startActivityForResult(i, REQ_AUTH);
+    }
+
+    private void notifyLock() {
+        if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onDeviceLock(" + lockActive() + ")", null);
+    }
+
+    /** Chave de dados de 256 bits, guardada cifrada por uma chave não exportável do Android Keystore. */
+    private synchronized String dataKey() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        SecretKey wrap;
+        if (ks.containsAlias(KS_ALIAS)) {
+            wrap = ((KeyStore.SecretKeyEntry) ks.getEntry(KS_ALIAS, null)).getSecretKey();
+        } else {
+            KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            g.init(new KeyGenParameterSpec.Builder(KS_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build());
+            wrap = g.generateKey();
+        }
+        String stored = prefs().getString("wrapped_key", null);
+        if (stored != null) {
+            byte[] all = Base64.decode(stored, Base64.NO_WRAP);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, wrap, new GCMParameterSpec(128, all, 0, 12));
+            return Base64.encodeToString(c.doFinal(all, 12, all.length - 12), Base64.NO_WRAP);
+        }
+        byte[] key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.ENCRYPT_MODE, wrap);
+        byte[] iv = c.getIV();
+        byte[] ct = c.doFinal(key);
+        byte[] all = new byte[iv.length + ct.length];
+        System.arraycopy(iv, 0, all, 0, iv.length);
+        System.arraycopy(ct, 0, all, iv.length, ct.length);
+        if (!prefs().edit().putString("wrapped_key", Base64.encodeToString(all, Base64.NO_WRAP)).commit()) {
+            throw new IllegalStateException("falha ao gravar a chave");
+        }
+        return Base64.encodeToString(key, Base64.NO_WRAP);
     }
 
     private String startUrl(Intent intent) {
@@ -167,6 +274,7 @@ public class MainActivity extends Activity {
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType("*/*");
             try {
+                internalLaunch = true;
                 startActivityForResult(Intent.createChooser(i, "Escolher arquivo"), REQ_FILE);
                 return true;
             } catch (ActivityNotFoundException e) {
@@ -194,10 +302,42 @@ public class MainActivity extends Activity {
                 i.setType(type.isEmpty() ? "application/octet-stream" : type);
                 i.putExtra(Intent.EXTRA_TITLE, safeName(name));
                 try {
+                    internalLaunch = true;
                     startActivityForResult(i, REQ_SAVE);
                 } catch (ActivityNotFoundException e) {
                     pendingSave = null;
                     toast("Não há onde salvar arquivos neste aparelho.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String vaultKey() {
+            try {
+                return dataKey();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean deviceLockAvailable() {
+            return deviceSecure();
+        }
+
+        @JavascriptInterface
+        public boolean deviceLockEnabled() {
+            return lockActive();
+        }
+
+        @JavascriptInterface
+        public void setDeviceLock(final boolean on) {
+            runOnUiThread(() -> {
+                if (on) {
+                    requestAuth(true);
+                } else {
+                    prefs().edit().putBoolean("device_lock", false).apply();
+                    notifyLock();
                 }
             });
         }
@@ -250,7 +390,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == REQ_FILE) {
+        if (request == REQ_AUTH) {
+            authPending = false;
+            boolean ok = result == RESULT_OK;
+            if (enablingLock) {
+                enablingLock = false;
+                if (ok) prefs().edit().putBoolean("device_lock", true).apply();
+                notifyLock();
+            } else if (ok) {
+                pausedAt = 0;
+                if (!loaded) loadApp();
+                else web.setVisibility(View.VISIBLE);
+            } else {
+                finish();
+            }
+        } else if (request == REQ_FILE) {
             if (fileCallback != null) {
                 Uri[] uris = null;
                 if (result == RESULT_OK && data != null && data.getData() != null) uris = new Uri[]{data.getData()};
@@ -278,12 +432,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onPause()", null);
+        pausedAt = SystemClock.elapsedRealtime();
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (internalLaunch) {
+            internalLaunch = false;
+            return;
+        }
+        if (loaded && !authPending && lockActive() && pausedAt > 0
+                && SystemClock.elapsedRealtime() - pausedAt > RELOCK_MS) {
+            web.setVisibility(View.INVISIBLE);
+            requestAuth(false);
+            return;
+        }
         if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onResume()", null);
     }
 

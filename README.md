@@ -3,7 +3,7 @@
 Dez APKs independentes gerados a partir dos pilotos ATLAS (Ciclo 53): Hub, vida.ia, finanças.ia, saúde.ia, foco.ia, estudo.ia, casa.ia, pessoal.ia, gestão.ia e autônomo.ia (todas as profissões, incluindo manicure).
 
 ## O que a versão Android acrescenta
-- **Senha e criptografia**: dados cifrados no aparelho (AES-GCM 256, PBKDF2-SHA-256 com 310 mil iterações), bloqueio automático após 3 minutos em segundo plano, limite de tentativas, troca de senha e migração de dados anteriores.
+- **Criptografia sem senha**: dados cifrados no aparelho (AES-GCM 256) com chave protegida pelo Android Keystore (no navegador, chave não exportável no IndexedDB). Desbloqueio opcional pela digital/PIN do celular, com novo pedido após 3 minutos em segundo plano. Migração automática da beta.1 (pede a senha antiga uma única vez).
 - **LGPD**: consentimento na primeira abertura (específico para dados de saúde no saúde.ia e aviso sobre dados de clientes no autônomo.ia), política de privacidade dentro do app e opção para apagar todos os dados.
 - **Sem rede**: o conteúdo do app não acessa a internet (bloqueio no Android e por Content Security Policy). Sem anúncios e sem rastreadores. Backup do Android para a nuvem desativado e captura de tela bloqueada.
 - **Convite pelo WhatsApp**: menu ☰ › Convidar. A mensagem traz o link da página de download e só é enviada pelo próprio usuário.
@@ -15,7 +15,7 @@ Dez APKs independentes gerados a partir dos pilotos ATLAS (Ciclo 53): Hub, vida.
 - `shell/`: camada de segurança, LGPD e convite, mais a política de privacidade.
 - `tools/build_web.py`: gera os arquivos de cada APK e o site de download.
 - `app/`: projeto Android (Java, WebView seguro, um sabor por produto).
-- `tests/test_shell.py`: 89 verificações automatizadas no Chromium.
+- `tests/test_shell.py`: verificações automatizadas no Chromium.
 - `.github/workflows/android.yml`: testes, compilação, assinatura, release e página de download.
 - `docs/PUBLICAR.md`: passo a passo. `docs/ROTEIRO_TESTE.md`: como conduzir o teste.
 

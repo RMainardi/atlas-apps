@@ -1,36 +1,48 @@
-/* ATLAS shell 1.0 — cofre criptografado, consentimento LGPD, convite e ponte nativa.
-   Os dados do app ficam em memória enquanto aberto; no armazenamento só existe o cofre cifrado
-   (AES-GCM 256, chave derivada da senha com PBKDF2-SHA-256). Sem rede, sem servidor. */
+/* ATLAS shell 2.0 — criptografia automática, consentimento LGPD, convite e ponte nativa.
+   Sem senha para abrir: os dados do app ficam cifrados (AES-GCM 256) com uma chave guardada pelo sistema:
+   no Android, protegida pelo Android Keystore; no navegador, chave não exportável no IndexedDB.
+   Opcional no Android: exigir digital/PIN do celular para abrir. Sem rede, sem servidor. */
 (function(){
 'use strict';
 const CFG=JSON.parse(document.getElementById('atlas-config').textContent);
 const P=CFG.product, real=window.localStorage, enc=new TextEncoder(), dec=new TextDecoder();
-const VAULT='atlas.vault.v1.'+P.id, FAIL='atlas.vault.fail.'+P.id, CONSENT='atlas.lgpd.consent.'+P.id;
-const ITER=310000, LOCK_AFTER_MS=3*60*1000, native=window.AtlasNative||null;
-const mem=new Map();let key=null,salt=null,dirty=false,saving=null,hiddenAt=0,unlocked=false;
+const V1='atlas.vault.v1.'+P.id, V2='atlas.vault.v2.'+P.id, FAIL='atlas.vault.fail.'+P.id, CONSENT='atlas.lgpd.consent.'+P.id;
+const native=window.AtlasNative||null, KIND=native&&native.vaultKey?'native':'browser';
+const mem=new Map();let key=null,dirty=false,saving=null,started=false;
 const $=s=>document.querySelector(s), el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}for(const k of kids)e.append(k);return e};
 const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)}, unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 document.documentElement.style.setProperty('--atlas-brand',P.color);
 
-/* ---------- criptografia ---------- */
-async function derive(pass,saltBytes){const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:saltBytes,iterations:ITER},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-const AAD=enc.encode('atlas-vault-v1|'+P.id);
-async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD},key,enc.encode(JSON.stringify(obj)));return {v:1,app:P.id,kdf:'PBKDF2-SHA256',iter:ITER,salt:b64(salt),iv:b64(iv),ct:b64(ct),saved:new Date().toISOString()}}
-async function open(rec,pass){if(!rec||rec.v!==1||rec.app!==P.id)throw Error('Cofre incompatível com este aplicativo.');const s=unb64(rec.salt),k=await derive(pass,s);let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv),additionalData:AAD},k,unb64(rec.ct))}catch{throw Error('Senha incorreta.')}return {k,s,data:JSON.parse(dec.decode(pt))}}
-function persist(){if(!P.vault||!key)return Promise.resolve();dirty=true;if(saving)return saving;saving=(async()=>{try{while(dirty){dirty=false;const rec=await seal(Object.fromEntries(mem));real.setItem(VAULT,JSON.stringify(rec))}banner('')}catch(e){banner('Atenção: não foi possível gravar os dados com segurança ('+(e.message||e)+'). Exporte um backup agora.')}finally{saving=null}})();return saving}
-window.atlasShell={flush:()=>saving||Promise.resolve(),onPause:()=>{hiddenAt=Date.now();persist()},onResume:checkAutoLock,version:'1.0'};
+/* ---------- chave do aparelho ---------- */
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('atlas-keys',1);r.onupgradeneeded=()=>r.result.createObjectStore('keys');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function idbGet(k){const db=await idb();return new Promise((ok,no)=>{const r=db.transaction('keys').objectStore('keys').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function idbPut(k,v){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('keys','readwrite');t.objectStore('keys').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
+async function idbDel(k){const db=await idb();return new Promise(ok=>{const t=db.transaction('keys','readwrite');t.objectStore('keys').delete(k);t.oncomplete=()=>ok();t.onerror=()=>ok()})}
+async function deviceKey(create){
+ if(KIND==='native'){const raw=native.vaultKey();if(!raw)throw Error('A chave de proteção do Android não está disponível.');return crypto.subtle.importKey('raw',unb64(raw),{name:'AES-GCM'},false,['encrypt','decrypt'])}
+ let k=await idbGet(P.id);if(k)return k;if(!create)throw Error('A chave de proteção deste navegador não foi encontrada.');
+ k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await idbPut(P.id,k);return k}
+
+/* ---------- cofre ---------- */
+const AAD2=enc.encode('atlas-vault-v2|'+P.id), AAD1=enc.encode('atlas-vault-v1|'+P.id);
+async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD2},key,enc.encode(JSON.stringify(obj)));return {v:2,app:P.id,kind:KIND,iv:b64(iv),ct:b64(ct),saved:new Date().toISOString()}}
+async function openV2(rec,k){if(!rec||rec.v!==2||rec.app!==P.id)throw Error('Dados incompatíveis com este aplicativo.');try{return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv),additionalData:AAD2},k,unb64(rec.ct))))}catch{throw Error('Não foi possível abrir os dados protegidos deste aparelho.')}}
+async function openV1(rec,pass){if(!rec||rec.v!==1||rec.app!==P.id)throw Error('Dados incompatíveis com este aplicativo.');const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:unb64(rec.salt),iterations:rec.iter||310000},base,{name:'AES-GCM',length:256},false,['decrypt']);try{return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv),additionalData:AAD1},k,unb64(rec.ct))))}catch{throw Error('Senha incorreta.')}}
+function persist(){if(!P.vault||!key)return Promise.resolve();dirty=true;if(saving)return saving;saving=(async()=>{try{while(dirty){dirty=false;real.setItem(V2,JSON.stringify(await seal(Object.fromEntries(mem))))}banner('')}catch(e){banner('Atenção: não foi possível gravar os dados com segurança ('+(e.message||e)+'). Exporte um backup agora.')}finally{saving=null}})();return saving}
+window.atlasShell={flush:()=>persist(),onPause:()=>persist(),onResume:()=>{},onDeviceLock:on=>{toast(on?'Desbloqueio pelo celular ligado.':'Desbloqueio pelo celular desligado.');if($('#atlas-overlay')&&!$('#atlas-overlay').hidden)menu()},version:'2.0'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+window.addEventListener('pagehide',()=>persist());
 
 /* ---------- armazenamento em memória exposto ao app ---------- */
 const shim={getItem:k=>mem.has(String(k))?mem.get(String(k)):null,setItem:(k,v)=>{mem.set(String(k),String(v));persist()},removeItem:k=>{if(mem.delete(String(k)))persist()},clear:()=>{mem.clear();persist()},key:i=>[...mem.keys()][i]??null,get length(){return mem.size}};
 
-/* ---------- interface do shell ---------- */
+/* ---------- interface ---------- */
 function overlay(title,...content){let o=$('#atlas-overlay');if(!o){o=el('div',{id:'atlas-overlay',role:'dialog','aria-modal':'true','aria-labelledby':'atlas-ov-title'});document.body.append(o)}o.replaceChildren(el('div',{class:'atlas-panel'},el('div',{class:'atlas-brand',text:P.name}),el('h1',{id:'atlas-ov-title',text:title}),...content));o.hidden=false;document.body.classList.add('atlas-locked');const f=o.querySelector('input,button');if(f)f.focus({preventScroll:true});return o}
 function closeOverlay(){const o=$('#atlas-overlay');if(o)o.hidden=true;document.body.classList.remove('atlas-locked')}
-function msg(text,kind='error'){return el('p',{class:'atlas-msg '+kind,role:kind==='error'?'alert':'status',text})}
 function banner(t){let b=$('#atlas-banner');if(!t){if(b)b.remove();return}if(!b){b=el('div',{id:'atlas-banner',role:'alert'});document.body.prepend(b)}b.textContent=t}
-function field(id,label,type='password',attrs={}){return [el('label',{for:id,text:label}),el('input',Object.assign({id,type,autocomplete:type==='password'?'off':'on'},attrs))]}
-const WEAK=['12345678','123456789','1234567890','87654321','11111111','00000000','senha123','password','abcdefgh','qwertyui','atlas123'];
-function checkNew(p,c){if(p.length<8)throw Error('Use pelo menos 8 caracteres.');if(WEAK.includes(p.toLowerCase())||/^(.)\1+$/.test(p))throw Error('Senha muito previsível. Escolha outra.');if(p!==c)throw Error('As senhas não coincidem.')}
+function toast(t){let x=$('#atlas-toast');if(!x){x=el('div',{id:'atlas-toast',role:'status'});document.body.append(x)}x.textContent=t;x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,3000)}
+function field(id,label,type='password',attrs={}){return [el('label',{for:id,text:label}),el('input',Object.assign({id,type,autocomplete:'off'},attrs))]}
+function privacyView(back){overlay('Privacidade e termos',el('iframe',{src:'privacidade.html',title:'Política de Privacidade e Termos de Uso',class:'atlas-doc'}),el('button',{type:'button',class:'atlas-primary',text:'Voltar',onclick:back}))}
 
 /* ---------- consentimento LGPD ---------- */
 function needsConsent(){try{const c=JSON.parse(real.getItem(CONSENT)||'null');return !c||c.policy!==CFG.policyVersion}catch{return true}}
@@ -41,52 +53,42 @@ function consentScreen(next){
  const box=el('div',{class:'atlas-checks'},...checks.map(([id,t])=>el('div',{class:'atlas-check'},el('input',{type:'checkbox',id}),el('label',{for:id,text:t}))));
  const err=el('p',{class:'atlas-msg error',role:'alert'});
  overlay('Antes de começar',
-  el('p',{text:'Seus dados ficam somente neste aparelho, protegidos por uma senha que só você conhece. O '+P.name+' não tem servidor, não envia seus dados pela internet, não exibe anúncios e não usa rastreadores.'}),
+  el('p',{text:'Seus dados ficam somente neste aparelho e são guardados de forma cifrada, sem precisar de senha. O '+P.name+' não tem servidor, não envia seus dados pela internet, não exibe anúncios e não usa rastreadores.'}),
   el('p',{text:'Controlador: '+CFG.controller+' · Contato: '+CFG.privacyEmail}),
   el('p',{},el('button',{type:'button',class:'atlas-link',text:'Ler a Política de Privacidade e os Termos de Uso',onclick:()=>privacyView(()=>consentScreen(next))})),
   box,err,
   el('button',{class:'atlas-primary',type:'button',text:'Concordo e quero continuar',onclick:()=>{if(checks.some(([id])=>!document.getElementById(id).checked)){err.textContent='Marque todas as confirmações para continuar.';return}real.setItem(CONSENT,JSON.stringify({policy:CFG.policyVersion,date:new Date().toISOString(),items:checks.map(c=>c[0])}));next()}}));
 }
 
-/* ---------- criar, abrir e trocar senha ---------- */
+/* ---------- abrir dados ---------- */
 function ownedKey(k){return P.keys.some(p=>k===p||k.startsWith(p))}
-function createScreen(){
- const legacy=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&ownedKey(k))legacy.push(k)}
- const err=el('p',{class:'atlas-msg error',role:'alert'});
- overlay('Crie sua senha',
-  el('p',{text:'Ela protege os dados deste aplicativo neste aparelho. Não existe recuperação: se esquecer a senha, os dados não poderão ser abertos. Guarde-a em local seguro e exporte backups com frequência.'}),
-  ...(legacy.length?[el('p',{class:'atlas-msg info',text:'Encontramos dados anteriores deste aplicativo. Eles serão protegidos com a nova senha.'})]:[]),
-  ...field('atlas-new','Nova senha (mínimo 8 caracteres)','password',{minlength:'8',maxlength:'128'}),...field('atlas-new2','Repita a senha','password',{maxlength:'128'}),err,
-  el('button',{class:'atlas-primary',type:'button',text:'Criar senha e entrar',onclick:async e=>{const b=e.currentTarget;try{const p=$('#atlas-new').value;checkNew(p,$('#atlas-new2').value);b.disabled=true;b.textContent='Protegendo…';salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(p,salt);for(const k of legacy)mem.set(k,real.getItem(k));await persist();if(!real.getItem(VAULT))throw Error('Falha ao gravar o cofre.');for(const k of legacy)real.removeItem(k);start()}catch(x){err.textContent=x.message;b.disabled=false;b.textContent='Criar senha e entrar'}}}));
+function ownedPlain(){const a=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&ownedKey(k))a.push(k)}return a}
+async function openVault(){
+ try{
+  if(real.getItem(V1)){legacyScreen();return}
+  const rec=real.getItem(V2);
+  if(rec){key=await deviceKey(false);const data=await openV2(JSON.parse(rec),key);mem.clear();for(const [k,v] of Object.entries(data))mem.set(k,String(v))}
+  else{key=await deviceKey(true);const legacy=ownedPlain();for(const k of legacy)mem.set(k,real.getItem(k));await persist();if(!real.getItem(V2))throw Error('Falha ao gravar os dados protegidos.');for(const k of legacy)real.removeItem(k)}
+  start();
+ }catch(e){errorScreen(e.message||String(e))}
 }
+function errorScreen(text){overlay('Não foi possível abrir os dados',el('p',{class:'atlas-msg error',role:'alert',text}),el('p',{text:'Isso pode acontecer se os dados do navegador ou do sistema foram limpos parcialmente. Se você tem um backup exportado, pode apagar os dados deste aplicativo, começar de novo e restaurá-lo.'}),el('button',{type:'button',class:'atlas-primary',text:'Tentar novamente',onclick:()=>location.reload()}),el('button',{type:'button',class:'atlas-danger',text:'Apagar dados e recomeçar',onclick:eraseFlow}))}
 function failState(){try{return JSON.parse(real.getItem(FAIL)||'{"n":0,"until":0}')}catch{return {n:0,until:0}}}
-function unlockScreen(){
+function legacyScreen(){
  const err=el('p',{class:'atlas-msg error',role:'alert'});
- const go=async e=>{const b=$('#atlas-go');const f=failState();if(Date.now()<f.until){err.textContent='Muitas tentativas. Aguarde '+Math.ceil((f.until-Date.now())/1000)+' s.';return}b.disabled=true;b.textContent='Abrindo…';try{const r=await open(JSON.parse(real.getItem(VAULT)),$('#atlas-pass').value);key=r.k;salt=r.s;mem.clear();for(const [k,v] of Object.entries(r.data))mem.set(k,String(v));real.removeItem(FAIL);start()}catch(x){const n=f.n+1;real.setItem(FAIL,JSON.stringify({n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0}));err.textContent=x.message+(n>=5?' Novas tentativas bloqueadas por alguns instantes.':'');b.disabled=false;b.textContent='Entrar';$('#atlas-pass').select()}};
- overlay('Digite sua senha',...field('atlas-pass','Senha','password',{maxlength:'128'}),err,el('button',{id:'atlas-go',class:'atlas-primary',type:'button',text:'Entrar',onclick:go}),
-  el('details',{class:'atlas-forgot'},el('summary',{text:'Esqueci a senha'}),el('p',{text:'Por segurança, não há como recuperar a senha. Você pode apagar os dados deste aplicativo e começar de novo, depois restaurar um backup exportado anteriormente.'}),el('button',{type:'button',class:'atlas-danger',text:'Apagar dados e recomeçar',onclick:eraseFlow})));
+ const go=async()=>{const b=$('#atlas-go'),f=failState();if(Date.now()<f.until){err.textContent='Muitas tentativas. Aguarde '+Math.ceil((f.until-Date.now())/1000)+' s.';return}b.disabled=true;b.textContent='Convertendo…';try{const data=await openV1(JSON.parse(real.getItem(V1)),$('#atlas-pass').value);key=await deviceKey(true);mem.clear();for(const [k,v] of Object.entries(data))mem.set(k,String(v));await persist();if(!real.getItem(V2))throw Error('Falha ao gravar os dados protegidos.');real.removeItem(V1);real.removeItem(FAIL);start();toast('Pronto! A partir de agora o app abre sem senha.')}catch(x){const n=f.n+1;real.setItem(FAIL,JSON.stringify({n,until:n>=5?Date.now()+Math.min(900,30*2**(n-5))*1000:0}));err.textContent=x.message+(n>=5?' Novas tentativas bloqueadas por alguns instantes.':'');b.disabled=false;b.textContent='Continuar';$('#atlas-pass').select()}};
+ overlay('Última vez com senha',el('p',{text:'Esta versão não usa mais senha: seus dados passam a ser protegidos automaticamente pelo aparelho. Digite a senha que você criou uma única vez para converter os dados.'}),...field('atlas-pass','Senha atual','password',{maxlength:'128'}),err,el('button',{id:'atlas-go',class:'atlas-primary',type:'button',text:'Continuar',onclick:go}),
+  el('details',{class:'atlas-forgot'},el('summary',{text:'Esqueci a senha'}),el('p',{text:'Sem a senha, os dados antigos não podem ser abertos. Você pode apagá-los e começar de novo, depois restaurar um backup exportado anteriormente.'}),el('button',{type:'button',class:'atlas-danger',text:'Apagar dados e recomeçar',onclick:eraseFlow})));
  $('#atlas-pass').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
-function changePassScreen(){
- const err=el('p',{class:'atlas-msg error',role:'alert'});
- overlay('Alterar senha',...field('atlas-old','Senha atual'),...field('atlas-new','Nova senha (mínimo 8 caracteres)','password',{maxlength:'128'}),...field('atlas-new2','Repita a nova senha','password',{maxlength:'128'}),err,
-  el('button',{class:'atlas-primary',type:'button',text:'Salvar nova senha',onclick:async e=>{const b=e.currentTarget;try{const p=$('#atlas-new').value;checkNew(p,$('#atlas-new2').value);b.disabled=true;await saving;await open(JSON.parse(real.getItem(VAULT)),$('#atlas-old').value);const s=crypto.getRandomValues(new Uint8Array(16)),k=await derive(p,s);salt=s;key=k;await persist();closeOverlay();toast('Senha alterada.')}catch(x){err.textContent=x.message;b.disabled=false}}}),
-  el('button',{type:'button',text:'Cancelar',onclick:closeOverlay}));
-}
-function eraseFlow(){const t=prompt('Isto apaga TODOS os dados do '+P.name+' neste aparelho e não pode ser desfeito. Para confirmar, digite APAGAR');if(t===null)return;if(t.trim().toUpperCase()!=='APAGAR'){alert('Nada foi apagado.');return}for(const k of [VAULT,FAIL,CONSENT])real.removeItem(k);const own=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&ownedKey(k))own.push(k)}own.forEach(k=>real.removeItem(k));mem.clear();key=null;location.reload()}
-function lockNow(){(saving||Promise.resolve()).then(()=>location.reload())}
-function checkAutoLock(){if(P.vault&&unlocked&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER_MS)lockNow();hiddenAt=0}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();persist()}else checkAutoLock()});
-window.addEventListener('storage',e=>{if(e.key===VAULT&&unlocked)lockNow()});
+async function eraseFlow(){const t=prompt('Isto apaga TODOS os dados do '+P.name+' neste aparelho e não pode ser desfeito. Para confirmar, digite APAGAR');if(t===null)return;if(t.trim().toUpperCase()!=='APAGAR'){alert('Nada foi apagado.');return}for(const k of [V1,V2,FAIL,CONSENT,...ownedPlain()])real.removeItem(k);mem.clear();key=null;if(KIND==='browser')await idbDel(P.id);location.reload()}
 
 /* ---------- convite por WhatsApp ---------- */
-function siteUrl(){return CFG.siteUrl||''}
-function inviteText(ids,who){const base=siteUrl(),list=CFG.products.filter(p=>ids.includes(p.id));const head=(who?who.trim().slice(0,40)+' te convidou para':'Te convido a')+' experimentar '+(list.length===1?'o '+list[0].name:'os apps do ATLAS')+' — gratuito e com os dados guardados só no seu celular, protegidos por senha.';const lines=list.map(p=>'• '+p.name+': '+p.short+(base?' → '+base+'#'+p.id:''));return [head,'',...lines,'',base?'Baixe aqui (Android): '+base:'Peça o arquivo de instalação a quem te convidou.','Na instalação, o Android pode pedir para permitir apps desta fonte. É uma versão de teste (beta).'].join('\n')}
+function inviteText(ids,who){const base=CFG.siteUrl||'',list=CFG.products.filter(p=>ids.includes(p.id));const head=(who?who.trim().slice(0,40)+' te convidou para':'Te convido a')+' experimentar '+(list.length===1?'o '+list[0].name:'os apps do ATLAS')+' — gratuito, sem cadastro e com os dados guardados só no seu celular, de forma protegida.';const lines=list.map(p=>'• '+p.name+': '+p.short+(base?' → '+base+'#'+p.id:''));return [head,'',...lines,'',base?'Baixe aqui (Android): '+base:'Peça o arquivo de instalação a quem te convidou.','Na instalação, o Android pode pedir para permitir apps desta fonte. É uma versão de teste (beta).'].join('\n')}
 function share(text,whatsapp){if(native&&native.shareText){native.shareText(text,!!whatsapp);return}if(whatsapp){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');return}if(navigator.share)navigator.share({text}).catch(()=>{});else navigator.clipboard?.writeText(text).then(()=>toast('Mensagem copiada.'))}
 function inviteScreen(){
  const box=el('div',{class:'atlas-checks'},...CFG.products.filter(p=>p.id!=='hub').map(p=>el('div',{class:'atlas-check'},el('input',{type:'checkbox',id:'inv-'+p.id,value:p.id,...(p.id===P.id||P.id==='hub'?{checked:''}:{})}),el('label',{for:'inv-'+p.id,text:p.name+' — '+p.short}))));
- const preview=el('textarea',{id:'atlas-inv-text',rows:'9',readonly:''});const ids=()=>[...box.querySelectorAll('input:checked')].map(i=>i.value);
- const upd=()=>{preview.value=inviteText(ids(),$('#atlas-inv-name').value)};box.addEventListener('change',upd);
+ const preview=el('textarea',{id:'atlas-inv-text',rows:'9',readonly:''}),ids=()=>[...box.querySelectorAll('input:checked')].map(i=>i.value),upd=()=>{preview.value=inviteText(ids(),$('#atlas-inv-name').value)};box.addEventListener('change',upd);
  overlay('Convidar pelo WhatsApp',el('p',{text:'Escolha os apps e revise a mensagem. Você decide para quem enviar no WhatsApp; nada é enviado automaticamente e seus dados não vão na mensagem.'}),box,...field('atlas-inv-name','Seu nome na mensagem (opcional)','text',{maxlength:'40'}),el('label',{for:'atlas-inv-text',text:'Mensagem'}),preview,
   el('button',{class:'atlas-primary',type:'button',text:'Abrir no WhatsApp',onclick:()=>{if(!ids().length){toast('Escolha ao menos um app.');return}share(preview.value,true)}}),
   el('button',{type:'button',text:'Outras formas de compartilhar',onclick:()=>{if(ids().length)share(preview.value,false)}}),el('button',{type:'button',text:'Fechar',onclick:closeOverlay}));
@@ -94,13 +96,11 @@ function inviteScreen(){
 }
 
 /* ---------- menu ---------- */
-function toast(t){let x=$('#atlas-toast');if(!x){x=el('div',{id:'atlas-toast',role:'status'});document.body.append(x)}x.textContent=t;x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,3000)}
-function menu(){
- const items=[['Convidar pelo WhatsApp',inviteScreen],...(P.vault?[['Bloquear agora',lockNow],['Alterar senha',changePassScreen]]:[]),['Privacidade e termos',()=>privacyView(menu)],...(P.vault?[['Meus dados (exportar ou apagar)',dataScreen]]:[])];
- overlay('Menu',...items.map(([t,f])=>el('button',{type:'button',class:'atlas-menu-item',text:t,onclick:f})),el('button',{type:'button',text:'Fechar',onclick:closeOverlay}),el('p',{class:'atlas-small',text:P.name+' · versão '+CFG.versionName+' · teste beta'}));
-}
-function privacyView(back){overlay('Privacidade e termos',el('iframe',{src:'privacidade.html',title:'Política de Privacidade e Termos de Uso',class:'atlas-doc'}),el('button',{type:'button',class:'atlas-primary',text:'Voltar',onclick:back}))}
-function dataScreen(){overlay('Meus dados',el('p',{text:'Exportar: use a opção de backup do próprio aplicativo (seção “Dados e backup” ou “Exportar”). Prefira o backup protegido por senha. O arquivo fica com você.'}),el('p',{text:'Apagar: remove todos os dados deste aplicativo neste aparelho, inclusive a senha e o consentimento. Desinstalar o app também apaga tudo.'}),el('p',{text:'Dúvidas sobre privacidade: '+CFG.privacyEmail}),el('button',{type:'button',class:'atlas-danger',text:'Apagar todos os dados',onclick:eraseFlow}),el('button',{type:'button',text:'Voltar',onclick:menu}))}
+function lockItem(){if(!P.vault||!native||!native.deviceLockAvailable)return [];let on=false,avail=false;try{avail=native.deviceLockAvailable();on=native.deviceLockEnabled()}catch{}
+ if(!avail)return [el('p',{class:'atlas-small',text:'Para exigir digital ou PIN ao abrir, ative primeiro o bloqueio de tela do celular.'})];
+ return [el('button',{type:'button',class:'atlas-menu-item',id:'atlas-lock-toggle','aria-pressed':String(on),text:on?'Desbloqueio com digital/PIN do celular: ligado':'Exigir digital/PIN do celular ao abrir',onclick:()=>native.setDeviceLock(!on)})]}
+function menu(){overlay('Menu',el('button',{type:'button',class:'atlas-menu-item',text:'Convidar pelo WhatsApp',onclick:inviteScreen}),...lockItem(),el('button',{type:'button',class:'atlas-menu-item',text:'Privacidade e termos',onclick:()=>privacyView(menu)}),...(P.vault?[el('button',{type:'button',class:'atlas-menu-item',text:'Meus dados (exportar ou apagar)',onclick:dataScreen})]:[]),el('button',{type:'button',text:'Fechar',onclick:closeOverlay}),el('p',{class:'atlas-small',text:P.name+' · versão '+CFG.versionName+' · teste beta'}))}
+function dataScreen(){overlay('Meus dados',el('p',{text:'Seus dados ficam cifrados neste aparelho. Exportar: use a opção de backup do próprio aplicativo (seção “Dados e backup” ou “Exportar”). Prefira o backup protegido por senha e guarde o arquivo em local seguro.'}),el('p',{text:'Apagar: remove todos os dados deste aplicativo neste aparelho, inclusive o consentimento. Desinstalar o app também apaga tudo.'}),el('p',{text:'Dúvidas sobre privacidade: '+CFG.privacyEmail}),el('button',{type:'button',class:'atlas-danger',text:'Apagar todos os dados',onclick:eraseFlow}),el('button',{type:'button',text:'Voltar',onclick:menu}))}
 function menuButton(){if($('#atlas-menu-btn'))return;document.body.append(el('button',{id:'atlas-menu-btn',type:'button','aria-label':'Menu ATLAS: convidar, privacidade e segurança',text:'☰',onclick:menu}))}
 
 /* ---------- ponte nativa: arquivos e impressão ---------- */
@@ -114,12 +114,12 @@ if(native){
 
 /* ---------- inicialização ---------- */
 function runApp(){document.querySelectorAll('script[type="text/atlas-app"]').forEach(old=>{const s=document.createElement('script');s.textContent=old.textContent;old.replaceWith(s)})}
-function start(){unlocked=true;closeOverlay();runApp();menuButton()}
+function start(){if(started)return;started=true;closeOverlay();runApp();menuButton()}
 function boot(){
- if(!window.isSecureContext||!crypto.subtle){overlay('Ambiente não seguro',msg('Este aplicativo precisa ser aberto pelo app instalado ou por um endereço https. Os dados não foram abertos.'));return}
- if(P.vault)Object.defineProperty(window,'localStorage',{value:shim,configurable:true});
- const after=()=>{if(!P.vault){start();return}real.getItem(VAULT)?unlockScreen():createScreen()};
- if(P.vault&&needsConsent())consentScreen(after);else after();
+ if(!window.isSecureContext||!crypto.subtle||(P.vault&&KIND==='browser'&&!window.indexedDB)){overlay('Ambiente não seguro',el('p',{class:'atlas-msg error',role:'alert',text:'Este aplicativo precisa ser aberto pelo app instalado ou por um endereço https. Os dados não foram abertos.'}));return}
+ if(!P.vault){start();return}
+ Object.defineProperty(window,'localStorage',{value:shim,configurable:true});
+ if(needsConsent())consentScreen(openVault);else openVault();
 }
 document.body.classList.add('atlas-locked');boot();
 })();

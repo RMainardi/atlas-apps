@@ -2,9 +2,9 @@
 
 ## Antes de convidar
 - Instale os 10 APKs em pelo menos dois celulares Android diferentes, de preferência um antigo (Android 7 a 9) e um recente.
-- Em cada app: aceite a política, crie a senha, registre algo, feche o app, reabra, digite a senha e confira os dados.
+- Em cada app: aceite a política, registre algo, feche o app, reabra e confira os dados (o app abre sem senha).
 - Teste exportar e restaurar o backup protegido, convidar pelo WhatsApp e, no Hub, abrir outro app instalado.
-- Confira que o print de tela aparece preto (proteção de tela ativa) e que, depois de 3 minutos em segundo plano, o app pede a senha de novo.
+- Confira que o print de tela aparece preto (proteção de tela ativa). No menu ☰, ligue o desbloqueio pela digital/PIN e confira que, após 3 minutos em segundo plano, o app pede a verificação do celular.
 
 ## Quem convidar
 Comece com 5 a 15 pessoas de confiança, por perfil:
@@ -12,11 +12,11 @@ Comece com 5 a 15 pessoas de confiança, por perfil:
 - finanças.ia, saúde.ia e vida.ia: uso pessoal;
 - estudo.ia: estudantes.
 
-Explique que é uma versão de teste, que não existe recuperação de senha e que convém exportar backups.
+Explique que é uma versão de teste e que convém exportar backups.
 
 ## O que observar (1 a 2 semanas)
 1. Conseguiram instalar sozinhos? Em que passo travaram (fontes desconhecidas, Play Protect)?
-2. Criaram e lembraram a senha?
+2. Entenderam o aviso de privacidade? Alguém ligou o desbloqueio pela digital?
 3. Qual tarefa principal fizeram em cada app e quanto tempo levou?
 4. Algo confuso, lento ou com erro? Peça print, quando possível. A proteção de tela bloqueia prints dentro do app; peça para descreverem ou fotografarem com outro aparelho.
 5. Usariam de novo? Indicariam a alguém?

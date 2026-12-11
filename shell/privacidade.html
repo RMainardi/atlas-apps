@@ -12,7 +12,7 @@
 
 <h2>2. Resumo</h2>
 <ul>
-<li>Tudo o que você registra fica <strong>somente no seu aparelho</strong>, protegido por uma senha criada por você.</li>
+<li>Tudo o que você registra fica <strong>somente no seu aparelho</strong>, guardado de forma cifrada. Não é preciso criar senha.</li>
 <li>Os aplicativos <strong>não têm servidor</strong>: não enviamos, não recebemos e não temos acesso aos seus dados.</li>
 <li>Não há anúncios, rastreadores, análise de uso nem venda ou compartilhamento de dados.</li>
 <li>Os dados só saem do aparelho quando <strong>você</strong> decide: exportar um backup, imprimir, gerar um arquivo ou compartilhar uma mensagem.</li>
@@ -30,9 +30,9 @@
 
 <h2>6. Segurança</h2>
 <ul>
-<li>Os dados de cada aplicativo ficam cifrados no aparelho (AES-GCM de 256 bits, com chave derivada da sua senha por PBKDF2-SHA-256). Enquanto o aplicativo está aberto e desbloqueado, os dados ficam na memória.</li>
-<li>O aplicativo bloqueia após alguns minutos em segundo plano e limita tentativas de senha.</li>
-<li>Não existe recuperação de senha. Se esquecer a senha, os dados não poderão ser abertos; mantenha backups.</li>
+<li>Os dados de cada aplicativo ficam cifrados no aparelho (AES-GCM de 256 bits). No Android, a chave é protegida pelo Android Keystore, o cofre de chaves do sistema; na versão para navegador, fica guardada no próprio navegador, sem possibilidade de exportação. Enquanto o aplicativo está aberto, os dados ficam na memória.</li>
+<li>No Android, você pode exigir a digital ou o PIN do celular para abrir o aplicativo (menu ☰). Mantenha o bloqueio de tela do celular ativado.</li>
+<li>Se os dados do aplicativo forem apagados ou o aplicativo for desinstalado, as informações deixam de existir no aparelho. Mantenha backups.</li>
 <li>Backups exportados sem senha não são cifrados. Prefira o “backup protegido”. Guarde arquivos exportados em local seguro.</li>
 <li>Nenhum sistema é totalmente imune: um aparelho com vírus, desbloqueado ou com acesso indevido pode expor dados. Mantenha o sistema atualizado e use bloqueio de tela.</li>
 </ul>
