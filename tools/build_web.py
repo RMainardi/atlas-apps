@@ -33,7 +33,12 @@ TEXT = [
  ("Solicitação simulada", "Solicitação"), ("Adicionar checklist fictício", "Adicionar checklist"),
  (" Use dados fictícios.", ""),
  ("laboratório 0.6", "beta"),
- ("'Aprovações simuladas'", "'Aprovações'"), (" Aprovação apenas simulada: não executa agentes nem envia mensagens.", " O app não executa ações nem envia mensagens sozinho."),
+ ("'Aprovações simuladas'", "'Aprovações'"), ("Aprovar simulação", "Aprovar"),
+ ("<small>Simulação: nenhuma ação externa ou aprovação automática.", "<small>Nenhuma ação externa ou aprovação automática."),
+ ("'decisoes-simuladas.txt'", "'decisoes.txt'"), ("<p>Apenas simulação. Não altera solicitações nem envia ações externas.", "<p>Prévia: não altera solicitações nem envia ações externas."),
+ ("Política simulada", "Política"), ("solicitações pendentes (simulação).", "solicitações pendentes (prévia)."),
+ ("'Retomar fila simulada':'Pausar fila simulada'", "'Retomar fila':'Pausar fila'"),
+ (" Aprovação apenas simulada: não executa agentes nem envia mensagens.", " O app não executa ações nem envia mensagens sozinho."),
 ]
 
 def transform(src, prod, cfg, site_url):
