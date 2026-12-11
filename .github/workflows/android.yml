@@ -39,6 +39,7 @@ jobs:
           python -m pip install --quiet playwright
           python -m playwright install --with-deps chromium
           python tests/test_shell.py
+          python tests/test_visual.py
 
       - name: Preparar chave de assinatura
         env:
