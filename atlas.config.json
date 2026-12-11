@@ -1,6 +1,6 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.4",
+  "versionName": "1.0.0-beta.5",
   "baseVersionCode": 100,
   "controller": "Atlas.ia",
   "privacyEmail": "atlas.ecossistema@gmail.com",
@@ -37,11 +37,13 @@
         "atlas.piloto.01.life"
       ],
       "tips": [
-        "Toque em “Nova atividade” para planejar algo do seu dia.",
+        "Registre como você está hoje e marque seus hábitos no topo da tela.",
         "Marque como concluída quando fizer; dá para reabrir.",
         "Em Recursos, crie hábitos e metas no seu ritmo, sem cobrança."
       ],
       "priority": [
+        "Diário privado",
+        "Equilíbrio e constância",
         "Hábitos e consistência",
         "Metas e marcos",
         "Revisão dos últimos 7 dias",
@@ -112,11 +114,14 @@
         "atlas.piloto.01.focus"
       ],
       "tips": [
-        "Toque em “Nova tarefa” e escolha o prazo e a prioridade.",
+        "Escreva no campo do topo, por exemplo “Pagar conta amanhã !alta #casa”, e a tarefa é criada com data e prioridade.",
         "Veja a semana em Recursos › Agenda de sete dias.",
         "Organize tarefas por projeto, com subtarefas."
       ],
       "priority": [
+        "Pomodoro",
+        "Matriz de prioridades",
+        "Concluídas recentemente",
         "Agenda de sete dias",
         "Gerenciar projetos",
         "Repetir tarefas",
@@ -135,11 +140,13 @@
         "atlas.piloto.01.study"
       ],
       "tips": [
-        "Crie um cartão com pergunta, resposta e matéria.",
+        "Toque em “Estudar agora” para revisar os cartões do dia em tela cheia.",
         "Revise os cartões do dia; o app agenda a próxima revisão sozinho.",
         "Importe vários cartões de uma vez em Recursos."
       ],
       "priority": [
+        "Simulado",
+        "Progresso e previsão",
         "Sessão guiada de revisão",
         "Cartão de lacuna",
         "Planejamento de revisão",

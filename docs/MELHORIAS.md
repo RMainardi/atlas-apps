@@ -11,13 +11,13 @@ Barra superior translúcida com menu ☰, cartão de resumo em degradê, cartõe
 ## saúde.ia (Strava, Hevy, Strong) — beta.4 ✅
 1 anel da meta semanal · 2 calendário do mês · 3 semanas ativas · 4 aviso de novo recorde · 5 1RM estimado · 6 gráfico de evolução de carga · 7 calculadora de anilhas · 8 repetir último treino · 9 modalidades do mês · 10 exportação CSV.
 
-## foco.ia (Todoist, TickTick) — próximo lote
+## foco.ia (Todoist, TickTick) — beta.5 ✅
 Adição rápida em linguagem natural · Matriz de Eisenhower · Pomodoro · histórico de sessões de foco · contadores hoje/atrasadas/7 dias · etiquetas e filtros · progresso do dia · adiar para amanhã · concluídas recentes · produtividade da semana.
 
-## estudo.ia (Anki, Quizlet)
+## estudo.ia (Anki, Quizlet) — beta.5 ✅
 Sessão em tela cheia · cartões novos/aprendendo/maduros · dias de estudo · meta diária · busca · matérias com contagem · simulado de múltipla escolha · previsão de 30 dias · exportação TSV · ordem embaralhada.
 
-## vida.ia (Daylio, Fabulous)
+## vida.ia (Daylio, Fabulous) — beta.5 ✅
 Diário privado com humor · gráfico de humor · exportação seletiva do diário · check-in rápido de hábitos · roda da vida por área · gratidão · planejar amanhã · intenção do dia · calendário de constância · modo essencial.
 
 ## casa.ia (Bring!, Listonic)
