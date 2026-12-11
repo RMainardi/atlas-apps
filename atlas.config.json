@@ -1,6 +1,6 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.3",
+  "versionName": "1.0.0-beta.4",
   "baseVersionCode": 100,
   "controller": "Atlas.ia",
   "privacyEmail": "atlas.ecossistema@gmail.com",
@@ -60,7 +60,7 @@
         "atlas.piloto.01.money"
       ],
       "tips": [
-        "Toque em “Novo lançamento” para registrar uma receita ou despesa.",
+        "Toque em “Novo lançamento” ou use os atalhos de categoria para registrar uma despesa.",
         "Crie suas contas em Recursos › Contas e transferências para ver os saldos.",
         "Importe um extrato CSV ou OFX do banco para ganhar tempo."
       ],
@@ -92,6 +92,7 @@
         "Treino do dia",
         "Cronômetro de descanso",
         "Metas da semana",
+        "Evolução e ferramentas",
         "Fichas de treino",
         "Calculadora de ritmo",
         "Recordes pessoais",
