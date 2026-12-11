@@ -1,0 +1,117 @@
+name: APKs ATLAS
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atlas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gerar arquivos web dos apps e site de download
+        run: python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
+
+      - name: Testar cofre, LGPD e convite (Chromium)
+        run: |
+          python -m pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+          python tests/test_shell.py
+
+      - name: Preparar chave de assinatura
+        env:
+          ATLAS_KEYSTORE_B64: ${{ secrets.ATLAS_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$ATLAS_KEYSTORE_B64" ]; then
+            echo "::error::Segredos de assinatura ausentes. Configure ATLAS_KEYSTORE_B64, ATLAS_KEYSTORE_PASSWORD, ATLAS_KEY_ALIAS e ATLAS_KEY_PASSWORD (docs/PUBLICAR.md)."
+            exit 1
+          fi
+          echo "$ATLAS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/atlas.jks"
+          echo "ATLAS_KEYSTORE=$RUNNER_TEMP/atlas.jks" >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar os 10 APKs assinados
+        env:
+          ATLAS_KEYSTORE_PASSWORD: ${{ secrets.ATLAS_KEYSTORE_PASSWORD }}
+          ATLAS_KEY_ALIAS: ${{ secrets.ATLAS_KEY_ALIAS }}
+          ATLAS_KEY_PASSWORD: ${{ secrets.ATLAS_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Conferir assinatura e organizar arquivos
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p dist
+          for f in app/build/outputs/apk/*/release/*.apk; do
+            id=$(basename "$(dirname "$(dirname "$f")")")
+            "$BT/apksigner" verify --print-certs "$f" | head -3
+            cp "$f" "dist/atlas-$id.apk"
+          done
+          test "$(ls dist/*.apk | wc -l)" -eq 10
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          rm -f "$RUNNER_TEMP/atlas.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-apks
+          path: dist/
+          retention-days: 30
+
+      - uses: actions/upload-pages-artifact@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          path: site/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-apks
+          path: dist/
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ATLAS ${{ github.ref_name }}
+          prerelease: false
+          make_latest: 'true'
+          body: |
+            Versão de teste do ATLAS. Baixe pela página de download do projeto ou pelos arquivos abaixo.
+            Confira os hashes em SHA256SUMS.txt.
+          files: dist/*
+
+  pages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,38 @@
+# Como gerar os APKs e a página de download (GitHub)
+
+Tempo estimado: 20 a 30 minutos na primeira vez. Não precisa instalar nada no computador.
+
+## 1. Criar o repositório
+1. Entre em github.com (crie uma conta gratuita, se ainda não tiver).
+2. Clique em **New repository**. Nome sugerido: `atlas-apps`.
+3. Escolha **Public**. É necessário para que os testadores baixem os APKs sem login e para a página de download gratuita (GitHub Pages). O código não contém senhas nem dados de usuários; a chave de assinatura fica nos segredos, que não são públicos.
+4. Clique em **Create repository**.
+
+## 2. Enviar os arquivos
+1. Extraia o ZIP `atlas-apps-repositorio.zip` no computador.
+2. No repositório, clique em **uploading an existing file** (ou **Add file › Upload files**).
+3. Arraste **todo o conteúdo** da pasta extraída (não a pasta em si) e clique em **Commit changes**.
+4. Confira se a pasta `.github/workflows` apareceu. Pastas que começam com ponto podem ficar ocultas no computador. Se ela não aparecer, use **Add file › Create new file**, digite o nome `.github/workflows/android.yml`, cole o conteúdo do arquivo `android.yml` e confirme.
+
+## 3. Cadastrar a chave de assinatura (uma única vez)
+Em **Settings › Secrets and variables › Actions › New repository secret**, crie os quatro segredos indicados em `LEIA-ME_CHAVES.txt` (pacote de chaves enviado separadamente):
+`ATLAS_KEYSTORE_B64`, `ATLAS_KEYSTORE_PASSWORD`, `ATLAS_KEY_ALIAS`, `ATLAS_KEY_PASSWORD`.
+
+## 4. Ativar a página de download
+Em **Settings › Pages**, em **Source**, escolha **GitHub Actions**.
+
+## 5. Gerar os APKs
+- A cada envio de arquivos, a aba **Actions** roda os testes e compila os 10 APKs (cerca de 10 minutos). Ao final, os APKs ficam em **Artifacts › atlas-apks**, para você testar antes de divulgar.
+- Para **publicar para os testadores**: **Releases › Draft a new release › Choose a tag**, digite `v1.0.0-beta.1`, clique em **Create new tag** e depois em **Publish release**. O GitHub anexa os APKs à release e publica a página `https://SEU-USUARIO.github.io/atlas-apps/`.
+- Os convites enviados pelos apps apontam para essa página. Os links "Baixar para Android" sempre levam à release mais recente.
+
+## 6. Atualizar
+Altere os arquivos, envie de novo e publique uma nova release com outra tag (`v1.0.0-beta.2`, ...). Os testadores instalam por cima e os dados são mantidos, desde que a mesma chave seja usada.
+
+## Se algo falhar
+- **"Segredos de assinatura ausentes"**: revise o passo 3. Os nomes precisam ser exatamente iguais.
+- **Erro na compilação**: abra o passo vermelho em **Actions**, copie as últimas linhas do erro e envie para correção.
+- **Página não publicada**: revise o passo 4 e publique a release de novo.
+
+## Identificação dos apps
+O prefixo está em `atlas.config.json` (`packagePrefix`: `br.com.atlasia`). **Decida antes da primeira release pública**: se mudar depois, os testadores terão de desinstalar o app antigo e perderão os dados que não estiverem em backup.

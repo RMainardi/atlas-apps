@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Exigida pelo WebView; o conteúdo do app não acessa a rede (bloqueio no código e por CSP). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <queries>
+        <package android:name="${atlasPrefix}.hub" />
+        <package android:name="${atlasPrefix}.vida" />
+        <package android:name="${atlasPrefix}.financas" />
+        <package android:name="${atlasPrefix}.saude" />
+        <package android:name="${atlasPrefix}.foco" />
+        <package android:name="${atlasPrefix}.estudo" />
+        <package android:name="${atlasPrefix}.casa" />
+        <package android:name="${atlasPrefix}.pessoal" />
+        <package android:name="${atlasPrefix}.gestao" />
+        <package android:name="${atlasPrefix}.autonomo" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/AtlasTheme">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="atlas_bg">#F6F7F8</color>
+    <style name="AtlasTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/atlas_bg</item>
+        <item name="android:statusBarColor">@color/atlas_brand</item>
+        <item name="android:navigationBarColor">@color/atlas_bg</item>
+    </style>
+</resources>

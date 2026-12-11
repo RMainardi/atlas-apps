@@ -1,0 +1,78 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+def cfg = new JsonSlurper().parse(rootProject.file('atlas.config.json'), 'UTF-8')
+def info = rootProject.file('build-web/build-info.json')
+def siteUrl = info.exists() ? (new JsonSlurper().parse(info, 'UTF-8').siteUrl ?: '') : ''
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as Integer
+def ks = System.getenv('ATLAS_KEYSTORE')
+
+android {
+    namespace 'br.com.atlasia.shell'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 35
+        versionCode((cfg.baseVersionCode as Integer) + runNumber)
+        versionName cfg.versionName
+        manifestPlaceholders = [atlasPrefix: cfg.packagePrefix]
+        buildConfigField 'String', 'SITE_URL', "\"${siteUrl}\""
+    }
+
+    flavorDimensions = ['produto']
+    productFlavors {
+        cfg.products.each { p ->
+            create(p.id) {
+                dimension 'produto'
+                applicationId "${cfg.packagePrefix}.${p.id}"
+                resValue 'string', 'app_name', p.name
+                resValue 'color', 'atlas_brand', p.color
+                buildConfigField 'String', 'PRODUCT', "\"${p.id}\""
+            }
+        }
+    }
+
+    cfg.products.each { p ->
+        sourceSets.maybeCreate(p.id).assets.srcDirs = [rootProject.file("build-web/${p.id}")]
+    }
+
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ATLAS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ATLAS_KEY_ALIAS')
+                keyPassword System.getenv('ATLAS_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

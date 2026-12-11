@@ -1,0 +1,30 @@
+# Roteiro do teste com usuários (beta)
+
+## Antes de convidar
+- Instale os 10 APKs em pelo menos dois celulares Android diferentes, de preferência um antigo (Android 7 a 9) e um recente.
+- Em cada app: aceite a política, crie a senha, registre algo, feche o app, reabra, digite a senha e confira os dados.
+- Teste exportar e restaurar o backup protegido, convidar pelo WhatsApp e, no Hub, abrir outro app instalado.
+- Confira que o print de tela aparece preto (proteção de tela ativa) e que, depois de 3 minutos em segundo plano, o app pede a senha de novo.
+
+## Quem convidar
+Comece com 5 a 15 pessoas de confiança, por perfil:
+- autônomo.ia: manicure, cabeleireiro, barbeiro e outros profissionais;
+- finanças.ia, saúde.ia e vida.ia: uso pessoal;
+- estudo.ia: estudantes.
+
+Explique que é uma versão de teste, que não existe recuperação de senha e que convém exportar backups.
+
+## O que observar (1 a 2 semanas)
+1. Conseguiram instalar sozinhos? Em que passo travaram (fontes desconhecidas, Play Protect)?
+2. Criaram e lembraram a senha?
+3. Qual tarefa principal fizeram em cada app e quanto tempo levou?
+4. Algo confuso, lento ou com erro? Peça print, quando possível. A proteção de tela bloqueia prints dentro do app; peça para descreverem ou fotografarem com outro aparelho.
+5. Usariam de novo? Indicariam a alguém?
+
+Receba os retornos pelo e-mail atlas.ecossistema@gmail.com ou pelo WhatsApp. Não peça aos testadores que enviem backups ou dados registrados.
+
+## Limites conhecidos desta beta
+- Sem sincronização entre aparelhos: para trocar de celular, use exportar e restaurar o backup.
+- Agendamento por voz do autônomo.ia pode não funcionar dentro do app Android.
+- Lembretes e notificações ainda não existem.
+- No iPhone, apenas a versão no navegador; o Safari pode limpar dados de sites pouco usados, então exporte backups.

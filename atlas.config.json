@@ -1,0 +1,21 @@
+{
+  "packagePrefix": "br.com.atlasia",
+  "versionName": "1.0.0-beta.1",
+  "baseVersionCode": 100,
+  "controller": "Atlas.ia",
+  "privacyEmail": "atlas.ecossistema@gmail.com",
+  "policyVersion": "2026-12-10",
+  "downloadSiteUrl": "",
+  "products": [
+    {"id": "hub", "file": "index.html", "name": "ATLAS Hub", "short": "Catálogo do ecossistema ATLAS", "color": "#24323f", "letter": "A", "vault": false, "keys": ["atlas-hub-favorites-v1"]},
+    {"id": "vida", "file": "vida.html", "name": "vida.ia", "short": "Rotina, metas e hábitos", "color": "#6b4fa0", "letter": "V", "vault": true, "keys": ["atlas.piloto.01.life"]},
+    {"id": "financas", "file": "financas.html", "name": "finanças.ia", "short": "Lançamentos, contas, parcelas e assinaturas", "color": "#206b52", "letter": "F", "vault": true, "keys": ["atlas.piloto.01.money"]},
+    {"id": "saude", "file": "saude.html", "name": "saúde.ia", "short": "Atividades, ritmo e fichas de treino", "color": "#b5432f", "letter": "S", "vault": true, "sensitive": true, "keys": ["atlas.piloto.01.health"]},
+    {"id": "foco", "file": "foco.html", "name": "foco.ia", "short": "Tarefas, projetos e semana", "color": "#2c5aa0", "letter": "F", "vault": true, "keys": ["atlas.piloto.01.focus"]},
+    {"id": "estudo", "file": "estudo.html", "name": "estudo.ia", "short": "Cartões e revisão espaçada", "color": "#8a5a00", "letter": "E", "vault": true, "keys": ["atlas.piloto.01.study"]},
+    {"id": "casa", "file": "casa.html", "name": "casa.ia", "short": "Compras, preços e validade", "color": "#4d6b2a", "letter": "C", "vault": true, "keys": ["atlas.piloto.01.home"]},
+    {"id": "pessoal", "file": "pessoal.html", "name": "pessoal.ia", "short": "Fila de solicitações com revisão", "color": "#5b5b6b", "letter": "P", "vault": true, "keys": ["atlas.piloto.01.approval"]},
+    {"id": "gestao", "file": "gestao.html", "name": "gestão.ia", "short": "Checklists, prazos e evidências", "color": "#3d4f63", "letter": "G", "vault": true, "keys": ["atlas.piloto.01.audit"]},
+    {"id": "autonomo", "file": "autonomo.html", "name": "autônomo.ia", "short": "Agenda, clientes, caixa e insumos para profissionais", "color": "#a0386b", "letter": "A", "vault": true, "thirdParty": true, "keys": ["atlas.autonomo."]}
+  ]
+}
