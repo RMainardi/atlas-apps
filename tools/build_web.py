@@ -48,7 +48,7 @@ def transform(src, prod, cfg, site_url):
     n = t.count("<script>")
     assert n >= 1, prod["id"]
     t = t.replace("<script>", '<script type="text/atlas-app">')
-    conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "priority")},
+    conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "priority", "sign", "signTypes")},
             "products": [{k: p[k] for k in ("id", "name", "short", "file")} for p in cfg["products"]],
             "controller": cfg["controller"], "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
             "versionName": cfg["versionName"], "siteUrl": site_url}
@@ -120,9 +120,11 @@ def main():
             shutil.copy(ROOT / "shell/atlas-shell.js", d)
             shutil.copy(ROOT / "shell/atlas-shell.css", d)
             (d / "privacidade.html").write_text(pol, encoding="utf-8")
+            shutil.copy(ROOT / "shell/verificar.html", d)
         left = len(re.findall("Use dados fictícios", page))
         report.append(f"{p['id']}: {p['file']} ({len(page)} bytes){' — aviso remanescente' if left else ''}")
     (site / "privacidade.html").write_text(pol, encoding="utf-8")
+    shutil.copy(ROOT / "shell/verificar.html", site)
     (site / "index.html").write_text(site_page(cfg, site_url, apk_base), encoding="utf-8")
     (out / "build-info.json").write_text(json.dumps({"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"]}, ensure_ascii=False), encoding="utf-8")
     print("\n".join(report)); print("site:", site_url or "(sem URL: convites sem link)")

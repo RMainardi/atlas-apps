@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Conferir assinatura — ATLAS</title>
+<style>
+:root{--a:#0f4c81;color-scheme:light dark}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f9;color:#1d2733}
+main{max-width:640px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}.sub{color:#5b6773;margin:0 0 18px}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin:14px 0}
+label.drop{display:block;border:2px dashed #b9c3cf;border-radius:16px;padding:22px;text-align:center;cursor:pointer;font-weight:600}
+input[type=file]{display:block;margin:10px auto 0}
+textarea{width:100%;box-sizing:border-box;min-height:90px;border-radius:12px;border:1px solid #c9d1da;padding:10px;font:13px ui-monospace,monospace}
+button{min-height:46px;border-radius:12px;border:0;background:var(--a);color:#fff;font-weight:600;padding:0 18px;margin-top:10px;font-size:15px}
+.res{font-size:1.1rem;font-weight:700;padding:14px;border-radius:14px;margin:0}
+.ok{background:#e3f6ee;color:#11633f}.bad{background:#fdecea;color:#9b2c2c}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:14px 0 0}dt{color:#5b6773}dd{margin:0;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:#f4f6f9;border-radius:12px;padding:12px;font:14px/1.5 inherit}
+img{max-width:240px;background:#fff;border-radius:8px}
+details{margin-top:14px}small{color:#5b6773}
+@media (prefers-color-scheme:dark){body{background:#0f141b;color:#e6edf3}.card{background:#1b2430}pre{background:#121820}textarea{background:#121820;color:inherit;border-color:#334}.sub,dt,small{color:#9aa6b0}.ok{background:#173a2a;color:#9ff0c6}.bad{background:#3a1c1c;color:#ffb4a8}}
+</style>
+</head>
+<body>
+<main>
+<h1>Conferir assinatura</h1>
+<p class="sub">Confira um documento assinado em um app ATLAS. A conferência acontece neste navegador: o arquivo não é enviado a lugar nenhum.</p>
+<div class="card">
+<label class="drop" for="file">Escolha o arquivo de conferência (.json)<input type="file" id="file" accept=".json,application/json"></label>
+<details><summary>Ou cole o conteúdo do arquivo</summary><textarea id="paste" aria-label="Conteúdo do arquivo de conferência"></textarea><button type="button" id="go">Conferir</button></details>
+</div>
+<div class="card" id="out" hidden aria-live="polite"></div>
+<div class="card"><b>Como funciona</b>
+<p><small>O app monta o conteúdo assinado (documento, nome, aceite, data, chave pública do aparelho e o código da rubrica) em uma ordem fixa, calcula o SHA-256 e lacra com uma chave ECDSA P-256 que fica guardada só no aparelho. Esta página refaz o cálculo e confere o lacre com a chave pública que vem no arquivo.</small></p>
+<p><small>Resultado positivo comprova que o conteúdo não mudou depois da assinatura e que ele foi lacrado pela chave daquele aparelho. A identidade de quem assinou não é comprovada por si só: para isso, assine também no gov.br.</small></p></div>
+</main>
+<script>
+'use strict';
+const enc=new TextEncoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const sha=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function canonical(d){return JSON.stringify({formato:d.formato,documento:{app:d.documento.app,appId:d.documento.appId,tipo:d.documento.tipo,titulo:d.documento.titulo,texto:d.documento.texto,registro:d.documento.registro||''},assinante:{nome:d.assinante.nome},aceiteMetodo:d.aceiteMetodo,assinadoEm:d.assinadoEm,aparelho:{chavePublica:{crv:d.aparelho.chavePublica.crv,kty:d.aparelho.chavePublica.kty,x:d.aparelho.chavePublica.x,y:d.aparelho.chavePublica.y}},rubricaSha256:d.rubricaSha256})}
+async function verify(d){if(!d||d.formato!=='atlas-assinatura-1')return [false,'Este arquivo não é uma assinatura ATLAS.'];
+ if(await sha(d.rubrica||'')!==d.rubricaSha256)return [false,'A rubrica foi alterada.'];
+ const c=canonical(d);if(await sha(c)!==d.hash)return [false,'O conteúdo foi alterado depois da assinatura.'];
+ const k=await crypto.subtle.importKey('jwk',{...d.aparelho.chavePublica,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ return (await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,unb64(d.assinatura),enc.encode(c)))?[true,'Documento íntegro: não foi alterado depois de assinado.']:[false,'A assinatura não confere.']}
+function t(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function when(i){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(i||'');return m?`${m[3]}/${m[2]}/${m[1]} às ${m[4]}h${m[5]} (${i.slice(-6)})`:i}
+async function run(text){const out=document.getElementById('out');out.hidden=false;out.replaceChildren();let d;
+ try{d=JSON.parse(text)}catch{out.append(t('p','✗ Arquivo inválido.','res bad'));return}
+ let r;try{r=await verify(d)}catch(e){r=[false,'Não foi possível conferir: '+e.message]}
+ out.append(t('p',(r[0]?'✓ ':'✗ ')+r[1],'res '+(r[0]?'ok':'bad')));
+ if(!d||!d.documento)return;
+ const dl=t('dl');for(const [a,b] of [['Documento',d.documento.tipo+' — '+d.documento.titulo],['Assinado por',d.assinante&&d.assinante.nome],['Data',when(d.assinadoEm)],['Aplicativo',d.documento.app],['Chave do aparelho',d.aparelho&&d.aparelho.impressao],['Código',d.codigo],['SHA-256',d.hash]]){dl.append(t('dt',a),t('dd',b||'—'))}
+ out.append(dl,t('pre',d.documento.texto||''));if(/^data:image\/png;base64,/.test(d.rubrica||'')){const i=document.createElement('img');i.src=d.rubrica;i.alt='Rubrica';out.append(i)}}
+document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)f.text().then(run)});
+document.getElementById('go').addEventListener('click',()=>run(document.getElementById('paste').value));
+</script>
+</body>
+</html>

@@ -41,6 +41,7 @@ jobs:
           python tests/test_shell.py
           python tests/test_visual.py
           python tests/test_rounds.py
+          python tests/test_sign.py
 
       - name: Preparar chave de assinatura
         env:

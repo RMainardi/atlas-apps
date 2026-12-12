@@ -184,3 +184,21 @@ html.atlas-fs1 body{zoom:1.12}html.atlas-fs2 body{zoom:1.25}
 @media (prefers-color-scheme:dark){.atlas-group{color:#9aa6b0}.atlas-group.late{color:#ff9c8f}.atlas-bk{background:#2b2616;border-color:#4a3f1d}.atlas-bk p{color:#d8cfae}.atlas-greet,.atlas-qcount{color:#b5c0ca}.atlas-recent-c{background:#1b2430}mark.atlas-mark{background:#5a4a12;color:#fff}}
 .atlas-qx[hidden]{display:none!important}
 #atlas-more[hidden]{display:none!important}
+/* ---------- beta.11: assinatura no aparelho ---------- */
+.atlas-pad{display:block;width:100%;height:auto;aspect-ratio:3/1;background:#fff;border:1.5px dashed #b9c3cf;border-radius:14px;touch-action:none;margin:4px 0}
+#atlas-overlay textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:10px}
+.atlas-link{background:transparent!important;border:0!important;color:var(--accent,var(--atlas-brand))!important;min-height:36px!important;padding:0!important;font-weight:600}
+.atlas-sigok{text-align:center;padding:6px 0 10px}.atlas-sigok-i{font-size:34px}.atlas-sigok b{display:block;font-size:1.1rem;margin-top:4px}.atlas-sigok p{margin:4px 0;color:#5b6773}
+.atlas-code{font:600 15px ui-monospace,monospace;letter-spacing:.06em;color:inherit!important}
+.atlas-msg.ok{color:#11633f;font-weight:600}
+.atlas-gov{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(120,130,145,.1)}.atlas-gov summary{font-weight:600;cursor:pointer}.atlas-govlink{display:inline-block;margin-top:4px;font-weight:600}
+.atlas-sigitem{display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.atlas-sigitem span{font-size:13px;color:#6b7680}
+.atlas-chip-sig{background:#e8f1ff;color:#1e4f9a;font-weight:600}
+#atlas-print{display:none}
+@media print{body.atlas-printing>*:not(#atlas-print){display:none!important}body.atlas-printing #atlas-print{display:block;color:#000;background:#fff;font:12pt/1.45 Georgia,serif;padding:0 8mm}
+#atlas-print h1{font-size:18pt;margin:0 0 4pt}#atlas-print h2{font-size:13pt;margin:0 0 12pt;font-weight:normal}#atlas-print pre{white-space:pre-wrap;font:12pt/1.5 Georgia,serif;margin:0 0 18pt}
+.atlas-pr-sig{margin:18pt 0}.atlas-pr-sig img{height:60pt;display:block}.atlas-pr-sig p{border-top:1px solid #000;display:inline-block;padding-top:4pt;margin:0;min-width:60mm}
+#atlas-print table{border-collapse:collapse;width:100%;font:9pt/1.35 Arial,sans-serif}#atlas-print th{text-align:left;width:32mm;color:#444;vertical-align:top;padding:2pt 6pt 2pt 0}#atlas-print td{word-break:break-all;padding:2pt 0}
+.atlas-pr-note{font:8.5pt/1.4 Arial,sans-serif;color:#444;margin-top:10pt}}
+@media (prefers-color-scheme:dark){.atlas-pad{background:#fff}.atlas-sigok p,.atlas-sigitem span{color:#9aa6b0}.atlas-chip-sig{background:#1d2c44;color:#bcd6ff}.atlas-msg.ok{color:#8fe0b8}}
+@media print{body.atlas-printing #atlas-print,body.atlas-printing #atlas-print *{visibility:visible!important}}

@@ -1,6 +1,6 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.10",
+  "versionName": "1.0.0-beta.11",
   "baseVersionCode": 100,
   "controller": "Atlas.ia",
   "privacyEmail": "atlas.ecossistema@gmail.com",
@@ -201,6 +201,12 @@
         "Modelos, políticas",
         "Revisão de solicitações",
         "Histórico de decisões"
+      ],
+      "sign": true,
+      "signTypes": [
+        "Autorização",
+        "Termo de aceite",
+        "Declaração"
       ]
     },
     {
@@ -225,6 +231,13 @@
         "Relatório de pendências",
         "Checklists por empresa",
         "Indicadores por área"
+      ],
+      "sign": true,
+      "signTypes": [
+        "Termo de ciência e aceite",
+        "Checklist conferido",
+        "Ata de reunião",
+        "Entrega de material"
       ]
     },
     {
@@ -249,6 +262,13 @@
         "Clientes: fidelidade",
         "Agenda: confirmações",
         "Validade de orçamento"
+      ],
+      "sign": true,
+      "signTypes": [
+        "Orçamento aprovado",
+        "Recibo de pagamento",
+        "Termo de serviço",
+        "Autorização de procedimento"
       ]
     }
   ]
