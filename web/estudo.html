@@ -231,4 +231,46 @@ function refresh59(){if(!$('qbCount59'))return;let st=stats59(state);$('qbCount5
 .qbsrc59{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid rgba(127,127,127,.3);border-radius:14px;margin:8px 0;text-decoration:none;color:inherit}
 .qbdaily59 .qbalt59{min-height:44px}`;document.head.append(st)}
 refresh59();
+// Ciclo 66 — estudo.ia: baralhos e tópicos independentes (frente 054).
+// Baralho = matéria do cartão. Tópico = o que vem depois de "/" (ex.: "Biologia / Citologia").
+// Cada baralho pode ser pausado, revisado sozinho, ter limite diário de revisões, ser renomeado e exportado.
+function deck66(r){const s=String(r.subject||'').split('/');return (s[0]||'').trim()||'Sem matéria'}
+function topic66(r){return String(r.subject||'').split('/').slice(1).join('/').trim()}
+function deckPrefs66(s){return s.prefs?.decks66||{}}
+function decks66(s,d=today()){const m=new Map();for(const r of s.rows){const k=deck66(r);let x=m.get(k);if(!x){x={name:k,total:0,due:0,novos:0,maduros:0,topics:new Map(),doneToday:0};m.set(k,x)}x.total++;const isNew=!(r.history40||[]).length&&!r.lastReview14;if(isNew)x.novos++;if(r.interval>=21)x.maduros++;if(r.due<=d&&r.lastReview14!==d)x.due++;if(r.lastReview14===d)x.doneToday++;const t=topic66(r);if(t)x.topics.set(t,(x.topics.get(t)||0)+1)}
+ const pr=deckPrefs66(s);return [...m.values()].map(x=>({...x,paused:!!pr[x.name]?.paused,limit:pr[x.name]?.limit||0,topics:[...x.topics.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'))})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))}
+function dueFor66(s,deck='',topic='',d=today()){const pr=deckPrefs66(s);let rows=s.rows.filter(r=>r.due<=d&&r.lastReview14!==d&&!pr[deck66(r)]?.paused&&(!deck||deck66(r)===deck)&&(!topic||topic66(r)===topic));
+ // limite diário por baralho: conta o que já foi revisado hoje
+ const left=new Map();for(const x of decks66(s,d))if(x.limit)left.set(x.name,Math.max(0,x.limit-x.doneToday));return rows.filter(r=>{const k=deck66(r);if(!left.has(k))return true;const n=left.get(k);if(n<=0)return false;left.set(k,n-1);return true}).sort((a,b)=>a.due.localeCompare(b.due))}
+function setDeck66(name,patch){if(!name||name.length>120)throw Error('Baralho inválido.');if(patch.limit!==undefined&&(!Number.isInteger(patch.limit)||patch.limit<0||patch.limit>500))throw Error('Limite diário: 0 a 500 (0 = sem limite).');mutate(s=>{s.prefs??={};s.prefs.decks66={...(s.prefs.decks66||{})};s.prefs.decks66[name]={...(s.prefs.decks66[name]||{}),...patch};const v=s.prefs.decks66[name];if(!v.paused&&!v.limit)delete s.prefs.decks66[name]})}
+function renameDeck66(from,to){to=String(to||'').trim();if(!to)throw Error('Informe o novo nome.');if(to.includes('/'))throw Error('O nome do baralho não pode ter "/". Use "/" só para tópicos.');if(to.length>80)throw Error('Nome muito longo.');let n=0;
+ mutate(s=>{for(const r of s.rows){if(deck66(r)!==from)continue;const t=topic66(r),v=t?to+' / '+t:to;if(v.length>120)throw Error('Matéria + tópico passam de 120 caracteres.');r.subject=v;n++}const p=s.prefs?.decks66;if(p&&p[from]){p[to]=p[from];delete p[from]}});return n}
+function validate66(s){const p=s?.prefs?.decks66;if(p===undefined)return;if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length>500)throw Error('Baralhos inválidos.');for(const [k,v] of Object.entries(p))if(k.length>120||!v||typeof v!=='object'||(v.paused!==undefined&&typeof v.paused!=='boolean')||(v.limit!==undefined&&(!Number.isInteger(v.limit)||v.limit<0||v.limit>500)))throw Error('Configuração de baralho inválida: '+k+'.')}
+{const v=validate;validate=function(s){validate66(s);return v(s)}}
+// sessão de revisão respeita baralhos pausados, limite diário e filtro de baralho/tópico
+startSession56=function(shuffle=true,deck='',topic=''){const due=dueFor66(state,deck,topic);if(!due.length)throw Error(deck?'Nada para revisar neste baralho agora.':'Nenhum cartão para revisar agora. Bom trabalho!');sess56={queue:(shuffle?shuffle56(due):due).map(r=>r.id),i:0,ok:0,shown:false,deck};$('sess56').showModal();drawSession56()};
+function tsvDeck66(s,deck){const q=v=>String(v??'').replace(/[\t\r\n]+/g,' ');return 'pergunta\tresposta\tmatéria\n'+s.rows.filter(r=>deck66(r)===deck).map(r=>[r.title,r.answer,r.subject].map(q).join('\t')).join('\n')+'\n'}
+function render66(){const box=$('deckBody66');if(!box)return;const ds=decks66(state);if(!ds.length){box.innerHTML='<p class="muted">Crie cartões com a matéria preenchida. Para separar por tópico, use "/": por exemplo, “Biologia / Citologia”.</p>';return}
+ box.innerHTML=ds.map(x=>{const pct=x.total?Math.round(x.maduros/x.total*100):0;return `<div class="deck66${x.paused?' paused':''}"><div class="dh66"><b>🃏 ${esc(x.name)}</b><span>${x.paused?'pausado':x.due?`<strong>${x.due}</strong> para hoje`:'em dia'}</span></div>
+ <div class="atlas-bar"><span style="width:${pct}%"></span></div><small>${x.total} cartões · ${x.novos} novos · ${pct}% maduros${x.limit?` · limite ${x.limit}/dia`:''}</small>
+ ${x.topics.length?`<div class="tp66">${x.topics.map(([t,n])=>`<button type="button" data-d66="topic" data-deck="${esc(x.name)}" data-topic="${esc(t)}">${esc(t)} <em>${n}</em></button>`).join('')}</div>`:''}
+ <div class="da66"><button type="button" class="primary" data-d66="study" data-deck="${esc(x.name)}" ${x.paused||!x.due?'disabled':''}>Revisar</button><button type="button" data-d66="quiz" data-deck="${esc(x.name)}">Simulado</button><button type="button" data-d66="more" data-deck="${esc(x.name)}" aria-expanded="false">Opções</button></div>
+ <div class="dm66" hidden><button type="button" data-d66="pause" data-deck="${esc(x.name)}">${x.paused?'Retomar baralho':'Pausar baralho'}</button><div class="dr66"><label>Limite diário<input type="number" min="0" max="500" value="${x.limit||''}" placeholder="sem limite" data-limit66="${esc(x.name)}" inputmode="numeric"></label><label>Renomear<input maxlength="80" value="${esc(x.name)}" data-rename66="${esc(x.name)}"></label></div><button type="button" data-d66="tsv" data-deck="${esc(x.name)}">Exportar baralho (TSV)</button></div></div>`}).join('')}
+{const d=document.createElement('details');d.className='card compact';d.id='decks66';d.innerHTML='<summary>Baralhos e tópicos</summary><div id="deckBody66"></div><p id="msg66" role="status"></p>';const a=document.querySelector('main details.card');a?a.before(d):document.querySelector('main').append(d);
+ const say=t=>$('msg66').textContent=t||'';
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-d66]');if(!b)return;const k=b.dataset.d66,dk=b.dataset.deck;say();try{
+  if(k==='study')startSession56(true,dk);else if(k==='topic')startSession56(true,dk,b.dataset.topic);
+  else if(k==='quiz')openQuiz66(dk);
+  else if(k==='more'){const m=b.closest('.deck66').querySelector('.dm66');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))}
+  else if(k==='pause'){const x=decks66(state).find(y=>y.name===dk);setDeck66(dk,{paused:!x.paused});say(x.paused?'Baralho retomado.':'Baralho pausado: fica fora das revisões até você retomar.')}
+  else if(k==='tsv'){const a=document.createElement('a');a.download='baralho-'+dk.replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.tsv';a.href=URL.createObjectURL(new Blob([tsvDeck66(state,dk)],{type:'text/tab-separated-values'}));document.body.append(a);a.click();setTimeout(()=>a.remove(),2000)}
+ }catch(x){say(x.message)}});
+ d.addEventListener('change',e=>{const t=e.target;try{if(t.dataset.limit66!==undefined){setDeck66(t.dataset.limit66,{limit:t.value===''?0:parseInt(t.value,10)});say('Limite diário salvo.')}else if(t.dataset.rename66!==undefined&&t.value.trim()!==t.dataset.rename66){const n=renameDeck66(t.dataset.rename66,t.value);say(n+' cartões movidos para “'+t.value.trim()+'”.')}}catch(x){say(x.message);render66()}})}
+function openQuiz66(deck){const pool=state.rows.filter(r=>deck66(r)===deck);quiz56={qs:buildQuiz56({rows:pool},'',10),i:0,score:0,deck66:deck};const d=$('quizBody56').closest('details');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}drawQuiz56()}
+{const st=document.createElement('style');st.textContent=`.deck66{padding:12px;border-radius:16px;background:rgba(120,130,145,.08);margin:10px 0}.deck66.paused{opacity:.6}.dh66{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.dh66 span{font-size:14px;color:#6b7680}.dh66 strong{color:var(--accent,#266e91)}.deck66 small{color:#6b7680;font-size:13px}
+.tp66{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tp66 button{min-height:34px;padding:0 10px;border-radius:99px;font-size:13px}.tp66 em{font-style:normal;color:#6b7680}
+.da66{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.da66 button{min-height:42px;border-radius:12px}.dm66{margin-top:8px;display:grid;gap:6px}.dr66{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dr66 label{font-size:13px;display:flex;flex-direction:column;gap:2px}
+@media (prefers-color-scheme:dark){.dh66 span,.deck66 small,.tp66 em{color:#9aa6b0}}`;document.head.append(st)}
+{const r=render;render=function(){r();try{render66()}catch(e){console.error('decks66',e)}}}
+render66();
 </script></body></html>

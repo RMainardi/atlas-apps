@@ -107,7 +107,7 @@ $('own58').onchange=()=>{owner58=$('own58').value;refresh58()};
 $('board58').addEventListener('click',e=>{let b=e.target.closest('[data-rec58]');if(b)run58(()=>'Conferência repetida para '+recur58(b.dataset.rec58)+'.','anMsg58')});
 $('csv58').onclick=()=>run58(()=>{if(!state.rows.length)throw Error('Nenhuma conferência.');let u=URL.createObjectURL(new Blob(['﻿'+reportCsv58(state)],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='relatorio-conferencias-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return 'Relatório gerado.'},'anMsg58');
 $('tAdd58').onclick=()=>run58(()=>{addTrail58($('tRec58').value,$('tText58').value);$('tText58').value='';return 'Evidência registrada.'},'tVer58');
-const card58=(r,extra='')=>`<div class="kc58"><b>${esc(r.title)}</b><small class="muted">${esc(r.type)} · ${esc(r.date)}${r.owner7?' · '+esc(r.owner7):''}${late58(r)?' · <b style="color:#c0392b">'+late58(r)+' dia(s) de atraso</b>':''}</small>${extra}</div>`;
+const card58=(r,extra='')=>`<div class="kc58"><b>${esc(r.title)}</b><small class="muted">${esc(r.type)} · ${esc(r.date)}${r.owner7?' · '+esc(r.owner7):''}${late58(r)?' · <b class="late58">'+late58(r)+' dia(s) de atraso</b>':''}</small>${extra}</div>`;
 function refresh58(){if(!$('tiles58'))return;let s=state,bd=board58(s,owner58),tv=verifyTrail58(s);
  $('tiles58').innerHTML=`<div class="atlas-tile"><small>Vencidas</small><b>${bd.late.length}</b></div><div class="atlas-tile"><small>No prazo</small><b>${bd.open.length}</b></div>`;
  let os=owners58(s),sel=$('own58');sel.replaceChildren(new Option('Todos',''),...os.map(o=>new Option(o,o)));sel.value=os.includes(owner58)?owner58:'';

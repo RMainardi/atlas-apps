@@ -202,3 +202,19 @@ html.atlas-fs1 body{zoom:1.12}html.atlas-fs2 body{zoom:1.25}
 .atlas-pr-note{font:8.5pt/1.4 Arial,sans-serif;color:#444;margin-top:10pt}}
 @media (prefers-color-scheme:dark){.atlas-pad{background:#fff}.atlas-sigok p,.atlas-sigitem span{color:#9aa6b0}.atlas-chip-sig{background:#1d2c44;color:#bcd6ff}.atlas-msg.ok{color:#8fe0b8}}
 @media print{body.atlas-printing #atlas-print,body.atlas-printing #atlas-print *{visibility:visible!important}}
+/* ---------- beta.14: revisão de acessibilidade (contraste) ---------- */
+.atlas-happ .atlas-hfav{color:#8a6500!important}
+@media (prefers-color-scheme:dark){
+ .atlas-happ .atlas-hfav{color:#ffd166!important}
+ body.atlas-hub main article.atlas-happ>h2{color:#e6edf3!important}
+ #atlas-tools h2{color:#e6edf3!important}
+ .atlas-tall{color:color-mix(in srgb,var(--accent,var(--atlas-brand)) 40%,#fff)!important}
+ a.skip{background:#fff!important;color:#111!important}
+}
+@media (prefers-color-scheme:dark){.datebar button{color:#fff!important}}
+.atlas-group{color:#5a6570}.atlas-amt.in{color:#17784e}
+.late58{color:#b23b3b}
+body.atlas-hub main article.atlas-happ:focus-within{outline:3px solid var(--accent,var(--atlas-brand));outline-offset:2px}
+@media (prefers-color-scheme:dark){.atlas-dots{color:#b5c0ca!important}.atlas-due{color:#b5c0ca}.late58{color:#ff9c8f}.datebar button{background:#2b3440!important}.atlas-group{color:#9aa6b0}}
+@media (prefers-color-scheme:dark){.atlas-amt.in{color:#6fd3a0}}
+@media (prefers-color-scheme:dark){[data-tab][aria-current="page"]{color:#f6d6ea!important}}
