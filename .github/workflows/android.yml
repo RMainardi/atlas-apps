@@ -42,6 +42,7 @@ jobs:
           python tests/test_visual.py
           python tests/test_rounds.py
           python tests/test_sign.py
+          python tests/test_gps.py
 
       - name: Preparar chave de assinatura
         env:

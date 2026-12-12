@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE = 42;
     private static final int REQ_AUTH = 43;
     private static final int REQ_NOTIFY = 44;
+    private static final int REQ_GPS = 45;
     private static final long RELOCK_MS = 3 * 60 * 1000L;
     private static final String KS_ALIAS = "atlas_vault_wrap";
     private static final List<String> PRODUCTS = Arrays.asList(
@@ -162,6 +163,18 @@ public class MainActivity extends Activity {
             boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
             notifyPermission(ok && notificationsEnabled());
         }
+        if (request == REQ_GPS) {
+            boolean ok = gpsGranted();
+            if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onGpsPermission&&atlasShell.onGpsPermission(" + ok + ")", null);
+        }
+    }
+
+    private boolean gpsAllowedApp() {
+        return getPackageName().endsWith(".saude");
+    }
+
+    private boolean gpsGranted() {
+        return gpsAllowedApp() && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == PackageManager.PERMISSION_GRANTED;
     }
 
     private void notifyLock() {
@@ -381,6 +394,51 @@ public class MainActivity extends Activity {
                     notifyPermission(notificationsEnabled());
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String gpsPermission() {
+            if (!gpsAllowedApp()) return "unavailable";
+            return gpsGranted() ? "granted" : "ask";
+        }
+
+        @JavascriptInterface
+        public void gpsRequest() {
+            runOnUiThread(() -> {
+                if (!gpsAllowedApp()) return;
+                internalLaunch = true;
+                requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, REQ_GPS);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean gpsStart(String title) {
+            if (!gpsGranted()) return false;
+            Intent it = new Intent(MainActivity.this, LocationService.class).putExtra(LocationService.EXTRA_TITLE, title == null ? "Gravando atividade" : title);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(it);
+            else startService(it);
+            return true;
+        }
+
+        @JavascriptInterface
+        public void gpsStop() {
+            stopService(new Intent(MainActivity.this, LocationService.class));
+        }
+
+        @JavascriptInterface
+        public boolean gpsRunning() {
+            return gpsAllowedApp() && LocationService.hasTrack(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String gpsPoints(int from) {
+            return gpsAllowedApp() ? LocationService.pointsFrom(MainActivity.this, from) : "[]";
+        }
+
+        @JavascriptInterface
+        public void gpsClear() {
+            stopService(new Intent(MainActivity.this, LocationService.class));
+            LocationService.clear(MainActivity.this);
         }
 
         @JavascriptInterface
