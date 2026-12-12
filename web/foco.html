@@ -186,7 +186,7 @@ function render42(){const box=$('serBody42');if(!box)return;const s=state,ser=se
  }catch(x){say(x.message)}});
  d.addEventListener('change',e=>{const t=e.target;if(t.dataset.ren42!==undefined){try{say(renameFuture42(t.dataset.ren42,t.value)+' tarefas futuras renomeadas.')}catch(x){say(x.message)}}})}
 {const st=document.createElement('style');st.textContent=`.ser42{padding:12px;border-radius:16px;background:rgba(120,130,145,.08);margin:10px 0}.sh42{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.sh42 span,.ser42 small{color:#6b7680;font-size:13px}
-.sa42{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.sa42 button,.so42 button{min-height:42px;border-radius:12px}.so42{display:grid;gap:6px;margin-top:8px}.so42 label{display:flex;flex-direction:column;font-size:13px;gap:2px}.danger42{color:#b23b3b!important}
+.sa42{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.sa42 button,.so42 button{min-height:42px;border-radius:12px}.so42{display:grid;gap:6px;margin-top:8px}.so42[hidden]{display:none}.so42 label{display:flex;flex-direction:column;font-size:13px;gap:2px}.danger42{color:#b23b3b!important}
 .days42{display:flex;flex-wrap:wrap;gap:4px;border:0;padding:0;margin:8px 0}.days42 label{display:inline-flex;align-items:center;gap:4px;padding:6px 8px;border-radius:99px;background:rgba(120,130,145,.1)}.days42 input{width:auto;min-height:18px}
 @media (prefers-color-scheme:dark){.sh42 span,.ser42 small{color:#9aa6b0}}`;document.head.append(st)}
 {const r=render;render=function(){r();try{render42()}catch(e){console.error('series42',e)}}}
