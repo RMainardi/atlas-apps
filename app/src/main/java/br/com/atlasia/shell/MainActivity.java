@@ -16,6 +16,9 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.view.View;
@@ -41,6 +44,9 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -59,6 +65,11 @@ public class MainActivity extends Activity {
     private static final int REQ_AUTH = 43;
     private static final int REQ_NOTIFY = 44;
     private static final int REQ_GPS = 45;
+    private static final int REQ_BLE = 46;
+    private static WeakReference<MainActivity> current = new WeakReference<>(null);
+    private TextToSpeech tts;
+    private boolean ttsReady;
+    private final List<String> ttsQueue = new ArrayList<>();
     private static final long RELOCK_MS = 3 * 60 * 1000L;
     private static final String KS_ALIAS = "atlas_vault_wrap";
     private static final List<String> PRODUCTS = Arrays.asList(
@@ -100,6 +111,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "AtlasNative");
+        current = new WeakReference<>(this);
+        if (gpsAllowedApp()) HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
         if (lockActive()) {
             web.setVisibility(View.INVISIBLE);
             requestAuth(false);
@@ -163,6 +176,10 @@ public class MainActivity extends Activity {
             boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
             notifyPermission(ok && notificationsEnabled());
         }
+        if (request == REQ_BLE) {
+            boolean ok = bleGranted();
+            if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onHrPermission&&atlasShell.onHrPermission(" + ok + ")", null);
+        }
         if (request == REQ_GPS) {
             boolean ok = gpsGranted();
             if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onGpsPermission&&atlasShell.onGpsPermission(" + ok + ")", null);
@@ -171,6 +188,44 @@ public class MainActivity extends Activity {
 
     private boolean gpsAllowedApp() {
         return getPackageName().endsWith(".saude");
+    }
+
+    /** Chamado pelo serviço de localização a cada leitura: mantém a gravação e os avisos de voz em dia com a tela desligada. */
+    static void onGpsFix() {
+        MainActivity a = current.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            if (a.web != null) a.web.evaluateJavascript("window.atlasShell&&atlasShell.onGpsFix&&atlasShell.onGpsFix()", null);
+        });
+    }
+
+    private String[] blePermissions() {
+        return Build.VERSION.SDK_INT >= 31
+                ? new String[]{"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"}
+                : new String[]{"android.permission.ACCESS_FINE_LOCATION"};
+    }
+
+    private boolean bleGranted() {
+        if (!gpsAllowedApp()) return false;
+        for (String p : blePermissions()) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
+        return true;
+    }
+
+    private void speakNow(String text) {
+        if (tts == null) {
+            ttsQueue.add(text);
+            tts = new TextToSpeech(this, status -> {
+                ttsReady = status == TextToSpeech.SUCCESS;
+                if (ttsReady) {
+                    tts.setLanguage(new Locale("pt", "BR"));
+                    for (String q : ttsQueue) tts.speak(q, TextToSpeech.QUEUE_ADD, null, "atlas");
+                }
+                ttsQueue.clear();
+            });
+            return;
+        }
+        if (ttsReady) tts.speak(text, TextToSpeech.QUEUE_ADD, null, "atlas");
+        else if (ttsQueue.size() < 10) ttsQueue.add(text);
     }
 
     private boolean gpsGranted() {
@@ -436,6 +491,68 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void speak(final String text) {
+            if (!gpsAllowedApp() || text == null || text.length() > 300) return;
+            runOnUiThread(() -> speakNow(text));
+        }
+
+        @JavascriptInterface
+        public void vibrate(String pattern) {
+            if (!gpsAllowedApp() || pattern == null) return;
+            try {
+                String[] parts = pattern.split(",");
+                if (parts.length > 12) return;
+                long[] p = new long[parts.length + 1];
+                for (int i = 0; i < parts.length; i++) p[i + 1] = Math.max(0, Math.min(2000, Long.parseLong(parts[i].trim())));
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1));
+                else v.vibrate(p, -1);
+            } catch (RuntimeException ignored) { }
+        }
+
+        @JavascriptInterface
+        public String hrPermission() {
+            if (!gpsAllowedApp() || !HeartRate.supported(MainActivity.this)) return "unavailable";
+            return bleGranted() ? "granted" : "ask";
+        }
+
+        @JavascriptInterface
+        public void hrRequest() {
+            runOnUiThread(() -> {
+                if (!gpsAllowedApp()) return;
+                internalLaunch = true;
+                requestPermissions(blePermissions(), REQ_BLE);
+            });
+        }
+
+        @JavascriptInterface
+        public String hrState() {
+            return gpsAllowedApp() ? HeartRate.json(MainActivity.this) : "{\"state\":\"unavailable\"}";
+        }
+
+        @JavascriptInterface
+        public boolean hrScan() {
+            if (!bleGranted()) return false;
+            return HeartRate.scan(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void hrStopScan() {
+            if (bleGranted()) HeartRate.stopScan(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean hrConnect(String address) {
+            return bleGranted() && HeartRate.connect(MainActivity.this, address);
+        }
+
+        @JavascriptInterface
+        public void hrDisconnect() {
+            if (gpsAllowedApp()) HeartRate.disconnect();
+        }
+
+        @JavascriptInterface
         public void gpsClear() {
             stopService(new Intent(MainActivity.this, LocationService.class));
             LocationService.clear(MainActivity.this);
@@ -559,6 +676,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (current.get() == this) current = new WeakReference<>(null);
+        HeartRate.setListener(null);
+        if (!LocationService.hasTrack(this)) HeartRate.disconnect();
+        if (tts != null) { tts.shutdown(); tts = null; }
         if (web != null) {
             web.destroy();
             web = null;

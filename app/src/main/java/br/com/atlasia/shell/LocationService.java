@@ -89,6 +89,7 @@ public class LocationService extends Service implements LocationListener {
         try (FileOutputStream out = openFileOutput(FILE, Context.MODE_APPEND)) {
             out.write(line(p).getBytes("UTF-8"));
         } catch (IOException ignored) { }
+        MainActivity.onGpsFix();
     }
 
     @Override public void onStatusChanged(String provider, int status, Bundle extras) { }

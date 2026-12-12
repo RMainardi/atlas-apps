@@ -1,4 +1,4 @@
-# saúde.ia — atividades por GPS (beta.12)
+# saúde.ia — atividades por GPS (beta.12, ampliado no beta.17)
 
 Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 
@@ -16,6 +16,16 @@ Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 | Segurança | "Avisar alguém onde estou" pelo WhatsApp. |
 | GPX | Exporta (para Strava, Garmin ou relógios) e importa. A mesma atividade não entra duas vezes. |
 | Sem GPS | Registro manual de distância e tempo. |
+
+## Novidades do beta.17
+| Função | Como funciona |
+|---|---|
+| Treinos estruturados | Aquecimento, repetições (por distância ou tempo), descanso e desaquecimento. A cada etapa, aviso por voz e vibração; aviso de 10 s antes de trocar; dá para pular etapa. 6 treinos prontos e treinos próprios. |
+| Planos de treino | Do zero aos 5 km (8 semanas), 10 km (8 semanas) e meia maratona (12 semanas), 3 treinos por semana nos dias escolhidos. Se perder um dia, o plano espera. “Já fiz” para treino feito fora do app (ex.: esteira). |
+| Cinta cardíaca | Bluetooth padrão Heart Rate (Polar, Garmin, Wahoo e outras). Frequência ao vivo, zonas Z1–Z5 pela FC máxima (ou estimada pela idade), média, máxima e tempo em cada zona na atividade. Reconecta sozinha ao gravar e desconecta ao concluir. |
+| Voz no APK | Os avisos usam o sintetizador de voz do Android (o WebView não tem voz própria) e continuam a cada leitura do GPS, inclusive com a tela desligada. |
+
+Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (Android 12+ e anterior) e vibração.
 
 ## Respostas às críticas de usuários do Strava (Play Store, set–dez/2026)
 - **"Obrigado a pagar"**: tudo grátis, sem assinatura.
