@@ -112,7 +112,10 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "AtlasNative");
         current = new WeakReference<>(this);
-        if (gpsAllowedApp()) HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
+        if (gpsAllowedApp()) {
+            HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
+            Scale.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
+        }
         if (lockActive()) {
             web.setVisibility(View.INVISIBLE);
             requestAuth(false);
@@ -557,6 +560,26 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean scaleScan(String address) {
+            return bleGranted() && Scale.scan(MainActivity.this, address);
+        }
+
+        @JavascriptInterface
+        public void scaleStop() {
+            if (bleGranted()) Scale.stop(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean scaleExplore(String address) {
+            return bleGranted() && Scale.explore(MainActivity.this, address);
+        }
+
+        @JavascriptInterface
+        public void scaleDisconnect() {
+            if (gpsAllowedApp()) Scale.disconnect();
+        }
+
+        @JavascriptInterface
         public void hrDisconnect() {
             if (gpsAllowedApp()) HeartRate.disconnect();
         }
@@ -687,6 +710,9 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (current.get() == this) current = new WeakReference<>(null);
         HeartRate.setListener(null);
+        Scale.setListener(null);
+        Scale.stop(this);
+        Scale.disconnect();
         if (!LocationService.hasTrack(this)) HeartRate.disconnect();
         if (tts != null) { tts.shutdown(); tts = null; }
         if (web != null) {
