@@ -491,6 +491,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void keepScreenOn(final boolean on) {
+            if (!gpsAllowedApp()) return;
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
+        @JavascriptInterface
         public void speak(final String text) {
             if (!gpsAllowedApp() || text == null || text.length() > 300) return;
             runOnUiThread(() -> speakNow(text));

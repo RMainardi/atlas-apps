@@ -147,12 +147,12 @@ function dayDigest(d,isToday){const S=typeof state!=='undefined'?state:null;if(!
   case 'gestao':{const n=pend.filter(r=>isToday?r.date<=d:r.date===d).length;return n?plural(n,'pendência no prazo de hoje','pendências no prazo de hoje'):''}
   case 'pessoal':{const n=isToday?pend.length:0;return n?plural(n,'solicitação aguardando revisão','solicitações aguardando revisão'):''}
   case 'autonomo':{const n=(S.appointments||[]).filter(a=>a.date===d&&['agendado','confirmado'].includes(a.status)).length;return n?plural(n,'atendimento hoje','atendimentos hoje'):''}
-  case 'saude':return 'Hora de se movimentar. Registre sua atividade quando terminar.';
+  case 'saude':{let t='';try{t=window.WO69&&window.WO69.dayText?window.WO69.dayText(d,isToday):''}catch{}return t||'Hora de se movimentar. Registre sua atividade quando terminar.'}
  }return ''}
 function shiftDay(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function localIso(t){return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function schedule(now=new Date()){const c=remCfg();if(!c.on)return [];const out=[],today0=localIso(now),[hh,mm]=c.time.split(':').map(Number);
- for(let i=0;i<7;i++){const d=shiftDay(today0,i),at=new Date(d+'T00:00:00');at.setHours(hh,mm,0,0);if(at<=now)continue;if(P.id==='saude'&&!c.days.includes(at.getDay()))continue;const body=dayDigest(d,i===0);if(body)out.push({at:at.getTime(),title:P.name,body})}
+ for(let i=0;i<7;i++){const d=shiftDay(today0,i),at=new Date(d+'T00:00:00');at.setHours(hh,mm,0,0);if(at<=now)continue;if(P.id==='saude'&&!c.days.includes(at.getDay())){let plan='';try{plan=window.WO69&&window.WO69.dayText?window.WO69.dayText(d,false):''}catch{}if(!plan)continue}const body=dayDigest(d,i===0);if(body)out.push({at:at.getTime(),title:P.name,body})}
  if(P.id==='autonomo'&&typeof state!=='undefined'){for(const a of state.appointments||[]){if(!['agendado','confirmado'].includes(a.status))continue;const at=new Date(a.date+'T'+a.time+':00');at.setMinutes(at.getMinutes()-c.before);if(at>now&&at-now<7*864e5)out.push({at:at.getTime(),title:P.name,body:'Você tem um atendimento às '+a.time+'.'})}}
  return out.sort((a,b)=>a.at-b.at).slice(0,60)}
 let remTimer=null;function pushReminders(){if(!canRemind)return;clearTimeout(remTimer);remTimer=setTimeout(()=>{try{native.setReminders(JSON.stringify(schedule()))}catch{}},1500)}

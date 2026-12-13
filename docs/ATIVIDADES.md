@@ -25,6 +25,10 @@ Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 | Cinta cardíaca | Bluetooth padrão Heart Rate (Polar, Garmin, Wahoo e outras). Frequência ao vivo, zonas Z1–Z5 pela FC máxima (ou estimada pela idade), média, máxima e tempo em cada zona na atividade. Reconecta sozinha ao gravar e desconecta ao concluir. |
 | Voz no APK | Os avisos usam o sintetizador de voz do Android (o WebView não tem voz própria) e continuam a cada leitura do GPS, inclusive com a tela desligada. |
 
+| Ritmo-alvo (beta.18) | Faixa de ±10 s no tiro; a voz pede para acelerar ou diminuir, no máximo a cada 20 s. |
+| Esteira (beta.18) | Treino sem GPS com a tela ligada; tiros por distância concluídos com um toque; distância total opcional. |
+| Lembrete do plano (beta.18) | O lembrete diário do saúde.ia diz qual é o treino do plano no dia. |
+
 Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (Android 12+ e anterior) e vibração.
 
 ## Respostas às críticas de usuários do Strava (Play Store, set–dez/2026)
