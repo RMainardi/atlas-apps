@@ -1,4 +1,4 @@
-# saúde.ia: peso e balança Bluetooth (beta.19)
+# saúde.ia: peso e balança Bluetooth (beta.19, ampliado no beta.20)
 
 ## O que faz
 - **Painel "Peso":** último peso, variação em 7 e 30 dias, IMC (se houver altura) e gráfico de 90 dias.
@@ -6,6 +6,16 @@
 - **Balança Bluetooth:** lê o peso de balanças que transmitem as medidas por Bluetooth, como as do app OKOK/Chipsea (Quality House e similares).
   - Não precisa de login nem de internet.
   - Não usa o app do fabricante.
+
+## Compatibilidade (beta.20)
+| Família | Exemplos | Como o app lê | Dados |
+|---|---|---|---|
+| OKOK / Chipsea | Quality House e muitas marcas vendidas no Brasil | Anúncio Bluetooth; reconhecimento pelo peso do visor | Peso (+ dados brutos) |
+| Xiaomi Mi Scale (v1) | XMTZC01HM / 04HM | Anúncio (serviço 0x181D), reconhecida sozinha | Peso, estabilidade, kg/lb/jin |
+| Xiaomi Mi Body Composition (v2) | XMTZC02HM / 05HM | Anúncio (serviço 0x181B), reconhecida sozinha | Peso e impedância |
+| Padrão Bluetooth de peso | Balanças que seguem o Weight Scale / Body Composition Service | Conexão (0x2A9D e 0x2A9C) | Peso, gordura %, músculo %, água, metabolismo, impedância |
+| Outras que transmitem o peso | Várias genéricas | Reconhecimento pelo visor | Peso |
+| Protocolos fechados que exigem comando | QN/Yolanda (Renpho, Arboleaf), 1byone, Eufy, Beurer, Omron | Ainda não; use "Explorar" e "Exportar captura" | — |
 
 ## Como funciona
 1. **Configurar (uma vez):**
