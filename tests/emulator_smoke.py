@@ -1,0 +1,189 @@
+"""Teste em Android emulado (GitHub Actions): instala cada APK, abre, confere que a tela de consentimento aparece,
+que não há travamento, que os dados ficam guardados depois de uma atualização e que a versão publicada atualiza para a nova.
+Roda dentro do android-emulator-runner. Gera capturas e relatório em emulator-out/."""
+import os, re, subprocess, sys, time, urllib.request
+import xml.etree.ElementTree as ET
+
+OUT = 'emulator-out'
+os.makedirs(OUT, exist_ok=True)
+PREFIX = 'br.com.atlasia'
+APPS = ['hub', 'vida', 'financas', 'saude', 'foco', 'estudo', 'casa', 'pessoal', 'gestao', 'autonomo']
+CONSENT = 'Concordo e quero continuar'
+REPO = os.environ.get('GITHUB_REPOSITORY', 'RMainardi/atlas-apps')
+report, fails = [], []
+
+
+def adb(*args, check=True, timeout=120):
+    r = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(args)}: {r.stdout}{r.stderr}")
+    return r.stdout
+
+
+def ok(msg):
+    report.append('OK   ' + msg); print('OK', msg, flush=True)
+
+
+def bad(msg):
+    report.append('FALHA ' + msg); fails.append(msg); print('FALHA', msg, flush=True)
+
+
+def nodes():
+    for _ in range(3):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False, timeout=60)
+        raw = adb('exec-out', 'cat', '/sdcard/ui.xml', check=False)
+        if '<hierarchy' in raw:
+            try:
+                root = ET.fromstring(raw[raw.index('<hierarchy'):])
+                return list(root.iter('node'))
+            except ET.ParseError:
+                pass
+        time.sleep(1)
+    return []
+
+
+def label(n):
+    return (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
+
+
+def wait_for(text, timeout=40):
+    end = time.time() + timeout
+    while time.time() < end:
+        for n in nodes():
+            if text in label(n):
+                return n
+        time.sleep(2)
+    return None
+
+
+def tap(n):
+    a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+    adb('shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2))
+    time.sleep(0.8)
+
+
+def shot(name):
+    with open(f'{OUT}/{name}.png', 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+
+
+def launch(pkg):
+    adb('logcat', '-c', check=False)
+    adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1', check=False)
+
+
+def crashed(pkg):
+    log = adb('logcat', '-d', '-b', 'crash', check=False) + adb('logcat', '-d', '-s', 'AndroidRuntime:E', check=False)
+    return pkg in log and ('FATAL EXCEPTION' in log or 'Process: ' + pkg in log)
+
+
+def alive(pkg):
+    return adb('shell', 'pidof', pkg, check=False).strip() != ''
+
+
+def accept_consent():
+    """Marca as caixas obrigatórias e toca em “Concordo e quero continuar”."""
+    for _ in range(3):
+        boxes = [n for n in nodes() if n.get('checkable') == 'true' and n.get('checked') == 'false']
+        if not boxes:
+            break
+        for n in boxes:
+            tap(n)
+    btn = wait_for(CONSENT, 10)
+    if btn is None:
+        return False
+    tap(btn)
+    time.sleep(3)
+    start = next((n for n in nodes() if label(n).strip() == 'Começar'), None)
+    if start is not None:
+        tap(start)
+        time.sleep(1)
+    return wait_for(CONSENT, 4) is None
+
+
+def smoke(app):
+    pkg = f'{PREFIX}.{app}'
+    adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
+    launch(pkg)
+    found = wait_for(CONSENT, 60)
+    shot(f'{app}-1-abertura')
+    if crashed(pkg):
+        bad(f'{app}: o app travou ao abrir'); return
+    if not alive(pkg):
+        bad(f'{app}: o processo não está rodando'); return
+    if found is None:
+        bad(f'{app}: tela de consentimento não apareceu em 60 s'); return
+    if any('Armazenamento indisponível' in label(n) for n in nodes()):
+        bad(f'{app}: cofre de dados indisponível'); return
+    ok(f'{app}: instalado, abriu e mostrou o consentimento LGPD')
+
+
+def retention(app):
+    """Aceita o consentimento, atualiza o app por cima (mesma assinatura) e confere que não pede de novo."""
+    pkg = f'{PREFIX}.{app}'
+    if not accept_consent():
+        shot(f'{app}-2-consentimento'); bad(f'{app}: não foi possível aceitar o consentimento'); return
+    shot(f'{app}-2-depois-do-aceite')
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
+    launch(pkg)
+    time.sleep(12)
+    shot(f'{app}-3-depois-da-atualizacao')
+    if crashed(pkg):
+        bad(f'{app}: travou depois da atualização'); return
+    if wait_for(CONSENT, 4) is not None:
+        bad(f'{app}: perdeu os dados (pediu consentimento de novo) depois da atualização'); return
+    ok(f'{app}: dados mantidos depois de atualizar o app')
+
+
+def upgrade_from_release(app):
+    """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
+    pkg = f'{PREFIX}.{app}'
+    url = f'https://github.com/{REPO}/releases/latest/download/atlas-{app}.apk'
+    try:
+        urllib.request.urlretrieve(url, f'{OUT}/old-{app}.apk')
+    except Exception as e:
+        report.append(f'AVISO {app}: sem versão publicada para testar atualização ({e})'); return
+    adb('uninstall', pkg, check=False)
+    adb('install', '-g', f'{OUT}/old-{app}.apk', timeout=240)
+    launch(pkg)
+    time.sleep(10)
+    out = subprocess.run(['adb', 'install', '-r', '-g', f'dist/atlas-{app}.apk'], capture_output=True, text=True, timeout=240)
+    if out.returncode != 0 or 'Success' not in out.stdout:
+        bad(f'{app}: atualização da versão publicada falhou: {out.stdout.strip()} {out.stderr.strip()}'); return
+    launch(pkg)
+    time.sleep(10)
+    shot(f'{app}-0-atualizado-da-publicada')
+    if crashed(pkg) or not alive(pkg):
+        bad(f'{app}: travou depois de atualizar da versão publicada'); return
+    ok(f'{app}: atualizou da versão publicada sem perder a assinatura e abriu')
+    adb('uninstall', pkg, check=False)
+
+
+def main():
+    adb('wait-for-device', timeout=600)
+    ver = adb('shell', 'getprop', 'ro.build.version.release').strip()
+    report.append(f'Android emulado {ver}')
+    upgrade_from_release('saude')
+    for app in APPS:
+        try:
+            smoke(app)
+            if app in ('saude', 'financas'):
+                retention(app)
+        except Exception as e:
+            shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')
+        finally:
+            adb('shell', 'am', 'force-stop', f'{PREFIX}.{app}', check=False)
+    with open(f'{OUT}/relatorio.txt', 'w', encoding='utf-8') as f:
+        f.write('\n'.join(report) + '\n')
+    if fails:
+        adb('logcat', '-d', '-t', '2000', check=False)
+        with open(f'{OUT}/logcat.txt', 'w', encoding='utf-8') as f:
+            f.write(adb('logcat', '-d', '-t', '4000', check=False))
+        print(f'RESUMO: {len(fails)} falha(s)')
+        sys.exit(1)
+    print(f'RESUMO: {len(report) - 1} verificações aprovadas no Android emulado')
+
+
+if __name__ == '__main__':
+    main()
