@@ -105,17 +105,18 @@ def smoke(app):
     pkg = f'{PREFIX}.{app}'
     adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
     launch(pkg)
-    found = wait_for(CONSENT, 60)
+    expect = 'saúde.ia' if app == 'hub' else CONSENT  # o Hub abre direto, sem consentimento (não guarda dados pessoais)
+    found = wait_for(expect, 60)
     shot(f'{app}-1-abertura')
     if crashed(pkg):
         bad(f'{app}: o app travou ao abrir'); return
     if not alive(pkg):
         bad(f'{app}: o processo não está rodando'); return
     if found is None:
-        bad(f'{app}: tela de consentimento não apareceu em 60 s'); return
+        bad(f'{app}: tela inicial esperada ({expect}) não apareceu em 60 s'); return
     if any('Armazenamento indisponível' in label(n) for n in nodes()):
         bad(f'{app}: cofre de dados indisponível'); return
-    ok(f'{app}: instalado, abriu e mostrou o consentimento LGPD')
+    ok(f'{app}: instalado e abriu' + (' com a lista de apps' if app == 'hub' else ' com o consentimento LGPD'))
 
 
 def retention(app):

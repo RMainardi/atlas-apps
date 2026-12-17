@@ -67,7 +67,7 @@ jobs:
           ATLAS_KEY_PASSWORD: ${{ secrets.ATLAS_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease bundleRelease
 
       - name: Conferir assinatura e organizar arquivos
         run: |
@@ -79,6 +79,13 @@ jobs:
             cp "$f" "dist/atlas-$id.apk"
           done
           test "$(ls dist/*.apk | wc -l)" -eq 10
+          mkdir -p dist-aab
+          for f in app/build/outputs/bundle/*Release/*.aab; do
+            id=$(basename "$(dirname "$f")"); id=${id%Release}
+            cp "$f" "dist-aab/atlas-$id.aab"
+          done
+          test "$(ls dist-aab/*.aab | wc -l)" -eq 10
+          (cd dist-aab && sha256sum *.aab > SHA256SUMS.txt)
           (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
           rm -f "$RUNNER_TEMP/atlas.jks"
 
@@ -86,6 +93,12 @@ jobs:
         with:
           name: atlas-apks
           path: dist/
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-aab-play-store
+          path: dist-aab/
           retention-days: 30
 
       - uses: actions/upload-pages-artifact@v3
