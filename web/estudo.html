@@ -273,4 +273,12 @@ function openQuiz66(deck){const pool=state.rows.filter(r=>deck66(r)===deck);quiz
 @media (prefers-color-scheme:dark){.dh66 span,.deck66 small,.tp66 em{color:#9aa6b0}}`;document.head.append(st)}
 {const r=render;render=function(){r();try{render66()}catch(e){console.error('decks66',e)}}}
 render66();
+// Ciclo 76 — estudo.ia: “Pontos fracos” — sugere as disciplinas com menor acerto e monta um treino só com elas.
+function weak76(s){const rows=stats59(s).rows.filter(x=>x.respostas>=3).map(x=>({...x,pct:x.acertos/x.respostas}));return rows.sort((a,b)=>a.pct-b.pct||b.respostas-a.respostas).slice(0,3)}
+function weakIds76(s,list,n=10){const b=qb59(s),keys=new Set(list.map(x=>x.pub+'|'+x.disc)),pool=BANK59.q.filter(q=>keys.has(q.pub+'|'+q.disc));const score=q=>{const a=b.ans[q.id];return !a?1:a.lastOk?3:0};return [...pool].sort((x,y)=>score(x)-score(y)||Math.random()-.5).slice(0,n).map(q=>q.id)}
+function drawWeak76(){const host=$('qbBody59');if(!host)return;let e=$('weak76');if(!e){e=document.createElement('div');e.id='weak76';host.before(e)}if(qbs59){e.innerHTML='';return}const w=weak76(state);
+ e.innerHTML=w.length?`<div class="wk76"><b>Pontos fracos</b><small>Disciplinas com menor acerto (mínimo de 3 respostas).</small><ul>${w.map(x=>`<li>${esc(x.disc)} <small>${esc(PUB59[x.pub]||x.pub)}</small><span>${Math.round(x.pct*100)}%</span></li>`).join('')}</ul><button type="button" id="goWeak76">Treinar pontos fracos (10 questões)</button></div>`:''}
+document.addEventListener('click',e=>{if(e.target.id!=='goWeak76')return;try{const ids=weakIds76(state,weak76(state));startTrain59(ids)}catch(x){const m=$('qbMsg59');if(m)m.textContent=x.message}});
+{const d=draw59;draw59=function(){d();try{drawWeak76()}catch(e){console.error('weak76',e)}}}
+{const st=document.createElement('style');st.textContent='.wk76{padding:12px;border-radius:16px;background:rgba(120,130,145,.08);margin:10px 0}.wk76 small{display:block;font-size:13px;color:#5a6570}.wk76 ul{list-style:none;padding:0;margin:8px 0}.wk76 li{display:flex;gap:8px;align-items:baseline;padding:4px 0}.wk76 li small{display:inline;flex:1}.wk76 li span{font-weight:700}@media (prefers-color-scheme:dark){.wk76 small{color:#b5c0ca}}';document.head.append(st)}
 </script></body></html>
