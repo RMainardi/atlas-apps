@@ -252,4 +252,44 @@ returnForm=function(id){const a=state.appointments.find(x=>x.id===id);if(!a||a.s
 @media (prefers-color-scheme:dark){.late95{color:#ff9c8f}}`;document.head.append(st)}
 {const r=render;render=function(){r();try{render95()}catch(e){console.error('ret95',e)}};const m=mutate;mutate=function(fn){m(fn);try{render95()}catch(e){}}}
 render95();
+// Ciclo 75 — autônomo.ia: autoagendamento com disponibilidade e aprovação (frente 098), sem servidor.
+// O profissional gera um link com os horários livres; o cliente escolhe e manda o pedido pelo WhatsApp; o profissional aprova aqui.
+const SITE98='https://rmainardi.github.io/atlas-apps/agendar.html';
+const BK98=s=>s.book98||{wa:'',links:[]};
+function validate98(s){const b=s?.book98;if(b===undefined)return;const bad=m=>{throw Error('Autoagendamento inválido: '+m+'.')};if(!b||typeof b.wa!=='string'||b.wa.length>15||(b.wa&&!/^\d{12,13}$/.test(b.wa))||!Array.isArray(b.links)||b.links.length>50)bad('estrutura');
+ for(const l of b.links)if(!l||!/^[A-Z0-9]{6}$/.test(l.c)||typeof l.svc!=='string'||!Array.isArray(l.o)||l.o.length>60||l.o.some(x=>!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x))||!/^\d{4}-\d{2}-\d{2}$/.test(l.exp)||(l.used!==undefined&&!Array.isArray(l.used)))bad('link')}
+{const v=validate;validate=function(s){validate98(s);return v(s)}}
+function slots98(s,svcId,days=7,now=new Date()){const sv=s.services.find(x=>x.id===svcId&&x.active!==false);if(!sv)throw Error('Escolha um serviço ativo.');const dur=sv.duration,step=dur<=30?30:dur<=60?30:60,out=[],t0=today(),nowM=now.getHours()*60+now.getMinutes();
+ for(let i=0;i<days&&out.length<40;i++){const d=shift(t0,i);for(const [l,r] of freeIntervals(d,s)){for(let m=Math.ceil(l/step)*step;m+dur<=r&&out.length<40;m+=step){if(i===0&&m<nowM+60)continue;out.push(d+'T'+hm(m))}}}return {sv,out}}
+const b64u=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function code98(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(6));for(const x of r)c+=A[x%A.length];return c}
+function makeLink98(svcId,days,wa){const w=phone(wa);if(!w)throw Error('Informe seu WhatsApp com DDD.');const {sv,out}=slots98(state,svcId,days);if(!out.length)throw Error('Nenhum horário livre nesse período.');const c=code98(),exp=shift(today(),days);
+ mutate(s=>{const b=BK98(s);b.wa=w;b.links=[{c,svc:svcId,o:out,exp,used:[]},...b.links.filter(l=>l.exp>=today())].slice(0,50);s.book98=b});
+ const url=SITE98+'#d='+b64u({v:1,n:(state.profile.name||P[0]).slice(0,60),w,s:sv.name.slice(0,60),m:sv.duration,p:sv.price,c,o:out});return {url,c,n:out.length,sv}}
+function parse98(text){const t=String(text||'');const m=/ATLAS-([A-Z0-9]{6})\s+(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})/.exec(t);if(!m)throw Error('Não encontrei o código do pedido (ATLAS-XXXXXX dd/mm hh:mm). Cole a mensagem inteira que o cliente enviou.');
+ const link=BK98(state).links.find(l=>l.c===m[1]);if(!link)throw Error('Código desconhecido ou de link vencido.');const slot=link.o.find(x=>x.slice(8,10)===m[2]&&x.slice(5,7)===m[3]&&x.slice(11,16)===m[4]+':'+m[5]);if(!slot)throw Error('Esse horário não estava no link enviado.');
+ const nm=/Nome:\s*(.{2,60})/i.exec(t),tel=/Tel(?:efone)?:\s*([\d\s()+-]{10,20})/i.exec(t);return {link,slot,name:nm?nm[1].trim():'',tel:tel?phone(tel[1]):''}}
+function approve98(req){const {link,slot,name,tel}=req;if(!name)throw Error('O pedido não tem o nome do cliente.');const sv=state.services.find(x=>x.id===link.svc);if(!sv)throw Error('Serviço do link não existe mais.');if((link.used||[]).includes(slot))throw Error('Esse pedido já foi aprovado.');
+ const a={id:uid(),client:'',date:slot.slice(0,10),time:slot.slice(11),items:[{id:sv.id,name:sv.name,price:sv.price,duration:sv.duration}],status:'agendado',note:'Agendado pelo cliente (link '+link.c+')',reminded:false,payments:[],noticeLog:{}};
+ if(a.date<today())throw Error('Esse horário já passou.');if(!allowed(a,state)||conflicts(a,state))throw Error('Esse horário não está mais livre. Responda ao cliente com outra opção.');
+ mutate(s=>{let c=s.clients.find(x=>(tel&&x.phone===tel)||x.name.trim().toLowerCase()===name.toLowerCase());if(!c){c={id:uid(),name:name.slice(0,80),phone:tel||''};s.clients.push(c)}a.client=c.id;s.appointments.push(a);const l=BK98(s).links.find(x=>x.c===link.c);l.used=[...(l.used||[]),slot];s.book98=BK98(s)});
+ render();return {a,msg:`Olá, ${name.split(' ')[0]}! Seu horário de ${sv.name} está confirmado para ${fmt(a.date)} às ${a.time}. Até lá!`}}
+function render98(){let d=$('book98');if(!d){d=document.createElement('details');d.id='book98';d.className='card';d.innerHTML='<summary>Agendamento pelo cliente</summary><div id="bb98"></div>';const r=$('ret95')||document.querySelector('main details');r?r.before(d):document.querySelector('main').append(d)}
+ const b=$('bb98');if(b.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))return;const bk=BK98(state),act=state.services.filter(x=>x.active!==false);
+ b.innerHTML=`<p class="muted">Envie um link com seus horários livres. O cliente escolhe e manda o pedido pelo WhatsApp; nada é agendado sem você aprovar.</p>
+ <label for="wa98">Seu WhatsApp (com DDD)</label><input id="wa98" inputmode="tel" maxlength="20" value="${bk.wa?esc(bk.wa.slice(2)):''}">
+ <label for="sv98">Serviço</label><select id="sv98">${act.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${x.duration} min</option>`).join('')}</select>
+ <label for="dy98">Período</label><select id="dy98"><option value="7">Próximos 7 dias</option><option value="14">Próximos 14 dias</option></select>
+ <button type="button" class="primary" id="mk98">Gerar link de horários</button><div id="out98"></div>
+ <h3>Pedido recebido</h3><label for="rq98">Cole aqui a mensagem do cliente</label><textarea id="rq98" rows="4"></textarea><button type="button" id="ck98">Conferir pedido</button><div id="rr98" role="status"></div>`}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest('#book98'))return;try{
+ if(t.id==='mk98'){const r=makeLink98($('sv98').value,+$('dy98').value,$('wa98').value);const txt=`Olá! Escolha seu horário de ${r.sv.name} neste link: ${r.url}`;$('out98').innerHTML=`<p>✓ ${r.n} horários livres. Link válido até ${fmt(shift(today(),+$('dy98').value))}.</p><div class="row"><a class="btn primary" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a><button type="button" id="cp98" data-t="${esc(r.url)}">Copiar link</button></div>`;return}
+ if(t.id==='cp98'){navigator.clipboard?.writeText(t.dataset.t).then(()=>notify('Link copiado.'),()=>notify('Não foi possível copiar.'));return}
+ if(t.id==='ck98'){const r=parse98($('rq98').value),sv=state.services.find(x=>x.id===r.link.svc),a={id:'x',date:r.slot.slice(0,10),time:r.slot.slice(11),items:[{duration:sv?.duration||30}],status:'agendado'};const free=sv&&allowed(a,state)&&!conflicts(a,state)&&!(r.link.used||[]).includes(r.slot);
+  window.__req98=r;$('rr98').innerHTML=`<p><b>${esc(r.name||'(sem nome)')}</b> quer <b>${esc(sv?.name||'?')}</b> em <b>${fmt(a.date)} às ${a.time}</b>.</p><p>${free?'✓ Horário livre.':'✗ Horário não está mais livre.'}</p>${free?'<button type="button" class="primary" id="ap98">Aprovar e agendar</button>':''}`;return}
+ if(t.id==='ap98'){const r=approve98(window.__req98);$('rr98').innerHTML=`<p>✓ Agendado. Responda ao cliente:</p><p class="muted">${esc(r.msg)}</p><button type="button" id="cp98" data-t="${esc(r.msg)}">Copiar confirmação</button>`;$('rq98').value='';return}
+}catch(x){const o=$('rr98')&&t.closest('#rr98,#ck98,#ap98')?$('rr98'):$('out98');if(o)o.innerHTML=`<p class="pend86" style="color:#b23b3b">${esc(x.message)}</p>`;else notify(x.message)}});
+{const r=render;render=function(){r();try{render98()}catch(e){console.error('book98',e)}}}
+window.BOOK98={slots98,makeLink98,parse98,approve98,b64u};
+render98();
 </script></body></html>

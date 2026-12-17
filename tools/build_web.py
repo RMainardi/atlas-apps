@@ -125,6 +125,7 @@ def main():
         report.append(f"{p['id']}: {p['file']} ({len(page)} bytes){' — aviso remanescente' if left else ''}")
     (site / "privacidade.html").write_text(pol, encoding="utf-8")
     shutil.copy(ROOT / "shell/verificar.html", site)
+    shutil.copy(ROOT / "shell/agendar.html", site)
     (site / "index.html").write_text(site_page(cfg, site_url, apk_base), encoding="utf-8")
     (out / "build-info.json").write_text(json.dumps({"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"]}, ensure_ascii=False), encoding="utf-8")
     print("\n".join(report)); print("site:", site_url or "(sem URL: convites sem link)")
