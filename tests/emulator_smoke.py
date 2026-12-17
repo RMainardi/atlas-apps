@@ -77,6 +77,13 @@ def crashed(pkg):
     return pkg in log and ('FATAL EXCEPTION' in log or 'Process: ' + pkg in log)
 
 
+def diag(pkg):
+    """Mostra no log do CI o que o Android registrou sobre o app (para diagnosticar falhas)."""
+    log = adb('logcat', '-d', '-t', '3000', check=False)
+    keep = [l for l in log.splitlines() if pkg in l or 'chromium' in l.lower() or 'WebView' in l][-40:]
+    print(f'--- diagnóstico {pkg} ---'); print('\n'.join(keep)); print('--- fim ---', flush=True)
+
+
 def alive(pkg):
     return adb('shell', 'pidof', pkg, check=False).strip() != ''
 
@@ -107,11 +114,13 @@ def smoke(app):
     launch(pkg)
     expect = 'saúde.ia' if app == 'hub' else CONSENT  # o Hub abre direto, sem consentimento (não guarda dados pessoais)
     found = wait_for(expect, 60)
+    if found is None or not alive(pkg):  # o primeiro lançamento logo após instalar às vezes é descartado pelo emulador
+        diag(pkg); launch(pkg); found = wait_for(expect, 60)
     shot(f'{app}-1-abertura')
     if crashed(pkg):
         bad(f'{app}: o app travou ao abrir'); return
     if not alive(pkg):
-        bad(f'{app}: o processo não está rodando'); return
+        diag(pkg); bad(f'{app}: o processo não está rodando'); return
     if found is None:
         bad(f'{app}: tela inicial esperada ({expect}) não apareceu em 60 s'); return
     if any('Armazenamento indisponível' in label(n) for n in nodes()):

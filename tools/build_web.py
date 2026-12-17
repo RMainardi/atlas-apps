@@ -11,6 +11,7 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 
        "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'")
 # Textos da fase de piloto substituídos na versão distribuída (dados reais protegidos pelo cofre).
 TEXT = [
+ ("-piloto-backup.json'", "-backup.json'"),
  ("Piloto local. Use dados fictícios. Não há IA conectada. A base ativa não é criptografada.",
   "Versão beta. Seus dados ficam só neste aparelho, cifrados. Não há IA conectada."),
  ("O backup JSON comum não é criptografado. Use dados fictícios.",
