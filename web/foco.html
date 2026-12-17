@@ -191,4 +191,18 @@ function render42(){const box=$('serBody42');if(!box)return;const s=state,ser=se
 @media (prefers-color-scheme:dark){.sh42 span,.ser42 small{color:#9aa6b0}}`;document.head.append(st)}
 {const r=render;render=function(){r();try{render42()}catch(e){console.error('series42',e)}}}
 render42();
+// Ciclo 77 — foco.ia: importar agenda (.ics do Google Agenda, Outlook ou iPhone) como tarefas, com prévia e sem duplicar (complementa a frente 048).
+function unfold77(t){return String(t).replace(/\r?\n[ \t]/g,'')}
+function unesc77(v){return String(v).replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim()}
+function icsDate77(v){const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z)?)?/.exec(v||'');if(!m)return '';if(m[4]&&m[6]){const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));return localDay(d)}return `${m[1]}-${m[2]}-${m[3]}`}
+function icsParse77(text,s,from=today(),to=shift(today(),90)){const t=unfold77(text);if(t.length>2000000||!/BEGIN:VCALENDAR/i.test(t))throw Error('Arquivo .ics inválido ou acima de 2 MB.');const out=[],seen=new Set(s.rows.map(r=>normalize(r.title)+'|'+r.date));let dup=0,old=0;
+ for(const m of t.matchAll(/BEGIN:(VEVENT|VTODO)([\s\S]*?)END:\1/gi)){const b=m[2],get=k=>{const r=new RegExp('^'+k+'(?:;[^:\\r\\n]*)?:(.*)$','mi').exec(b);return r?r[1].trim():''};if(/^STATUS:(CANCELLED|COMPLETED)/mi.test(b))continue;
+  const title=unesc77(get('SUMMARY')).slice(0,120)||'(sem título)',date=icsDate77(get('DTSTART')||get('DUE'));if(!dateOK(date))continue;if(date<from||date>to){old++;continue}const hm=/T(\d{2})(\d{2})/.exec(get('DTSTART')),full=hm&&!/Z$/.test(get('DTSTART'))?`${title} (${hm[1]}:${hm[2]})`.slice(0,120):title,k=normalize(full)+'|'+date;if(seen.has(k)){dup++;continue}seen.add(k);
+  out.push({id:id(),title:full,date,priority:'Normal',status:'pending'});if(out.length>500)throw Error('Mais de 500 eventos no período: escolha um período menor.')}
+ return {rows:out,dup,old}}
+{const d=document.createElement('details');d.className='card compact';d.id='ics77';d.innerHTML='<summary>Importar agenda (.ics)</summary><p class="muted" style="font-size:13px">Exporte a agenda do Google Agenda, Outlook ou iPhone e escolha o arquivo. Os eventos dos próximos 90 dias viram tarefas; nada é enviado para fora.</p><label for="icsf77">Arquivo .ics</label><input type="file" id="icsf77" accept=".ics,text/calendar"><button type="button" id="icsp77">Ler e revisar</button> <button type="button" id="icsc77" disabled>Importar</button><p id="icsr77" role="status" style="white-space:pre-wrap"></p>';
+ const a=$('panel7');a?a.after(d):document.querySelector('main').append(d);let plan=null;
+ $('icsp77').onclick=async()=>{plan=null;$('icsc77').disabled=true;try{const f=$('icsf77').files[0];if(!f)throw Error('Escolha um arquivo .ics.');if(f.size>2000000)throw Error('Arquivo acima de 2 MB.');const p=icsParse77(await f.text(),state);plan={...p,base:state};$('icsc77').disabled=!p.rows.length;$('icsr77').textContent=`${p.rows.length} evento(s) novo(s); ${p.dup} já existente(s); ${p.old} fora dos próximos 90 dias.\n`+p.rows.slice(0,30).map(r=>r.date.split('-').reverse().join('/')+' · '+r.title).join('\n')}catch(e){$('icsr77').textContent=e.message}};
+ $('icsc77').onclick=()=>{try{if(!plan||plan.base!==state)throw Error('Refaça a prévia.');const n=plan.rows.length;mutate(s=>s.rows.push(...plan.rows));plan=null;$('icsc77').disabled=true;$('icsr77').textContent=n+' tarefa(s) importada(s).'}catch(e){$('icsr77').textContent=e.message}}}
+window.ICS77={icsParse77,icsDate77,unfold77};
 </script></body></html>
