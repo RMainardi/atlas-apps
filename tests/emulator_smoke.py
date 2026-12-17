@@ -112,7 +112,7 @@ def smoke(app):
     pkg = f'{PREFIX}.{app}'
     adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
     launch(pkg)
-    expect = 'saúde.ia' if app == 'hub' else CONSENT  # o Hub abre direto, sem consentimento (não guarda dados pessoais)
+    expect = 'ATLAS' if app == 'hub' else CONSENT  # o Hub abre direto, sem consentimento; o WebView só expõe o que está na tela
     found = wait_for(expect, 60)
     if found is None or not alive(pkg):  # o primeiro lançamento logo após instalar às vezes é descartado pelo emulador
         diag(pkg); launch(pkg); found = wait_for(expect, 60)
