@@ -365,7 +365,12 @@ public class MainActivity extends Activity {
             fileCallback = callback;
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("*/*");
+            String type = "*/*";
+            try {
+                String[] acc = params == null ? null : params.getAcceptTypes();
+                if (acc != null) for (String t : acc) if (t != null && t.startsWith("image/")) { type = "image/*"; break; }
+            } catch (Exception ignored) { }
+            i.setType(type); // fotos de evidência (gestão.ia) abrem direto na galeria
             try {
                 internalLaunch = true;
                 startActivityForResult(Intent.createChooser(i, "Escolher arquivo"), REQ_FILE);

@@ -153,6 +153,8 @@ function dayDigest(d,isToday){const S=typeof state!=='undefined'?state:null;if(!
   case 'autonomo':{const n=(S.appointments||[]).filter(a=>a.date===d&&['agendado','confirmado'].includes(a.status)).length;return n?plural(n,'atendimento hoje','atendimentos hoje'):''}
   case 'saude':{let t='';try{t=window.WO69&&window.WO69.dayText?window.WO69.dayText(d,isToday):''}catch{}return t||'Hora de se movimentar. Registre sua atividade quando terminar.'}
  }return ''}
+/* C80: cada app pode somar avisos ao resumo diário (ex.: contas a pagar) via window.atlasDigestExtra */
+{const base=dayDigest;dayDigest=function(d,isToday){const a=base(d,isToday);let b=[];try{b=(window.atlasDigestExtra||[]).map(f=>f(d,isToday)).filter(Boolean)}catch{}return [a,...b].filter(Boolean).join(' · ')}}
 function shiftDay(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function localIso(t){return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function schedule(now=new Date()){const c=remCfg();if(!c.on)return [];const out=[],today0=localIso(now),[hh,mm]=c.time.split(':').map(Number);

@@ -338,4 +338,71 @@ function drawGoals78(){const host=$('goals78');if(!host)return;const list=goals7
 {const st=document.createElement('style');st.textContent='.gi78{font-size:14px;color:#5a6570;margin:6px 0}.gls78{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.gl78{padding:12px;border-radius:16px;background:rgba(120,130,145,.08)}.gl78.done{background:rgba(32,107,82,.12)}.gl78h{display:flex;justify-content:space-between;gap:8px}.gl78bar{height:8px;border-radius:8px;background:rgba(120,130,145,.2);margin:8px 0;overflow:hidden}.gl78bar i{display:block;height:100%;background:#206b52;border-radius:8px}.gl78 small{display:block;font-size:13px;color:#5a6570}.gl78p{font-weight:600;color:#206b52!important}.gl78p.late{color:#9a4a12!important}.gl78a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gl78a{flex-wrap:nowrap}.gl78a input{flex:1 1 auto;min-width:0;width:100%}.gl78a button{flex:0 0 auto}.lnk78{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;min-height:32px;font-size:13px;color:#5a6570;text-decoration:underline;margin-top:4px}.gl78e{font-size:14px;color:#5a6570}.sr78{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#gf78{display:grid;gap:4px;margin-top:10px}@media (prefers-color-scheme:dark){.lnk78{color:#b5c0ca}.gi78,.gl78 small,.gl78e{color:#b5c0ca}.gl78p{color:#7fd1ad!important}.gl78p.late{color:#f0b07a!important}.gl78bar i{background:#3fae84}}';document.head.append(st)}
 drawGoals78();
 window.GOALS78={goals78,plan78,addGoal78,moveGoal78,delGoal78,monthsLeft78,cents78};
+// Ciclo 80 — finanças.ia: “Contas a pagar” — contas fixas do mês (luz, aluguel, internet, cartão) com dia de vencimento,
+// aviso das que vencem em até 3 dias ou estão atrasadas, “Paguei” que lança a despesa, e aviso no lembrete diário do Android.
+const BILLMAX80=60,CATS80=C.fields.find(f=>f[0]==='category')[3];
+const bills80=s=>Array.isArray(s?.bills80)?s.bills80:[];
+function checkBills80(s){if(s?.bills80===undefined)return;const b=s.bills80;
+ if(!Array.isArray(b)||b.length>BILLMAX80||new Set(b.map(x=>x?.id)).size!==b.length)throw Error('Contas a pagar inválidas.');
+ for(const x of b){if(!x||typeof x.id!=='string'||!x.id||x.id.length>80||typeof x.name!=='string'||!x.name.trim()||x.name.length>60)throw Error('Conta inválida.');
+  if(!Number.isSafeInteger(x.amount)||x.amount<1||x.amount>10000000000)throw Error('Valor da conta inválido.');
+  if(!Number.isInteger(x.day)||x.day<1||x.day>31||!CATS80.includes(x.cat)||typeof x.active!=='boolean')throw Error('Conta inválida.');
+  if(x.since!==undefined&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(x.since))throw Error('Conta inválida.');
+  if(!x.paid||typeof x.paid!=='object'||Array.isArray(x.paid)||Object.keys(x.paid).length>240||Object.entries(x.paid).some(([m,d])=>!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||!dateOK(d)))throw Error('Pagamentos da conta inválidos.')}}
+const brl80=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function cents80(v){v=String(v??'').replace(/R\$|\s/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');const n=Math.round(Number(v)*100);if(!Number.isSafeInteger(n)||n<=0)throw Error('Informe um valor maior que zero.');return n}
+function dueIn80(b,month){const [y,m]=month.split('-').map(Number),last=new Date(y,m,0).getDate();return `${month}-${String(Math.min(b.day,last)).padStart(2,'0')}`}
+const nextMonth80=m=>{const [y,n]=m.split('-').map(Number);return n===12?`${y+1}-01`:`${y}-${String(n+1).padStart(2,'0')}`};
+const prevMonth80=m=>{const [y,n]=m.split('-').map(Number);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`};
+// Próximo vencimento em aberto: mês anterior (se não pago e já passou), mês atual, ou o próximo se o atual foi pago.
+function open80(b,now=today()){const cur=now.slice(0,7),prev=prevMonth80(cur),since=b.since||'0000-00',n1=nextMonth80(cur);
+ for(const m of [prev,cur,n1,nextMonth80(n1)]){if(m<since||b.paid[m])continue;if(m===prev&&dueIn80(b,m)>=now)continue;return {month:m,due:dueIn80(b,m)}}return {month:n1,due:dueIn80(b,n1)}}
+const days80=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+function status80(b,now=today()){const o=open80(b,now),d=days80(now,o.due);
+ if(d<0)return {...o,k:'late',t:d===-1?'Venceu ontem':`Atrasada ${-d} dias`};if(d===0)return {...o,k:'today',t:'Vence hoje'};if(d===1)return {...o,k:'soon',t:'Vence amanhã'};
+ if(d<=3)return {...o,k:'soon',t:`Vence em ${d} dias`};return {...o,k:'later',t:`Vence dia ${o.due.slice(8)}/${o.due.slice(5,7)}`}}
+function addBill80(name,amount,day,cat){name=String(name||'').trim().replace(/\s+/g,' ');if(!name)throw Error('Dê um nome à conta.');if(name.length>60)throw Error('Nome com até 60 caracteres.');
+ const v=cents80(amount);day=+day;if(!Number.isInteger(day)||day<1||day>31)throw Error('Dia de vencimento entre 1 e 31.');if(!CATS80.includes(cat))cat='Moradia';
+ if(bills80(state).length>=BILLMAX80)throw Error('Limite de 60 contas.');if(bills80(state).some(b=>normalize(b.name)===normalize(name)))throw Error('Já existe uma conta com esse nome.');
+ const now=today(),since=+now.slice(8)>day?nextMonth80(now.slice(0,7)):now.slice(0,7);// cadastrada depois do vencimento: começa no mês seguinte
+ const b={id:id(),name,amount:v,day,cat,active:true,paid:{},since};mutate(s=>{s.bills80=[...bills80(s),b]});return b}
+// Pagar: marca o mês em aberto como pago e lança a despesa (com o valor informado, que pode variar, como a conta de luz).
+function payBill80(bid,amount,date=today()){const b=bills80(state).find(x=>x.id===bid);if(!b)throw Error('Conta não encontrada.');const v=amount===undefined||amount===''?b.amount:cents80(amount);if(!dateOK(date)||date>today())throw Error('Data de pagamento inválida.');
+ const o=open80(b);mutate(s=>{const x=s.bills80.find(y=>y.id===bid);x.paid={...x.paid,[o.month]:date};const keys=Object.keys(x.paid).sort();if(keys.length>240)delete x.paid[keys[0]];
+  s.rows.push({id:id(),title:b.name,type:'Despesa',category:b.cat,date,amount:v,status:'pending'})});return {month:o.month,amount:v}}
+function undoPay80(bid,month){mutate(s=>{const x=(s.bills80||[]).find(y=>y.id===bid);if(!x||!x.paid[month])throw Error('Pagamento não encontrado.');const p={...x.paid};delete p[month];x.paid=p})}
+function delBill80(bid){mutate(s=>{s.bills80=bills80(s).filter(x=>x.id!==bid)})}
+function toggleBill80(bid){mutate(s=>{const x=(s.bills80||[]).find(y=>y.id===bid);if(x)x.active=!x.active})}
+function alerts80(s,now=today()){return bills80(s).filter(b=>b.active).map(b=>({b,st:status80(b,now)})).filter(x=>['late','today','soon'].includes(x.st.k)).sort((a,b)=>a.st.due.localeCompare(b.st.due))}
+function monthTotal80(s,now=today()){const cur=now.slice(0,7);let open=0,paid=0,n=0;for(const b of bills80(s).filter(x=>x.active&&(x.since||'')<=cur)){n++;if(b.paid[cur])paid++;else open+=b.amount}return {open,paid,n}}
+function drawBills80(){const host=$('bills80');if(!host)return;const now=today(),list=bills80(state).map(b=>({b,st:status80(b,now)})).sort((x,y)=>(x.b.active===y.b.active?0:x.b.active?-1:1)||x.st.due.localeCompare(y.st.due));
+ const t=monthTotal80(state,now);$('bt80').textContent=t.n?`Este mês: ${t.paid} de ${t.n} conta${t.n>1?'s':''} paga${t.n>1?'s':''}${t.open?` · ${brl80(t.open)} a pagar`:''}`:'';
+ $('bl80').innerHTML=list.length?list.map(({b,st})=>`<li class="bl80 ${b.active?st.k:'off'}" data-b="${esc(b.id)}"><div class="bl80h"><b>${esc(b.name)}</b><span>${brl80(b.amount)}</span></div>
+  <small class="bs80">${b.active?esc(st.t):'Pausada'} · ${esc(b.cat)} · todo dia ${b.day}</small>
+  ${b.active?`<div class="ba80"><label class="sr80" for="bv80-${esc(b.id)}">Valor pago</label><input id="bv80-${esc(b.id)}" inputmode="decimal" placeholder="${brl80(b.amount)}"><button type="button" data-act="pay">Paguei</button></div>`:''}
+  <div class="bx80"><button type="button" class="lnk80" data-act="pause">${b.active?'Pausar':'Reativar'}</button><button type="button" class="lnk80" data-act="del" aria-label="Excluir ${esc(b.name)}">Excluir</button></div></li>`).join('')
+  :'<li class="be80">Cadastre as contas fixas do mês, como aluguel, luz, internet e cartão. O finanças.ia avisa antes do vencimento.</li>';
+ drawBanner80()}
+function drawBanner80(){const sum=$('summary');if(!sum)return;let bn=$('bn80');const al=alerts80(state);if(!al.length){if(bn)bn.remove();return}
+ if(!bn){bn=document.createElement('button');bn.type='button';bn.id='bn80';bn.className='bn80';sum.after(bn);bn.onclick=openBills80}
+ const late=al.filter(x=>x.st.k==='late').length,first=al[0];bn.classList.toggle('late',!!late);
+ bn.innerHTML=`<span aria-hidden="true">${late?'⚠️':'🗓️'}</span><span><b>${al.length===1?esc(first.b.name)+': '+esc(first.st.t.toLowerCase()):`${al.length} contas ${late?`(${late} atrasada${late>1?'s':''})`:'vencendo em até 3 dias'}`}</b><small>${brl80(al.reduce((n,x)=>n+x.b.amount,0))} · toque para ver</small></span>`}
+function openBills80(){const tile=[...document.querySelectorAll('#atlas-tools .atlas-tbtn')].find(b=>/Contas a pagar/.test(b.textContent));if(tile){tile.click();return}const d=$('bills80');if(d){d.open=true;d.scrollIntoView({block:'start'})}}
+{const main=document.querySelector('main');if(main&&!$('bills80')){const d=document.createElement('details');d.className='card';d.id='bills80';
+ d.innerHTML=`<summary>Contas a pagar</summary><p id="bt80" class="bi80"></p><ul id="bl80" class="bls80"></ul><form id="bf80"><b>Nova conta fixa</b><label for="bn80n">Nome</label><input id="bn80n" maxlength="60" placeholder="Ex.: Conta de luz" required><div class="br80"><span><label for="ba80">Valor</label><input id="ba80" inputmode="decimal" placeholder="R$ 150,00" required></span><span><label for="bd80">Vence todo dia</label><input id="bd80" type="number" min="1" max="31" value="10" required></span></div><label for="bc80">Categoria</label><select id="bc80">${CATS80.map(c=>`<option>${esc(c)}</option>`).join('')}</select><button type="submit">Adicionar conta</button></form><p id="bm80" role="status"></p>`;
+ main.append(d);
+ $('bf80').onsubmit=e=>{e.preventDefault();try{const b=addBill80($('bn80n').value,$('ba80').value,$('bd80').value,$('bc80').value);$('bn80n').value='';$('ba80').value='';$('bm80').textContent=`“${b.name}” adicionada. ${status80(b).t}.`;render()}catch(x){$('bm80').textContent=x.message}};
+ $('bl80').addEventListener('click',e=>{const btn=e.target.closest('button[data-act]');if(!btn)return;const li=btn.closest('li[data-b]'),bid=li.dataset.b,b=bills80(state).find(x=>x.id===bid);if(!b)return;
+  try{const act=btn.dataset.act;if(act==='pay'){const r=payBill80(bid,li.querySelector('input')?.value);$('bm80').textContent=`${b.name}: ${brl80(r.amount)} lançado como despesa.`}
+   else if(act==='pause'){toggleBill80(bid);$('bm80').textContent=b.active?'Conta pausada.':'Conta reativada.'}
+   else if(act==='del'){if(!confirm(`Excluir a conta “${b.name}”? As despesas já lançadas continuam.`))return;delBill80(bid);$('bm80').textContent='Conta excluída.'}render()}catch(x){$('bm80').textContent=x.message}})}}
+// Lembrete diário do Android (shell): soma as contas que vencem no dia (e, hoje, as atrasadas).
+(window.atlasDigestExtra=window.atlasDigestExtra||[]).push((d,isToday)=>{const due=bills80(state).filter(b=>b.active&&!b.paid[d.slice(0,7)]&&dueIn80(b,d.slice(0,7))===d);const late=isToday?alerts80(state,d).filter(x=>x.st.k==='late').length:0;
+ const parts=[];if(due.length)parts.push(due.length===1?`${due[0].name} vence hoje (${brl80(due[0].amount)})`:`${due.length} contas vencem hoje`);if(late)parts.push(late===1?'1 conta atrasada':`${late} contas atrasadas`);return parts.join(' · ')});
+{const v=validate;validate=function(s){checkBills80(s);return v(s)}}
+{const m=mergeBackup;mergeBackup=function(base,inc){const out=m(base,inc),have=new Set(bills80(base).map(b=>b.id)),extra=bills80(inc).filter(b=>!have.has(b.id));if(!extra.length)return out;const r={...out,bills80:[...bills80(base),...extra].slice(0,BILLMAX80)};checkBills80(r);return r}}
+{const r=render;render=function(){r.apply(this,arguments);try{drawBills80()}catch(e){console.error('bills80',e)}}}
+{const st=document.createElement('style');st.textContent='.bi80{font-size:14px;color:#5a6570;margin:6px 0}.bls80{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.bl80{padding:12px;border-radius:16px;background:rgba(120,130,145,.08);border-left:4px solid transparent}.bl80.late{border-left-color:#b3541e}.bl80.today,.bl80.soon{border-left-color:#c79a2a}.bl80.off{opacity:.6}.bl80h{display:flex;justify-content:space-between;gap:8px}.bs80{display:block;font-size:13px;color:#5a6570;margin-top:2px}.bl80.late .bs80{color:#9a4a12;font-weight:600}.ba80{display:flex;gap:6px;margin-top:8px}.ba80 input{flex:1 1 auto;min-width:0;width:100%}.ba80 button{flex:0 0 auto}.bx80{display:flex;gap:16px}.lnk80{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;min-height:32px;font-size:13px;color:#5a6570;text-decoration:underline;width:auto!important}.be80{font-size:14px;color:#5a6570}.sr80{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#bf80{display:grid;gap:4px;margin-top:10px}.br80{display:grid;grid-template-columns:1fr 1fr;gap:8px}.br80 span{display:grid;gap:4px}.bn80{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:10px 14px;border-radius:16px;border:1px solid rgba(199,154,42,.45);background:rgba(199,154,42,.12);color:inherit;font:inherit}.bn80.late{border-color:rgba(179,84,30,.5);background:rgba(179,84,30,.1)}.bn80>span:last-child{display:grid}.bn80 small{font-size:13px;color:#5a6570}@media (prefers-color-scheme:dark){.bi80,.bs80,.be80,.lnk80,.bn80 small{color:#b5c0ca}.bl80.late .bs80{color:#f0b07a}}';document.head.append(st)}
+drawBills80();
+window.BILLS80={bills80,addBill80,payBill80,undoPay80,delBill80,toggleBill80,status80,open80,alerts80,monthTotal80,dueIn80};
 </script></body></html>

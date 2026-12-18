@@ -208,4 +208,52 @@ function draw78(){const box=$('cList57');if(!box)return;const list=[...ch78()].s
 {const st=document.createElement('style');st.textContent='.cls78{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.ch78{padding:12px;border-radius:16px;background:rgba(120,130,145,.08);border-left:4px solid transparent}.ch78.late{border-left-color:#b3541e}.ch78.today{border-left-color:#846427}.ch78h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ch78s{font-size:13px;font-weight:700}.ch78.late .ch78s{color:#9a4a12}.ch78 small{display:block;font-size:13px;color:#5a6570;margin-top:4px}.ch78a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ch78p:not([hidden]){display:grid;gap:4px;margin-top:8px}.cf78{display:grid;gap:4px;margin-top:6px}#csh78{margin-top:4px}@media (prefers-color-scheme:dark){.ch78 small{color:#b5c0ca}.ch78.late .ch78s{color:#f0b07a}}';document.head.append(st)}
 draw78();
 window.ROT78={people78,setPeople78,skip78,status78,week78,weekText78,who78};
+// Ciclo 80 — casa.ia: lista de compras organizada por seção do mercado (na ordem do percurso) e “Hora de repor”,
+// que sugere itens comprados com frequência quando o intervalo habitual de compra já passou.
+const SEC80=[
+ ['Hortifrúti','🥬',/\b(alface|tomate|cebola|alho|batata|cenoura|banana|maca|maçã|laranja|limao|limão|mamao|mamão|uva|morango|abacate|abacaxi|melancia|melao|melão|pera|manga|pepino|abobrinha|abobora|abóbora|brocolis|brócolis|couve|repolho|pimentao|pimentão|cheiro.verde|salsinha|cebolinha|coentro|mandioca|aipim|inhame|beterraba|chuchu|berinjela|rucula|rúcula|espinafre|verdura|legume|fruta|ovos?)\b/],
+ ['Padaria','🥖',/\b(pao|pão|paes|pães|bisnaguinha|baguete|bolo|torrada|croissant|sonho|rosca)\b/],
+ ['Açougue e peixaria','🥩',/\b(carne|frango|peito|coxa|sobrecoxa|file|filé|bife|patinho|alcatra|picanha|costela|linguica|linguiça|salsicha|bacon|peixe|tilapia|tilápia|salmao|salmão|sardinha|camarao|camarão|moida|moída|acem|acém|musculo|músculo|porco|lombo|pernil)\b/],
+ ['Frios e laticínios','🧀',/\b(leite|queijo|mussarela|muçarela|presunto|peito de peru|mortadela|salame|iogurte|requeijao|requeijão|manteiga|margarina|creme de leite|nata|coalhada|ricota|cream cheese|danone)\b/],
+ ['Mercearia','🥫',/\b(arroz|feijao|feijão|macarrao|macarrão|massa|farinha|acucar|açúcar|sal|oleo|óleo|azeite|vinagre|cafe|café|cha|chá|achocolatado|aveia|granola|cereal|biscoito|bolacha|molho|extrato|milho|ervilha|atum|lentilha|grao de bico|grão de bico|fuba|fubá|tapioca|tempero|maionese|ketchup|mostarda|leite condensado|gelatina|fermento|pipoca|amendoim|castanha|mel|geleia|geléia|chocolate|sopa)\b/],
+ ['Congelados','🧊',/\b(congelad\w*|sorvete|pizza|lasanha|hamburguer|hambúrguer|nuggets|batata frita|polpa)\b/],
+ ['Bebidas','🥤',/\b(agua|água|refrigerante|suco|cerveja|vinho|energetico|energético|isotonico|isotônico|coca|guarana|guaraná|cha gelado|chá gelado|refri)\b/],
+ ['Limpeza','🧽',/\b(detergente|sabao|sabão|amaciante|desinfetante|agua sanitaria|água sanitária|cloro|alvejante|esponja|vassoura|rodo|pano|saco de lixo|lixo|limpa|multiuso|lustra|alcool|álcool|inseticida|tira.manchas|lava.roupas|lava.loucas|lava.louças|papel toalha|guardanapo|filme plastico|papel aluminio|papel alumínio)\b/],
+ ['Higiene e beleza','🧴',/\b(papel higienico|papel higiênico|sabonete|shampoo|xampu|condicionador|creme dental|pasta de dente|escova|fio dental|desodorante|absorvente|fralda|lenco|lenço|algodao|algodão|cotonete|barbeador|aparelho de barbear|protetor|hidratante|enxaguante)\b/],
+ ['Pet','🐾',/\b(racao|ração|areia|petisco|sache|sachê|pet)\b/]];
+const OTHER80=['Outros','🛒'];
+const norm80=t=>normalize(String(t||'')).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function section80(title){const t=norm80(title);for(const [n,e,re] of SEC80){if(re.test(t)||re.test(String(title||'').toLowerCase()))return [n,e]}return OTHER80}
+function grouped80(rows){const m=new Map();for(const r of rows){const [n,e]=section80(r.title);if(!m.has(n))m.set(n,{n,e,rows:[]});m.get(n).rows.push(r)}const order=[...SEC80.map(x=>x[0]),OTHER80[0]];return [...m.values()].sort((a,b)=>order.indexOf(a.n)-order.indexOf(b.n))}
+// Datas de compra de cada item: data marcada ao concluir (bought80) ou, nos registros antigos, a data do item.
+function history80(s){const m=new Map();for(const r of s.rows.filter(r=>r.type==='Compras'&&r.status==='done')){const k=norm80(r.title);if(!k)continue;const d=r.bought80||r.date;const x=m.get(k)||{title:r.title,dates:[],qty:r.quantity||1};x.dates.push(d);x.qty=r.quantity||x.qty;m.set(k,x)}
+ for(const x of m.values())x.dates=[...new Set(x.dates)].sort();return m}
+function restock80(s,now=today()){const pend=new Set(s.rows.filter(r=>r.type==='Compras'&&r.status==='pending').map(r=>norm80(r.title))),out=[];
+ for(const [k,x] of history80(s)){if(pend.has(k)||x.dates.length<2)continue;const gaps=[];for(let i=1;i<x.dates.length;i++)gaps.push(Math.round((new Date(x.dates[i]+'T12:00:00')-new Date(x.dates[i-1]+'T12:00:00'))/864e5));
+  const g=gaps.slice(-4).filter(v=>v>0);if(!g.length)continue;const avg=Math.max(1,Math.round(g.reduce((a,b)=>a+b,0)/g.length));const last=x.dates[x.dates.length-1],due=shift(last,avg);
+  if(due<=shift(now,1)&&last<=now)out.push({title:x.title,qty:x.qty,every:avg,last,late:Math.round((new Date(now+'T12:00:00')-new Date(due+'T12:00:00'))/864e5)})}
+ return out.sort((a,b)=>b.late-a.late).slice(0,8)}
+function drawSections80(){const box=$('shopList57');if(!box)return;const btns=[...box.querySelectorAll('[data-shop57]')];if(btns.length<2){drawRestock80();return}
+ const byId=new Map(state.rows.map(r=>[r.id,r])),rows=btns.map(b=>byId.get(b.dataset.shop57)).filter(Boolean),groups=grouped80(rows),el=new Map(btns.map(b=>[b.dataset.shop57,b]));
+ if(groups.length<2&&groups[0]?.n===OTHER80[0]){drawRestock80();return}
+ const frag=document.createDocumentFragment();for(const g of groups){const sec=document.createElement('div');sec.className='sec80';const h=document.createElement('p');h.className='sech80';h.textContent=`${g.e} ${g.n}`;const wrap=document.createElement('div');wrap.className='secb80';
+  for(const r of g.rows){const b=el.get(r.id);if(b)wrap.append(b)}sec.append(h,wrap);frag.append(sec)}box.replaceChildren(frag);drawRestock80()}
+function drawRestock80(){const sg=$('sugg57');if(!sg)return;let box=$('rst80');const list=restock80(state);
+ if(!box){box=document.createElement('div');box.id='rst80';const lbl=sg.previousElementSibling;(lbl&&lbl.tagName==='P'?lbl:sg).before(box)}
+ box.innerHTML=list.length?`<p class="rsth80">Hora de repor</p><div class="atlas-chips">${list.map(x=>`<button type="button" class="rst80" data-rst80="${esc(x.title)}" data-qty="${x.qty}" aria-label="Adicionar ${esc(x.title)} à lista (você compra a cada ${x.every} dias)">+ ${esc(x.title)} <small>a cada ${x.every} d</small></button>`).join('')}</div>`:'';
+ const rs=new Set(list.map(x=>norm80(x.title)));for(const b of sg.querySelectorAll('[data-sugg57]'))if(rs.has(norm80(b.dataset.sugg57)))b.remove()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rst80]');if(!b)return;const m=$('shopMsg57');try{addShop57(b.dataset.rst80,+b.dataset.qty||1);if(m)m.textContent=`${b.dataset.rst80} voltou para a lista.`;render()}catch(x){if(m)m.textContent=x.message}});
+// Ao marcar um item como comprado, guarda a data da compra (base para “Hora de repor”).
+{const t=toggleDone57;toggleDone57=function(key){t(key);mutate(s=>{const r=s.rows.find(x=>x.id===key);if(!r)return;if(r.status==='done')r.bought80=today();else delete r.bought80})}}
+// A lista enviada pelo WhatsApp também sai separada por seção (e a leitura de listas coladas ignora os títulos de seção).
+{const tx=shopText57;shopText57=function(st){const base=tx(st),p=pendingShop57(st);if(p.length<2)return base;const g=grouped80(p);if(g.length<2)return base;
+ let out='🛒 Lista de compras\n';for(const x of g){out+=`\n${x.e} ${x.n}\n`+x.rows.map(r=>'⬜ '+r.title+(r.quantity>1?' ×'+r.quantity:'')).join('\n')+'\n'}return out+'\nEnviado pelo casa.ia'}}
+{if(window.PASTE77){const names=new Set([...SEC80.map(x=>normalize(x[0])),normalize(OTHER80[0])]);const pl=PASTE77.parseList77;const clean=t=>String(t||'').split(/\r?\n/).filter(l=>!names.has(normalize(l.replace(/^[^A-Za-zÀ-ÿ]+/u,'').trim()))).join('\n');
+ window.PASTE77.parseList77=t=>pl(clean(t));if(typeof parseList77==='function'){const p2=parseList77;parseList77=t=>p2(clean(t))}}}
+{const v=validate;validate=function(s){if(s?.rows?.some?.(r=>r?.bought80!==undefined&&(r.type!=='Compras'||!dateOK(r.bought80))))throw Error('Data de compra inválida.');return v(s)}}
+{const f=refresh57;refresh57=function(){f.apply(this,arguments);try{drawSections80()}catch(e){console.error('sec80',e)}}}
+{const r=render;render=function(){r.apply(this,arguments);try{drawSections80()}catch(e){console.error('sec80',e)}}}
+{const st=document.createElement('style');st.textContent='.sec80{margin:6px 0 10px}.sech80{font-size:13px;font-weight:700;color:#5a6570;margin:4px 0 6px;letter-spacing:.01em}.secb80{display:flex;flex-wrap:wrap;gap:6px}.rsth80{font-size:13px;font-weight:700;color:#846427;margin:10px 0 4px}.rst80 small{font-size:11px;color:#5a6570;margin-left:4px}@media (prefers-color-scheme:dark){.sech80,.rst80 small{color:#b5c0ca}.rsth80{color:#e0c27a}}';document.head.append(st)}
+drawSections80();
+window.SHOP80={section80,grouped80,restock80,history80};
 </script></body></html>

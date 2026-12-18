@@ -160,4 +160,32 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest
 {const st=document.createElement('style');st.textContent='.ms77{padding:8px 0;border-top:1px solid rgba(120,130,145,.2)}.ms77 small{display:block;font-size:13px;color:#5a6570}.bar77{height:8px;border-radius:4px;background:rgba(120,130,145,.2);overflow:hidden;margin:6px 0}.bar77 i{display:block;height:100%;background:var(--accent,#365d9a)}@media (prefers-color-scheme:dark){.ms77 small{color:#b5c0ca}}';document.head.append(st)}
 render77();
 window.MIS77={suggest77,progress77,accept77,plan77,monday77};
+// Ciclo 80 — vida.ia: calendário dos hábitos em quadradinhos (últimas 12 semanas), com taxa do mês,
+// sequência atual e melhor sequência. Tocar num dia passado marca ou desmarca (corrige esquecimentos).
+const WEEKS80=12;
+const monday80=d=>{const t=new Date(d+'T12:00:00'),w=(t.getDay()+6)%7;return shift(d,-w)};
+function stats80(h,now=today()){const set=new Set(h.days),m0=now.slice(0,7)+'-01',elapsed=Math.round((new Date(now+'T12:00:00')-new Date(m0+'T12:00:00'))/864e5)+1;
+ const doneMonth=h.days.filter(d=>d>=m0&&d<=now).length,expected=Math.max(1,Math.round(elapsed*h.target/7)),rate=Math.min(100,Math.round(doneMonth*100/expected));
+ let cur=0,best=0,unit='dias';
+ if(h.target===7){let d=set.has(now)?now:shift(now,-1);while(set.has(d)){cur++;d=shift(d,-1)}const all=[...set].sort();let run=0,prev=null;for(const d of all){run=prev&&shift(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d}}
+ else{unit='semanas';const ok=w=>{let n=0;for(let i=0;i<7;i++)if(set.has(shift(w,i)))n++;return n>=h.target};let w=monday80(now);if(!ok(w))w=shift(w,-7);while(ok(w)&&cur<520){cur++;w=shift(w,-7)}
+  if(h.days.length){let first=monday80([...h.days].sort()[0]),run=0;for(let x=first;x<=now;x=shift(x,7)){run=ok(x)?run+1:0;best=Math.max(best,run)}}}
+ return {doneMonth,expected,rate,cur,best,unit}}
+function grid80(h,now=today()){const start=shift(monday80(now),-7*(WEEKS80-1)),set=new Set(h.days),cols=[];for(let w=0;w<WEEKS80;w++){const col=[];for(let i=0;i<7;i++){const d=shift(start,w*7+i);col.push({d,on:set.has(d),future:d>now})}cols.push(col)}return cols}
+const DOW80=['seg','ter','qua','qui','sex','sáb','dom'];
+function fmt80(d){const t=new Date(d+'T12:00:00');return `${DOW80[(t.getDay()+6)%7]} ${d.slice(8)}/${d.slice(5,7)}`}
+function drawCal80(){const panel=$('habit23');if(!panel)return;let box=$('cal80');if(!box){box=document.createElement('div');box.id='cal80';const list=$('habit23List');list?list.after(box):panel.append(box)}
+ const hs=(state.habits23||[]).filter(h=>!h.paused),now=today();
+ if(!hs.length){box.innerHTML='';return}
+ box.innerHTML=`<p class="ct80">Calendário (12 semanas)</p>`+hs.map(h=>{const st=stats80(h,now),g=grid80(h,now);
+  return `<div class="hc80" data-h="${esc(h.id)}"><div class="hch80"><b>${esc(h.name)}</b><span>${st.rate}% no mês</span></div>
+  <div class="hg80" role="group" aria-label="Dias de ${esc(h.name)}">${g.map(col=>`<div class="hcol80">${col.map(c=>c.future?'<i class="hx80 fut" aria-hidden="true"></i>':`<button type="button" class="hx80${c.on?' on':''}${c.d===now?' td':''}" data-d="${c.d}" aria-pressed="${c.on}" aria-label="${esc(h.name)}, ${fmt80(c.d)}${c.on?', feito':''}"></button>`).join('')}</div>`).join('')}</div>
+  <small>${st.doneMonth} de ${st.expected} dias no mês · sequência ${st.cur} ${st.cur===1?st.unit.slice(0,-1):st.unit} · melhor ${st.best}</small></div>`}).join('')+'<p class="cn80">Toque num dia para marcar ou desmarcar.</p>'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cal80 .hx80[data-d]');if(!b)return;const hid=b.closest('[data-h]').dataset.h,d=b.dataset.d;const msg=$('habit23Message')||$('todayMsg56');
+ try{toggleHabit56(hid,d);if(msg)msg.textContent=`${fmt80(d)}: ${b.classList.contains('on')?'desmarcado':'marcado'}.`;render()}catch(x){if(msg)msg.textContent=x.message}});
+{const f=habit23Refresh;habit23Refresh=function(){f.apply(this,arguments);try{drawCal80()}catch(e){console.error('cal80',e)}}}
+{const r=render;render=function(){r.apply(this,arguments);try{drawCal80()}catch(e){console.error('cal80',e)}}}
+{const st=document.createElement('style');st.textContent='#cal80{margin-top:12px}.ct80{font-size:13px;font-weight:700;color:#5a6570;margin:6px 0}.hc80{padding:10px 12px;border-radius:16px;background:rgba(120,130,145,.08);margin:8px 0}.hch80{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.hch80 span{font-size:13px;font-weight:700;color:#365d9a}.hg80{display:flex;gap:3px;justify-content:space-between}.hcol80{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;flex:1}.hx80{display:block;aspect-ratio:1;width:100%;min-width:0;min-height:0!important;max-height:22px;padding:0!important;margin:0;border:0!important;border-radius:4px;background:rgba(120,130,145,.18)!important;box-shadow:none!important}.hx80.on{background:#365d9a!important}.hx80.td{outline:2px solid #365d9a;outline-offset:1px}.hx80.fut{background:transparent!important}.hc80 small{display:block;font-size:12px;color:#5a6570;margin-top:8px}.cn80{font-size:12px;color:#5a6570;margin:2px 0}@media (prefers-color-scheme:dark){.ct80,.hc80 small,.cn80{color:#b5c0ca}.hch80 span{color:#9ab8ea}.hx80.on{background:#6f9be0!important}.hx80.td{outline-color:#9ab8ea}}';document.head.append(st)}
+drawCal80();
+window.CAL80={stats80,grid80,monday80};
 </script></body></html>
