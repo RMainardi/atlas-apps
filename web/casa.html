@@ -162,4 +162,50 @@ function addPasted77(text){const items=parseList77(text);if(!items.length)throw 
 {const m=$('market57');if(m){const d=document.createElement('details');d.id='paste77';d.innerHTML='<summary>Colar lista recebida</summary><label for="pt77">Cole a lista (uma linha por item)</label><textarea id="pt77" rows="5" placeholder="Ex.:\n2 leite\narroz\nfeijão x3"></textarea><button type="button" id="pg77">Somar à lista</button><p id="pr77" role="status"></p>';const s=$('shopShare57');s?s.after(d):m.append(d);
  $('pg77').onclick=()=>{try{const r=addPasted77($('pt77').value);$('pr77').textContent=`${r.added} item(ns) somado(s)${r.skip?`; ${r.skip} já estava(m) na lista`:''}.`;$('pt77').value=''}catch(e){$('pr77').textContent=e.message}}}}
 window.PASTE77={parseList77,addPasted77};
+// Ciclo 78 — casa.ia: rodízio nas “Tarefas domésticas recorrentes” (C57) — quem participa, de quem é a vez,
+// passar a vez, atrasos legíveis e escala da semana pelo WhatsApp (envio manual). Estende os dados existentes (s.chores57):
+// campos opcionais people, turn e log; tarefas antigas continuam funcionando sem rodízio.
+function people78(text){const out=[];for(let p of String(text||'').split(/[,;\n]|\s+e\s+/)){p=p.trim().replace(/\s+/g,' ');if(!p)continue;if(p.length>30)throw Error('Nome com até 30 caracteres.');if(!out.some(o=>normalize(o)===normalize(p)))out.push(p)}
+ if(out.length>8)throw Error('Até 8 pessoas por tarefa.');return out}
+function checkRot78(s){for(const c of s?.chores57||[]){if(!c)continue;if(c.people!==undefined){if(!Array.isArray(c.people)||!c.people.length||c.people.length>8||c.people.some(p=>typeof p!=='string'||!p.trim()||p.length>30))throw Error('Pessoas da tarefa inválidas.');
+  if(!Number.isInteger(c.turn)||c.turn<0||c.turn>=c.people.length)throw Error('Vez da tarefa inválida.')}else if(c.turn!==undefined)throw Error('Vez sem pessoas.');
+ if(c.log!==undefined&&(!Array.isArray(c.log)||c.log.length>200||c.log.some(e=>!e||!dateOK(e.d)||typeof e.who!=='string'||e.who.length>30)))throw Error('Histórico da tarefa inválido.')}}
+const ch78=()=>state.chores57||[];
+const who78=c=>c.people?.length?c.people[c.turn||0]:'';
+function setPeople78(key,text){const ppl=people78(text);mutate(s=>{const c=(s.chores57||[]).find(x=>x.id===key);if(!c)throw Error('Tarefa não encontrada.');if(ppl.length){c.people=ppl;c.turn=0}else{delete c.people;delete c.turn}})}
+function skip78(key){mutate(s=>{const c=(s.chores57||[]).find(x=>x.id===key);if(!c?.people?.length)throw Error('Essa tarefa não tem rodízio.');c.turn=((c.turn||0)+1)%c.people.length})}
+{const d=doneChore57;doneChore57=function(key,day){const before=ch78().find(x=>x.id===key),who=before?who78(before):'';d(key,day);
+ if(before)mutate(s=>{const c=s.chores57.find(x=>x.id===key);c.log=[...(c.log||[]),{d:day||today(),who}].slice(-200);if(c.people?.length)c.turn=((c.turn||0)+1)%c.people.length})}}
+const days78=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+function status78(c,now=today()){const n=choreNext57(c),d=days78(now,n);if(d<0)return {k:'late',t:d===-1?'Atrasada 1 dia':`Atrasada ${-d} dias`};if(d===0)return {k:'today',t:'Hoje'};return {k:'later',t:d===1?'Amanhã':`Em ${d} dias`}}
+const every78=n=>n===1?'todo dia':n===7?'toda semana':n===14?'a cada 2 semanas':n===30?'todo mês':`a cada ${n} dias`;
+function week78(s,now=today()){const end=shift(now,6),out=[];for(const c of s.chores57||[]){let d=choreNext57(c),t=c.turn||0,k=0;if(d<now)d=now;while(d<=end&&k<14){out.push({d,title:c.name,who:c.people?.length?c.people[t]:''});if(c.people?.length)t=(t+1)%c.people.length;d=shift(d,c.every);k++}}
+ return out.sort((a,b)=>a.d.localeCompare(b.d)||a.title.localeCompare(b.title))}
+const DOW78=['dom','seg','ter','qua','qui','sex','sáb'];
+function weekText78(s,now=today()){const l=week78(s,now);if(!l.length)return '';let out='🏠 Tarefas da casa — próximos 7 dias\n',cur='';
+ for(const x of l){if(x.d!==cur){cur=x.d;out+=`\n${DOW78[new Date(x.d+'T12:00:00').getDay()]} ${x.d.slice(8)}/${x.d.slice(5,7)}\n`}out+=`• ${x.title}${x.who?': '+x.who:''}\n`}return out+'\nEnviado pelo casa.ia'}
+function draw78(){const box=$('cList57');if(!box)return;const list=[...ch78()].sort((a,b)=>choreNext57(a).localeCompare(choreNext57(b))),now=today();
+ box.innerHTML=list.length?`<ul class="cls78">${list.map(c=>{const st=status78(c,now),w=who78(c);return `<li class="ch78 ${st.k}"><div class="ch78h"><b>${esc(c.name)}</b><span class="ch78s">${esc(st.t)}</span></div>
+  <small>${w?`Vez de <strong>${esc(w)}</strong>${c.people.length>1?` · depois ${esc(c.people[((c.turn||0)+1)%c.people.length])}`:''} · `:''}${esc(every78(c.every))}</small>
+  <div class="ch78a"><button type="button" data-chore57="${esc(c.id)}" data-act="done">Feito</button>${c.people?.length>1?`<button type="button" data-chore57="${esc(c.id)}" data-act78="skip">Passar a vez</button>`:''}<button type="button" data-chore57="${esc(c.id)}" data-act78="ppl" aria-expanded="false" aria-label="Editar ${esc(c.name)}">Editar</button></div>
+  <div class="ch78p" hidden><label for="pp78-${esc(c.id)}">Quem participa (separe por vírgula; vazio = sem rodízio)</label><input id="pp78-${esc(c.id)}" maxlength="250" value="${esc((c.people||[]).join(', '))}" placeholder="Ex.: Ana, Bruno, Carla"><div class="ch78a"><button type="button" data-chore57="${esc(c.id)}" data-act78="save">Salvar pessoas</button><button type="button" data-chore57="${esc(c.id)}" data-act="del" aria-label="Excluir ${esc(c.name)}">Excluir tarefa</button></div></div></li>`}).join('')}</ul>`
+  :'<p class="muted">Combine quem faz o quê: “Tirar o lixo”, “Lavar a louça”, “Limpar o banheiro”… O casa.ia lembra de quem é a vez.</p>';
+ const sh=$('csh78');if(sh)sh.hidden=!list.length}
+{const d=$('chore57');if(d&&!$('cp78')){const row=$('cAdd57').closest('.row');const f=document.createElement('div');f.className='cf78';f.innerHTML='<label for="cp78">Quem participa do rodízio (opcional)</label><input id="cp78" maxlength="250" placeholder="Ex.: Ana, Bruno, Carla">';row.after(f);
+ const sh=document.createElement('button');sh.type='button';sh.id='csh78';sh.textContent='Enviar escala da semana no WhatsApp';$('cList57').after(sh);
+ $('cName57').placeholder='Ex.: Tirar o lixo';
+ // adicionar: chama o fluxo original e, se houver nomes, liga o rodízio na tarefa criada
+ $('cAdd57').onclick=()=>{const msg=$('cMsg57');try{const ppl=people78($('cp78').value);const k=addChore57($('cName57').value,+$('cEvery57').value);if(ppl.length)setPeople78(k,ppl.join(','));$('cName57').value='';$('cp78').value='';msg.textContent=ppl.length?`Tarefa criada. Começa com ${ppl[0]}.`:'Tarefa recorrente criada.';render()}catch(e){msg.textContent=e.message}};
+ sh.onclick=()=>{const t=weekText78(state);if(!t){$('cMsg57').textContent='Nenhuma tarefa nos próximos 7 dias.';return}if(window.AtlasNative?.shareText)window.AtlasNative.shareText(t,true);else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
+ $('cList57').addEventListener('click',e=>{const b=e.target.closest('[data-act78]');if(!b)return;e.stopPropagation();const key=b.dataset.chore57,li=b.closest('li'),msg=$('cMsg57');
+  try{if(b.dataset.act78==='skip'){skip78(key);msg.textContent=`Agora é a vez de ${who78(ch78().find(x=>x.id===key))}.`;render()}
+   else if(b.dataset.act78==='ppl'){const p=li.querySelector('.ch78p');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)p.querySelector('input').focus()}
+   else if(b.dataset.act78==='save'){setPeople78(key,li.querySelector('.ch78p input').value);const c=ch78().find(x=>x.id===key);msg.textContent=c.people?`Rodízio: ${c.people.join(', ')}.`:'Rodízio desligado.';render()}}catch(x){msg.textContent=x.message}},true);
+ $('cList57').addEventListener('click',e=>{const b=e.target.closest('[data-act="done"]');if(!b)return;const c=ch78().find(x=>x.id===b.dataset.chore57);if(c?.log?.length&&c.people?.length)setTimeout(()=>{const last=c.log[c.log.length-1];$('cMsg57').textContent=`Feito${last.who?' por '+last.who:''}. Próxima vez: ${who78(c)}.`},0)})}}
+{const v=validate;validate=function(s){checkRot78(s);return v(s)}}
+{const r=render;render=function(){r.apply(this,arguments);try{draw78()}catch(e){console.error('rot78',e)}}}
+{const f=refresh57;refresh57=function(){f.apply(this,arguments);try{draw78()}catch(e){console.error('rot78',e)}}}
+{const st=document.createElement('style');st.textContent='.cls78{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.ch78{padding:12px;border-radius:16px;background:rgba(120,130,145,.08);border-left:4px solid transparent}.ch78.late{border-left-color:#b3541e}.ch78.today{border-left-color:#846427}.ch78h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ch78s{font-size:13px;font-weight:700}.ch78.late .ch78s{color:#9a4a12}.ch78 small{display:block;font-size:13px;color:#5a6570;margin-top:4px}.ch78a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ch78p:not([hidden]){display:grid;gap:4px;margin-top:8px}.cf78{display:grid;gap:4px;margin-top:6px}#csh78{margin-top:4px}@media (prefers-color-scheme:dark){.ch78 small{color:#b5c0ca}.ch78.late .ch78s{color:#f0b07a}}';document.head.append(st)}
+draw78();
+window.ROT78={people78,setPeople78,skip78,status78,week78,weekText78,who78};
 </script></body></html>

@@ -808,4 +808,56 @@ function validate73(s){const v=s?.ev73;if(v===undefined)return;if(!v||typeof v.a
 @media (prefers-color-scheme:dark){.ws73 small,.pr73 small{color:#b5c0ca}.up73{color:#8fe0b8}.dn73{color:#ffcf8a}}`;document.head.append(st)}
 weekStrip();
 })();
+// Ciclo 78 — saúde.ia: “Desafios do mês” no estilo Strava — distância por modalidade ou dias ativos no mês,
+// com progresso, quanto falta por dia e selos das conquistas. Tudo calculado no aparelho a partir das atividades gravadas.
+(function(){
+const X=window.A64;if(!X)return;
+const SP={'':'Qualquer atividade',run:'Corrida',ride:'Pedal',walk:'Caminhada',hike:'Trilha'};
+const VERB={'':'Mover-se',run:'Correr',ride:'Pedalar',walk:'Caminhar',hike:'Fazer trilha'};
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const PRESETS=[{kind:'dist',sport:'run',goal:50000},{kind:'dist',sport:'run',goal:100000},{kind:'dist',sport:'ride',goal:200000},{kind:'dist',sport:'walk',goal:60000},{kind:'days',sport:'',goal:12},{kind:'days',sport:'',goal:20}];
+const kmf=m=>(m/1000).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const list=s=>Array.isArray(s?.chal78)?s.chal78:[];
+const mon=d=>d.slice(0,7);
+function check(s){if(s?.chal78===undefined)return;const c=s.chal78;
+ if(!Array.isArray(c)||c.length>120||new Set(c.map(x=>x?.id)).size!==c.length)throw Error('Desafios inválidos.');
+ for(const x of c){if(!x||typeof x.id!=='string'||!x.id||x.id.length>80||!/^\d{4}-(0[1-9]|1[0-2])$/.test(x.month)||!['dist','days'].includes(x.kind)||!Object.hasOwn(SP,x.sport))throw Error('Desafio inválido.');
+  if(!Number.isInteger(x.goal)||(x.kind==='dist'?(x.goal<1000||x.goal>5000000):(x.goal<1||x.goal>31)))throw Error('Meta do desafio inválida.')}}
+function short(c){return c.kind==='dist'?`${VERB[c.sport]} ${kmf(c.goal)} km`:`${c.goal} dias ativos`}
+function title(c){const m=MES[+c.month.slice(5)-1];return c.kind==='dist'?`${VERB[c.sport]} ${kmf(c.goal)} km em ${m}`:`${c.goal} dias ativos em ${m}`}
+function progress(s,c,now=today()){const acts=(s.act64?.acts||[]).filter(a=>mon(a.start.slice(0,10))===c.month&&(!c.sport||a.sport===c.sport));
+ const val=c.kind==='dist'?acts.reduce((t,a)=>t+(a.dist||0),0):new Set(acts.map(a=>a.start.slice(0,10))).size;
+ const [y,m]=c.month.split('-').map(Number),last=new Date(y,m,0).getDate(),cur=mon(now)===c.month,past=c.month<mon(now);
+ const daysLeft=cur?last-(+now.slice(8))+1:(past?0:last);const pct=Math.min(100,Math.floor(val*100/c.goal)),done=val>=c.goal,rest=Math.max(0,c.goal-val);
+ let hint='';if(done)hint='Desafio concluído';else if(past)hint='Não concluído';else if(c.kind==='dist')hint=`Faltam ${kmf(rest)} km · ${kmf(Math.ceil(rest/Math.max(1,daysLeft)))} km por dia`;else hint=rest>daysLeft?`Faltam ${rest} dias — restam ${daysLeft} no mês`:`Faltam ${rest} dia${rest===1?'':'s'} ativo${rest===1?'':'s'}`;
+ return {val,pct,done,past,daysLeft,hint,valText:c.kind==='dist'?`${kmf(val)} de ${kmf(c.goal)} km`:`${val} de ${c.goal} dias`}}
+function join(kind,sport,goal,month=mon(today())){kind=kind==='days'?'days':'dist';sport=Object.hasOwn(SP,sport)?sport:'';goal=Math.round(+goal);
+ if(kind==='dist'){if(!(goal>=1000&&goal<=5000000))throw Error('Escolha entre 1 e 5.000 km.')}else if(!(goal>=1&&goal<=31))throw Error('Escolha entre 1 e 31 dias.');
+ if(kind==='days')sport='';const cur=list(state).filter(c=>c.month===month);if(cur.length>=6)throw Error('Até 6 desafios por mês.');
+ if(cur.some(c=>c.kind===kind&&c.sport===sport&&c.goal===goal))throw Error('Você já participa desse desafio.');
+ const c={id:id(),month,kind,sport,goal};mutate(s=>{s.chal78=[...list(s),c].slice(-120)});return c}
+function leave(cid){mutate(s=>{s.chal78=list(s).filter(c=>c.id!==cid)})}
+function badges(s,now=today()){return list(s).filter(c=>c.month<=mon(now)).map(c=>({c,p:progress(s,c,now)})).filter(x=>x.p.done).sort((a,b)=>b.c.month.localeCompare(a.c.month))}
+const medal=c=>c.kind==='days'?'📅':({run:'🏃',ride:'🚴',walk:'🚶',hike:'🥾'}[c.sport]||'🏅');
+function draw(){const p=$('act64');if(!p)return;let box=$('chal78');if(!box){box=document.createElement('details');box.id='chal78';box.className='ch78w';const a=$('w73')||$('a69strip');a?a.after(box):p.append(box)}
+ const now=today(),m=mon(now),cur=list(state).filter(c=>c.month===m),b=badges(state,now),open=box.open;
+ const sum=cur.length?`${cur.filter(c=>progress(state,c,now).done).length}/${cur.length} concluído${cur.length===1?'':'s'}`:'Participe';
+ const offer=PRESETS.filter(o=>!cur.some(c=>c.kind===o.kind&&c.sport===o.sport&&c.goal===o.goal));
+ box.innerHTML=`<summary><span>🏆 Desafios de ${MES[+m.slice(5)-1]}</span><small>${esc(sum)}</small></summary>
+ ${cur.length?`<ul class="cl78w">${cur.map(c=>{const r=progress(state,c,now);return `<li class="${r.done?'ok':''}"><div><b>${medal(c)} ${esc(short(c))}</b><span class="cp78">${r.done?'✓':r.pct+'%'}</span></div><div class="cb78" role="progressbar" aria-label="${esc(title(c))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.pct}"><i style="width:${r.pct}%"></i></div><small>${esc(r.valText)} · ${esc(r.hint)}</small><button type="button" class="lnk78" data-leave="${esc(c.id)}" aria-label="Sair do desafio ${esc(title(c))}">Sair</button></li>`}).join('')}</ul>`:'<p class="cn78">Escolha um desafio para este mês. O progresso conta as atividades gravadas com o GPS.</p>'}
+ ${offer.length?`<div class="co78"><small>Entrar em um desafio</small><div>${offer.map(o=>`<button type="button" data-join="${o.kind}|${o.sport}|${o.goal}">${medal(o)} ${o.kind==='dist'?`${VERB[o.sport]} ${kmf(o.goal)} km`:`${o.goal} dias ativos`}</button>`).join('')}</div></div>`:''}
+ <details class="cc78"><summary>Criar meu desafio</summary><label for="ck78">Tipo</label><select id="ck78"><option value="dist">Distância</option><option value="days">Dias ativos</option></select><label for="cs78">Modalidade</label><select id="cs78">${Object.entries(SP).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><label for="cg78">Meta (km ou dias)</label><input id="cg78" inputmode="decimal" placeholder="Ex.: 80"><button type="button" id="cj78">Participar</button></details>
+ ${b.length?`<div class="cbd78"><small>Conquistas</small><ul>${b.slice(0,24).map(x=>`<li title="${esc(title(x.c))}"><span aria-hidden="true">${medal(x.c)}</span>${esc(title(x.c))} · ${x.c.month.slice(0,4)}</li>`).join('')}</ul></div>`:''}
+ <p id="cm78w" role="status"></p>`;box.open=open}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest('#chal78'))return;const msg=m=>{const x=$('cm78w');if(x)x.textContent=m};
+ try{const j=t.closest('[data-join]');if(j){const [k,s,g]=j.dataset.join.split('|');const c=join(k,s,+g);draw();msg(`Você entrou em “${title(c)}”.`);return}
+  const l=t.closest('[data-leave]');if(l){const c=list(state).find(x=>x.id===l.dataset.leave);if(c&&confirm(`Sair de “${title(c)}”?`)){leave(c.id);draw();msg('Você saiu do desafio.')}return}
+  if(t.id==='cj78'){const k=$('ck78').value,v=+String($('cg78').value).replace(',','.');if(!(v>0))throw Error('Informe a meta.');const c=join(k,$('cs78').value,k==='dist'?Math.round(v*1000):Math.round(v));draw();msg(`Você entrou em “${title(c)}”.`)}}catch(x){msg(x.message)}});
+{const v=validate;validate=function(s){check(s);return v(s)}}
+{const m=mergeBackup;mergeBackup=function(base,inc){const out=m(base,inc),have=new Set(list(base).map(c=>c.id)),extra=list(inc).filter(c=>!have.has(c.id));if(!extra.length)return out;const r={...out,chal78:[...list(base),...extra].slice(-120)};check(r);return r}}
+{const r=render;render=function(){r.apply(this,arguments);try{draw()}catch(e){console.error('chal78',e)}}}
+{const st=document.createElement('style');st.textContent='.ch78w{margin:10px 0;padding:10px 12px;border-radius:16px;background:rgba(160,83,36,.07)}.ch78w>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;font-weight:700;min-height:32px}.ch78w>summary small{font-weight:600;font-size:13px;color:#5a6570}.cl78w{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.cl78w li{position:relative;padding:10px;border-radius:14px;background:rgba(255,255,255,.55)}.cl78w li.ok{background:rgba(32,107,82,.12)}.cl78w li>div:first-child{display:flex;justify-content:space-between;gap:8px}.cp78{white-space:nowrap;font-weight:700}.cb78{height:8px;border-radius:8px;background:rgba(120,130,145,.2);margin:8px 0;overflow:hidden}.cb78 i{display:block;height:100%;background:#a05324}.cl78w li.ok .cb78 i{background:#206b52}.cl78w small,.co78 small,.cbd78 small,.cn78{display:block;font-size:13px;color:#5a6570}.lnk78{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;min-height:32px;font-size:13px;color:#5a6570;text-decoration:underline;width:auto!important}.co78 div{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.co78 button{font-size:13px;width:100%!important;min-height:44px;padding:6px 4px;white-space:nowrap}.cc78{margin:8px 0}.cc78[open]{display:grid;gap:4px}.cbd78 ul{list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px}.cbd78 li{font-size:12px;padding:4px 8px;border-radius:999px;background:rgba(32,107,82,.12)}.cbd78 li span{margin-right:4px}@media (prefers-color-scheme:dark){.lnk78{color:#b5c0ca}.cl78w li{background:rgba(255,255,255,.06)}.ch78w>summary small,.cl78w small,.co78 small,.cbd78 small,.cn78{color:#b5c0ca}}';document.head.append(st)}
+draw();
+window.CHAL78={title,progress,join,leave,badges,check};
+})();
 </script></body></html>

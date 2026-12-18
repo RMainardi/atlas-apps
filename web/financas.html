@@ -290,4 +290,52 @@ function csvParse77(t,s,account=null){if(typeof t!=='string'||t.length>2000000)t
 {const o=ofxParse5;ofxParse5=function(t,s,account){if(/<OFX[\s>]/i.test(String(t)))return (r=>({...r,rows:r.rows.map(x=>({...x,category:guess77(x.title,x.type)}))}))(o(t,s,account));return csvParse77(t,s,account)}}
 {const f=$('ofx5');if(f){f.setAttribute('accept','.ofx,.qfx,.csv,.txt,application/x-ofx,text/csv,text/plain');const l=document.querySelector('label[for="ofx5"]');if(l)l.textContent='Arquivo OFX, QFX ou CSV (Nubank, Inter e outros)';const card=f.closest('details');if(card){const sm=card.querySelector('summary');if(sm)sm.textContent='Importar extrato (OFX, QFX ou CSV)';for(const p of card.querySelectorAll('p'))if(p.textContent.includes('Categoria inicial: Outros'))p.textContent='Extrato bancário em reais, sem conexão ao banco. A categoria é sugerida pela descrição; revise antes de importar.'}}}
 window.CSV77={csvParse77,guess77,money77,date77};
+// Ciclo 78 — finanças.ia: “Objetivos” — caixinhas de economia (viagem, reserva de emergência, celular novo) com progresso,
+// quanto guardar por mês até a data e histórico de depósitos e retiradas. Não altera o saldo dos lançamentos.
+const GOALMAX78=30;
+function goals78(s){return Array.isArray(s?.goals78)?s.goals78:[]}
+function checkGoals78(s){if(s?.goals78===undefined)return;const g=s.goals78;
+ if(!Array.isArray(g)||g.length>GOALMAX78||new Set(g.map(x=>x?.id)).size!==g.length)throw Error('Objetivos inválidos.');
+ for(const x of g){if(!x||typeof x.id!=='string'||!x.id||x.id.length>80||typeof x.name!=='string'||!x.name.trim()||x.name.length>60)throw Error('Objetivo inválido.');
+  if(!Number.isSafeInteger(x.target)||x.target<100||x.target>100000000000)throw Error('Valor do objetivo inválido.');
+  if(!Number.isSafeInteger(x.saved)||x.saved<0||x.saved>100000000000)throw Error('Valor guardado inválido.');
+  if(x.due!==undefined&&x.due!==null&&!dateOK(x.due))throw Error('Data do objetivo inválida.');
+  if(!Array.isArray(x.log)||x.log.length>300||x.log.some(e=>!e||!dateOK(e.d)||!Number.isSafeInteger(e.v)||e.v===0||Math.abs(e.v)>100000000000))throw Error('Histórico do objetivo inválido.')}}
+const brl78=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function cents78(v){v=String(v??'').replace(/R\$|\s/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');const n=Math.round(Number(v)*100);if(!Number.isSafeInteger(n)||n<=0)throw Error('Informe um valor maior que zero.');return n}
+function monthsLeft78(due,now=today()){if(!due)return null;const a=new Date(now+'T12:00:00'),b=new Date(due+'T12:00:00');let m=(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth());if(b.getDate()>=a.getDate())m++;return Math.max(0,m)}
+function plan78(g,now=today()){const rest=Math.max(0,g.target-g.saved),pct=Math.min(100,Math.floor(g.saved*100/g.target));if(!rest)return {rest,pct,done:true,text:'Objetivo alcançado'};
+ if(!g.due)return {rest,pct,done:false,text:`Faltam ${brl78(rest)}`};const m=monthsLeft78(g.due,now);
+ if(g.due<now||m===0)return {rest,pct,done:false,late:true,text:`Faltam ${brl78(rest)} — a data passou`};
+ return {rest,pct,done:false,monthly:Math.ceil(rest/m),text:`Guarde ${brl78(Math.ceil(rest/m))} por mês (${m} ${m===1?'mês':'meses'})`}}
+function addGoal78(name,target,due){name=String(name||'').trim().replace(/\s+/g,' ');if(!name)throw Error('Dê um nome ao objetivo.');if(name.length>60)throw Error('Nome com até 60 caracteres.');
+ const t=cents78(target);if(t<100)throw Error('Valor mínimo de R$ 1,00.');if(due&&(!dateOK(due)||due<today()))throw Error('Escolha uma data futura.');
+ if(goals78(state).length>=GOALMAX78)throw Error('Limite de 30 objetivos.');if(goals78(state).some(g=>normalize(g.name)===normalize(name)))throw Error('Já existe um objetivo com esse nome.');
+ const g={id:id(),name,target:t,saved:0,due:due||null,log:[]};mutate(s=>{s.goals78=[...goals78(s),g]});return g}
+function moveGoal78(gid,value,out){let v=cents78(value);const g=goals78(state).find(x=>x.id===gid);if(!g)throw Error('Objetivo não encontrado.');
+ if(out&&v>g.saved)throw Error(`Só há ${brl78(g.saved)} guardado.`);if(!out&&g.saved+v>100000000000)throw Error('Valor alto demais.');
+ const was=g.saved>=g.target;mutate(s=>{s.goals78=goals78(s).map(x=>x.id!==gid?x:{...x,saved:x.saved+(out?-v:v),log:[...x.log,{d:today(),v:out?-v:v}].slice(-300)})});
+ const now=goals78(state).find(x=>x.id===gid);return {reached:!was&&now.saved>=now.target,goal:now}}
+function delGoal78(gid){mutate(s=>{s.goals78=goals78(s).filter(x=>x.id!==gid)})}
+function drawGoals78(){const host=$('goals78');if(!host)return;const list=goals78(state),now=today();
+ const box=$('gl78');box.innerHTML=list.length?list.map(g=>{const p=plan78(g,now);return `<li class="gl78${p.done?' done':''}" data-g="${esc(g.id)}"><div class="gl78h"><b>${esc(g.name)}</b><span>${p.pct}%</span></div>
+  <div class="gl78bar" role="progressbar" aria-label="Progresso de ${esc(g.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><i style="width:${p.pct}%"></i></div>
+  <small>${brl78(g.saved)} de ${brl78(g.target)}${g.due?` · até ${g.due.split('-').reverse().join('/')}`:''}</small><small class="gl78p${p.late?' late':''}">${p.done?'✓ ':''}${esc(p.text)}</small>
+  <div class="gl78a"><label class="sr78" for="gv78-${esc(g.id)}">Valor</label><input id="gv78-${esc(g.id)}" inputmode="decimal" placeholder="R$ 0,00"><button type="button" data-act="in">Guardar</button><button type="button" data-act="out">Retirar</button></div><button type="button" class="lnk78" data-act="del" aria-label="Excluir ${esc(g.name)}">Excluir objetivo</button></li>`}).join(''):'<li class="gl78e">Crie um objetivo, como “Reserva de emergência” ou “Viagem”, e acompanhe quanto falta.</li>';
+ const tot=list.reduce((a,g)=>a+g.saved,0);$('gt78').textContent=list.length?`Total guardado nos objetivos: ${brl78(tot)}`:''}
+{const main=document.querySelector('main');if(main&&!$('goals78')){const d=document.createElement('details');d.className='card';d.id='goals78';
+ d.innerHTML='<summary>Objetivos</summary><p class="gi78">Separe dinheiro para o que importa. O valor guardado aqui não muda o saldo dos lançamentos.</p><ul id="gl78" class="gls78"></ul><p id="gt78" class="gi78"></p><form id="gf78"><b>Novo objetivo</b><label for="gn78">Nome</label><input id="gn78" maxlength="60" placeholder="Ex.: Reserva de emergência" required><label for="ga78">Quanto quer juntar</label><input id="ga78" inputmode="decimal" placeholder="R$ 5.000,00" required><label for="gd78">Até quando (opcional)</label><input id="gd78" type="date"><button type="submit">Criar objetivo</button></form><p id="gm78" role="status"></p>';
+ main.append(d);
+ $('gf78').onsubmit=e=>{e.preventDefault();try{const g=addGoal78($('gn78').value,$('ga78').value,$('gd78').value);$('gf78').reset();$('gm78').textContent=`Objetivo “${g.name}” criado.`;drawGoals78()}catch(x){$('gm78').textContent=x.message}};
+ $('gl78').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const li=b.closest('li[data-g]'),gid=li.dataset.g,g=goals78(state).find(x=>x.id===gid);if(!g)return;
+  try{if(b.dataset.act==='del'){if(!confirm(`Excluir o objetivo “${g.name}”? O histórico dele será apagado.`))return;delGoal78(gid);$('gm78').textContent='Objetivo excluído.'}
+   else{const r=moveGoal78(gid,li.querySelector('input').value,b.dataset.act==='out');$('gm78').textContent=r.reached?`🎉 Você alcançou “${g.name}”!`:(b.dataset.act==='out'?'Retirada registrada.':'Valor guardado.')}
+   drawGoals78()}catch(x){$('gm78').textContent=x.message}})}}
+{const v=validate;validate=function(s){checkGoals78(s);return v(s)}}
+{const m=mergeBackup;mergeBackup=function(base,inc){const out=m(base,inc),have=new Map(goals78(base).map(g=>[g.id,g]));const extra=goals78(inc).filter(g=>{const h=have.get(g.id);if(h&&JSON.stringify(h)!==JSON.stringify(g))throw Error('Conflito de ID: nenhuma alteração feita.');return !h});
+ if(!extra.length)return out;const r={...out,goals78:[...goals78(base),...extra].slice(0,GOALMAX78)};checkGoals78(r);return r}}
+{const r=render;render=function(){r.apply(this,arguments);try{drawGoals78()}catch(e){console.error('goals78',e)}}}
+{const st=document.createElement('style');st.textContent='.gi78{font-size:14px;color:#5a6570;margin:6px 0}.gls78{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.gl78{padding:12px;border-radius:16px;background:rgba(120,130,145,.08)}.gl78.done{background:rgba(32,107,82,.12)}.gl78h{display:flex;justify-content:space-between;gap:8px}.gl78bar{height:8px;border-radius:8px;background:rgba(120,130,145,.2);margin:8px 0;overflow:hidden}.gl78bar i{display:block;height:100%;background:#206b52;border-radius:8px}.gl78 small{display:block;font-size:13px;color:#5a6570}.gl78p{font-weight:600;color:#206b52!important}.gl78p.late{color:#9a4a12!important}.gl78a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gl78a{flex-wrap:nowrap}.gl78a input{flex:1 1 auto;min-width:0;width:100%}.gl78a button{flex:0 0 auto}.lnk78{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0!important;min-height:32px;font-size:13px;color:#5a6570;text-decoration:underline;margin-top:4px}.gl78e{font-size:14px;color:#5a6570}.sr78{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#gf78{display:grid;gap:4px;margin-top:10px}@media (prefers-color-scheme:dark){.lnk78{color:#b5c0ca}.gi78,.gl78 small,.gl78e{color:#b5c0ca}.gl78p{color:#7fd1ad!important}.gl78p.late{color:#f0b07a!important}.gl78bar i{background:#3fae84}}';document.head.append(st)}
+drawGoals78();
+window.GOALS78={goals78,plan78,addGoal78,moveGoal78,delGoal78,monthsLeft78,cents78};
 </script></body></html>
