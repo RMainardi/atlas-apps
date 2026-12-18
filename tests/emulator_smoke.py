@@ -89,23 +89,30 @@ def alive(pkg):
 
 
 def accept_consent():
-    """Marca as caixas obrigatórias e toca em “Concordo e quero continuar”."""
-    for _ in range(3):
-        boxes = [n for n in nodes() if n.get('checkable') == 'true' and n.get('checked') == 'false']
-        if not boxes:
-            break
-        for n in boxes:
-            tap(n)
-    btn = wait_for(CONSENT, 10)
-    if btn is None:
-        return False
-    tap(btn)
-    time.sleep(3)
-    start = next((n for n in nodes() if label(n).strip() == 'Começar'), None)
-    if start is not None:
-        tap(start)
+    """Marca as caixas obrigatórias e toca em “Concordo e quero continuar” (com novas tentativas: o emulador às vezes perde toques)."""
+    for attempt in range(3):
+        for _ in range(3):
+            boxes = [n for n in nodes() if n.get('checkable') == 'true' and n.get('checked') == 'false']
+            if not boxes:
+                break
+            for n in boxes:
+                tap(n)
+        btn = wait_for(CONSENT, 10)
+        if btn is None:
+            if wait_for('Começar', 2) is None and attempt == 0:
+                return False
+        else:
+            tap(btn)
+            time.sleep(3 + attempt * 2)
+        start = next((n for n in nodes() if label(n).strip() == 'Começar'), None)
+        if start is not None:
+            tap(start)
+            time.sleep(1)
+        if wait_for(CONSENT, 4) is None:
+            return True
+        adb('shell', 'input', 'swipe', '540', '1600', '540', '900', '300', check=False)  # rola para mostrar caixas abaixo da dobra
         time.sleep(1)
-    return wait_for(CONSENT, 4) is None
+    return False
 
 
 def smoke(app):
