@@ -104,4 +104,6 @@ ok(rr == [], 'resultados saem depois de 60 dias')
 for x in json.loads(C.RESULTADOS.read_text(encoding='utf-8'))['resultados']:
     C.validar_res(x)
 ok(True, 'arquivo de vencedores válido')
+jj = C.juntar_dias([{'nome': 'Corrida X', 'data': '2027-03-06', 'dist': [5]}, {'nome': 'Corrida X', 'data': '2027-03-07', 'dist': [10]}])
+ok(len(jj) == 1 and jj[0]['fim'] == '2027-03-07' and jj[0]['dist'] == [10, 5] and not jj[0].get('site'), 'junta dias seguidos de fontes sem site (lista de SP)')
 print(f'RESUMO: {n} verificações aprovadas')

@@ -265,8 +265,8 @@ def juntar_dias(lista):
         prev = out[-1] if out else None
         if prev and norm(prev['nome']) == norm(r['nome']) and (dt.date.fromisoformat(r['data']) - dt.date.fromisoformat(prev.get('fim') or prev['data'])).days <= 2:
             prev['fim'] = r['data']
-            prev['dist'] = sorted(set(prev['dist'] + r['dist']), reverse=True)
-            prev['site'] = prev['site'] or r['site']
+            prev['dist'] = sorted(set((prev.get('dist') or []) + (r.get('dist') or [])), reverse=True)
+            prev['site'] = prev.get('site') or r.get('site')
             continue
         out.append(dict(r))
     return out
