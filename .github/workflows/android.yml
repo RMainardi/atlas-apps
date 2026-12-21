@@ -46,6 +46,7 @@ jobs:
           python tests/test_treinos.py
           python tests/test_balanca.py
           python tests/test_trocar.py
+          python tests/test_corridas.py
           python tests/test_a11y.py
 
       - name: Preparar chave de assinatura

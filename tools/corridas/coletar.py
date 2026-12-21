@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Coletor semanal do calendário de corridas do saúde.ia.
+
+Junta três coisas e grava data/corridas.json (lido pelo app, online e offline):
+  1. data/corridas_base.json — base curada (Brasil + grandes provas do mundo), revisada à mão;
+  2. fontes públicas automáticas — calendários oficiais publicados por órgãos públicos (hoje: Prefeitura de Porto Alegre);
+  3. conferência dos sites oficiais — quando a página da prova publica dados estruturados (schema.org/Event em JSON-LD),
+     usa preço e situação da inscrição de lá.
+
+Regras de boa conduta: respeita robots.txt de cada site, identifica-se no User-Agent, espera entre pedidos ao mesmo site,
+limita o número de pedidos por execução e nunca usa plataformas de inscrição ou agregadores que proíbem coleta.
+Se uma fonte falhar, mantém as corridas que ela trouxe na execução anterior (o calendário não “some” por um erro).
+
+Uso: python3 tools/corridas/coletar.py [--offline] [--hoje AAAA-MM-DD]
+  --offline  não acessa a internet (só base curada + dados anteriores); usado nos testes.
+"""
+import argparse, datetime as dt, html, json, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request, urllib.robotparser
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = ROOT / 'data' / 'corridas_base.json'
+OUT = ROOT / 'data' / 'corridas.json'
+UA = 'ATLAS-calendario-corridas/1.0 (+https://rmainardi.github.io/atlas-apps/; atlas.ecossistema@gmail.com)'
+MAX_REQ = 80          # pedidos por execução, somando todos os sites
+DELAY = 2.0           # segundos entre pedidos ao mesmo site
+TIMEOUT = 25
+JANELA = (-1, 400)    # dias antes/depois de hoje que entram no arquivo
+
+PAISES = {'BR': 'Brasil', 'US': 'Estados Unidos', 'JP': 'Japão', 'GB': 'Reino Unido', 'DE': 'Alemanha', 'CL': 'Chile', 'AR': 'Argentina',
+          'ZA': 'África do Sul', 'AU': 'Austrália', 'FR': 'França', 'ES': 'Espanha', 'PT': 'Portugal', 'IT': 'Itália', 'UY': 'Uruguai',
+          'PY': 'Paraguai', 'PE': 'Peru', 'CO': 'Colômbia', 'MX': 'México', 'CA': 'Canadá', 'NL': 'Países Baixos'}
+UFS = {'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'}
+
+# Calendários oficiais (órgãos públicos) que publicam tabelas abertas. Cada página traz cidade e estado fixos.
+FONTES_TABELA = [
+    {'nome': 'Prefeitura de Porto Alegre — calendário de corridas de rua', 'pais': 'BR', 'uf': 'RS', 'cidade': 'Porto Alegre',
+     'urls': ['https://prefeitura.poa.br/smel/calendario-de-corridas-de-rua-2027', 'https://prefeitura.poa.br/smel/calendario-de-corridas-de-rua']},
+]
+
+
+def norm(t):
+    t = unicodedata.normalize('NFD', str(t or '')).encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]+', ' ', t).strip()
+
+
+def titulo(t):
+    """Converte NOMES EM CAIXA ALTA para um formato legível, mantendo siglas curtas."""
+    t = re.sub(r'\s+', ' ', html.unescape(str(t or ''))).strip()
+    if t and t.upper() == t:
+        mini = {'de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'em', 'na', 'no'}
+        out = []
+        for i, w in enumerate(t.lower().split(' ')):
+            if re.search(r'\d', w) and re.search(r'[a-z]', w) and not re.fullmatch(r'\d+[ºªa°]', w):
+                out.append(w.upper())
+            elif re.fullmatch(r'[0-9ºª°]+[ºª°]?', w) or re.fullmatch(r'\d+[ºªa°]', w):
+                out.append(w)
+            elif w in mini and i:
+                out.append(w)
+            elif len(w) <= 3 and w.isalpha() and w not in mini and w not in {'rua', 'run', 'paz', 'sol', 'mar', 'dia', 'fun', 'pet'}:
+                out.append(w.upper())
+            else:
+                out.append(w[:1].upper() + w[1:])
+        t = ' '.join(out)
+    return t
+
+
+def ident(r):
+    return norm(f"{r['data'][:7]} {r['nome']} {r.get('cidade', '')}").replace(' ', '-')[:90]
+
+
+class Rede:
+    """Acesso educado à internet: robots.txt, User-Agent, intervalo por site e limite de pedidos."""
+
+    def __init__(self, offline=False):
+        self.offline, self.n, self.last, self.robots = offline, 0, {}, {}
+
+    def permitido(self, url):
+        host = urllib.parse.urlsplit(url)
+        base = f'{host.scheme}://{host.netloc}'
+        if base not in self.robots:
+            rp = urllib.robotparser.RobotFileParser()
+            try:
+                body = self._get(base + '/robots.txt', robots=True)
+                rp.parse(body.splitlines() if body is not None else [])
+                self.robots[base] = rp
+            except urllib.error.HTTPError as e:
+                # 404 = sem regras (permitido); 401/403/5xx = tratamos como não permitido.
+                self.robots[base] = 'livre' if e.code == 404 else None
+            except Exception:
+                self.robots[base] = None
+        rp = self.robots[base]
+        if rp is None:
+            return False
+        return True if rp == 'livre' else rp.can_fetch(UA, url)
+
+    def _get(self, url, robots=False):
+        if self.offline:
+            raise RuntimeError('modo offline')
+        if self.n >= MAX_REQ:
+            raise RuntimeError('limite de pedidos desta execução atingido')
+        host = urllib.parse.urlsplit(url).netloc
+        wait = DELAY - (time.time() - self.last.get(host, 0))
+        if wait > 0:
+            time.sleep(wait)
+        self.n += 1
+        req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.5', 'Accept-Language': 'pt-BR,pt;q=0.9'})
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                raw = r.read(3_000_000)
+                cs = r.headers.get_content_charset() or 'utf-8'
+        finally:
+            self.last[host] = time.time()
+        try:
+            return raw.decode(cs, 'replace')
+        except LookupError:
+            return raw.decode('utf-8', 'replace')
+
+    def get(self, url):
+        if not self.permitido(url):
+            raise PermissionError(f'robots.txt não permite (ou não respondeu): {url}')
+        return self._get(url)
+
+
+class Tabelas(HTMLParser):
+    """Extrai tabelas HTML como listas de linhas; cada célula vira {'t': texto, 'a': [links]}."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tabs, self.tab, self.row, self.cell, self.depth = [], None, None, None, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'table':
+            self.depth += 1
+            if self.depth == 1:
+                self.tab = []
+        elif self.tab is not None and self.depth == 1:
+            if tag == 'tr':
+                self.row = []
+            elif tag in ('td', 'th') and self.row is not None:
+                self.cell = {'t': '', 'a': []}
+            elif tag == 'a' and self.cell is not None:
+                href = dict(attrs).get('href') or ''
+                if href.startswith(('http://', 'https://')):
+                    self.cell['a'].append(href)
+            elif tag == 'br' and self.cell is not None:
+                self.cell['t'] += ' '
+
+    def handle_endtag(self, tag):
+        if tag == 'table':
+            if self.depth == 1 and self.tab is not None:
+                self.tabs.append(self.tab)
+                self.tab = None
+            self.depth = max(0, self.depth - 1)
+        elif self.tab is not None and self.depth == 1:
+            if tag in ('td', 'th') and self.cell is not None and self.row is not None:
+                self.cell['t'] = re.sub(r'\s+', ' ', self.cell['t']).strip()
+                self.row.append(self.cell)
+                self.cell = None
+            elif tag == 'tr' and self.row is not None:
+                if self.row:
+                    self.tab.append(self.row)
+                self.row = None
+
+    def handle_data(self, d):
+        if self.cell is not None:
+            self.cell['t'] += d
+
+
+def distancias(txt):
+    out = []
+    for m in re.finditer(r'(\d+(?:[.,]\d+)?)\s*(km|k\b|m\b)', txt.lower()):
+        v = float(m.group(1).replace(',', '.'))
+        if m.group(2) == 'm' and v >= 100:
+            v = v / 1000
+        if 0.1 <= v <= 400:
+            out.append(round(v, 2))
+    return sorted(set(out), reverse=True)
+
+
+def hora(txt):
+    m = re.search(r'(\d{1,2})(?:[:h](\d{2}))?\s*h?', txt or '')
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2) or 0)
+    return f'{h:02d}:{mi:02d}' if 0 <= h < 24 and 0 <= mi < 60 else None
+
+
+def parse_tabela(html_txt, fonte, url):
+    """Lê tabelas com cabeçalho DATA / NOME DO EVENTO (formato dos calendários de prefeituras)."""
+    p = Tabelas()
+    p.feed(html_txt)
+    achadas = []
+    for tab in p.tabs:
+        if not tab:
+            continue
+        head = [norm(c['t']) for c in tab[0]]
+        col = {}
+        for i, h in enumerate(head):
+            if h.startswith('data'):
+                col.setdefault('data', i)
+            elif h.startswith('hora') or h.startswith('horario'):
+                col.setdefault('hora', i)
+            elif 'nome' in h or 'evento' in h or 'prova' in h:
+                col.setdefault('nome', i)
+            elif h.startswith('dist') or 'percurso' in h:
+                col.setdefault('dist', i)
+            elif h.startswith('local'):
+                col.setdefault('local', i)
+            elif h.startswith('site') or 'inscri' in h or 'link' in h:
+                col.setdefault('site', i)
+        if 'data' not in col or 'nome' not in col:
+            continue
+        for row in tab[1:]:
+            cel = lambda k: row[col[k]] if k in col and col[k] < len(row) else {'t': '', 'a': []}
+            m = re.search(r'(\d{1,2})/(\d{1,2})/(\d{4})', cel('data')['t'])
+            nome = cel('nome')['t']
+            if not m or not nome:
+                continue
+            try:
+                d = dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1))).isoformat()
+            except ValueError:
+                continue
+            links = cel('site')['a'] + cel('nome')['a']
+            achadas.append({'nome': titulo(nome), 'data': d, 'hora': hora(cel('hora')['t']), 'pais': fonte['pais'], 'uf': fonte.get('uf'),
+                            'cidade': fonte.get('cidade'), 'dist': distancias(cel('dist')['t']), 'local': titulo(cel('local')['t']) or None,
+                            'site': links[0] if links else None, 'fonte': fonte['nome'], 'ref': url})
+    return juntar_dias(achadas)
+
+
+def juntar_dias(lista):
+    """Junta linhas da mesma prova em dias seguidos (ex.: 21 km no sábado e 42 km no domingo)."""
+    out = []
+    for r in sorted(lista, key=lambda x: (norm(x['nome']), x['data'])):
+        prev = out[-1] if out else None
+        if prev and norm(prev['nome']) == norm(r['nome']) and (dt.date.fromisoformat(r['data']) - dt.date.fromisoformat(prev.get('fim') or prev['data'])).days <= 2:
+            prev['fim'] = r['data']
+            prev['dist'] = sorted(set(prev['dist'] + r['dist']), reverse=True)
+            prev['site'] = prev['site'] or r['site']
+            continue
+        out.append(dict(r))
+    return out
+
+
+def jsonld_eventos(html_txt):
+    """Eventos schema.org (Event / SportsEvent) publicados pela própria página da prova."""
+    evs = []
+    for m in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html_txt, re.S | re.I):
+        try:
+            data = json.loads(html.unescape(m.group(1).strip()))
+        except Exception:
+            continue
+        stack = data if isinstance(data, list) else [data]
+        while stack:
+            x = stack.pop()
+            if isinstance(x, dict):
+                if '@graph' in x:
+                    stack.extend(x['@graph'] if isinstance(x['@graph'], list) else [x['@graph']])
+                t = x.get('@type')
+                tipos = t if isinstance(t, list) else [t]
+                if any(str(k).endswith('Event') for k in tipos):
+                    evs.append(x)
+            elif isinstance(x, list):
+                stack.extend(x)
+    return evs
+
+
+def preco_de(ev):
+    offers = ev.get('offers')
+    offers = offers if isinstance(offers, list) else [offers] if offers else []
+    vals, moeda, status = [], None, None
+    for o in offers:
+        if not isinstance(o, dict):
+            continue
+        for k in ('lowPrice', 'price', 'highPrice'):
+            try:
+                v = float(str(o.get(k)).replace(',', '.'))
+                if 0 < v < 100000:
+                    vals.append(v)
+            except (TypeError, ValueError):
+                pass
+        moeda = moeda or o.get('priceCurrency')
+        av = str(o.get('availability') or '')
+        if 'SoldOut' in av:
+            status = 'esgotadas'
+        elif 'InStock' in av or 'LimitedAvailability' in av:
+            status = status or 'abertas'
+        elif 'PreOrder' in av or 'PreSale' in av:
+            status = status or 'em breve'
+    return (min(vals) if vals else None, max(vals) if vals else None, moeda, status)
+
+
+def conferir_site(rede, r, log):
+    """Lê o JSON-LD da página oficial; só usa dados de um evento com a mesma data (±3 dias)."""
+    try:
+        page = rede.get(r['site'])
+    except Exception as e:
+        log.append(f"site {r['site']}: {e}")
+        return
+    r['verificado'] = dt.date.today().isoformat()
+    for ev in jsonld_eventos(page):
+        sd = str(ev.get('startDate') or '')[:10]
+        try:
+            if abs((dt.date.fromisoformat(sd) - dt.date.fromisoformat(r['data'])).days) > 3:
+                continue
+        except ValueError:
+            continue
+        de, ate, moeda, status = preco_de(ev)
+        if de:
+            pr = r.setdefault('preco', {})
+            pr.update({'de': de, 'moeda': moeda or pr.get('moeda') or ('BRL' if r['pais'] == 'BR' else None)})
+            if ate and ate > de:
+                pr['ate'] = ate
+            pr['fonte'] = 'site oficial'
+        if status:
+            r.setdefault('inscricao', {})['status'] = status
+        break
+
+
+def limpar(r, hoje):
+    r = {k: v for k, v in r.items() if v not in (None, '', [], {})}
+    r['paisNome'] = PAISES.get(r['pais'], r['pais'])
+    if r.get('uf') and r['pais'] == 'BR' and r['uf'] not in UFS:
+        r.pop('uf')
+    r['id'] = ident(r)
+    return r
+
+
+def validar(r):
+    assert isinstance(r.get('nome'), str) and 2 <= len(r['nome']) <= 140, r
+    dt.date.fromisoformat(r['data'])
+    if r.get('fim'):
+        assert r['fim'] >= r['data'], r
+    assert re.fullmatch(r'[A-Z]{2}', r['pais']), r
+    for k in ('site', 'ref'):
+        if r.get(k):
+            assert r[k].startswith(('https://', 'http://')), r
+    assert all(isinstance(x, (int, float)) and 0 < x <= 400 for x in r.get('dist', [])), r
+
+
+def coletar(offline=False, hoje=None):
+    hoje = hoje or dt.date.today()
+    rede, log, fontes, todas = Rede(offline), [], [], []
+    antes = {}
+    if OUT.exists():
+        try:
+            antes = json.loads(OUT.read_text(encoding='utf-8'))
+        except Exception:
+            antes = {}
+    base = json.loads(BASE.read_text(encoding='utf-8'))
+    for r in base['corridas']:
+        r = dict(r, fonte='Base ATLAS (curada)')
+        todas.append(r)
+    fontes.append({'nome': 'Base ATLAS (curada, revisada em ' + base.get('revisado', '') + ')', 'qtd': len(base['corridas']), 'ok': True})
+    for f in FONTES_TABELA:
+        achou, erro = [], None
+        for url in f['urls']:
+            try:
+                achou += parse_tabela(rede.get(url), f, url)
+            except Exception as e:
+                erro = f'{url}: {e}'
+                log.append(erro)
+        if not achou:  # falhou: mantém o que esta fonte trouxe da última vez
+            achou = [r for r in antes.get('corridas', []) if r.get('fonte') == f['nome']]
+        fontes.append({'nome': f['nome'], 'url': f['urls'][0], 'qtd': len(achou), 'ok': erro is None and bool(achou), **({'erro': erro} if erro else {})})
+        todas += achou
+    # sem duplicatas: mesma prova (nome parecido) na mesma cidade e na mesma data → fica a versão com mais informação
+    uniq = {}
+    for r in todas:
+        k = (norm(r['nome'])[:40], norm(r.get('cidade', '')), r['data'])
+        if k not in uniq or len(json.dumps(r)) > len(json.dumps(uniq[k])):
+            uniq[k] = r
+    ini, fim = hoje + dt.timedelta(days=JANELA[0]), hoje + dt.timedelta(days=JANELA[1])
+    lista = [r for r in uniq.values() if ini.isoformat() <= (r.get('fim') or r['data']) and r['data'] <= fim.isoformat()]
+    if not offline:
+        for r in lista:
+            if r.get('site') and rede.n < MAX_REQ - 2:
+                conferir_site(rede, r, log)
+    prev = {x['id']: x for x in antes.get('corridas', [])}
+    out = []
+    for r in lista:
+        r = limpar(r, hoje)
+        if 'verificado' not in r and prev.get(r['id'], {}).get('verificado'):
+            r['verificado'] = prev[r['id']]['verificado']
+        validar(r)
+        out.append(r)
+    out.sort(key=lambda r: (r['data'], r['nome']))
+    ids = [r['id'] for r in out]
+    for i, r in enumerate(out):  # ids únicos
+        if ids.count(r['id']) > 1:
+            r['id'] = f"{r['id']}-{i}"
+    return {'versao': 1, 'atualizado': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'janela': [ini.isoformat(), fim.isoformat()],
+            'aviso': 'Datas, valores e inscrições podem mudar. Confira sempre no site oficial da prova.',
+            'fontes': fontes, 'corridas': out}, log
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--offline', action='store_true')
+    ap.add_argument('--hoje')
+    a = ap.parse_args()
+    data, log = coletar(a.offline, dt.date.fromisoformat(a.hoje) if a.hoje else None)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    print(f"{len(data['corridas'])} corridas · fontes: " + '; '.join(f"{f['nome']}={f['qtd']}{'' if f['ok'] else ' (ERRO)'}" for f in data['fontes']))
+    for l in log:
+        print('aviso:', l)
+    if not data['corridas']:
+        sys.exit('nenhuma corrida: algo está errado')
+
+
+if __name__ == '__main__':
+    main()

@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; connect-src 'self' blob: data:; frame-src 'self'; media-src 'self' blob:; "
        "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'")
+# saúde.ia: única exceção de rede — baixar o calendário público de corridas (data/corridas.json do próprio repositório).
+RACES_ORIGIN = "https://raw.githubusercontent.com"
 # Textos da fase de piloto substituídos na versão distribuída (dados reais protegidos pelo cofre).
 TEXT = [
  ("-piloto-backup.json'", "-backup.json'"),
@@ -53,7 +55,8 @@ def transform(src, prod, cfg, site_url):
             "products": [{k: p[k] for k in ("id", "name", "short", "file")} for p in cfg["products"]],
             "controller": cfg["controller"], "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
             "versionName": cfg["versionName"], "siteUrl": site_url}
-    head = (f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
+    csp = CSP.replace("connect-src 'self' blob: data:", "connect-src 'self' blob: data: " + RACES_ORIGIN) if prod["id"] == "saude" else CSP
+    head = (f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
             f'<meta name="theme-color" content="{prod["color"]}"><link rel="stylesheet" href="atlas-shell.css">')
     assert t.count("<head>") == 1
     t = t.replace("<head>", "<head>" + head, 1)
@@ -122,6 +125,8 @@ def main():
             shutil.copy(ROOT / "shell/atlas-shell.css", d)
             (d / "privacidade.html").write_text(pol, encoding="utf-8")
             shutil.copy(ROOT / "shell/verificar.html", d)
+            if p["id"] == "saude" and (ROOT / "data/corridas.json").exists():
+                shutil.copy(ROOT / "data/corridas.json", d / "corridas.json")  # cópia inicial para o primeiro uso sem internet
         left = len(re.findall("Use dados fictícios", page))
         report.append(f"{p['id']}: {p['file']} ({len(page)} bytes){' — aviso remanescente' if left else ''}")
     (site / "privacidade.html").write_text(pol, encoding="utf-8")

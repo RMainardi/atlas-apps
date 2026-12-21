@@ -1,0 +1,37 @@
+name: Calendário de corridas (semanal)
+
+# Atualiza data/corridas.json toda segunda-feira (e quando disparado à mão). O saúde.ia baixa esse arquivo público;
+# sem internet, o app usa a última cópia guardada no aparelho.
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # segundas, 06:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: corridas
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testes do coletor
+        run: python3 tests/test_corridas.py
+      - name: Coletar (fontes públicas, robots.txt respeitado)
+        run: python3 tools/corridas/coletar.py
+      - name: Publicar se mudou
+        run: |
+          if git diff --quiet -- data/corridas.json; then echo "Sem mudanças no calendário."; exit 0; fi
+          git config user.name "atlas-calendario[bot]"
+          git config user.email "atlas.ecossistema@gmail.com"
+          git add data/corridas.json
+          git commit -m "Calendário de corridas: atualização semanal $(date -u +%Y-%m-%d)"
+          git push

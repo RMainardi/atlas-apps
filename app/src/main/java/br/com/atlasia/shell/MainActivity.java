@@ -296,12 +296,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    static final String RACES_HOST = "raw.githubusercontent.com";
+    static final String RACES_PATH = "/RMainardi/atlas-apps/main/data/corridas.json";
+
     private class Client extends WebViewClient {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
             if (HOST.equals(u.getHost()) && "https".equals(u.getScheme())) {
                 return loader.shouldInterceptRequest(u);
+            }
+            // Única exceção: o saúde.ia baixa o calendário público de corridas (arquivo do próprio projeto, só leitura,
+            // sem enviar dados do usuário). Qualquer outro endereço continua bloqueado.
+            if ("saude".equals(BuildConfig.PRODUCT) && "GET".equalsIgnoreCase(request.getMethod())
+                    && "https".equals(u.getScheme()) && RACES_HOST.equals(u.getHost()) && RACES_PATH.equals(u.getPath())) {
+                return null;
             }
             // Nenhum acesso à rede a partir do conteúdo do app.
             return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden",
@@ -416,6 +425,42 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "";
             }
+        }
+
+        /** saúde.ia: true quando o Android está economizando bateria do app (pode parar a gravação com a tela apagada). */
+        @JavascriptInterface
+        public boolean batteryOptimized() {
+            if (Build.VERSION.SDK_INT < 23) return false;
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                return pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Abre a tela de bateria do Android (sem pedir permissão especial): lista de otimização ou detalhes do app. */
+        @JavascriptInterface
+        public void openBatterySettings() {
+            runOnUiThread(() -> {
+                Intent[] tries = {
+                        new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                        new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
+                };
+                for (Intent i : tries) {
+                    try {
+                        internalLaunch = true;
+                        startActivity(i);
+                        return;
+                    } catch (Exception ignored) { }
+                }
+                toast("Abra Configurações › Apps › saúde.ia › Bateria.");
+            });
+        }
+
+        @JavascriptInterface
+        public String deviceMaker() {
+            return Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
         }
 
         @JavascriptInterface
