@@ -23,7 +23,7 @@ Em **Settings › Pages**, em **Source**, escolha **GitHub Actions**.
 
 ## 5. Gerar os APKs
 - A cada envio de arquivos, a aba **Actions** roda os testes e compila os 10 APKs (cerca de 10 minutos). Ao final, os APKs ficam em **Artifacts › atlas-apks**, para você testar antes de divulgar.
-- Para **publicar para os testadores**: **Releases › Draft a new release › Choose a tag**, digite `v1.0.0-beta.1`, clique em **Create new tag** e depois em **Publish release**. O GitHub anexa os APKs à release e publica a página `https://SEU-USUARIO.github.io/atlas-apps/`.
+- Para **publicar para os testadores**: **Releases › Draft a new release › Choose a tag**, digite `v1.0.0-beta.1`, clique em **Create new tag** e depois em **Publish release**. O GitHub anexa à release apenas os APKs listados em `publicProductIds` de `atlas.config.json`. A página `https://SEU-USUARIO.github.io/atlas-apps/` é atualizada a partir da branch `main`.
 - Os convites enviados pelos apps apontam para essa página. Os links "Baixar para Android" sempre levam à release mais recente.
 
 ## 6. Atualizar

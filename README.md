@@ -1,4 +1,6 @@
-# ATLAS — aplicativos Android (beta)
+# MR — aplicativos Android (beta)
+
+O [catálogo MR](https://rmainardi.github.io/atlas-apps/) oferece saúde.ia para Android e navegador. Os demais apps estão em desenvolvimento. A lista de APKs para distribuição pública fica em `publicProductIds` no `atlas.config.json`.
 
 Dez APKs independentes gerados a partir dos pilotos ATLAS (Ciclo 53): Hub, vida.ia, finanças.ia, saúde.ia, foco.ia, estudo.ia, casa.ia, pessoal.ia, gestão.ia e autônomo.ia (todas as profissões, incluindo manicure).
 

@@ -6,6 +6,7 @@
   "privacyEmail": "atlas.ecossistema@gmail.com",
   "policyVersion": "2026-12-21c",
   "downloadSiteUrl": "",
+  "publicProductIds": ["saude"],
   "products": [
     {
       "id": "hub",

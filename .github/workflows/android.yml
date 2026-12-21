@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       hub_release_tag: ${{ steps.web.outputs.hub_release_tag }}
+      public_apks: ${{ steps.web.outputs.public_apks }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +38,8 @@ jobs:
         id: web
         run: |
           python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
-          jq -r '"hub_release_tag="+.hubReleaseTag' build-web/build-info.json >> "$GITHUB_OUTPUT"
+          jq -r '"hub_release_tag=" + (if (.publicApks | index("atlas-hub.apk")) then .hubReleaseTag else "" end)' build-web/build-info.json >> "$GITHUB_OUTPUT"
+          jq -r '"public_apks=" + (.publicApks | tojson)' build-web/build-info.json >> "$GITHUB_OUTPUT"
 
       - name: Testar cofre, LGPD e convite (Chromium)
         run: |
@@ -111,7 +113,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
-          path: site/
+          path: build-web/public-site/
 
   emulator:
     needs: build
@@ -154,6 +156,16 @@ jobs:
         with:
           name: atlas-apks
           path: dist/
+      - name: Selecionar APKs para distribuição
+        env:
+          PUBLIC_APKS: ${{ needs.build.outputs.public_apks }}
+        run: |
+          mkdir dist-public
+          mapfile -t apks < <(jq -r '.[]' <<< "$PUBLIC_APKS")
+          for apk in "${apks[@]}"; do
+            cp "dist/$apk" dist-public/
+          done
+          (cd dist-public && sha256sum *.apk > SHA256SUMS.txt)
       - uses: softprops/action-gh-release@v2
         with:
           name: ATLAS ${{ github.ref_name }}
@@ -162,7 +174,8 @@ jobs:
           body: |
             Versão de teste do ATLAS. Baixe pela página de download do projeto ou pelos arquivos abaixo.
             Confira os hashes em SHA256SUMS.txt.
-          files: dist/*
+          files: dist-public/*
+          fail_on_unmatched_files: true
 
 
   release_mr:

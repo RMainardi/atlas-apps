@@ -104,6 +104,18 @@
 @media (prefers-reduced-motion: reduce) {
   .hub-orbits::after { animation: none; }
 }
+.mr-featured { padding: clamp(16px, 4vw, 24px); }
+.mr-available { color: #285b49; font-weight: 650; }
+.mr-development { margin-top: 28px; }
+.mr-development .card { margin: 0; }
+.mr-development h3 { font-size: 16px; margin-bottom: 4px; }
+.mr-help { margin-top: 22px; }
+.mr-help summary { cursor: pointer; }
+.mainardi-hub footer a { color: inherit; }
+@media (prefers-color-scheme: dark) {
+  .mr-available { color: #9adbc9; }
+  .mainardi-hub .mr-featured a.primary { background: #365d9a; color: white; }
+}
 </style></head><body class="mainardi-hub">
 <header>
   <div class="hub-branding">
@@ -120,6 +132,7 @@
   <audio id="hubSignature" src="mainardi-hub.mp3" preload="none"></audio>
   <span class="hub-sound-status" role="status" id="hubSoundStatus"></span>
 </header>
+<!-- mr-internal-catalog-start -->
 <main>
 <section class="hub-intro" aria-labelledby="hub-title">
   <span class="hub-orbits" aria-hidden="true"></span>
@@ -181,6 +194,7 @@ const st=document.createElement('style');st.textContent='#back74{color:inherit;f
 window.HUB74={parseManifest,verifyAll,route,INFO};
 })();
 </script>
+<!-- mr-internal-catalog-end -->
 <script>
 (function () {
   const audio = document.getElementById('hubSignature');
