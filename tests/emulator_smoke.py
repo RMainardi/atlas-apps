@@ -119,7 +119,7 @@ def smoke(app):
     pkg = f'{PREFIX}.{app}'
     adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
     launch(pkg)
-    expect = 'ATLAS' if app == 'hub' else CONSENT  # o Hub abre direto, sem consentimento; o WebView só expõe o que está na tela
+    expect = 'MR' if app == 'hub' else CONSENT
     found = wait_for(expect, 60)
     if found is None or not alive(pkg):  # o primeiro lançamento logo após instalar às vezes é descartado pelo emulador
         diag(pkg); launch(pkg); found = wait_for(expect, 60)
@@ -130,6 +130,12 @@ def smoke(app):
         diag(pkg); bad(f'{app}: o processo não está rodando'); return
     if found is None:
         bad(f'{app}: tela inicial esperada ({expect}) não apareceu em 60 s'); return
+    if app == 'hub':
+        start = next((n for n in nodes() if label(n).strip() == 'Começar'), None)
+        if start is not None:
+            tap(start)
+        if wait_for('Seus aplicativos', 20) is None:
+            bad(f'{app}: o catálogo não abriu'); return
     if any('Armazenamento indisponível' in label(n) for n in nodes()):
         bad(f'{app}: cofre de dados indisponível'); return
     ok(f'{app}: instalado e abriu' + (' com a lista de apps' if app == 'hub' else ' com o consentimento LGPD'))
@@ -181,6 +187,7 @@ def main():
     adb('wait-for-device', timeout=600)
     ver = adb('shell', 'getprop', 'ro.build.version.release').strip()
     report.append(f'Android emulado {ver}')
+    upgrade_from_release('hub')
     upgrade_from_release('saude')
     for app in APPS:
         try:

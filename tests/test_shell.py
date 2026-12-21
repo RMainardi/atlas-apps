@@ -148,7 +148,9 @@ with sync_playwright() as pw:
  check('atlas.ecossistema@gmail.com' in body and 'Android Keystore' in body and 'criada por você' not in body,'política atualizada (sem senha, Keystore) dentro do app');c.close()
  # página de download
  c=ctx_new(b);p=page(c,'site/index.html');hrefs=p.eval_on_selector_all('a[download]','a=>a.map(x=>x.href)')
- check(len(hrefs)==10 and all(re.fullmatch(re.escape(INFO['apkBase'])+r'atlas-[a-z]+\.apk',h) for h in hrefs),'site: 10 links de APK no padrão da release')
+ expected_apks = [INFO['hubApkUrl'] or INFO['apkBase']+'atlas-hub.apk']
+ expected_apks.extend(INFO['apkBase']+'atlas-'+prod['id']+'.apk' for prod in CFG['products'] if prod['id']!='hub')
+ check(hrefs==expected_apks,'site: link próprio do Hub e links dos 9 APKs ATLAS')
  txt=p.inner_text('body');check('Convidar pelo WhatsApp' in txt and 'crie sua senha' not in txt and 'Não é preciso criar conta nem senha' in txt,'site: instruções atualizadas, sem senha');c.close()
  b.close()
 srv.shutdown()

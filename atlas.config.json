@@ -10,7 +10,8 @@
     {
       "id": "hub",
       "file": "index.html",
-      "name": "Mainardi Hub",
+      "name": "MR",
+      "versionName": "1.0.0-beta.37",
       "short": "Central dos aplicativos ATLAS",
       "color": "#203968",
       "letter": "A",

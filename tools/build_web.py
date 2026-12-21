@@ -53,7 +53,7 @@ def transform(src, prod, cfg, site_url):
     conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "priority", "sign", "signTypes")},
             "products": [{k: p[k] for k in ("id", "name", "short", "file")} for p in cfg["products"]],
             "controller": cfg["controller"], "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
-            "versionName": cfg["versionName"], "siteUrl": site_url}
+            "versionName": prod.get("versionName", cfg["versionName"]), "siteUrl": site_url}
     csp = CSP.replace("connect-src 'self' blob: data:", "connect-src 'self' blob: data: " + RACES_ORIGIN) if prod["id"] == "saude" else CSP
     head = (f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
             f'<meta name="theme-color" content="{prod["color"]}"><link rel="stylesheet" href="atlas-shell.css">')
@@ -72,11 +72,13 @@ def policy(cfg):
     assert "{{" not in t
     return t
 
-def site_page(cfg, site_url, apk_base):
+def site_page(cfg, site_url, apk_base, hub_apk_url):
     e = html.escape
     cards = []
     for p in cfg["products"]:
         apk = f"{apk_base}atlas-{p['id']}.apk" if apk_base else "#"
+        if p["id"] == "hub" and hub_apk_url:
+            apk = hub_apk_url
         cards.append(f'''<article id="{p['id']}" style="--c:{p['color']}"><h2>{e(p['name'])}</h2><p>{e(p['short'])}</p>
 <p class="row"><a class="btn primary" href="{e(apk)}" download>Baixar para Android</a><a class="btn" href="web/{e(p['file'])}">Usar no navegador</a></p></article>''')
     invite = ("Conheça os apps gratuitos do ATLAS: organização de finanças, saúde, estudos, rotina, casa e trabalho, "
@@ -104,10 +106,20 @@ def main():
     cfg = json.loads((ROOT / "atlas.config.json").read_text(encoding="utf-8"))
     site_url = a.site_url or cfg.get("downloadSiteUrl") or ""
     apk_base = ""
+    hub_apk_url = ""
+    hub_version = next(p for p in cfg["products"] if p["id"] == "hub").get("versionName")
+    hub_release_tag = ""
+    if hub_version:
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?", hub_version):
+            raise ValueError(f"Versão inválida do Hub: {hub_version}")
+        hub_release_tag = f"hub-v{hub_version}"
     if a.repo:
         owner, name = a.repo.split("/", 1)
         site_url = site_url or f"https://{owner.lower()}.github.io/{name}/"
-        apk_base = f"https://github.com/{a.repo}/releases/latest/download/"
+        releases = f"https://github.com/{a.repo}/releases"
+        apk_base = f"{releases}/latest/download/"
+        if hub_release_tag:
+            hub_apk_url = f"{releases}/download/{hub_release_tag}/atlas-hub.apk"
     out, site = ROOT / "build-web", ROOT / "site"
     for d in (out, site):
         shutil.rmtree(d, ignore_errors=True)
@@ -135,8 +147,10 @@ def main():
     (site / "privacidade.html").write_text(pol, encoding="utf-8")
     shutil.copy(ROOT / "shell/verificar.html", site)
     shutil.copy(ROOT / "shell/agendar.html", site)
-    (site / "index.html").write_text(site_page(cfg, site_url, apk_base), encoding="utf-8")
-    (out / "build-info.json").write_text(json.dumps({"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"]}, ensure_ascii=False), encoding="utf-8")
+    (site / "index.html").write_text(site_page(cfg, site_url, apk_base, hub_apk_url), encoding="utf-8")
+    info = {"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"],
+            "hubApkUrl": hub_apk_url, "hubReleaseTag": hub_release_tag}
+    (out / "build-info.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
     print("\n".join(report)); print("site:", site_url or "(sem URL: convites sem link)")
 
 if __name__ == "__main__":
