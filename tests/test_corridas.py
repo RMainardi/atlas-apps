@@ -107,4 +107,17 @@ ok(True, 'arquivo de vencedores válido')
 jj = C.juntar_dias([{'nome': 'Corrida X', 'data': '2027-03-06', 'dist': [5]}, {'nome': 'Corrida X', 'data': '2027-03-07', 'dist': [10]}])
 ok(len(jj) == 1 and jj[0]['fim'] == '2027-03-07' and jj[0]['dist'] == [10, 5] and not jj[0].get('site'), 'junta dias seguidos de fontes sem site (lista de SP)')
 ok(C.titulo('SÃO SIVESTRINHA DO RIO') == 'São Sivestrinha do Rio' and C.titulo('CORRIDA DO 30º BPM') == 'Corrida do 30º BPM', 'nomes em caixa alta: São, Rio, siglas mantidas')
+fs = next(f for f in C.FONTES_TEXTO if f['nome'].startswith('Sesc/RS'))
+h = '<div><p><strong>4ª MEIA MARATONA CARAVAGGIO FARROUPILHA 2027</strong><strong> Data: 06/11/2027</strong><br>Regulamento: <a>acesse aqui</a> Inscrições: <a>acesse aqui</a></p><p>3ª CORRIDA VERÃO ALTO ASTRAL SÃO JOSÉ DO NORTE Data: 10/01/2027</p><p>ROCA RUN Data: 13/12/2026</p></div>'
+r = C.parse_texto(C.texto_de(h, 'html'), fs, fs['urls'][0])
+ok(sorted((x['cidade'], x['data']) for x in r) == [('Farroupilha', '2027-11-06'), ('São José do Norte', '2027-01-10')], 'Sesc/RS: lê nome e data, acha o município e ignora prova sem cidade: ' + str([(x['nome'], x['cidade']) for x in r]))
+ok('trilha' not in C.marcadores({'nome': 'Rústica de Aniversário'}), 'rústica não é marcada como trilha')
+import math
+base = json.loads((C.ROOT / 'data/corridas_base.json').read_text(encoding='utf-8'))['corridas']
+sm = C.coords('RS', 'Santa Maria')
+def km(c):
+    a, b = math.radians(c[0]), math.radians(sm[0]); x = math.sin((a - b) / 2) ** 2 + math.cos(a) * math.cos(b) * math.sin(math.radians(c[1] - sm[1]) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(x))
+perto = [x for x in base if x.get('uf') == 'RS' and km(C.coords('RS', x['cidade'])) <= 150]
+ok(len(perto) >= 14 and all(x.get('ref', '').startswith('https://') for x in perto), f'{len(perto)} provas a até 150 km de Santa Maria, todas com fonte')
 print(f'RESUMO: {n} verificações aprovadas')

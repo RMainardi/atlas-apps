@@ -418,6 +418,696 @@
     "obs": "R$ 278 + taxa da plataforma; 50% de desconto para 60+."
    },
    "ref": "https://gotrail.run/pt/event/ate-cair-as-pernas"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 1ª etapa (Atlântida Sul)",
+   "data": "2027-01-10",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Osório",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "07:15",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Em Atlântida Sul, Av. Beira Mar. O site do Sesc mostra 7h15 e 7h30: confirme a largada. Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 2ª etapa (Santa Maria)",
+   "data": "2027-03-07",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Atenção à data: o site do Sesc mostra 07/03 e o regulamento em PDF mostra 28/02. Confirme antes de se inscrever. Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 3ª etapa (Caxias do Sul)",
+   "data": "2027-03-14",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Caxias do Sul",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 4ª etapa (Camaquã)",
+   "data": "2027-04-11",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Camaquã",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "07:30",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 5ª etapa (São Leopoldo)",
+   "data": "2027-04-25",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "São Leopoldo",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 6ª etapa (Rio Grande)",
+   "data": "2027-05-16",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rio Grande",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 7ª etapa (Guaíba)",
+   "data": "2027-06-06",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Guaíba",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:30",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Atenção à data: o site do Sesc mostra 06/06 e o regulamento em PDF mostra 20/06. Confirme antes de se inscrever. Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 8ª etapa (Passo Fundo)",
+   "data": "2027-07-04",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Passo Fundo",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 9ª etapa (Cruz Alta)",
+   "data": "2027-08-15",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Cruz Alta",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:30",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 10ª etapa (Santana do Livramento)",
+   "data": "2027-08-22",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Sant'Ana do Livramento",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 11ª etapa (Lajeado)",
+   "data": "2027-09-05",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Lajeado",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – 12ª etapa (Pelotas)",
+   "data": "2027-10-10",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Pelotas",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "06:30",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Junto com a 5ª Maratona de Pelotas; inscrições até 30/09. Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+   },
+   "preco": {
+    "de": 70,
+    "ate": 90,
+    "moeda": "BRL",
+    "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Circuito Sesc de Corridas – Final Estadual",
+   "data": "2027-11-21",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Porto Alegre",
+   "dist": [
+    10,
+    5,
+    3
+   ],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
+   "inscricao": {
+    "obs": "Final do circuito, inscrição gratuita: abre em 18/10 e fecha em 05/11. Medalha para quem completa."
+   },
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+  },
+  {
+   "nome": "Corrida Tchau 2026",
+   "data": "2026-12-27",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rio Grande",
+   "dist": [],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "51ª Rústica de Carlos Barbosa",
+   "data": "2026-12-31",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Carlos Barbosa",
+   "dist": [],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "3ª Corrida Verão Alto Astral",
+   "data": "2027-01-10",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "São José do Norte",
+   "dist": [],
+   "hora": "19:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Rústica e Caminhada da 7ª Festa do Pêssego",
+   "data": "2027-01-17",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Pinto Bandeira",
+   "dist": [],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Rústica 96 Anos de Carazinho",
+   "data": "2027-01-24",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Carazinho",
+   "dist": [],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Corrida de Aniversário Sicoob Veranópolis",
+   "data": "2027-01-31",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Veranópolis",
+   "dist": [],
+   "hora": "07:30",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Madria Day Run",
+   "data": "2027-02-21",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Passo Fundo",
+   "dist": [],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Corrida de Aniversário do Rio Grande 290 Anos",
+   "data": "2027-02-21",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rio Grande",
+   "dist": [],
+   "hora": "18:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Rústica Verão Sesc",
+   "data": "2027-02-28",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Pelotas",
+   "dist": [],
+   "hora": "07:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "4ª Meia Maratona Caravaggio",
+   "data": "2027-11-06",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Farroupilha",
+   "dist": [
+    21.1
+   ],
+   "hora": "16:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "1ª Rústica Maria Corre",
+   "data": "2027-04-25",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "dist": [
+    5.2,
+    3
+   ],
+   "hora": "08:00",
+   "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
+   "inscricao": {
+    "obs": "Regulamento e inscrição na página de corridas do Sesc/RS."
+   },
+   "ref": "https://www.sesc-rs.com.br/esporte/corridas/"
+  },
+  {
+   "nome": "Desafio das Tunas",
+   "data": "2027-01-10",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Restinga Sêca",
+   "dist": [
+    15,
+    7.5,
+    3
+   ],
+   "hora": "07:00",
+   "local": "Balneário das Tunas",
+   "site": "https://www.ucrsm.com.br/desafiodastunas/",
+   "inscricao": {
+    "obs": "Organização: União dos Corredores de Santa Maria (UCRSM). Medalha para quem completa. O 2º lote ia até 20/12/2026 ou 300 atletas: confirme se ainda há vaga pelo WhatsApp (55) 99604-4611."
+   },
+   "preco": {
+    "de": 89,
+    "ate": 99,
+    "moeda": "BRL",
+    "obs": "2º lote: R$ 99 com camiseta, R$ 89 sem; idosos e PCD R$ 69 e R$ 59."
+   },
+   "ref": "https://www.ucrsm.com.br/desafiodastunas/"
+  },
+  {
+   "nome": "3ª Corrida da Causa Animal UFSM",
+   "data": "2027-04-04",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "dist": [
+    5,
+    2
+   ],
+   "hora": "08:30",
+   "local": "Planetário da UFSM",
+   "site": "https://www.pymsports.com.br/provas.php?codID=10023",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "Inscrições abertas pela PYMSports. Largada no Planetário da UFSM."
+   },
+   "ref": "https://www.ufsm.br/2026/12/14/ufsm-celebra-66-anos-com-mais-de-500-pessoas-na-pista-de-atletismo"
+  },
+  {
+   "nome": "Five Run",
+   "data": "2027-01-23",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "dist": [
+    6,
+    3
+   ],
+   "hora": "17:30",
+   "site": "https://www.trichip.com.br/evento/five-run-2027-2026",
+   "inscricao": {
+    "obs": "Inscrição pela TriChip."
+   },
+   "ref": "https://corridasderuars.com.br/evento/five-run/"
+  },
+  {
+   "nome": "Corrida da Virada",
+   "data": "2026-12-27",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rosário do Sul",
+   "dist": [],
+   "hora": "07:00",
+   "site": "https://corridasderuars.com.br/evento/corrida-da-virada-9/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/corrida-da-virada-9/"
+  },
+  {
+   "nome": "2ª Rústica de Itacurubi",
+   "data": "2026-12-23",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Itacurubi",
+   "dist": [
+    5,
+    2
+   ],
+   "hora": "19:30",
+   "site": "https://corridasderuars.com.br/evento/2a-rustica-de-itacurubi/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/2a-rustica-de-itacurubi/"
+  },
+  {
+   "nome": "2ª Corrida do Fogo",
+   "data": "2027-01-03",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santo Ângelo",
+   "dist": [],
+   "hora": "07:00",
+   "site": "https://corridasderuars.com.br/evento/2a-corrida-do-fogo-3/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/2a-corrida-do-fogo-3/"
+  },
+  {
+   "nome": "1ª Corrida de Cross Country Granja e Cantina Vieira",
+   "data": "2027-01-10",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Bozano",
+   "dist": [],
+   "hora": "08:00",
+   "site": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-granja-e-cantina-vieira/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-granja-e-cantina-vieira/"
+  },
+  {
+   "nome": "2º Corre Folia",
+   "data": "2027-01-23",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rosário do Sul",
+   "dist": [],
+   "hora": "20:00",
+   "site": "https://corridasderuars.com.br/evento/2o-corre-folia/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/2o-corre-folia/"
+  },
+  {
+   "nome": "1ª Meia Maratona das Missões",
+   "data": "2027-01-24",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "São Miguel das Missões",
+   "dist": [
+    21.1
+   ],
+   "hora": "06:00",
+   "site": "https://corridasderuars.com.br/evento/1a-meia-maratona-das-missoes/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/1a-meia-maratona-das-missoes/"
+  },
+  {
+   "nome": "1ª Corrida de Cross Country da Festa da Uva",
+   "data": "2027-02-07",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Pejuçara",
+   "dist": [],
+   "hora": "08:00",
+   "site": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-da-festa-da-uva/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-da-festa-da-uva/"
+  },
+  {
+   "nome": "Night Run Lago Dourado",
+   "data": "2027-02-20",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Cruz do Sul",
+   "dist": [],
+   "hora": "19:00",
+   "site": "https://corridasderuars.com.br/evento/night-run-lago-dourado/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/night-run-lago-dourado/"
+  },
+  {
+   "nome": "1ª Meia Maratona de Vera Cruz",
+   "data": "2027-03-07",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Vera Cruz",
+   "dist": [
+    21.1
+   ],
+   "hora": "07:00",
+   "site": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/"
+  },
+  {
+   "nome": "2ª Rústica Cidade de Colorado",
+   "data": "2027-03-20",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Colorado",
+   "dist": [],
+   "hora": "18:00",
+   "site": "https://corridasderuars.com.br/evento/2a-rustica-cidade-de-colorado-rs/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/2a-rustica-cidade-de-colorado-rs/"
+  },
+  {
+   "nome": "5ª Ultramaratona Lago Dourado (UMLD)",
+   "data": "2027-04-03",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Cruz do Sul",
+   "dist": [
+    46.6,
+    21
+   ],
+   "hora": "06:00",
+   "site": "https://corridasderuars.com.br/evento/5a-ultramaratona-lago-dourado-umld/",
+   "inscricao": {
+    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+   },
+   "ref": "https://corridasderuars.com.br/evento/5a-ultramaratona-lago-dourado-umld/"
   }
  ]
 }

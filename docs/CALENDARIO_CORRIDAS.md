@@ -8,7 +8,7 @@
   - Botões: **Inscrever-se** (abre o site oficial; sem site, abre uma busca), **Salvar** e **Agenda** (arquivo .ics com aviso 7 dias antes).
   - Para as provas salvas, o lembrete diário do Android avisa uma semana antes e na véspera.
 - **Online e offline:**
-  - O app baixa `data/corridas.json` deste repositório (`https://raw.githubusercontent.com/RMainardi/atlas-apps/main/data/corridas.json`) só quando o calendário é aberto, e no máximo a cada 12 horas (ou ao tocar em Atualizar).
+  - O app baixa `data/corridas.json` deste repositório (`https://raw.githubusercontent.com/RMainardi/atlas-apps/main/data/corridas.json`) ao abrir o app (para quem tem Corrida no perfil) ou o calendário, e no máximo a cada 12 horas (ou ao tocar em Atualizar).
   - Sem internet, usa a última cópia guardada. No primeiro uso sem internet, usa a cópia que vem junto com o app.
 - **Privacidade:** o app só **lê** um arquivo público e não envia nenhum dado do usuário.
   - Essa é a única exceção de rede do ecossistema, e vale só no saúde.ia: no Android, o app só deixa passar esse endereço exato; no CSP, só o domínio raw.githubusercontent.com.
@@ -25,8 +25,9 @@
 ## Fontes (somente as permitidas)
 | Fonte | Tipo | Cobertura |
 |---|---|---|
-| Base ATLAS (`data/corridas_base.json`) | curada à mão, cada prova com a referência de onde veio | principais provas do Brasil e grandes maratonas do mundo (Majors, Santiago) |
+| Base MR (`data/corridas_base.json`) | curada à mão, cada prova com a referência de onde veio | principais provas do Brasil e grandes maratonas do mundo (Majors, Santiago) e provas gaúchas, com atenção à região de Santa Maria |
 | Prefeitura de Porto Alegre (SMEL) | calendário oficial público, coleta automática | Porto Alegre/RS |
+| Sesc/RS (`esporte/corridas`) | página do organizador, coleta automática; só entram provas com o município no nome | Rio Grande do Sul |
 | Prefeitura de São Paulo (SEME) | lista oficial de eventos de corrida, coleta automática | São Paulo/SP |
 | Fundação de Esportes de Londrina (FEL/CMTU) | calendário oficial em PDF (lido com `pdftotext`) | Londrina/PR |
 | Provas enviadas por organizadores (`data/corridas_enviadas.json`) | formulário “Divulgar uma prova” no app, aprovado pelo ATLAS | qualquer município do Brasil |
@@ -66,3 +67,12 @@
 ## Limitações conhecidas
 - Valores e situação das inscrições só aparecem quando a base curada ou o site oficial informam. Nos outros casos, o app orienta a consultar o site.
 - Datas podem mudar. O app sempre avisa para conferir no site oficial.
+
+
+## Santa Maria e região (pesquisa de 21/12/2026)
+- 14 provas a até 150 km na base curada, cada uma com link de origem.
+- **Datas divergentes do Circuito Sesc 2027:** Santa Maria aparece em 07/03 no site e em 28/02 no regulamento em PDF; Guaíba, em 06/06 e 20/06. O app mostra a data do site e avisa para confirmar.
+- **Corridas de Rua RS (corridasderuars.com.br, @corridasderuars):** calendário com mais de 140 provas. Usado como referência para 12 provas, com link para a página de cada uma. Não é copiado automaticamente: o caminho é propor uma parceria.
+- **União dos Corredores de Santa Maria (ucrsm.com.br, @ucrsm_oficial):** organizadora local; boa candidata a enviar provas pelo "Divulgar uma prova".
+- **Instagram:** a busca mostra só os perfis; as publicações exigem login e os termos não permitem coleta automática. Serve para consulta manual.
+- **Prefeitura de Santa Maria:** publica o calendário homologado do ano em notícia; o de 2027 ainda não foi encontrado.

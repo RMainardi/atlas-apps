@@ -47,6 +47,9 @@ FONTES_TEXTO = [
     {'nome': 'Fundação de Esportes de Londrina — calendário oficial de provas pedestres', 'pais': 'BR', 'uf': 'PR', 'cidade': 'Londrina', 'tipo': 'pdf',
      'urls': ['https://fel.londrina.pr.gov.br/images/Calendario_Oficial_Provas_2027_FEL_CMTU.pdf', 'https://fel.londrina.pr.gov.br/images/Calendario_Oficial_Provas_2026_FEL_CMTU.pdf'],
      're': r'(?P<d>\d{1,2})/(?P<m>\d{1,2})\s*[–-]\s*(?P<nome>[^|\n]{3,120}?)\s*\|\s*(?P<local>[^|\n]{2,120}?)\s*\|\s*(?P<dist>[^|\n]{1,80}?)\s*\|\s*(?P<org>[^|\n]{2,80})'},
+    {'nome': 'Sesc/RS — corridas pelo Rio Grande do Sul', 'pais': 'BR', 'uf': 'RS', 'cidade': None, 'cidade_no_nome': True, 'tipo': 'html',
+     'site': 'https://www.sesc-rs.com.br/esporte/corridas/', 'urls': ['https://www.sesc-rs.com.br/esporte/corridas/'],
+     're': r'(?P<nome>[^\n]{4,160}?)\s*Data:\s*(?P<d>\d{1,2})/(?P<m>\d{1,2})/(?P<y>20\d\d)'},
 ]
 ENVIADAS = ROOT / 'data' / 'corridas_enviadas.json'
 MUN = ROOT / 'data' / 'municipios.json'
@@ -297,9 +300,13 @@ def parse_texto(txt, fonte, url, ano=None):
         except ValueError:
             continue
         nome = re.sub(r'\s+', ' ', g['nome']).strip(' -–')
+        nome = re.sub(r'(?i)^.*acesse aqui', '', nome).strip(' -–:')
         if len(nome) < 3:
             continue
-        out.append({'nome': titulo(nome), 'data': d, 'pais': fonte['pais'], 'uf': fonte.get('uf'), 'cidade': fonte.get('cidade'),
+        cidade = municipio_no_nome(fonte['uf'], nome) if fonte.get('cidade_no_nome') else fonte.get('cidade')
+        if not cidade:
+            continue  # sem município não dá para filtrar por região: fica para a base curada
+        out.append({**({'site': fonte['site']} if fonte.get('site') else {}), 'nome': titulo(nome), 'data': d, 'pais': fonte['pais'], 'uf': fonte.get('uf'), 'cidade': cidade,
                     'dist': distancias(g.get('dist') or nome), 'local': titulo(re.sub(r'\s+', ' ', g.get('local') or '').strip()) or None,
                     'org': re.sub(r'\s+', ' ', g.get('org') or '').strip() or None, 'fonte': fonte['nome'], 'ref': url})
     return juntar_dias(out)
@@ -319,6 +326,17 @@ def coords(uf, cidade):
     return _MUN.get((uf, norm(cidade)))
 
 
+def municipio_no_nome(uf, nome):
+    """Município citado no nome da prova (o mais longo, para “São José do Norte” ganhar de “São José”)."""
+    coords(uf, '')
+    n = f' {norm(nome)} '
+    achados = [c for (u, c) in _MUN if u == uf and len(c) >= 5 and f' {c} ' in n]
+    if not achados:
+        return None
+    alvo = max(achados, key=len)
+    return next(x[0] for x in json.loads(MUN.read_text(encoding='utf-8'))['m'][uf] if norm(x[0]) == alvo)
+
+
 def marcadores(r):
     """Etiquetas para filtrar: medalha (quando a fonte informa), noturna, trilha, kids e caminhada."""
     txt = norm(' '.join(str(x) for x in [r.get('nome'), r.get('local'), (r.get('inscricao') or {}).get('obs'), (r.get('preco') or {}).get('obs'), r.get('desc')] if x))
@@ -328,7 +346,7 @@ def marcadores(r):
     h = r.get('hora') or ''
     if re.search(r'\b(night|noturn|sunset|lua)\b', txt) or (h and h >= '17:00'):
         tags.add('noturna')
-    if re.search(r'\b(trail|trilha|montanha|cross|off road|rustica)\b', txt):
+    if re.search(r'\b(trail|trilha|montanha|cross|off road)\b', txt):
         tags.add('trilha')
     if re.search(r'\b(kids|infantil|maratoninha)\b', txt):
         tags.add('kids')
@@ -512,9 +530,9 @@ def coletar(offline=False, hoje=None):
             antes = {}
     base = json.loads(BASE.read_text(encoding='utf-8'))
     for r in base['corridas']:
-        r = dict(r, fonte='Base ATLAS (curada)')
+        r = dict(r, fonte='Base MR (curada)')
         todas.append(r)
-    fontes.append({'nome': 'Base ATLAS (curada, revisada em ' + base.get('revisado', '') + ')', 'qtd': len(base['corridas']), 'ok': True})
+    fontes.append({'nome': 'Base MR (curada, revisada em ' + base.get('revisado', '') + ')', 'qtd': len(base['corridas']), 'ok': True})
     for f in FONTES_TABELA:
         achou, erro = [], None
         for url in f['urls']:
@@ -547,7 +565,7 @@ def coletar(offline=False, hoje=None):
         todas += achou
     if ENVIADAS.exists():
         env = json.loads(ENVIADAS.read_text(encoding='utf-8')).get('corridas', [])
-        todas += [dict(r, fonte='Enviada pelo organizador (aprovada pelo ATLAS)') for r in env]
+        todas += [dict(r, fonte='Enviada pelo organizador (aprovada pelo MR)') for r in env]
         fontes.append({'nome': 'Provas enviadas por organizadores e aprovadas', 'qtd': len(env), 'ok': True})
     # sem duplicatas: mesma prova (nome parecido) na mesma cidade e na mesma data → fica a versão com mais informação
     uniq = {}
@@ -559,7 +577,7 @@ def coletar(offline=False, hoje=None):
     COMUNS = {'corrida', 'internacional', 'intl', 'maratona', 'meia', 'rua', 'run', 'running', 'edicao', 'etapa', 'circuito', 'prova'}
     def chave(r):
         return {w for w in re.findall(r'[a-z]{4,}', norm(r['nome'])) if w not in COMUNS}
-    vals = sorted(uniq.values(), key=lambda r: (r.get('fonte') != 'Base ATLAS (curada)', -len(json.dumps(r))))
+    vals = sorted(uniq.values(), key=lambda r: (r.get('fonte') != 'Base MR (curada)', -len(json.dumps(r))))
     fica = []
     for r in vals:
         k = chave(r)
