@@ -27,7 +27,6 @@ TEXT = [
  ("Laboratório local. Extraia todos os arquivos para a mesma pasta. ", ""),
  ("Central de aplicativos · ciclo 46", "Central de aplicativos"),
  ("Laboratório independente, sem migração automática de versões antigas.", "ATLAS · versão beta. Seus dados ficam só neste aparelho."),
- ("<title>ATLAS Hub — laboratório</title>", "<title>ATLAS Hub</title>"),
  ("Simulação com dados fictícios. Use identificadores", "Use identificadores"),
  ("<p>Conferências fictícias. O indicador", "<p>O indicador"),
  ("'pendencias-ficticias-'", "'pendencias-'"),
@@ -125,6 +124,8 @@ def main():
             shutil.copy(ROOT / "shell/atlas-shell.css", d)
             (d / "privacidade.html").write_text(pol, encoding="utf-8")
             shutil.copy(ROOT / "shell/verificar.html", d)
+            if p["id"] == "hub":
+                shutil.copy(ROOT / "web/mainardi-hub.mp3", d)
             if p["id"] == "saude" and (ROOT / "data/corridas.json").exists():
                 shutil.copy(ROOT / "data/corridas.json", d / "corridas.json")  # cópia inicial para o primeiro uso sem internet
             if p["id"] == "saude" and (ROOT / "data/municipios.json").exists():
