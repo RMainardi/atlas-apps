@@ -48,7 +48,7 @@ def titulo(t):
     """Converte NOMES EM CAIXA ALTA para um formato legível, mantendo siglas curtas."""
     t = re.sub(r'\s+', ' ', html.unescape(str(t or ''))).strip()
     if t and t.upper() == t:
-        mini = {'de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'em', 'na', 'no'}
+        mini = {'de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'em', 'na', 'no', 'ao', 'aos', 'à', 'às', 'com', 'para', 'pela', 'pelo', 'por', 'sem', 'um', 'uma'}
         out = []
         for i, w in enumerate(t.lower().split(' ')):
             if re.search(r'\d', w) and re.search(r'[a-z]', w) and not re.fullmatch(r'\d+[ºªa°]', w):
@@ -57,7 +57,7 @@ def titulo(t):
                 out.append(w)
             elif w in mini and i:
                 out.append(w)
-            elif len(w) <= 3 and w.isalpha() and w not in mini and w not in {'rua', 'run', 'paz', 'sol', 'mar', 'dia', 'fun', 'pet'}:
+            elif len(w) <= 3 and w.isalpha() and w not in mini and w not in {'rua', 'run', 'paz', 'sol', 'mar', 'dia', 'fun', 'pet', 'day', 'kid', 'big', 'new', 'top', 'boa', 'bom', 'fé', 'luz', 'vem', 'vai', 'eu', 'nós', 'ele', 'ela', 'mãe', 'pai', 'avó'}:
                 out.append(w.upper())
             else:
                 out.append(w[:1].upper() + w[1:])
