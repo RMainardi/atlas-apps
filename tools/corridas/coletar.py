@@ -70,7 +70,7 @@ def titulo(t):
                 out.append(w)
             elif w in mini and i:
                 out.append(w)
-            elif len(w) <= 3 and w.isalpha() and w not in mini and w not in {'rua', 'run', 'paz', 'sol', 'mar', 'dia', 'fun', 'pet', 'day', 'kid', 'big', 'new', 'top', 'boa', 'bom', 'fé', 'luz', 'vem', 'vai', 'eu', 'nós', 'ele', 'ela', 'mãe', 'pai', 'avó'}:
+            elif len(w) <= 3 and w.isalpha() and w not in mini and w not in {'rua', 'run', 'paz', 'sol', 'mar', 'dia', 'fun', 'pet', 'day', 'kid', 'big', 'new', 'top', 'boa', 'bom', 'fé', 'luz', 'vem', 'vai', 'eu', 'nós', 'ele', 'ela', 'mãe', 'pai', 'avó', 'são', 'rio', 'sul', 'céu', 'ano', 'mês', 'lua', 'rei', 'gol', 'ser', 'mel'}:
                 out.append(w.upper())
             else:
                 out.append(w[:1].upper() + w[1:])
@@ -555,6 +555,18 @@ def coletar(offline=False, hoje=None):
         k = (norm(r['nome'])[:40], norm(r.get('cidade', '')), r['data'])
         if k not in uniq or len(json.dumps(r)) > len(json.dumps(uniq[k])):
             uniq[k] = r
+    # mesma prova com nomes diferentes em duas fontes (ex.: “101ª Corrida Int'l de São Silvestre”): mesma data e cidade e mesmas palavras-chave
+    COMUNS = {'corrida', 'internacional', 'intl', 'maratona', 'meia', 'rua', 'run', 'running', 'edicao', 'etapa', 'circuito', 'prova'}
+    def chave(r):
+        return {w for w in re.findall(r'[a-z]{4,}', norm(r['nome'])) if w not in COMUNS}
+    vals = sorted(uniq.values(), key=lambda r: (r.get('fonte') != 'Base ATLAS (curada)', -len(json.dumps(r))))
+    fica = []
+    for r in vals:
+        k = chave(r)
+        if k and any(o['data'] == r['data'] and norm(o.get('cidade', '')) == norm(r.get('cidade', '')) and (lambda ko: ko and len(k & ko) / len(k | ko) >= 0.5)(chave(o)) for o in fica):
+            continue
+        fica.append(r)
+    uniq = {i: r for i, r in enumerate(fica)}
     ini, fim = hoje + dt.timedelta(days=JANELA[0]), hoje + dt.timedelta(days=JANELA[1])
     lista = [r for r in uniq.values() if ini.isoformat() <= (r.get('fim') or r['data']) and r['data'] <= fim.isoformat()]
     if not offline:
