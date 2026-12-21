@@ -1223,4 +1223,12 @@ const st=document.createElement('style');st.textContent='.pf84 h2{margin:0 0 4px
 window.MOD84.paint=paint;
 setTimeout(()=>{try{render()}catch{}},0);
 })();
+// Ciclo 84 — Calendário de corridas fácil de achar: fica logo abaixo de Atividades e ganha um atalho no painel.
+(function(){const $=id=>document.getElementById(id);
+function place(){const cal=$('run81'),act=$('act64');if(!cal||!act)return;if(act.nextElementSibling!==cal)act.after(cal);
+ let b=$('cal84');if(!b){b=document.createElement('button');b.type='button';b.id='cal84';b.className='cal84';b.innerHTML='<span aria-hidden="true">🏁</span><span><b>Calendário de provas</b><small>Corridas perto de você, inscrições e resultados</small></span>';b.onclick=()=>{cal.open=true;cal.dispatchEvent(new Event('toggle'));cal.scrollIntoView({behavior:'smooth',block:'start'})};const anchor=$('a64recent');anchor?anchor.before(b):act.append(b)}
+ b.hidden=cal.classList.contains('pf84off')}
+{const r=render;render=function(){r();try{place()}catch(e){console.error('cal84',e)}}}
+const st=document.createElement('style');st.textContent='.cal84[hidden]{display:none!important}.cal84:not([hidden]){display:flex}.cal84{align-items:center;gap:12px;width:100%;text-align:left;margin:10px 0;padding:12px 14px;border-radius:16px;background:rgba(180,83,42,.08);border:1px solid rgba(180,83,42,.25)}.cal84>span:first-child{font-size:26px}.cal84 span:last-child{display:grid}.cal84 small{color:var(--muted,#5a6570);font-weight:400}';document.head.append(st);
+setTimeout(()=>{try{place()}catch{}},0);})();
 </script></body></html>
