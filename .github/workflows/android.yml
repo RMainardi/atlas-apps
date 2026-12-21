@@ -202,20 +202,27 @@ jobs:
             "$BT/aapt" dump badging "$1" | sed -n "s/^package: name='\([^']*\)' versionCode='\([^']*\)'.*/\1 \2/p"
           }
           apk_signer() {
-            "$BT/apksigner" verify --print-certs "$1" | sed -n '/^Signer #.* certificate SHA-256 digest: /p' | sort
+            "$BT/apksigner" verify --print-certs "$1" |
+              sed -nE 's/^(V[0-9]+ )?Signer( #[0-9]+)?:? certificate SHA-256 digest: ([[:xdigit:]]{64})[[:space:]]*$/\3/p' |
+              sort -u
           }
           read -r old_id old_code <<< "$(apk_identity previous/atlas-hub.apk)"
           read -r new_id new_code <<< "$(apk_identity dist/atlas-hub.apk)"
           old_signer=$(apk_signer previous/atlas-hub.apk)
           new_signer=$(apk_signer dist/atlas-hub.apk)
+          if [[ -z "$old_signer" || -z "$new_signer" ]]; then
+            echo "::error::Não foi possível ler o certificado de um dos APKs."
+            exit 1
+          fi
           if [[ "$old_id" != "br.com.atlasia.hub" || "$new_id" != "$old_id" ||
-                -z "$old_signer" || "$new_signer" != "$old_signer" ||
+                "$new_signer" != "$old_signer" ||
                 ! "$old_code" =~ ^[0-9]+$ || ! "$new_code" =~ ^[0-9]+$ ]] ||
              (( new_code <= old_code )); then
             echo "::error::O APK do MR precisa atualizar o Hub instalado com o mesmo pacote, certificado e código de versão maior."
             exit 1
           fi
 
+          echo "Atualização compatível: $old_id, código $old_code → $new_code, certificado correspondente."
           (cd dist && sha256sum atlas-hub.apk > SHA256SUMS-MR.txt)
           if [[ "$release_state" == "draft" ]]; then
             gh release upload "$HUB_TAG" --repo "$repo" --clobber dist/atlas-hub.apk dist/SHA256SUMS-MR.txt
