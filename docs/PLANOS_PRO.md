@@ -21,8 +21,34 @@ Os preços ficam para depois de testar com usuários.
 3. **Grupo do evento:** mensagens com moderação (denúncia, bloqueio, regras), um responsável pelos conteúdos e exclusão automática ao fim do prazo.
 4. **Custos:** hospedagem (Firebase ou Supabase têm planos gratuitos para começar), domínio e tempo de moderação.
 
+## Ranking de uso (decidido em 21/12/2026: junto com o PRO, com conta e servidor)
+**Prêmio previsto:** os 5 primeiros do mês ganham 1 mês de PRO.
+
+**Pontuação sugerida (mensal, zera todo dia 1º):**
+- 10 pontos por dia ativo, com no máximo 1 dia contado por data.
+- 5 pontos por atividade de pelo menos 10 minutos, com no máximo 2 por dia.
+- 20 pontos por semana com pelo menos 3 dias ativos.
+- 15 pontos por prova concluída que estava salva.
+- Nada de pontos por distância ou velocidade: quem está começando concorre em pé de igualdade, e a regra não incentiva exagero.
+
+**Contra fraude:**
+- Os pontos são calculados no servidor a partir das atividades sincronizadas. O app não envia a pontuação pronta.
+- Atividades manuais valem metade.
+- São descartadas sobreposições de horário, velocidades impossíveis por modalidade (já usamos esses limites na gravação) e importações de GPX duplicadas.
+- Os top 5 passam por revisão manual antes do prêmio.
+
+**Privacidade (LGPD):**
+- Participação opcional, ativada pela pessoa.
+- No ranking aparecem só o apelido e a cidade (opcional), nunca trajetos.
+- Base legal: consentimento.
+- Quem sai do ranking tem os dados apagados.
+- O regulamento da premiação fica publicado no app.
+
+**Telas:** "Ranking do mês" (top 50 e a sua posição), "Como pontuar" e o histórico dos vencedores.
+
 ## Ordem sugerida
 1. Medir o interesse com o envio sem login (já disponível).
 2. PRO sem grupo: evento próprio por mês, publicado no calendário depois de aprovado.
-3. Grupo do evento (tempo limitado).
-4. Plano Assessoria.
+3. Contas e servidor, com o ranking mensal (top 5 ganham 1 mês de PRO).
+4. Grupo do evento (tempo limitado).
+5. Plano Assessoria.
