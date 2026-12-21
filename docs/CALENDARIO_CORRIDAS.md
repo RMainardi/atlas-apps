@@ -1,0 +1,49 @@
+# Calendário de corridas (saúde.ia)
+
+## Como funciona
+- **No app:** o painel "Calendário de corridas", em Recursos, mostra as provas dos próximos 12 meses.
+  - Filtros: país, estado, município, distância, busca e "só as provas salvas".
+  - Uma faixa anual mostra quantas provas há por mês e serve de atalho para filtrar o mês.
+  - Cada prova mostra data, local, distâncias e valores (quando a fonte informa), além da situação da inscrição e de "Como se inscrever".
+  - Botões: **Inscrever-se** (abre o site oficial; sem site, abre uma busca), **Salvar** e **Agenda** (arquivo .ics com aviso 7 dias antes).
+  - Para as provas salvas, o lembrete diário do Android avisa uma semana antes e na véspera.
+- **Online e offline:**
+  - O app baixa `data/corridas.json` deste repositório (`https://raw.githubusercontent.com/RMainardi/atlas-apps/main/data/corridas.json`) só quando o calendário é aberto, e no máximo a cada 12 horas (ou ao tocar em Atualizar).
+  - Sem internet, usa a última cópia guardada. No primeiro uso sem internet, usa a cópia que vem junto com o app.
+- **Privacidade:** o app só **lê** um arquivo público e não envia nenhum dado do usuário.
+  - Essa é a única exceção de rede do ecossistema, e vale só no saúde.ia: no Android, o app só deixa passar esse endereço exato; no CSP, só o domínio raw.githubusercontent.com.
+  - A política de privacidade foi atualizada (versão 2026-12-21).
+
+## Atualização semanal
+- **Agenda:** o workflow `.github/workflows/corridas.yml` roda toda segunda-feira às 06:17 (Brasília). Também pode ser disparado à mão em Actions › Calendário de corridas › Run workflow.
+- **Passos:**
+  1. Roda os testes do coletor.
+  2. Executa `tools/corridas/coletar.py`.
+  3. Se o arquivo mudou, faz commit de `data/corridas.json`. Esse commit não gera APK novo, porque o app baixa o arquivo sozinho.
+- **Se uma fonte falhar,** as provas que ela trouxe na semana anterior são mantidas.
+
+## Fontes (somente as permitidas)
+| Fonte | Tipo | Cobertura |
+|---|---|---|
+| Base ATLAS (`data/corridas_base.json`) | curada à mão, cada prova com a referência de onde veio | principais provas do Brasil e grandes maratonas do mundo (Majors, Santiago) |
+| Prefeitura de Porto Alegre (SMEL) | calendário oficial público, coleta automática | Porto Alegre/RS |
+| Sites oficiais das provas | conferência automática de dados estruturados (schema.org/Event) | preço e situação da inscrição, quando publicados |
+
+**Regras do coletor:**
+- Respeita o robots.txt de cada site. Se o robots.txt não responder, o site é tratado como não permitido.
+- Identifica-se no User-Agent, com contato.
+- Espera 2 segundos entre pedidos ao mesmo site e faz no máximo 80 pedidos por execução.
+- Não usa plataformas de inscrição nem agregadores que proíbem coleta.
+
+**Na primeira coleta real (21/12/2026):**
+- Foram 97 provas, sendo 20 da base e 77 de Porto Alegre.
+- Os sites da São Silvestre, da Maratona de SP e da NYRR não permitiram a conferência automática; para essas provas valem os dados da base curada.
+
+## Como acrescentar fontes
+1. **Calendário oficial em tabela** (prefeituras, federações): inclua um item em `FONTES_TABELA` no coletor, com nome, URLs, país, UF e cidade. O leitor reconhece tabelas com as colunas DATA e NOME DO EVENTO (e, se houver, HORA, DISTÂNCIA, LOCAL e SITE).
+2. **Prova importante sem fonte automática:** inclua-a em `data/corridas_base.json` com data confirmada e o campo `ref` (de onde veio a informação). Atualize o campo `revisado`.
+3. **Cobertura mundial completa e valores de todas as provas:** exige uma fonte licenciada, como a API do Ahotu (paga, com contrato). O coletor está pronto para receber outra fonte.
+
+## Limitações conhecidas
+- Valores e situação das inscrições só aparecem quando a base curada ou o site oficial informam. Nos outros casos, o app orienta a consultar o site.
+- Datas podem mudar. O app sempre avisa para conferir no site oficial.
