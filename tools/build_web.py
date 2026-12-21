@@ -26,7 +26,7 @@ TEXT = [
  ("restaure apenas dados fictícios no piloto correspondente", "restaure o backup no aplicativo correspondente"),
  ("Laboratório local. Extraia todos os arquivos para a mesma pasta. ", ""),
  ("Central de aplicativos · ciclo 46", "Central de aplicativos"),
- ("Laboratório independente, sem migração automática de versões antigas.", "ATLAS · versão beta. Seus dados ficam só neste aparelho."),
+ ("Laboratório independente, sem migração automática de versões antigas.", "MR, versão beta. Seus dados ficam só neste aparelho."),
  ("Simulação com dados fictícios. Use identificadores", "Use identificadores"),
  ("<p>Conferências fictícias. O indicador", "<p>O indicador"),
  ("'pendencias-ficticias-'", "'pendencias-'"),
@@ -56,7 +56,7 @@ def transform(src, prod, cfg, site_url):
             "versionName": prod.get("versionName", cfg["versionName"]), "siteUrl": site_url}
     csp = CSP.replace("connect-src 'self' blob: data:", "connect-src 'self' blob: data: " + RACES_ORIGIN) if prod["id"] == "saude" else CSP
     head = (f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
-            f'<meta name="theme-color" content="{prod["color"]}"><link rel="stylesheet" href="atlas-shell.css">')
+            f'<meta name="theme-color" content="{prod.get("bar") or prod["color"]}"><link rel="stylesheet" href="atlas-shell.css">')
     assert t.count("<head>") == 1
     t = t.replace("<head>", "<head>" + head, 1)
     tail = ('<script type="application/json" id="atlas-config">' + json.dumps(conf, ensure_ascii=False).replace("</", "<\\/") +
@@ -98,6 +98,15 @@ article h2{{margin:0 0 4px;font-size:20px;color:var(--c)}}.row{{display:flex;fle
 <p><small>iPhone: use “Usar no navegador” e, no Safari, “Adicionar à Tela de Início”. No navegador os dados ficam naquele navegador; exporte backups com frequência.</small></p></section>
 <section class="card"><h2>Privacidade</h2><p>Controlador: {e(cfg["controller"])} · Contato: <a href="mailto:{e(cfg["privacyEmail"])}">{e(cfg["privacyEmail"])}</a>. Os apps não têm servidor e não enviam seus dados pela internet. <a href="privacidade.html">Leia a política completa</a>.</p></section></main></body></html>'''
 
+TRACK = ('<svg class="mr-track" viewBox="0 0 350 230" aria-hidden="true" focusable="false"><g fill="none">'
+         '<path stroke="#1a2c50" stroke-width="30" d="M175 205H235A90 90 0 0 0 235 25H115A90 90 0 0 0 115 205Z"/>'
+         '<g stroke="#3a5486" stroke-width="1.2"><path d="M175 220H235A105 105 0 0 0 235 10H115A105 105 0 0 0 115 220Z"/><path d="M175 210H235A95 95 0 0 0 235 20H115A95 95 0 0 0 115 210Z"/><path d="M175 200H235A85 85 0 0 0 235 30H115A85 85 0 0 0 115 200Z"/><path d="M175 190H235A75 75 0 0 0 235 40H115A75 75 0 0 0 115 190Z"/></g><path stroke="#f4f7fc" stroke-width="2.4" d="M175 190V220"/>'
+         '<path class="mr-lap" pathLength="100" stroke="#7cf3e3" stroke-width="7" stroke-linecap="round" d="M175 205H235A90 90 0 0 0 235 25H128"/></g>'
+         '<circle cx="128" cy="25" r="7" fill="#fff" stroke="#7cf3e3" stroke-width="4"/></svg>')
+FEATURES = {"saude": ["Grava corrida, pedal e trilha por GPS, com ou sem internet", "Calendário de provas, com filtro pela distância de você",
+                      "Metas, recordes, segmentos e mapa de calor, sem pagar"]}
+
+
 def public_catalog(cfg, products, apk_base, hub_apk_url, web_prefix, root_prefix):
     hub = (ROOT / "web/index.html").read_text(encoding="utf-8")
     before, start, _ = hub.partition("<!-- mr-internal-catalog-start -->")
@@ -112,14 +121,16 @@ def public_catalog(cfg, products, apk_base, hub_apk_url, web_prefix, root_prefix
             url = hub_apk_url if p["id"] == "hub" and hub_apk_url else f"{apk_base}atlas-{app_id}.apk"
             download = f'<a class="btn" href="{e(url)}">Baixar para Android</a>' if apk_base else ""
             app_page = p["file"] if p["id"] != "hub" else "index.html"
+            items = "".join(f"<li>{e(t)}</li>" for t in FEATURES.get(p["id"], []))
+            features = f'<ul class="mr-features">{items}</ul>' if items else ""
             active.append(f'''<article class="card mr-featured" id="{app_id}">
-  <div class="row"><h2>{name}</h2><small class="mr-available">Disponível em beta</small></div>
-  <p>{short}</p>
+  <div class="mr-stage">{TRACK}<h2>{name}</h2><p>{short}</p><small class="mr-available">Disponível em beta</small></div>
+  {features}
   <div class="actions"><a class="btn primary" href="{web_prefix}{e(app_page)}">Usar no navegador</a>{download}</div>
 </article>''')
         elif p["id"] != "hub":
             development.append(f'''<article class="card" id="{app_id}">
-  <h3>{name}</h3><small>Em desenvolvimento</small>
+  <h3>{name}</h3><p>{short}</p>
 </article>''')
     stages = (f'<section class="mr-development" aria-labelledby="mr-stages"><h2 id="mr-stages">Em desenvolvimento</h2>'
               f'<div class="grid">{"".join(development)}</div></section>') if development else ""
@@ -145,7 +156,7 @@ def development_page(prod):
     return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{name} · MR</title>
-<style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:35rem;margin:12vh auto;padding:0 1.25rem;color:#17233a;background:#f5f6f8}}a{{color:#203968}}</style>
+<style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:35rem;margin:12vh auto;padding:0 1.25rem;color:#f4f7fc;background:#0c172c}}a{{color:#7cf3e3;display:inline-block;padding:10px 0}}</style>
 </head><body><main><h1>{name}</h1><p>Em desenvolvimento</p><a href="index.html">Voltar ao MR</a></main></body></html>
 '''
 

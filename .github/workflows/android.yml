@@ -168,11 +168,11 @@ jobs:
           (cd dist-public && sha256sum *.apk > SHA256SUMS.txt)
       - uses: softprops/action-gh-release@v2
         with:
-          name: ATLAS ${{ github.ref_name }}
+          name: saúde.ia ${{ github.ref_name }}
           prerelease: false
           make_latest: 'true'
           body: |
-            Versão de teste do ATLAS. Baixe pela página de download do projeto ou pelos arquivos abaixo.
+            Versão de teste do saúde.ia. Baixe pela página de download do projeto ou pelos arquivos abaixo.
             Confira os hashes em SHA256SUMS.txt.
           files: dist-public/*
           fail_on_unmatched_files: true

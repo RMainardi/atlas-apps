@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Conferir assinatura — ATLAS</title>
+<title>Conferir assinatura · MR</title>
 <style>
 :root{--a:#0f4c81;color-scheme:light dark}
 body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f9;color:#1d2733}
@@ -27,7 +27,7 @@ details{margin-top:14px}small{color:#5b6773}
 <body>
 <main>
 <h1>Conferir assinatura</h1>
-<p class="sub">Confira um documento assinado em um app ATLAS. A conferência acontece neste navegador: o arquivo não é enviado a lugar nenhum.</p>
+<p class="sub">Confira um documento assinado em um app do MR. A conferência acontece neste navegador: o arquivo não é enviado a lugar nenhum.</p>
 <div class="card">
 <label class="drop" for="file">Escolha o arquivo de conferência (.json)<input type="file" id="file" accept=".json,application/json"></label>
 <details><summary>Ou cole o conteúdo do arquivo</summary><textarea id="paste" aria-label="Conteúdo do arquivo de conferência"></textarea><button type="button" id="go">Conferir</button></details>
@@ -44,7 +44,7 @@ const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(
 const sha=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function canonical(d){return JSON.stringify({formato:d.formato,documento:{app:d.documento.app,appId:d.documento.appId,tipo:d.documento.tipo,titulo:d.documento.titulo,texto:d.documento.texto,registro:d.documento.registro||''},assinante:{nome:d.assinante.nome},aceiteMetodo:d.aceiteMetodo,assinadoEm:d.assinadoEm,aparelho:{chavePublica:{crv:d.aparelho.chavePublica.crv,kty:d.aparelho.chavePublica.kty,x:d.aparelho.chavePublica.x,y:d.aparelho.chavePublica.y}},rubricaSha256:d.rubricaSha256})}
-async function verify(d){if(!d||d.formato!=='atlas-assinatura-1')return [false,'Este arquivo não é uma assinatura ATLAS.'];
+async function verify(d){if(!d||d.formato!=='atlas-assinatura-1')return [false,'Este arquivo não é uma assinatura feita nos apps do MR.'];
  if(await sha(d.rubrica||'')!==d.rubricaSha256)return [false,'A rubrica foi alterada.'];
  const c=canonical(d);if(await sha(c)!==d.hash)return [false,'O conteúdo foi alterado depois da assinatura.'];
  const k=await crypto.subtle.importKey('jwk',{...d.aparelho.chavePublica,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);

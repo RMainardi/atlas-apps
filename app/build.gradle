@@ -31,7 +31,7 @@ android {
                 applicationId "${cfg.packagePrefix}.${p.id}"
                 resValue 'string', 'app_name', p.name
                 if (p.versionName) versionName p.versionName
-                resValue 'color', 'atlas_brand', p.color
+                resValue 'color', 'atlas_brand', p.bar ?: p.color
                 buildConfigField 'String', 'PRODUCT', "\"${p.id}\""
             }
         }

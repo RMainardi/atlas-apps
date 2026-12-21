@@ -159,6 +159,38 @@ def retention(app):
     ok(f'{app}: dados mantidos depois de atualizar o app')
 
 
+def find_scrolling(text, swipes=10):
+    """Procura um texto rolando a página para baixo."""
+    for i in range(swipes + 1):
+        if any(text in label(n) for n in nodes()):
+            return True
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '400', check=False)
+        time.sleep(1)
+    return False
+
+
+def seed_record(title):
+    """Cria um registro fictício pela tela, como um usuário faria. Devolve True se ele aparece na lista."""
+    if not accept_consent():
+        return False
+    btn = wait_for('Registrar atividade', 15)
+    if btn is None:
+        return False
+    tap(btn); time.sleep(1.5)
+    fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
+    if len(fields) < 2:
+        shot('saude-0-formulario'); return False
+    tap(fields[0]); adb('shell', 'input', 'text', title); time.sleep(1)
+    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado sem sair do formulário
+    fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
+    if len(fields) < 2:
+        shot('saude-0-formulario'); return False
+    tap(fields[-1]); adb('shell', 'input', 'text', '35'); time.sleep(.5)
+    adb('shell', 'input', 'keyevent', '66'); time.sleep(3)  # Enter envia o formulário
+    shot('saude-0-registro-na-publicada')
+    return find_scrolling(title)
+
+
 def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
@@ -171,6 +203,17 @@ def upgrade_from_release(app):
     adb('install', '-g', f'{OUT}/old-{app}.apk', timeout=240)
     launch(pkg)
     time.sleep(10)
+    title, seeded = 'TesteMR', False
+    if app == 'saude':
+        try:
+            seeded = seed_record(title)
+        except Exception as e:
+            print('registro na versão publicada:', e)
+        if not seeded:
+            report.append(f'AVISO {app}: não foi possível criar o registro de teste na versão publicada')
+            print(report[-1], flush=True)
+        time.sleep(2)
+        adb('shell', 'am', 'force-stop', pkg)
     out = subprocess.run(['adb', 'install', '-r', '-g', f'dist/atlas-{app}.apk'], capture_output=True, text=True, timeout=240)
     if out.returncode != 0 or 'Success' not in out.stdout:
         bad(f'{app}: atualização da versão publicada falhou: {out.stdout.strip()} {out.stderr.strip()}'); return
@@ -180,6 +223,16 @@ def upgrade_from_release(app):
     if crashed(pkg) or not alive(pkg):
         bad(f'{app}: travou depois de atualizar da versão publicada'); return
     ok(f'{app}: atualizou da versão publicada sem perder a assinatura e abriu')
+    if seeded:
+        accept_consent()  # a política mudou desde a versão publicada, então o app pede um novo aceite
+        time.sleep(2)
+        shot(f'{app}-0-atualizado-com-dados')
+        if find_scrolling(title, 14):
+            shot(f'{app}-0-registro-mantido')
+            ok(f'{app}: registro criado na versão publicada continua depois da atualização')
+        else:
+            shot(f'{app}-0-registro-sumiu')
+            bad(f'{app}: registro criado na versão publicada não foi encontrado depois da atualização')
     adb('uninstall', pkg, check=False)
 
 

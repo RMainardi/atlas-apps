@@ -19,6 +19,8 @@ def icon(color,letter,size,round_):
 for p in cfg['products']:
     for dens,sz in SIZES.items():
         for name,r in (('ic_launcher',False),('ic_launcher_round',True)):
+            if p['id'] == 'saude':
+                continue  # ícone próprio (pista MR): tools/gen_icon_saude.py
             if p['id'] == 'hub':
                 # O Hub tem ícones MR próprios, versionados em app/src/hub.
                 # O recurso compartilhado permanece com a identidade ATLAS.
