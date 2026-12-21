@@ -1,0 +1,34 @@
+# Perfil esportivo (saúde.ia)
+
+Ao entrar, a pessoa escolhe a modalidade, o objetivo e o nível. O app mostra só as funções daquela modalidade. Com mais de uma modalidade, mostra as funções de todas e oferece um atalho para focar em uma de cada vez. O perfil fica só no aparelho e entra no backup.
+
+## Modalidades
+- **Com GPS:** corrida, pedal, caminhada, trilha, remo e caiaque.
+- **Sem GPS (cronômetro ou registro manual):** natação (ritmo por 100 m), bike indoor, musculação, yoga e alongamento, futebol e outra atividade.
+
+| Modalidade | Funções específicas |
+|---|---|
+| Corrida | calendário de provas e resultados, planos de 5 km, 10 km e meia, calculadora de ritmo, recordes, metas de tempo por prova |
+| Musculação | fichas de treino, séries e cargas, cronômetro de descanso, evolução de carga, calculadora de anilhas |
+| Todas | atividades, metas da semana, peso, mapa de calor, retrospectiva do ano, backup |
+
+## Níveis e critérios
+| Nível | Critério usado no app |
+|---|---|
+| Iniciante | começando ou voltando a treinar, com menos de 1 ano de prática regular |
+| Amador | pratica com regularidade, por lazer ou para provas, sem remuneração |
+| Semiprofissional | treino planejado e competição em busca de resultado; pode ter apoio, patrocínio ou premiações, sem contrato de trabalho |
+| Profissional | remuneração por contrato formal de trabalho com entidade esportiva |
+
+**Efeito no app:**
+- **Iniciante:** os painéis de carga e evolução avançada ficam escondidos, e aparecem dicas de início (3 sessões por semana, aumento de no máximo 10% por semana).
+- **Amador:** dicas de rotina e de provas.
+- **Semiprofissional e profissional:** ciclos de treino, carga, zonas de esforço e exportação para a equipe técnica.
+
+## Fontes
+- **Lei 9.615/1998 (Lei Pelé), art. 3º:** o desporto profissional é caracterizado pela remuneração pactuada em contrato formal de trabalho; o não profissional inclui o semiprofissional e o amador. https://planalto.gov.br/ccivil_03/leis/l9615consol.htm
+- **Lei Geral do Esporte (Lei 14.597/2023):** atualiza o tema do contrato especial de trabalho esportivo.
+- **McKay A. K. A. et al. (2022):** "Defining training and performance caliber: a participant classification framework", IJSPP 17(2):317–331. É uma escala de 6 níveis, do sedentário ao nível mundial, baseada em volume de treino e desempenho. https://doi.org/10.1123/ijspp.2021-0451
+- **Volume de corredores por nível:** intermediários treinam de 20 a 40 km por semana, avançados passam de 50 a 60 km, e o aumento deve ser de no máximo 10% por semana. Fonte: Correio Braziliense. Também: TrainingPeaks (intermediário com mais de 2 anos de treino, avançado com mais de 4) e Netshoes (3 treinos por semana para iniciantes; 4 a 5 para intermediários).
+
+O nível é declarado pela própria pessoa. O app não verifica contratos nem resultados.
