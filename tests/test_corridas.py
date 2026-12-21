@@ -112,6 +112,8 @@ h = '<div><p><strong>4ª MEIA MARATONA CARAVAGGIO FARROUPILHA 2027</strong><stro
 r = C.parse_texto(C.texto_de(h, 'html'), fs, fs['urls'][0])
 ok(sorted((x['cidade'], x['data']) for x in r) == [('Farroupilha', '2027-11-06'), ('São José do Norte', '2027-01-10')], 'Sesc/RS: lê nome e data, acha o município e ignora prova sem cidade: ' + str([(x['nome'], x['cidade']) for x in r]))
 ok('trilha' not in C.marcadores({'nome': 'Rústica de Aniversário'}), 'rústica não é marcada como trilha')
+x = C.limpar({'nome': 'Prova', 'data': '2027-03-13', 'pais': 'BR', 'uf': 'RS', 'cidade': 'Porto Alegre', 'site': 'https://a.com/x\t\t \t'}, None)
+ok(x['site'] == 'https://a.com/x' and 'site' not in C.limpar({'nome': 'Prova', 'data': '2027-03-13', 'pais': 'BR', 'site': 'javascript:1'}, None), 'link com espaços invisíveis é limpo; link inválido sai sem derrubar a prova')
 import math
 base = json.loads((C.ROOT / 'data/corridas_base.json').read_text(encoding='utf-8'))['corridas']
 sm = C.coords('RS', 'Santa Maria')

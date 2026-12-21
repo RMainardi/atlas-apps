@@ -435,6 +435,14 @@ def limpar(r, hoje):
         c = coords(r['uf'], r['cidade'])
         if c:
             r['lat'], r['lon'] = c
+    for k in ('site', 'ref'):  # fontes às vezes trazem espaços e tabulações no link; um link ruim não pode derrubar a prova
+        if r.get(k):
+            u = re.sub(r'\s+', '', html.unescape(str(r[k])))
+            u = 'https://' + u[7:] if u.startswith('http://') else u
+            if ok_url(u):
+                r[k] = u
+            else:
+                r.pop(k)
     r['tags'] = marcadores(r)
     r.pop('org', None)
     r = {k: v for k, v in r.items() if v not in (None, '', [], {})}
@@ -453,7 +461,7 @@ def validar(r):
     assert re.fullmatch(r'[A-Z]{2}', r['pais']), r
     for k in ('site', 'ref'):
         if r.get(k):
-            assert r[k].startswith(('https://', 'http://')), r
+            assert ok_url(r[k]), r
     assert all(isinstance(x, (int, float)) and 0 < x <= 400 for x in r.get('dist', [])), r
     if 'lat' in r:
         assert -90 <= r['lat'] <= 90 and -180 <= r['lon'] <= 180, r
