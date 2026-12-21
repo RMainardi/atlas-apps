@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os arquivos web empacotados em cada APK (build-web/<id>/www) e o site de download (site/).
+"""Gera os arquivos web empacotados em cada APK (build-web/<id>/www) e os sites de teste (site/) e de distribuição (build-web/public-site/).
 Uso: python3 tools/build_web.py [--repo dono/repositorio] [--site-url https://...]
 Não altera os HTML de origem em web/."""
 import argparse, html, json, re, shutil
@@ -98,12 +98,89 @@ article h2{{margin:0 0 4px;font-size:20px;color:var(--c)}}.row{{display:flex;fle
 <p><small>iPhone: use “Usar no navegador” e, no Safari, “Adicionar à Tela de Início”. No navegador os dados ficam naquele navegador; exporte backups com frequência.</small></p></section>
 <section class="card"><h2>Privacidade</h2><p>Controlador: {e(cfg["controller"])} · Contato: <a href="mailto:{e(cfg["privacyEmail"])}">{e(cfg["privacyEmail"])}</a>. Os apps não têm servidor e não enviam seus dados pela internet. <a href="privacidade.html">Leia a política completa</a>.</p></section></main></body></html>'''
 
+def public_catalog(cfg, products, apk_base, hub_apk_url, web_prefix, root_prefix):
+    hub = (ROOT / "web/index.html").read_text(encoding="utf-8")
+    before, start, _ = hub.partition("<!-- mr-internal-catalog-start -->")
+    _, end, after = hub.partition("<!-- mr-internal-catalog-end -->")
+    assert start and end
+    e = html.escape
+    before = before.replace('src="mainardi-hub.mp3"', f'src="{web_prefix}mainardi-hub.mp3"')
+    active, development = [], []
+    for p in cfg["products"]:
+        app_id, name, short = e(p["id"]), e(p["name"]), e(p["short"])
+        if p["id"] in products:
+            url = hub_apk_url if p["id"] == "hub" and hub_apk_url else f"{apk_base}atlas-{app_id}.apk"
+            download = f'<a class="btn" href="{e(url)}">Baixar para Android</a>' if apk_base else ""
+            app_page = p["file"] if p["id"] != "hub" else "index.html"
+            active.append(f'''<article class="card mr-featured" id="{app_id}">
+  <div class="row"><h2>{name}</h2><small class="mr-available">Disponível em beta</small></div>
+  <p>{short}</p>
+  <div class="actions"><a class="btn primary" href="{web_prefix}{e(app_page)}">Usar no navegador</a>{download}</div>
+</article>''')
+        elif p["id"] != "hub":
+            development.append(f'''<article class="card" id="{app_id}">
+  <h3>{name}</h3><small>Em desenvolvimento</small>
+</article>''')
+    stages = (f'<section class="mr-development" aria-labelledby="mr-stages"><h2 id="mr-stages">Em desenvolvimento</h2>'
+              f'<div class="grid">{"".join(development)}</div></section>') if development else ""
+    return before + f'''<main>
+<section class="hub-intro" aria-labelledby="hub-title">
+  <span class="hub-orbits" aria-hidden="true"></span>
+  <h1 id="hub-title">Seus aplicativos</h1>
+</section>
+{"".join(active)}
+{stages}
+<details class="mr-help">
+  <summary>Como instalar</summary>
+  <p>No Android, baixe o APK e abra o arquivo. Se solicitado, autorize a instalação para o navegador usado no download.</p>
+  <p>No iPhone, abra o app no Safari. Use Compartilhar e depois Adicionar à Tela de Início.</p>
+</details>
+</main>
+<footer><a href="{root_prefix}privacidade.html">Privacidade e termos</a></footer>
+''' + after
+
+
+def development_page(prod):
+    name = html.escape(prod["name"])
+    return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{name} · MR</title>
+<style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:35rem;margin:12vh auto;padding:0 1.25rem;color:#17233a;background:#f5f6f8}}a{{color:#203968}}</style>
+</head><body><main><h1>{name}</h1><p>Em desenvolvimento</p><a href="index.html">Voltar ao MR</a></main></body></html>
+'''
+
+
+def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, public_ids):
+    web = out / "web"
+    web.mkdir(parents=True)
+    for name in ("privacidade.html", "verificar.html", "agendar.html"):
+        shutil.copy(site / name, out)
+    for name in ("atlas-shell.js", "atlas-shell.css", "privacidade.html", "verificar.html",
+                 "mainardi-hub.mp3", "corridas.json", "municipios.json"):
+        source = site / "web" / name
+        if source.exists():
+            shutil.copy(source, web)
+    (out / "index.html").write_text(public_catalog(cfg, public_ids, apk_base, hub_apk_url, "web/", ""), encoding="utf-8")
+    (web / "index.html").write_text(public_catalog(cfg, public_ids, apk_base, hub_apk_url, "", "../"), encoding="utf-8")
+    for p in cfg["products"]:
+        if p["id"] == "hub":
+            continue
+        source = ROOT / "web" / p["file"]
+        page = (transform(source.read_text(encoding="utf-8"), p, public_cfg, site_url)
+                if p["id"] in public_ids else development_page(p))
+        (web / p["file"]).write_text(page, encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default="")
     ap.add_argument("--site-url", default="")
     a = ap.parse_args()
     cfg = json.loads((ROOT / "atlas.config.json").read_text(encoding="utf-8"))
+    public_ids = set(cfg["publicProductIds"])
+    if not public_ids or public_ids - {p["id"] for p in cfg["products"]}:
+        raise ValueError("publicProductIds precisa identificar aplicativos do catálogo")
+    public_cfg = {**cfg, "products": [p for p in cfg["products"] if p["id"] in public_ids]}
     site_url = a.site_url or cfg.get("downloadSiteUrl") or ""
     apk_base = ""
     hub_apk_url = ""
@@ -129,9 +206,11 @@ def main():
     for p in cfg["products"]:
         www = out / p["id"] / "www"
         www.mkdir(parents=True)
-        page = transform((ROOT / "web" / p["file"]).read_text(encoding="utf-8"), p, cfg, site_url)
+        source = (ROOT / "web" / p["file"]).read_text(encoding="utf-8")
+        page = transform(source, p, cfg, site_url)
+        native_page = transform(source, p, public_cfg, site_url) if p["id"] in public_ids and p["id"] != "hub" else page
         for d in (www, site / "web"):
-            (d / p["file"]).write_text(page, encoding="utf-8")
+            (d / p["file"]).write_text(native_page if d == www else page, encoding="utf-8")
             shutil.copy(ROOT / "shell/atlas-shell.js", d)
             shutil.copy(ROOT / "shell/atlas-shell.css", d)
             (d / "privacidade.html").write_text(pol, encoding="utf-8")
@@ -148,8 +227,10 @@ def main():
     shutil.copy(ROOT / "shell/verificar.html", site)
     shutil.copy(ROOT / "shell/agendar.html", site)
     (site / "index.html").write_text(site_page(cfg, site_url, apk_base, hub_apk_url), encoding="utf-8")
+    public_site(out / "public-site", site, cfg, public_cfg, site_url, apk_base, hub_apk_url, public_ids)
     info = {"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"],
-            "hubApkUrl": hub_apk_url, "hubReleaseTag": hub_release_tag}
+            "hubApkUrl": hub_apk_url, "hubReleaseTag": hub_release_tag,
+            "publicApks": [f"atlas-{app_id}.apk" for app_id in sorted(public_ids)]}
     (out / "build-info.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
     print("\n".join(report)); print("site:", site_url or "(sem URL: convites sem link)")
 

@@ -152,6 +152,36 @@ with sync_playwright() as pw:
  expected_apks.extend(INFO['apkBase']+'atlas-'+prod['id']+'.apk' for prod in CFG['products'] if prod['id']!='hub')
  check(hrefs==expected_apks,'site: link próprio do Hub e links dos 9 APKs ATLAS')
  txt=p.inner_text('body');check('Convidar pelo WhatsApp' in txt and 'crie sua senha' not in txt and 'Não é preciso criar conta nem senha' in txt,'site: instruções atualizadas, sem senha');c.close()
+ # Distribuição pública, independente do ambiente de teste dos dez apps.
+ c=ctx_new(b)
+ public='build-web/public-site/'
+ development=[prod for prod in CFG['products'] if prod['id'] not in {'hub','saude'}]
+ for path in ('index.html','web/index.html'):
+  p=page(c,public+path)
+  check(p.title()=='MR' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
+  check(p.locator('.mr-development article').count()==len(development),f'{path}: status dos demais apps')
+  check(p.locator('main a').count()==2 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de saúde.ia')
+  check(p.locator('.mr-development a, .mr-development button').count()==0,f'{path}: apps em desenvolvimento sem ações')
+  p.get_by_role('link',name='Usar no navegador').click()
+  p.wait_for_url(B+public+'web/saude.html')
+ p=page(c,public+'index.html')
+ p.get_by_role('button',name='Ouvir MR').click()
+ p.get_by_role('button',name='Pausar som').wait_for()
+ p.get_by_role('button',name='Pausar som').click()
+ p.get_by_role('button',name='Ouvir MR').wait_for()
+ check(p.get_by_role('button',name='Ouvir MR').is_visible(),'site público: áudio é opcional e pode ser pausado')
+ for prod in development:
+  p=page(c,public+'web/'+prod['file'])
+  check(p.get_by_text('Em desenvolvimento',exact=True).is_visible() and p.locator('script').count()==0,f"{prod['id']}: URL antiga exibe somente o status")
+ p=page(c,public+'web/saude.html')
+ consent(p)
+ wait_js(p,"typeof mutate==='function'")
+ begin(p)
+ p.click('#atlas-menu-btn')
+ p.get_by_role('button',name='Convidar pelo WhatsApp').click()
+ check(p.locator('.atlas-check input').count()==1 and p.locator('#inv-saude').is_checked(),'saúde.ia: convite público limitado ao app disponível')
+ check(INFO['publicApks']==['atlas-saude.apk'],'release: somente o APK de saúde.ia')
+ c.close()
  b.close()
 srv.shutdown()
 assert not errors,errors
