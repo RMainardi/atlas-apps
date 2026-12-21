@@ -46,6 +46,39 @@ Os preços ficam para depois de testar com usuários.
 
 **Telas:** "Ranking do mês" (top 50 e a sua posição), "Como pontuar" e o histórico dos vencedores.
 
+## Plano Assessoria (aprovado em 21/12/2026 como direção)
+**Cadastro da assessoria:**
+- Nome, cidade, modalidades, logo e responsável técnico.
+- Se houver prescrição de treino, registro no CREF do treinador, que dá o selo "Assessoria verificada".
+- Atletas entram por link ou código de convite enviado pelo WhatsApp.
+
+**Comunidade geral (aberta):**
+- Página pública da assessoria, que aparece também no calendário de provas ("quem vai correr esta prova").
+- Feed com os treinos que os atletas escolherem compartilhar, com curtidas e comentários.
+- Treinões e eventos abertos por tempo limitado, com inscrição pelo app.
+- Ranking interno do mês, como vitrine para novos alunos.
+
+**Área de membros (só atletas vinculados):**
+- Planilhas e treinos do treinador enviados ao app do atleta, que toca com aviso por voz como os treinos estruturados.
+- Avisos e chat do grupo, com moderação.
+- Presença nos treinos presenciais.
+- Provas da equipe: quem vai, metas de tempo e resultados.
+
+**Painel do treinador:**
+- Atletas que treinaram ou não na semana, carga de cada um e quem está parado.
+- Alertas, como "3 atletas sem treinar há 10 dias" e "carga subiu muito".
+- Treinos feitos comparados com os prescritos.
+
+**Modelo:**
+- Mensalidade da assessoria por faixa de atletas, com o PRO incluído para eles.
+- Cada assessoria traz a equipe inteira para o app.
+
+**Privacidade:**
+- O atleta escolhe o que a assessoria vê: treinos, carga e saúde podem ser marcados separadamente.
+- Ao sair da assessoria, o acesso dela termina na hora.
+
+**Depende de:** contas, servidor e moderação, a mesma base do PRO e do ranking.
+
 ## Ordem sugerida
 1. Medir o interesse com o envio sem login (já disponível).
 2. PRO sem grupo: evento próprio por mês, publicado no calendário depois de aprovado.
