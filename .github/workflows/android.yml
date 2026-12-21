@@ -19,6 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      hub_release_tag: ${{ steps.web.outputs.hub_release_tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,7 +34,10 @@ jobs:
           python-version: '3.12'
 
       - name: Gerar arquivos web dos apps e site de download
-        run: python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
+        id: web
+        run: |
+          python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
+          jq -r '"hub_release_tag="+.hubReleaseTag' build-web/build-info.json >> "$GITHUB_OUTPUT"
 
       - name: Testar cofre, LGPD e convite (Chromium)
         run: |
@@ -159,9 +164,74 @@ jobs:
             Confira os hashes em SHA256SUMS.txt.
           files: dist/*
 
+
+  release_mr:
+    needs: [build, emulator]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.hub_release_tag != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: atlas-mr-${{ needs.build.outputs.hub_release_tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-apks
+          path: dist/
+      - name: Publicar somente o APK do MR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HUB_TAG: ${{ needs.build.outputs.hub_release_tag }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          release_state=$(gh release view "$HUB_TAG" --repo "$repo" --json isDraft,assets \
+            --jq 'if .isDraft then "draft" elif any(.assets[]; .name == "atlas-hub.apk") then "published" else "incomplete" end' \
+            2>/dev/null || true)
+          if [[ "$release_state" == "published" ]]; then
+            exit 0
+          fi
+          if [[ "$release_state" == "incomplete" ]]; then
+            echo "::error::A versão do MR existe, mas está sem o APK."
+            exit 1
+          fi
+
+          # Compara o APK novo ao que os usuários já baixam pelo catálogo.
+          gh release download --repo "$repo" --pattern atlas-hub.apk --dir previous
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk_identity() {
+            "$BT/aapt" dump badging "$1" | sed -n "s/^package: name='\([^']*\)' versionCode='\([^']*\)'.*/\1 \2/p"
+          }
+          apk_signer() {
+            "$BT/apksigner" verify --print-certs "$1" | sed -n '/^Signer #.* certificate SHA-256 digest: /p' | sort
+          }
+          read -r old_id old_code <<< "$(apk_identity previous/atlas-hub.apk)"
+          read -r new_id new_code <<< "$(apk_identity dist/atlas-hub.apk)"
+          old_signer=$(apk_signer previous/atlas-hub.apk)
+          new_signer=$(apk_signer dist/atlas-hub.apk)
+          if [[ "$old_id" != "br.com.atlasia.hub" || "$new_id" != "$old_id" ||
+                -z "$old_signer" || "$new_signer" != "$old_signer" ||
+                ! "$old_code" =~ ^[0-9]+$ || ! "$new_code" =~ ^[0-9]+$ ]] ||
+             (( new_code <= old_code )); then
+            echo "::error::O APK do MR precisa atualizar o Hub instalado com o mesmo pacote, certificado e código de versão maior."
+            exit 1
+          fi
+
+          (cd dist && sha256sum atlas-hub.apk > SHA256SUMS-MR.txt)
+          if [[ "$release_state" == "draft" ]]; then
+            gh release upload "$HUB_TAG" --repo "$repo" --clobber dist/atlas-hub.apk dist/SHA256SUMS-MR.txt
+            gh release edit "$HUB_TAG" --repo "$repo" --draft=false --latest=false
+          else
+            gh release create "$HUB_TAG" --repo "$repo" --target "$GITHUB_SHA" --latest=false \
+              --title "MR ${HUB_TAG#hub-v}" --notes "Atualização exclusiva para o Hub de aplicativos." \
+              dist/atlas-hub.apk dist/SHA256SUMS-MR.txt
+          fi
+
+
   pages:
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, release_mr]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+          (needs.release_mr.result == 'success' || needs.release_mr.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

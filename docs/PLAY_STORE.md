@@ -25,7 +25,7 @@ Atualizado em 17/12/2026. Os textos abaixo são rascunhos para colar na Play Con
 ## 2. Textos da loja (título até 30 caracteres, breve até 80)
 | App | Título | Descrição breve |
 |---|---|---|
-| Hub | ATLAS Hub | Seus apps ATLAS num só lugar, com dados guardados só no seu aparelho. |
+| Hub | MR | Seus apps ATLAS num só lugar, com dados guardados só no seu aparelho. |
 | vida | vida.ia: hábitos e diário | Hábitos, diário de humor e foco da semana, sem conta e sem anúncios. |
 | finanças | finanças.ia: controle de gastos | Gastos, cartões e extratos OFX/CSV, com perguntas e dados no aparelho. |
 | saúde | saúde.ia: corrida e peso | Corrida com GPS e voz, planos de treino, cinta cardíaca e balança Bluetooth. |

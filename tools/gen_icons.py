@@ -19,9 +19,15 @@ def icon(color,letter,size,round_):
 for p in cfg['products']:
     for dens,sz in SIZES.items():
         for name,r in (('ic_launcher',False),('ic_launcher_round',True)):
-            targets=[ROOT/f"app/src/{p['id']}/res/mipmap-{dens}"]
-            if p['id']=='hub':targets.append(ROOT/f"app/src/main/res/mipmap-{dens}")
-            for t in targets:
-                t.mkdir(parents=True,exist_ok=True);icon(p['color'],p['letter'],sz,r).save(t/f'{name}.png',optimize=True)
+            if p['id'] == 'hub':
+                # O Hub tem ícones MR próprios, versionados em app/src/hub.
+                # O recurso compartilhado permanece com a identidade ATLAS.
+                target = ROOT / f"app/src/main/res/mipmap-{dens}"
+                color, letter = '#24323f', 'A'
+            else:
+                target = ROOT / f"app/src/{p['id']}/res/mipmap-{dens}"
+                color, letter = p['color'], p['letter']
+            target.mkdir(parents=True, exist_ok=True)
+            icon(color, letter, sz, r).save(target / f'{name}.png', optimize=True)
 icon('#24323f','A',512,False).save(ROOT/'docs/icone-512.png')
 print('ícones gerados')

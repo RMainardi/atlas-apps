@@ -1,6 +1,132 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATLAS Hub — laboratório</title><style>:root{--accent:#365d9a}*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#202a35;font:16px/1.5 system-ui,sans-serif}header,main,footer{max-width:700px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:27px;letter-spacing:-.6px}h2{font-size:20px}small,.muted{color:#596675}button,input,select,textarea{font:inherit}button,a.btn{min-height:44px;padding:10px 13px;border:1px solid #d5dce4;border-radius:11px;background:white;color:#27323e;cursor:pointer;text-decoration:none;display:inline-block}button.primary,a.primary{background:var(--accent);color:white;border-color:var(--accent);font-weight:650}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #598dd5;outline-offset:2px}input,select,textarea{width:100%;border:1px solid #aab5c0;background:white;border-radius:9px;padding:10px;min-height:44px;color:#202a35}label{display:block;font-weight:600;margin:10px 0 4px}.hero{border-radius:19px;background:var(--accent);color:#fff;padding:22px;margin:10px 0 18px}.hero small{color:white}.hero strong{font-size:30px;display:block}.card{background:white;border:1px solid #dfe4e9;padding:16px;border-radius:15px;margin:12px 0;overflow-wrap:anywhere}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.notice{background:#fff5df;color:#64460b;border:1px solid #e7d2a2;padding:12px;border-radius:12px;font-size:13px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button[aria-pressed=true]{background:var(--accent);color:#fff}.error{color:#a42139}dialog{width:min(480px,95%);max-height:90vh;overflow:auto;border:1px solid #d5dce4;border-radius:18px;padding:20px}dialog::backdrop{background:#17202b99}.brand{font-weight:800;font-size:24px;color:var(--accent);letter-spacing:-.7px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}footer{font-size:12px;color:#596675}@media(prefers-color-scheme:dark){body{background:#10151c;color:#e7edf4}header .brand{color:#b2cbe7}.card,dialog,button,a.btn,input,select,textarea{background:#1b2430;color:#e7edf4;border-color:#455369}small,.muted,footer{color:#aab8c8}.notice{background:#322a1c;color:#ffe5a7;border-color:#68562b}.hero{background:#293b52}button.primary{background:var(--accent);color:white}.error{color:#ffb3c1}}#filters{margin:10px 0}.compact{font-size:14px}.compact label{margin-top:4px}.compact summary{cursor:pointer;font-weight:600}.metrics p{margin:4px 0}.skip{position:absolute;left:-9999px}.skip:focus{left:10px;top:5px;z-index:99;background:white;padding:10px}@media(max-width:400px){.grid{grid-template-columns:1fr}}
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MR</title><style>:root{--accent:#365d9a}*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#202a35;font:16px/1.5 system-ui,sans-serif}header,main,footer{max-width:700px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:27px;letter-spacing:-.6px}h2{font-size:20px}small,.muted{color:#596675}button,input,select,textarea{font:inherit}button,a.btn{min-height:44px;padding:10px 13px;border:1px solid #d5dce4;border-radius:11px;background:white;color:#27323e;cursor:pointer;text-decoration:none;display:inline-block}button.primary,a.primary{background:var(--accent);color:white;border-color:var(--accent);font-weight:650}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #598dd5;outline-offset:2px}input,select,textarea{width:100%;border:1px solid #aab5c0;background:white;border-radius:9px;padding:10px;min-height:44px;color:#202a35}label{display:block;font-weight:600;margin:10px 0 4px}.hero{border-radius:19px;background:var(--accent);color:#fff;padding:22px;margin:10px 0 18px}.hero small{color:white}.hero strong{font-size:30px;display:block}.card{background:white;border:1px solid #dfe4e9;padding:16px;border-radius:15px;margin:12px 0;overflow-wrap:anywhere}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.notice{background:#fff5df;color:#64460b;border:1px solid #e7d2a2;padding:12px;border-radius:12px;font-size:13px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button[aria-pressed=true]{background:var(--accent);color:#fff}.error{color:#a42139}dialog{width:min(480px,95%);max-height:90vh;overflow:auto;border:1px solid #d5dce4;border-radius:18px;padding:20px}dialog::backdrop{background:#17202b99}.brand{font-weight:800;font-size:24px;color:var(--accent);letter-spacing:-.7px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}footer{font-size:12px;color:#596675}@media(prefers-color-scheme:dark){body{background:#10151c;color:#e7edf4}header .brand{color:#b2cbe7}.card,dialog,button,a.btn,input,select,textarea{background:#1b2430;color:#e7edf4;border-color:#455369}small,.muted,footer{color:#aab8c8}.notice{background:#322a1c;color:#ffe5a7;border-color:#68562b}.hero{background:#293b52}button.primary{background:var(--accent);color:white}.error{color:#ffb3c1}}#filters{margin:10px 0}.compact{font-size:14px}.compact label{margin-top:4px}.compact summary{cursor:pointer;font-weight:600}.metrics p{margin:4px 0}.skip{position:absolute;left:-9999px}.skip:focus{left:10px;top:5px;z-index:99;background:white;padding:10px}@media(max-width:400px){.grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}} :focus-visible{outline:3px solid #b58535;outline-offset:3px} dialog{max-width:calc(100vw - 24px)}
-</style></head><body><header><div><div class="brand">ATLAS Hub</div><small>Central de aplicativos · ciclo 46</small></div></header><main><h1>Sua vida. Suas escolhas.</h1><p>Escolha e teste apenas os aplicativos que você precisa.</p><p class="notice">Laboratório local. Extraia todos os arquivos para a mesma pasta. Dados fictícios somente; não há conta, sincronização, IA conectada ou instalação automática.</p><section aria-labelledby="release18"><h2 id="release18">Situação das versões</h2><p>9 pilotos locais · 0 versões homologadas em dispositivos.</p><details><summary>Versões homologadas</summary><p>Nenhuma versão homologada disponível. Testes locais não equivalem à homologação em celular.</p></details></section><label for="hubSearch">Buscar aplicativo</label><input id="hubSearch" type="search" placeholder="Ex.: agenda, dinheiro, estudos"><label for="hubGroup">Área</label><select id="hubGroup"><option value="">Todas</option><option>Vida cotidiana</option><option>Desenvolvimento</option><option>Trabalho</option></select><label><input id="hubFavOnly4" type="checkbox" style="width:20px;min-height:20px"> Mostrar favoritos</label><div class="row"><small id="hubCount" role="status"></small><button id="hubClear">Limpar filtros</button></div><div class="actions"><button id="hubSelect">Selecionar todos visíveis</button><button id="hubUnselect">Limpar seleção</button><button id="hubList">Gerar lista de downloads</button></div><div id="hubDownloads" class="card" hidden></div><article class="card"><h2 style="color:#75475f">autônomo.ia</h2><p>19 perfis profissionais — versão 0.9</p><small>Agenda, orçamentos e catálogo por profissão</small><div class="actions"><a class="btn primary" href="autonomo.html">Abrir</a><a class="btn" href="autonomo.html" download>Baixar HTML</a></div></article><div class="grid"><article class="card"><h2 style="color:#365d9a">vida.ia</h2><p>Pequenos passos, todos os dias.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="vida.html">Abrir</a><a class="btn" href="vida.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#206b52">finanças.ia</h2><p>Entenda seu dinheiro.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="financas.html">Abrir</a><a class="btn" href="financas.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#a05324">saúde.ia</h2><p>Acompanhe seu movimento.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="saude.html">Abrir</a><a class="btn" href="saude.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#7550a0">foco.ia</h2><p>Faça o essencial primeiro.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="foco.html">Abrir</a><a class="btn" href="foco.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#266e91">estudo.ia</h2><p>Aprenda e revise.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="estudo.html">Abrir</a><a class="btn" href="estudo.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#846427">casa.ia</h2><p>Organize sua rotina.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="casa.html">Abrir</a><a class="btn" href="casa.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#4a6078">pessoal.ia</h2><p>Controle suas automações.</p><small>Simulação local</small><div class="actions"><a class="btn" href="pessoal.html">Abrir</a><a class="btn" href="pessoal.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#386b74">gestão.ia</h2><p>Organize suas conferências.</p><small>Simulação local</small><div class="actions"><a class="btn" href="gestao.html">Abrir</a><a class="btn" href="gestao.html" download>Baixar HTML</a></div></article></div></main><footer>por ATLAS · jogos e rede social fora do escopo</footer><script>const cards=[...document.querySelectorAll('article')],groups=['Trabalho','Desenvolvimento','Vida cotidiana','Desenvolvimento','Desenvolvimento','Desenvolvimento','Vida cotidiana','Trabalho','Trabalho'],tags=['manicure pedicure beleza agenda preços eletricista diarista orçamento profissão profissional','missões hábitos evolução','dinheiro orçamento despesas','treinos atividade fitness','tarefas planejamento','estudos flashcards','compras família','agentes automação','empresa departamento pessoal'];const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function filter(){let q=norm(document.getElementById('hubSearch').value),g=document.getElementById('hubGroup').value,n=0;cards.forEach((c,i)=>{c.hidden=!!((q&&!norm(c.textContent+' '+tags[i]).includes(q))||(g&&groups[i]!==g));if(!c.hidden)n++});document.getElementById('hubCount').textContent=n+' de '+cards.length+' aplicativos'}document.getElementById('hubSearch').oninput=filter;document.getElementById('hubGroup').onchange=filter;document.getElementById('hubClear').onclick=()=>{document.getElementById('hubSearch').value='';document.getElementById('hubGroup').value='';filter()};filter();const picked=new Set();cards.forEach((c,i)=>{let label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.style.width='20px';cb.style.minHeight='20px';cb.setAttribute('aria-label','Selecionar '+c.querySelector('h2').textContent);label.append(cb,document.createTextNode(' Selecionar para baixar'));c.prepend(label);cb.onchange=()=>{cb.checked?picked.add(i):picked.delete(i)}});document.getElementById('hubSelect').onclick=()=>cards.forEach((c,i)=>{if(!c.hidden){c.querySelector('input').checked=true;picked.add(i)}});document.getElementById('hubUnselect').onclick=()=>{picked.clear();cards.forEach(c=>c.querySelector('input').checked=false);document.getElementById('hubDownloads').hidden=true};document.getElementById('hubList').onclick=()=>{let p=document.getElementById('hubDownloads');p.replaceChildren();p.hidden=false;let h=document.createElement('h2');h.textContent=picked.size+' selecionado(s)';p.append(h);for(let i of picked){let a=cards[i].querySelector('a[download]').cloneNode(true);a.textContent='Baixar '+cards[i].querySelector('h2').textContent;p.append(a,document.createElement('br'))}};const hubFavKey4='atlas-hub-favorites-v1';let hubFav4=new Set();try{let a=JSON.parse(localStorage.getItem(hubFavKey4)||'[]');if(Array.isArray(a))hubFav4=new Set(a.filter(x=>Number.isInteger(x)&&x>=0&&x<cards.length))}catch{}function hubSave4(){try{localStorage.setItem(hubFavKey4,JSON.stringify([...hubFav4]))}catch{}}const hubFilterBase4=filter;filter=function(){hubFilterBase4();if(document.getElementById('hubFavOnly4').checked){cards.forEach((c,i)=>{if(!hubFav4.has(i))c.hidden=true});document.getElementById('hubCount').textContent=cards.filter(c=>!c.hidden).length+' de '+cards.length+' aplicativos'}};cards.forEach((c,i)=>{let b=document.createElement('button');b.type='button';function label(){b.textContent=hubFav4.has(i)?'★ Favorito':'☆ Favoritar';b.setAttribute('aria-pressed',hubFav4.has(i))}label();b.onclick=()=>{hubFav4.has(i)?hubFav4.delete(i):hubFav4.add(i);hubSave4();label();filter()};c.querySelector('.actions').append(b)});document.getElementById('hubFavOnly4').onchange=filter;document.getElementById('hubSearch').oninput=filter;document.getElementById('hubGroup').onchange=filter;document.getElementById('hubClear').onclick=()=>{document.getElementById('hubSearch').value='';document.getElementById('hubGroup').value='';document.getElementById('hubFavOnly4').checked=false;filter()};filter();
+
+.mainardi-hub > header {
+  padding-inline: clamp(14px, 4vw, 20px);
+  background: #0c172c;
+  color: #f4f7fc;
+  border-color: #31405a;
+}
+.hub-branding { display: flex; align-items: center; margin-right: auto; }
+.hub-mark {
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #557dbd;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #284a81, #121f3c);
+  color: #f0f6ff;
+}
+.hub-mark svg { width: 27px; height: 20px; }
+.mainardi-hub > header .hub-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: #e5efff;
+  background: #182943;
+  border: 1px solid #5673a0;
+  min-height: 44px;
+  min-width: 44px;
+}
+.hub-sound[hidden] { display: none !important; }
+.hub-sound svg { width: 18px; height: 18px; }
+.hub-sound-status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.hub-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 20px;
+  padding: clamp(20px, 5vw, 34px);
+  border: 1px solid #445e89;
+  border-radius: 22px;
+  color: #f5f9ff;
+  background: radial-gradient(ellipse at 100% 0, #243f71 0, #111d35 47%, #091326 100%);
+}
+.hub-intro h1 { margin: 0 0 8px; color: #f5f9ff; }
+.hub-intro p { max-width: 28ch; margin: 0; color: #c7d8f4; }
+.hub-orbits {
+  position: absolute;
+  z-index: -1;
+  inset: -54px -68px auto auto;
+  width: min(45vw, 254px);
+  height: 214px;
+  border: 1px solid #a8c8ff70;
+  border-radius: 50%;
+  transform: rotate(-27deg);
+  pointer-events: none;
+}
+.hub-orbits::before {
+  content: '';
+  position: absolute;
+  inset: 22px 14px;
+  border: 1px solid #78e3dc69;
+  border-radius: inherit;
+}
+.hub-orbits::after {
+  content: '';
+  position: absolute;
+  top: 89%;
+  left: 21%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8af7ea;
+  box-shadow: 0 0 11px #66d5ed;
+  animation: hub-signal 2.9s ease-out both;
+}
+@keyframes hub-signal {
+  0% { opacity: 0; transform: translate(24px, -48px); }
+  36% { opacity: 1; }
+  100% { opacity: .95; transform: translate(0, 0); }
+}
+.mainardi-hub.atlas-hub main .grid { grid-template-columns: 1fr; }
+.mainardi-hub.atlas-hub main article.atlas-happ {
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-areas: "ico name" "ico tag" ". fav";
+  row-gap: 4px;
+}
+.mainardi-hub.atlas-hub main article.atlas-happ[hidden] { display: none; }
+.mainardi-hub.atlas-hub main .atlas-happ > .actions {
+  align-items: center;
+  justify-self: start;
+}
+.mainardi-hub .atlas-happ .actions a:not(.atlas-hopen) { position: relative; z-index: 1; }
+@media (min-width: 580px) {
+  .mainardi-hub.atlas-hub main .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 460px) {
+  .hub-sound .hub-sound-text { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-orbits::after { animation: none; }
+}
+</style></head><body class="mainardi-hub">
+<header>
+  <div class="hub-branding">
+    <span class="hub-mark" role="img" aria-label="MR">
+      <svg viewBox="0 0 450 317" fill="currentColor" focusable="false">
+        <path fill-rule="evenodd" d="M0 0H51Q56 0 61 7L134 109L222 0H355C410 0 445 35 445 91C445 140 418 169 382 179L450 297H377L283 186H273V317H219V100L142 200H135L52 98V297H0ZM273 50V138H348C373 138 391 120 391 93C391 66 375 50 350 50Z"/>
+      </svg>
+    </span>
+  </div>
+  <button type="button" class="hub-sound" id="hubSound" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3m12 0a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/></svg>
+    <span class="hub-sound-text">Ouvir MR</span>
+  </button>
+  <audio id="hubSignature" src="mainardi-hub.mp3" preload="none"></audio>
+  <span class="hub-sound-status" role="status" id="hubSoundStatus"></span>
+</header>
+<main>
+<section class="hub-intro" aria-labelledby="hub-title">
+  <span class="hub-orbits" aria-hidden="true"></span>
+  <h1 id="hub-title">Seus aplicativos</h1>
+  <p>Abra e favorite os apps que fazem parte da sua rotina.</p>
+</section>
+<p class="notice">Laboratório local. Extraia todos os arquivos para a mesma pasta. Dados fictícios somente; não há conta, sincronização, IA conectada ou instalação automática.</p><section aria-labelledby="release18"><h2 id="release18">Situação das versões</h2><p>9 pilotos locais · 0 versões homologadas em dispositivos.</p><details><summary>Versões homologadas</summary><p>Nenhuma versão homologada disponível. Testes locais não equivalem à homologação em celular.</p></details></section><label for="hubSearch">Buscar aplicativo</label><input id="hubSearch" type="search" placeholder="Ex.: agenda, dinheiro, estudos"><label for="hubGroup">Área</label><select id="hubGroup"><option value="">Todas</option><option>Vida cotidiana</option><option>Desenvolvimento</option><option>Trabalho</option></select><label><input id="hubFavOnly4" type="checkbox" style="width:20px;min-height:20px"> Mostrar favoritos</label><div class="row"><small id="hubCount" role="status"></small><button id="hubClear">Limpar filtros</button></div><div class="actions"><button id="hubSelect">Selecionar todos visíveis</button><button id="hubUnselect">Limpar seleção</button><button id="hubList">Gerar lista de downloads</button></div><div id="hubDownloads" class="card" hidden></div><article class="card"><h2 style="color:#75475f">autônomo.ia</h2><p>19 perfis profissionais — versão 0.9</p><small>Agenda, orçamentos e catálogo por profissão</small><div class="actions"><a class="btn primary" href="autonomo.html">Abrir</a><a class="btn" href="autonomo.html" download>Baixar HTML</a></div></article><div class="grid"><article class="card"><h2 style="color:#365d9a">vida.ia</h2><p>Pequenos passos, todos os dias.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="vida.html">Abrir</a><a class="btn" href="vida.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#206b52">finanças.ia</h2><p>Entenda seu dinheiro.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="financas.html">Abrir</a><a class="btn" href="financas.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#a05324">saúde.ia</h2><p>Acompanhe seu movimento.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="saude.html">Abrir</a><a class="btn" href="saude.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#7550a0">foco.ia</h2><p>Faça o essencial primeiro.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="foco.html">Abrir</a><a class="btn" href="foco.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#266e91">estudo.ia</h2><p>Aprenda e revise.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="estudo.html">Abrir</a><a class="btn" href="estudo.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#846427">casa.ia</h2><p>Organize sua rotina.</p><small>Piloto local 0.6</small><div class="actions"><a class="btn" href="casa.html">Abrir</a><a class="btn" href="casa.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#4a6078">pessoal.ia</h2><p>Controle suas automações.</p><small>Simulação local</small><div class="actions"><a class="btn" href="pessoal.html">Abrir</a><a class="btn" href="pessoal.html" download>Baixar HTML</a></div></article><article class="card"><h2 style="color:#386b74">gestão.ia</h2><p>Organize suas conferências.</p><small>Simulação local</small><div class="actions"><a class="btn" href="gestao.html">Abrir</a><a class="btn" href="gestao.html" download>Baixar HTML</a></div></article></div></main><footer>MR · Versão beta</footer><script>const cards=[...document.querySelectorAll('article')],groups=['Trabalho','Desenvolvimento','Vida cotidiana','Desenvolvimento','Desenvolvimento','Desenvolvimento','Vida cotidiana','Trabalho','Trabalho'],tags=['manicure pedicure beleza agenda preços eletricista diarista orçamento profissão profissional','missões hábitos evolução','dinheiro orçamento despesas','treinos atividade fitness','tarefas planejamento','estudos flashcards','compras família','agentes automação','empresa departamento pessoal'];const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function filter(){let q=norm(document.getElementById('hubSearch').value),g=document.getElementById('hubGroup').value,n=0;cards.forEach((c,i)=>{c.hidden=!!((q&&!norm(c.textContent+' '+tags[i]).includes(q))||(g&&groups[i]!==g));if(!c.hidden)n++});document.getElementById('hubCount').textContent=n+' de '+cards.length+' aplicativos'}document.getElementById('hubSearch').oninput=filter;document.getElementById('hubGroup').onchange=filter;document.getElementById('hubClear').onclick=()=>{document.getElementById('hubSearch').value='';document.getElementById('hubGroup').value='';filter()};filter();const picked=new Set();cards.forEach((c,i)=>{let label=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.style.width='20px';cb.style.minHeight='20px';cb.setAttribute('aria-label','Selecionar '+c.querySelector('h2').textContent);label.append(cb,document.createTextNode(' Selecionar para baixar'));c.prepend(label);cb.onchange=()=>{cb.checked?picked.add(i):picked.delete(i)}});document.getElementById('hubSelect').onclick=()=>cards.forEach((c,i)=>{if(!c.hidden){c.querySelector('input').checked=true;picked.add(i)}});document.getElementById('hubUnselect').onclick=()=>{picked.clear();cards.forEach(c=>c.querySelector('input').checked=false);document.getElementById('hubDownloads').hidden=true};document.getElementById('hubList').onclick=()=>{let p=document.getElementById('hubDownloads');p.replaceChildren();p.hidden=false;let h=document.createElement('h2');h.textContent=picked.size+' selecionado(s)';p.append(h);for(let i of picked){let a=cards[i].querySelector('a[download]').cloneNode(true);a.textContent='Baixar '+cards[i].querySelector('h2').textContent;p.append(a,document.createElement('br'))}};const hubFavKey4='atlas-hub-favorites-v1';let hubFav4=new Set();try{let a=JSON.parse(localStorage.getItem(hubFavKey4)||'[]');if(Array.isArray(a))hubFav4=new Set(a.filter(x=>Number.isInteger(x)&&x>=0&&x<cards.length))}catch{}function hubSave4(){try{localStorage.setItem(hubFavKey4,JSON.stringify([...hubFav4]))}catch{}}const hubFilterBase4=filter;filter=function(){hubFilterBase4();if(document.getElementById('hubFavOnly4').checked){cards.forEach((c,i)=>{if(!hubFav4.has(i))c.hidden=true});document.getElementById('hubCount').textContent=cards.filter(c=>!c.hidden).length+' de '+cards.length+' aplicativos'}};cards.forEach((c,i)=>{let b=document.createElement('button');b.type='button';function label(){b.textContent=hubFav4.has(i)?'★ Favorito':'☆ Favoritar';b.setAttribute('aria-pressed',hubFav4.has(i))}label();b.onclick=()=>{hubFav4.has(i)?hubFav4.delete(i):hubFav4.add(i);hubSave4();label();filter()};c.querySelector('.actions').append(b)});document.getElementById('hubFavOnly4').onchange=filter;document.getElementById('hubSearch').oninput=filter;document.getElementById('hubGroup').onchange=filter;document.getElementById('hubClear').onclick=()=>{document.getElementById('hubSearch').value='';document.getElementById('hubGroup').value='';document.getElementById('hubFavOnly4').checked=false;filter()};filter();
 const descriptions5=[['Autônomos','Ex.: manicure reserva um retorno; eletricista prepara orçamento.','19 perfis, agenda, preços e custos. WhatsApp exige envio manual.'],['Vida','Ex.: repetir caminhada segunda, quarta e sexta.','Missões e evolução pessoal; sem IA conectada.'],['Finanças','Ex.: importar um extrato OFX em reais.','Despesas, orçamento e consultas locais; sem Open Finance.'],['Saúde','Ex.: registrar corrida de 3 km em 26 minutos.','Atividades, distância e ritmo; sem diagnóstico.'],['Foco','Ex.: planejar tarefas semanais de trabalho.','Prioridades e recorrência.'],['Estudo','Ex.: importar perguntas e respostas de uma matéria.','Cartões e revisão; sem tutor generativo.'],['Casa','Ex.: comparar preços anotados de um mesmo produto.','Compras, rotina e histórico de preços.'],['Pessoal','Ex.: simular aprovação de uma ação de e-mail.','Não conecta contas nem executa ações externas.'],['Gestão','Ex.: criar checklist fictício por contrato.','Não conecta Senior ou GPWay.']];cards.forEach((c,i)=>{let d=document.createElement('details');d.id='product5-'+i;let h=document.createElement('summary');h.textContent='Sobre o aplicativo';d.append(h);for(let t of descriptions5[i]){let p=document.createElement('p');p.textContent=t;d.append(p)}c.append(d)});
 
 const manifest6=cards.map((c,i)=>({name:c.querySelector('h2').textContent,version:i===0?'0.9 + ciclo 53':'0.6 + ciclo 53',file:c.querySelector('a[download]').getAttribute('href'),status:'Piloto local — sem homologação',homologado:false}));let md6=document.createElement('details');md6.className='card';md6.id='manifest6';let mh6=document.createElement('summary');mh6.textContent='Versões e downloads';md6.append(mh6);for(let a of manifest6){let p=document.createElement('p'),l=document.createElement('a');l.href=a.file;l.download='';l.textContent='Baixar '+a.name;p.append(document.createTextNode(a.version+' · '+a.status+' · '),l);md6.append(p)}let mbtn6=document.createElement('button');mbtn6.textContent='Exportar manifesto JSON';mbtn6.id='exportManifest6';mbtn6.onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify({cycle:53,products:manifest6.map(x=>({...x,history:history53[x.file]||[]})),hub:{history:hubHistory53}},null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download='atlas-manifesto-53.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};md6.append(mbtn6);document.querySelector('main').prepend(md6);
@@ -54,4 +180,31 @@ document.getElementById('files74').onchange=async e=>{const out=document.getElem
 const st=document.createElement('style');st.textContent='#back74{color:inherit;font-weight:600;text-decoration:underline}.ok74{color:#17784e}.bad74{color:#b23b3b;font-weight:700}#appPage74 ul{padding-left:20px}#appPage74 li{margin:4px 0}@media (prefers-color-scheme:dark){.ok74{color:#8fe0b8}.bad74{color:#ff9c8f}}';document.head.append(st);
 window.HUB74={parseManifest,verifyAll,route,INFO};
 })();
-</script></body></html>
+</script>
+<script>
+(function () {
+  const audio = document.getElementById('hubSignature');
+  const button = document.getElementById('hubSound');
+  const label = button.querySelector('.hub-sound-text');
+  const status = document.getElementById('hubSoundStatus');
+  function sync() {
+    label.textContent = audio.paused ? 'Ouvir MR' : 'Pausar som';
+  }
+  button.addEventListener('click', function () {
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    audio.currentTime = 0;
+    status.textContent = '';
+    audio.play().catch(function () {
+      status.textContent = 'Não foi possível reproduzir o som da marca.';
+    });
+  });
+  audio.addEventListener('play', sync);
+  audio.addEventListener('pause', sync);
+  audio.addEventListener('ended', sync);
+  button.hidden = false;
+})();
+</script>
+</body></html>

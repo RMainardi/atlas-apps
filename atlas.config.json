@@ -10,9 +10,10 @@
     {
       "id": "hub",
       "file": "index.html",
-      "name": "ATLAS Hub",
-      "short": "Catálogo do ecossistema ATLAS",
-      "color": "#24323f",
+      "name": "MR",
+      "versionName": "1.0.0-beta.37",
+      "short": "Central dos aplicativos ATLAS",
+      "color": "#203968",
       "letter": "A",
       "vault": false,
       "keys": [
