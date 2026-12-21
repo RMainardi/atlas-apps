@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Leitor de PDF (calendários oficiais em PDF)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: Testes do coletor
         run: python3 tests/test_corridas.py
       - name: Coletar (fontes públicas, robots.txt respeitado)

@@ -27,7 +27,11 @@
 |---|---|---|
 | Base ATLAS (`data/corridas_base.json`) | curada à mão, cada prova com a referência de onde veio | principais provas do Brasil e grandes maratonas do mundo (Majors, Santiago) |
 | Prefeitura de Porto Alegre (SMEL) | calendário oficial público, coleta automática | Porto Alegre/RS |
-| Sites oficiais das provas | conferência automática de dados estruturados (schema.org/Event) | preço e situação da inscrição, quando publicados |
+| Prefeitura de São Paulo (SEME) | lista oficial de eventos de corrida, coleta automática | São Paulo/SP |
+| Fundação de Esportes de Londrina (FEL/CMTU) | calendário oficial em PDF (lido com `pdftotext`) | Londrina/PR |
+| Provas enviadas por organizadores (`data/corridas_enviadas.json`) | formulário “Divulgar uma prova” no app, aprovado pelo ATLAS | qualquer município do Brasil |
+| Sites oficiais das provas | conferência automática de dados estruturados (schema.org/Event) e do link “Resultados” | preço e situação da inscrição; link do resultado oficial |
+| Vencedores (`data/resultados.json`) | curados à mão a partir do resultado oficial publicado (site da prova ou imprensa que o publica), sempre com o link da fonte | provas dos últimos 60 dias |
 
 **Regras do coletor:**
 - Respeita o robots.txt de cada site. Se o robots.txt não responder, o site é tratado como não permitido.
@@ -38,6 +42,21 @@
 **Na primeira coleta real (21/12/2026):**
 - Foram 97 provas, sendo 20 da base e 77 de Porto Alegre.
 - Os sites da São Silvestre, da Maratona de SP e da NYRR não permitiram a conferência automática; para essas provas valem os dados da base curada.
+
+## Todas as cidades, distância e etiquetas
+- **Municípios:** `data/municipios.json` traz os 5.571 municípios do IBGE com coordenadas (compilação MIT, ver `data/municipios.LICENSE.txt`). O coletor usa a lista para pôr latitude e longitude em cada prova. Quem envia uma prova escolhe o município nessa lista.
+- **Distância de você:** no app, a pessoa escolhe a cidade dela ou usa a localização atual, e filtra por até 50, 100, 150 ou 300 km, em linha reta. O cálculo é feito no aparelho e nada é enviado.
+- **Etiquetas:** 🏅 medalha, 🌙 noturna, ⛰️ trilha, 🧒 kids e 🚶 caminhada. A etiqueta de medalha só aparece quando a fonte ou o organizador informa; o app não presume.
+
+## Divulgar uma prova (organizadores, sem login)
+1. No app: Calendário → “Divulgar uma prova”. O organizador preenche os dados e o app prepara um e-mail para atlas.ecossistema@gmail.com com um código `ATLAS-PROVA:…`. O envio é feito pelo próprio organizador.
+2. No computador: `python3 tools/corridas/aprovar.py --ver "<texto do e-mail>"` mostra a prova. Depois de conferir no site ou com o organizador, rode sem `--ver` para gravar em `data/corridas_enviadas.json`. A ferramenta descarta links inválidos e o contato, e recusa município fora da lista do IBGE.
+3. Faça o commit. A prova entra na próxima coleta, ou na hora, se a coleta for rodada manualmente.
+
+## Resultados recentes (vencedores)
+- Depois da prova, o coletor procura no site oficial um link “Resultados/Classificação” e o mostra como **Resultado oficial** por 60 dias.
+- Os **vencedores** com tempo entram em `data/resultados.json`, copiados do resultado oficial e sempre com `fonte` (nome e link). Sem fonte, o coletor recusa o item.
+- Por que não é tudo automático: os resultados ficam em sistemas de cronometragem de formatos diferentes, muitos com regras contra coleta. Nomes de atletas são dados pessoais, então o app mostra só os vencedores gerais já divulgados publicamente, nunca a lista completa.
 
 ## Como acrescentar fontes
 1. **Calendário oficial em tabela** (prefeituras, federações): inclua um item em `FONTES_TABELA` no coletor, com nome, URLs, país, UF e cidade. O leitor reconhece tabelas com as colunas DATA e NOME DO EVENTO (e, se houver, HORA, DISTÂNCIA, LOCAL e SITE).

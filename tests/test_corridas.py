@@ -48,6 +48,7 @@ ok(len(cs) >= 15 and all(c['data'] >= '2026-12-20' for c in cs), f'modo offline 
 ok(cs == sorted(cs, key=lambda c: (c['data'], c['nome'])) and len({c['id'] for c in cs}) == len(cs), 'ordenado por data, ids únicos')
 ok(all(c['paisNome'] for c in cs) and any(c['pais'] == 'JP' and c['paisNome'] == 'Japão' for c in cs), 'nome do país preenchido')
 ok(all(c.get('uf') in C.UFS for c in cs if c['pais'] == 'BR'), 'estados brasileiros válidos')
+ok(sum(1 for c in cs if 'lat' in c) >= len(cs) - 2, 'quase todas as provas com coordenadas (distância de você)')
 ok(data['aviso'] and data['fontes'][0]['ok'], 'aviso e fontes no arquivo')
 old = C.OUT.read_text(encoding='utf-8') if C.OUT.exists() else None
 try:
@@ -57,8 +58,50 @@ try:
 finally:
     if old is None: C.OUT.unlink()
     else: C.OUT.write_text(old, encoding='utf-8')
+SP = '<div><p>Cronograma das Corridas de Rua de 2026 com o apoio da SEME:</p><p><strong>Maio</strong><br>30/05/2026 | TRICOLOR RUN | Estádio do Morumbi | Vega Sports</p><p>13/09/2026 | CORRIDA LIVE! RUN | Obelisco Ibirapuera | Instituto Eu Vivo Esporte<br>16/08/2026 | CORRIDA DE RUA SANTO RUN | Parque da Independência | Colégio Santo Agostinho</p></div>'
+fsp = C.FONTES_TEXTO[0]
+rs = C.parse_texto(C.texto_de(SP, 'html'), fsp, fsp['urls'][0])
+ok([x['nome'] for x in sorted(rs, key=lambda x: x['data'])] == ['Tricolor Run', 'Corrida de Rua Santo Run', 'Corrida Live! Run'] and all(x['cidade'] == 'São Paulo' for x in rs), 'lista da Prefeitura de SP (data | prova | local | organizador)')
+ok(next(x for x in rs if x['nome'] == 'Tricolor Run')['local'] == 'Estádio do Morumbi', 'local da prova da lista de SP')
+LON = """Calendário Oficial de Provas Pedestres e Ciclísticas – Londrina 2026
+25/01 – Track & Field Experience Running VS Gold | Av. Rio Branco | 4 km, 8 km e 11 km | MAPI Eventos
+02/08 – Prime Run | Aterro do Lago Igapó | 4 km e 8 km | Piazzalunga Eventos
+09/08 – Corrida do 30º BPM | Av. Saul Elkind | 4 km, 8 km e kids | 30º BPM"""
+fl = C.FONTES_TEXTO[1]
+rl = C.parse_texto(LON, fl, 'https://x/Calendario_Oficial_Provas_2026_FEL_CMTU.pdf')
+tf = next(x for x in rl if x['nome'].startswith('Track'))
+ok(len(rl) == 3 and tf['data'] == '2026-01-25' and tf['dist'] == [11, 8, 4] and tf['cidade'] == 'Londrina' and tf['uf'] == 'PR', 'calendário oficial de Londrina (PDF): ano pelo endereço, distâncias por prova')
+ok(C.coords('RS', 'Bento Goncalves') and abs(C.coords('RS', 'Bento Gonçalves')[0] + 29.17) < 0.1 and C.coords('SP', 'Ribeirão Preto'), 'coordenadas dos municípios (IBGE) para o filtro de distância')
+t = C.marcadores({'nome': 'POA Night Run', 'hora': '20:00', 'inscricao': {'obs': 'Kit com camiseta e medalha'}, 'local': 'Trilha do parque'})
+ok(t == ['medalha', 'noturna', 'trilha'], f'etiquetas: medalha (quando a fonte diz), noturna, trilha: {t}')
+import base64, aprovar as AP
+code = 'ATLAS-PROVA:' + base64.urlsafe_b64encode(json.dumps({'v': 1, 'p': {'nome': 'Corrida da Colheita', 'data': '2027-03-14', 'uf': 'RS', 'cidade': 'Vacaria', 'dist': [10, 5], 'site': 'javascript:x', 'medalha': True, 'contato': 'nao@guardar'}}).encode()).decode().rstrip('=')
+ap = AP.ler('Olá! ' + code + ' obrigado')
+ok(ap['cidade'] == 'Vacaria' and 'site' not in ap and 'contato' not in ap and ap['medalha'] is True, 'aprovação lê o código enviado pelo app, descarta link inválido e o contato')
+try:
+    AP.ler('ATLAS-PROVA:' + base64.urlsafe_b64encode(json.dumps({'v': 1, 'p': {'nome': 'X', 'data': '2027-03-14', 'uf': 'RS', 'cidade': 'Cidade Inexistente'}}).encode()).decode())
+    bad = False
+except (AssertionError, SystemExit):
+    bad = True
+ok(bad, 'município fora da lista do IBGE é recusado')
 base = json.loads(C.BASE.read_text(encoding='utf-8'))
 for x in base['corridas']:
     C.validar(dict(x, id='t'))
 ok(all(x.get('ref') for x in base['corridas']), 'base curada: toda prova tem a referência de onde veio a informação')
+pag = '<nav><a href="https://x.com/busca">Resultado de busca</a><a href="https://cronometragem.com.br/prova/123">Resultados 2026</a></nav>'
+ok(C.link_resultado(pag) == 'https://cronometragem.com.br/prova/123' and C.link_resultado('<a href="https://x/a">Inscrições</a>') is None, 'acha o link de resultado no site oficial da prova')
+try:
+    C.validar_res({'id': 'sem-fonte', 'nome': 'Prova sem fonte', 'data': '2026-11-01'}); semf = False
+except AssertionError:
+    semf = True
+ok(semf, 'vencedor sem fonte (link) é recusado')
+antes = {'corridas': [{'id': 'p1', 'nome': 'Corrida Teste', 'data': '2026-12-20', 'pais': 'BR', 'uf': 'RS', 'cidade': 'Pelotas', 'site': 'https://prova.com.br'}],
+         'resultados': [{'id': 'p0', 'nome': 'Corrida Antiga', 'data': '2026-12-01', 'oficial': 'https://r.com/1', 'fonte': {'nome': 'Site oficial da prova', 'url': 'https://r.com/1'}}]}
+rr = C.resultados(C.Rede(True), antes, C.dt.date(2026, 12, 22), [], True)
+ok([x['id'] for x in rr][:3] == ['p1', 'p0', 'curitiba-2026'] and rr[2]['vencedores'][0]['nome'] == 'Aziz Ait', 'resultados recentes: prova que passou, semana anterior e vencedores curados com fonte')
+rr = C.resultados(C.Rede(True), antes, C.dt.date(2027, 3, 1), [], True)
+ok(rr == [], 'resultados saem depois de 60 dias')
+for x in json.loads(C.RESULTADOS.read_text(encoding='utf-8'))['resultados']:
+    C.validar_res(x)
+ok(True, 'arquivo de vencedores válido')
 print(f'RESUMO: {n} verificações aprovadas')

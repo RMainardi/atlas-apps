@@ -39,6 +39,19 @@ FONTES_TABELA = [
 ]
 
 
+# Listas oficiais em texto ("data | prova | local | organizador") e PDFs oficiais. O ano vem da própria data ou da fonte.
+FONTES_TEXTO = [
+    {'nome': 'Prefeitura de São Paulo (SEME) — corridas de rua apoiadas', 'pais': 'BR', 'uf': 'SP', 'cidade': 'São Paulo', 'tipo': 'html',
+     'urls': ['https://prefeitura.sp.gov.br/web/esportes/w/corridas_de_rua/8722'],
+     're': r'(?P<d>\d{1,2})/(?P<m>\d{1,2})/(?P<y>\d{4})\s*\|\s*(?P<nome>[^|\n]{3,120}?)\s*\|\s*(?P<local>[^|\n]{2,120}?)\s*\|\s*(?P<org>[^|\n]{2,80})'},
+    {'nome': 'Fundação de Esportes de Londrina — calendário oficial de provas pedestres', 'pais': 'BR', 'uf': 'PR', 'cidade': 'Londrina', 'tipo': 'pdf',
+     'urls': ['https://fel.londrina.pr.gov.br/images/Calendario_Oficial_Provas_2027_FEL_CMTU.pdf', 'https://fel.londrina.pr.gov.br/images/Calendario_Oficial_Provas_2026_FEL_CMTU.pdf'],
+     're': r'(?P<d>\d{1,2})/(?P<m>\d{1,2})\s*[–-]\s*(?P<nome>[^|\n]{3,120}?)\s*\|\s*(?P<local>[^|\n]{2,120}?)\s*\|\s*(?P<dist>[^|\n]{1,80}?)\s*\|\s*(?P<org>[^|\n]{2,80})'},
+]
+ENVIADAS = ROOT / 'data' / 'corridas_enviadas.json'
+MUN = ROOT / 'data' / 'municipios.json'
+
+
 def norm(t):
     t = unicodedata.normalize('NFD', str(t or '')).encode('ascii', 'ignore').decode().lower()
     return re.sub(r'[^a-z0-9]+', ' ', t).strip()
@@ -115,6 +128,23 @@ class Rede:
             return raw.decode(cs, 'replace')
         except LookupError:
             return raw.decode('utf-8', 'replace')
+
+    def _get_bytes(self, url):
+        if self.offline:
+            raise RuntimeError('modo offline')
+        if self.n >= MAX_REQ:
+            raise RuntimeError('limite de pedidos desta execução atingido')
+        host = urllib.parse.urlsplit(url).netloc
+        wait = DELAY - (time.time() - self.last.get(host, 0))
+        if wait > 0:
+            time.sleep(wait)
+        self.n += 1
+        req = urllib.request.Request(url, headers={'User-Agent': UA})
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                return r.read(15_000_000)
+        finally:
+            self.last[host] = time.time()
 
     def get(self, url):
         if not self.permitido(url):
@@ -242,6 +272,71 @@ def juntar_dias(lista):
     return out
 
 
+def texto_de(raw, tipo):
+    """Texto corrido de uma página HTML ou de um PDF (pdftotext, do pacote poppler-utils)."""
+    if tipo == 'pdf':
+        import subprocess, tempfile
+        with tempfile.NamedTemporaryFile(suffix='.pdf') as f:
+            f.write(raw if isinstance(raw, bytes) else raw.encode('latin-1', 'ignore'))
+            f.flush()
+            return subprocess.run(['pdftotext', '-layout', f.name, '-'], capture_output=True, text=True, timeout=60).stdout
+    t = re.sub(r'(?is)<(script|style)[^>]*>.*?</\1>', ' ', raw)
+    t = re.sub(r'(?i)<br\s*/?>|</(p|li|div|tr|h\d)>', '\n', t)
+    return html.unescape(re.sub(r'<[^>]+>', ' ', t))
+
+
+def parse_texto(txt, fonte, url, ano=None):
+    out = []
+    if not ano:
+        m0 = re.search(r'(20\d\d)', url)
+        ano = int(m0.group(1)) if m0 else dt.date.today().year
+    for m in re.finditer(fonte['re'], txt):
+        g = m.groupdict()
+        try:
+            d = dt.date(int(g.get('y') or ano), int(g['m']), int(g['d'])).isoformat()
+        except ValueError:
+            continue
+        nome = re.sub(r'\s+', ' ', g['nome']).strip(' -–')
+        if len(nome) < 3:
+            continue
+        out.append({'nome': titulo(nome), 'data': d, 'pais': fonte['pais'], 'uf': fonte.get('uf'), 'cidade': fonte.get('cidade'),
+                    'dist': distancias(g.get('dist') or nome), 'local': titulo(re.sub(r'\s+', ' ', g.get('local') or '').strip()) or None,
+                    'org': re.sub(r'\s+', ' ', g.get('org') or '').strip() or None, 'fonte': fonte['nome'], 'ref': url})
+    return juntar_dias(out)
+
+
+_MUN = None
+def coords(uf, cidade):
+    global _MUN
+    if _MUN is None:
+        _MUN = {}
+        try:
+            for u, lst in json.loads(MUN.read_text(encoding='utf-8'))['m'].items():
+                for nome, la, lo in lst:
+                    _MUN[(u, norm(nome))] = (la, lo)
+        except Exception:
+            pass
+    return _MUN.get((uf, norm(cidade)))
+
+
+def marcadores(r):
+    """Etiquetas para filtrar: medalha (quando a fonte informa), noturna, trilha, kids e caminhada."""
+    txt = norm(' '.join(str(x) for x in [r.get('nome'), r.get('local'), (r.get('inscricao') or {}).get('obs'), (r.get('preco') or {}).get('obs'), r.get('desc')] if x))
+    tags = set(r.get('tags') or [])
+    if re.search(r'\bmedalh', txt) or r.get('medalha'):
+        tags.add('medalha')
+    h = r.get('hora') or ''
+    if re.search(r'\b(night|noturn|sunset|lua)\b', txt) or (h and h >= '17:00'):
+        tags.add('noturna')
+    if re.search(r'\b(trail|trilha|montanha|cross|off road|rustica)\b', txt):
+        tags.add('trilha')
+    if re.search(r'\b(kids|infantil|maratoninha)\b', txt):
+        tags.add('kids')
+    if re.search(r'\bcaminhad', txt):
+        tags.add('caminhada')
+    return sorted(tags)
+
+
 def jsonld_eventos(html_txt):
     """Eventos schema.org (Event / SportsEvent) publicados pela própria página da prova."""
     evs = []
@@ -318,6 +413,12 @@ def conferir_site(rede, r, log):
 
 
 def limpar(r, hoje):
+    if r.get('pais') == 'BR' and r.get('uf') and r.get('cidade') and not r.get('lat'):
+        c = coords(r['uf'], r['cidade'])
+        if c:
+            r['lat'], r['lon'] = c
+    r['tags'] = marcadores(r)
+    r.pop('org', None)
     r = {k: v for k, v in r.items() if v not in (None, '', [], {})}
     r['paisNome'] = PAISES.get(r['pais'], r['pais'])
     if r.get('uf') and r['pais'] == 'BR' and r['uf'] not in UFS:
@@ -336,6 +437,68 @@ def validar(r):
         if r.get(k):
             assert r[k].startswith(('https://', 'http://')), r
     assert all(isinstance(x, (int, float)) and 0 < x <= 400 for x in r.get('dist', [])), r
+    if 'lat' in r:
+        assert -90 <= r['lat'] <= 90 and -180 <= r['lon'] <= 180, r
+
+
+def ok_url(u):
+    p = urllib.parse.urlparse(u)
+    return p.scheme == 'https' and bool(p.netloc) and len(u) <= 300 and not re.search(r'[\s"<>]', u)
+
+
+RESULTADOS = ROOT / 'data/resultados.json'
+JANELA_RES = 60   # dias em que um resultado fica em “Resultados recentes”
+RE_RES = re.compile(r'<a\b[^>]*href=["\'](https://[^"\'#\s]{8,300})["\'][^>]*>(.{0,200}?)</a>', re.I | re.S)
+
+
+def link_resultado(html_txt):
+    """Procura no site oficial um link de resultado/classificação (texto do link)."""
+    for href, txt in RE_RES.findall(html_txt or ''):
+        t = norm(re.sub(r'<[^>]+>', ' ', txt))
+        if re.search(r'\b(resultado|resultados|classificacao|results)\b', t) and not re.search(r'resultado (de|da) busca', t):
+            return html.unescape(href)
+    return None
+
+
+def validar_res(x):
+    assert re.fullmatch(r'[a-z0-9-]{2,120}', x['id']) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', x['data']), x
+    assert isinstance(x['nome'], str) and 3 < len(x['nome']) <= 140, x
+    f = x.get('fonte') or {}
+    assert f.get('url', '').startswith('https://') and f.get('nome'), 'resultado sem fonte: ' + x['id']
+    for v in x.get('vencedores', []):
+        assert set(v) <= {'prova', 'sexo', 'nome', 'pais', 'tempo'} and v['sexo'] in ('M', 'F') and re.fullmatch(r'\d{1,2}:\d{2}(:\d{2})?', v['tempo']), v
+    if x.get('oficial'):
+        assert x['oficial'].startswith('https://'), x
+
+
+def resultados(rede, antes, hoje, log, offline):
+    """Curados (com vencedores) + provas que acabaram de acontecer, com o link de resultado do site oficial quando existir."""
+    ini = (hoje - dt.timedelta(days=JANELA_RES)).isoformat()
+    cur = json.loads(RESULTADOS.read_text(encoding='utf-8')).get('resultados', []) if RESULTADOS.exists() else []
+    out = {x['id']: dict(x) for x in cur if ini <= x['data'] < hoje.isoformat()}
+    chave = {(norm(x['nome'])[:30], x['data']) for x in out.values()}
+    velhos = {x['id']: x for x in antes.get('resultados', []) if not x.get('vencedores')}
+    for r in antes.get('corridas', []):
+        if not (ini <= r['data'] < hoje.isoformat()) or (norm(r['nome'])[:30], r['data']) in chave:
+            continue
+        x = velhos.get(r['id']) or {k: r[k] for k in ('id', 'nome', 'data', 'pais', 'uf', 'cidade') if k in r}
+        if r.get('site') and 'oficial' not in x and not offline and rede.n < MAX_REQ - 2:
+            try:
+                u = link_resultado(rede.get(r['site']))
+                if u and ok_url(u):
+                    x['oficial'] = u
+            except Exception as e:
+                log.append(f"resultado {r['id']}: {e}")
+        if x.get('oficial') or r.get('site'):
+            x.setdefault('fonte', {'nome': 'Site oficial da prova', 'url': x.get('oficial') or r['site']})
+            out[x['id']] = x
+    for k, x in velhos.items():  # resultados das semanas anteriores continuam até sair da janela
+        if k not in out and ini <= x['data'] < hoje.isoformat() and (norm(x['nome'])[:30], x['data']) not in chave:
+            out[k] = x
+    lst = sorted(out.values(), key=lambda x: (x['data'], x['nome']), reverse=True)
+    for x in lst:
+        validar_res(x)
+    return lst
 
 
 def coletar(offline=False, hoje=None):
@@ -364,6 +527,28 @@ def coletar(offline=False, hoje=None):
             achou = [r for r in antes.get('corridas', []) if r.get('fonte') == f['nome']]
         fontes.append({'nome': f['nome'], 'url': f['urls'][0], 'qtd': len(achou), 'ok': erro is None and bool(achou), **({'erro': erro} if erro else {})})
         todas += achou
+    for f in FONTES_TEXTO:
+        achou, erro = [], None
+        for url in f['urls']:
+            try:
+                if f['tipo'] == 'pdf':
+                    if not rede.permitido(url):
+                        raise PermissionError('robots.txt não permite (ou não respondeu)')
+                    raw = rede._get_bytes(url)
+                else:
+                    raw = rede.get(url)
+                achou += parse_texto(texto_de(raw, f['tipo']), f, url)
+            except Exception as e:
+                erro = f'{url}: {e}'
+                log.append(erro)
+        if not achou:
+            achou = [r for r in antes.get('corridas', []) if r.get('fonte') == f['nome']]
+        fontes.append({'nome': f['nome'], 'url': f['urls'][0], 'qtd': len(achou), 'ok': bool(achou), **({'erro': erro} if erro and not achou else {})})
+        todas += achou
+    if ENVIADAS.exists():
+        env = json.loads(ENVIADAS.read_text(encoding='utf-8')).get('corridas', [])
+        todas += [dict(r, fonte='Enviada pelo organizador (aprovada pelo ATLAS)') for r in env]
+        fontes.append({'nome': 'Provas enviadas por organizadores e aprovadas', 'qtd': len(env), 'ok': True})
     # sem duplicatas: mesma prova (nome parecido) na mesma cidade e na mesma data → fica a versão com mais informação
     uniq = {}
     for r in todas:
@@ -391,7 +576,7 @@ def coletar(offline=False, hoje=None):
             r['id'] = f"{r['id']}-{i}"
     return {'versao': 1, 'atualizado': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'janela': [ini.isoformat(), fim.isoformat()],
             'aviso': 'Datas, valores e inscrições podem mudar. Confira sempre no site oficial da prova.',
-            'fontes': fontes, 'corridas': out}, log
+            'fontes': fontes, 'corridas': out, 'resultados': resultados(rede, antes, hoje, log, offline)}, log
 
 
 def main():

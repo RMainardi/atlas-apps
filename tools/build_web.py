@@ -127,6 +127,8 @@ def main():
             shutil.copy(ROOT / "shell/verificar.html", d)
             if p["id"] == "saude" and (ROOT / "data/corridas.json").exists():
                 shutil.copy(ROOT / "data/corridas.json", d / "corridas.json")  # cópia inicial para o primeiro uso sem internet
+            if p["id"] == "saude" and (ROOT / "data/municipios.json").exists():
+                shutil.copy(ROOT / "data/municipios.json", d / "municipios.json")  # distâncias “perto de mim”, sem internet
         left = len(re.findall("Use dados fictícios", page))
         report.append(f"{p['id']}: {p['file']} ({len(page)} bytes){' — aviso remanescente' if left else ''}")
     (site / "privacidade.html").write_text(pol, encoding="utf-8")

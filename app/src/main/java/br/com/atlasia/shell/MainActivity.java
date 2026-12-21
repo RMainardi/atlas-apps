@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
+        if ("saude".equals(BuildConfig.PRODUCT)) s.setGeolocationEnabled(true); // calendário: “Usar minha localização” (só com a permissão já dada)
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setMediaPlaybackRequiresUserGesture(true);
         loader = new WebViewAssetLoader.Builder()
@@ -368,6 +369,14 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+        /** saúde.ia: localização para “provas perto de mim”, só do próprio app e só se a permissão de localização já foi concedida. */
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback callback) {
+            boolean ok = "saude".equals(BuildConfig.PRODUCT) && origin != null && origin.contains(HOST)
+                    && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == PackageManager.PERMISSION_GRANTED;
+            callback.invoke(origin, ok, false);
+        }
+
         @Override
         public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
             if (fileCallback != null) fileCallback.onReceiveValue(null);

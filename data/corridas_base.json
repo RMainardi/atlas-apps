@@ -221,7 +221,9 @@
     "status": "sorteio",
     "obs": "Grande maratona mundial (Major): vagas gerais por sorteio."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": 35.6812,
+   "lon": 139.7671
   },
   {
    "nome": "Boston Marathon",
@@ -236,7 +238,9 @@
    "inscricao": {
     "obs": "Major: entrada por índice de qualificação ou programas de caridade."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": 42.3601,
+   "lon": -71.0589
   },
   {
    "nome": "TCS London Marathon",
@@ -251,7 +255,9 @@
     "status": "sorteio",
     "obs": "Major: vagas gerais por sorteio (ballot)."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": 51.5072,
+   "lon": -0.1276
   },
   {
    "nome": "Maratón de Santiago",
@@ -269,7 +275,9 @@
     "status": "abertas",
     "obs": "Vagas limitadas."
    },
-   "ref": "https://www.riotimesonline.com/maraton-de-santiago-2027-santiago-2027/"
+   "ref": "https://www.riotimesonline.com/maraton-de-santiago-2027-santiago-2027/",
+   "lat": -33.4489,
+   "lon": -70.6693
   },
   {
    "nome": "Cape Town Marathon",
@@ -283,7 +291,9 @@
    "inscricao": {
     "obs": "Major desde 2026."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": -33.9249,
+   "lon": 18.4241
   },
   {
    "nome": "TCS Sydney Marathon",
@@ -298,7 +308,9 @@
     "status": "sorteio",
     "obs": "Major: vagas gerais por sorteio."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": -33.8688,
+   "lon": 151.2093
   },
   {
    "nome": "BMW Berlin Marathon",
@@ -313,7 +325,9 @@
     "status": "sorteio",
     "obs": "Major: vagas gerais por sorteio."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": 52.52,
+   "lon": 13.405
   },
   {
    "nome": "Bank of America Chicago Marathon",
@@ -329,7 +343,9 @@
     "status": "sorteio",
     "obs": "Major: sorteio, tempo de qualificação ou caridade."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": 41.8781,
+   "lon": -87.6298
   },
   {
    "nome": "TCS New York City Marathon",
@@ -345,7 +361,9 @@
     "status": "sorteio",
     "obs": "Major: sorteio, programa 9+1 da NYRR, tempo de qualificação ou caridade."
    },
-   "ref": "https://therunningchannel.com/world-marathon-majors-2027/"
+   "ref": "https://therunningchannel.com/world-marathon-majors-2027/",
+   "lat": 40.7128,
+   "lon": -74.006
   },
   {
    "nome": "Maratona do Vinho",

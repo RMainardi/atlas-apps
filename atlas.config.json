@@ -1,10 +1,10 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.29",
+  "versionName": "1.0.0-beta.30",
   "baseVersionCode": 100,
   "controller": "Atlas.ia",
   "privacyEmail": "atlas.ecossistema@gmail.com",
-  "policyVersion": "2026-12-21",
+  "policyVersion": "2026-12-21b",
   "downloadSiteUrl": "",
   "products": [
     {

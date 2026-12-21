@@ -1,0 +1,36 @@
+{
+ "sobre": "Vencedores de provas já realizadas, copiados de canais oficiais da prova ou de imprensa que publica o resultado oficial. Cada item precisa de 'fonte' com link. Revisado à mão; ver docs/CALENDARIO_CORRIDAS.md.",
+ "resultados": [
+  {
+   "id": "curitiba-2026",
+   "nome": "Santander Maratona de Curitiba",
+   "data": "2026-11-15",
+   "pais": "BR",
+   "uf": "PR",
+   "cidade": "Curitiba",
+   "destaque": "Recorde masculino da prova nos 42 km",
+   "concluintes": {
+    "42 km": 2798
+   },
+   "vencedores": [
+    {
+     "prova": "42 km",
+     "sexo": "M",
+     "nome": "Aziz Ait",
+     "pais": "MA",
+     "tempo": "2:13:24"
+    },
+    {
+     "prova": "42 km",
+     "sexo": "F",
+     "nome": "Ana Catarina Amancio",
+     "tempo": "2:45:34"
+    }
+   ],
+   "fonte": {
+    "nome": "Band — resultado oficial da Maratona de Curitiba 2026",
+    "url": "https://www.band.com.br/esportes/resultado-oficial-da-maratona-de-curitiba-2026-todas-as-categorias"
+   }
+  }
+ ]
+}
