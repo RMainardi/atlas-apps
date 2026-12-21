@@ -1,5 +1,7 @@
 # Avaliação: deixar o saúde.ia só com corrida?
 
+> **Decisão (21/12/2026):** manter todas as atividades físicas no mesmo app, como no Strava. Não haverá app separado de corrida. O calendário e os resultados ficam no saúde.ia.
+
 ## O que o saúde.ia tem hoje
 - **Corrida:** GPS com rota offline, treinos estruturados, planos de 5 km, 10 km e meia, ritmo, recordes, fotos, imagem para compartilhar, cinta cardíaca, calendário de provas e resultados.
 - **Outras áreas:** fichas de musculação (séries, cargas e descanso), balança Bluetooth e peso, metas, desafios mensais e ferramentas de saúde.
