@@ -948,6 +948,9 @@ const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto
 const UFN={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
 const DISTF=[['','Todas as distâncias'],['5','Até 5 km'],['10','6 a 10 km'],['21','Meia maratona (21 km)'],['42','Maratona (42 km)'],['ultra','Ultra (mais de 42 km)']];
 let pack=null,busy=false,err='',more=120;const F={pais:'BR',uf:'',cid:'',dist:'',q:'',fav:false,mes:''};
+// lembra país/estado/município/distância escolhidos (ex.: quem é do RS abre direto nas provas gaúchas)
+const FK='atlas.corridas81.f';try{const v=JSON.parse(localStorage.getItem(FK)||'null');if(v&&typeof v==='object')for(const k of ['pais','uf','cid','dist'])if(typeof v[k]==='string'&&v[k].length<=60)F[k]=v[k]}catch{}
+const keepF=()=>{try{localStorage.setItem(FK,JSON.stringify({pais:F.pais,uf:F.uf,cid:F.cid,dist:F.dist}))}catch{}};
 const okUrl=u=>typeof u==='string'&&/^https?:\/\/[^\s"'<>]+$/.test(u);
 function valid(d){return !!(d&&Array.isArray(d.corridas)&&d.corridas.length<=20000&&d.corridas.every(r=>r&&typeof r.id==='string'&&r.id.length<=120&&typeof r.nome==='string'&&r.nome.length<=160&&/^\d{4}-\d{2}-\d{2}$/.test(r.data)&&(!r.fim||/^\d{4}-\d{2}-\d{2}$/.test(r.fim))&&/^[A-Z]{2}$/.test(r.pais)&&(!r.dist||Array.isArray(r.dist)&&r.dist.every(x=>typeof x==='number'))&&(!r.site||okUrl(r.site))))}
 function readCache(){try{const c=JSON.parse(localStorage.getItem(CK)||'null');return c&&valid(c.d)?c:null}catch{return null}}
@@ -1005,7 +1008,7 @@ function saveIcs(r){const name=(normalize(r.nome).replace(/[^a-z0-9]+/g,'-').rep
  <ul id="rl81" class="rl81"></ul><button type="button" id="rmore81" hidden>Mostrar mais</button>
  <p class="rn81">Datas, valores e inscrições podem mudar: confira sempre no site oficial. O calendário é atualizado toda semana a partir de fontes públicas e funciona sem internet com a última cópia baixada.</p><details class="rsrc81"><summary>Fontes</summary><ul id="rsrc81"></ul></details><p id="rm81" role="status" class="rm81"></p>`;
  main.append(d);
- const set=(k,v)=>{F[k]=v;more=120;if(k==='pais'){F.uf='';F.cid=''}if(k==='uf')F.cid='';draw()};
+ const set=(k,v)=>{F[k]=v;more=120;if(k==='pais'){F.uf='';F.cid=''}if(k==='uf')F.cid='';keepF();draw()};
  $('rfp81').onchange=e=>set('pais',e.target.value);$('rfu81').onchange=e=>set('uf',e.target.value);$('rfc81').onchange=e=>set('cid',e.target.value);$('rfd81').onchange=e=>set('dist',e.target.value);$('rff81').onchange=e=>set('fav',e.target.checked);
  let qt=0;$('rfq81').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>set('q',e.target.value),200)};$('rup81').onclick=()=>load(true);$('rmore81').onclick=()=>{more+=120;draw()};
  $('ry81').addEventListener('click',e=>{const b=e.target.closest('[data-mes]');if(b)set('mes',F.mes===b.dataset.mes?'':b.dataset.mes)});
