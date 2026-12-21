@@ -402,6 +402,42 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /** saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
+         *  com identificação, coordenadas com 2 casas (≈1 km) e uma única chamada; o resultado volta por atlasShell.onWeather. */
+        @JavascriptInterface
+        public void weather(final String reqId, final double lat, final double lon) {
+            if (!"saude".equals(BuildConfig.PRODUCT) || reqId == null || reqId.length() > 40 || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+            final String q = String.format(java.util.Locale.ROOT, "lat=%.2f&lon=%.2f", lat, lon);
+            new Thread(() -> {
+                String out = null;
+                java.net.HttpURLConnection c = null;
+                try {
+                    c = (java.net.HttpURLConnection) new java.net.URL("https://api.met.no/weatherapi/locationforecast/2.0/compact?" + q).openConnection();
+                    c.setRequestProperty("User-Agent", "saude.ia/" + BuildConfig.VERSION_NAME + " github.com/RMainardi/atlas-apps atlas.ecossistema@gmail.com");
+                    c.setRequestProperty("Accept-Encoding", "gzip");
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(15000);
+                    if (c.getResponseCode() == 200) {
+                        java.io.InputStream in = c.getInputStream();
+                        if ("gzip".equalsIgnoreCase(c.getContentEncoding())) in = new java.util.zip.GZIPInputStream(in);
+                        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                        byte[] b = new byte[8192];
+                        int n;
+                        while ((n = in.read(b)) > 0 && buf.size() < 400000) buf.write(b, 0, n);
+                        in.close();
+                        out = buf.toString("UTF-8");
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+                final String res = out;
+                runOnUiThread(() -> {
+                    if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onWeather&&atlasShell.onWeather(" + org.json.JSONObject.quote(reqId) + "," + (res == null ? "null" : org.json.JSONObject.quote(res)) + ")", null);
+                });
+            }).start();
+        }
+
         @JavascriptInterface
         public void saveFile(final String name, final String mime, final String base64) {
             final byte[] bytes;
