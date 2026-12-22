@@ -252,6 +252,10 @@ def record_screen_off():
                     ['cmd', 'location', 'providers', 'set-test-provider-enabled', 'gps', 'true']):
             r = subprocess.run(['adb', 'shell', *cmd], capture_output=True, text=True, timeout=60)
             print(' '.join(cmd), '->', r.returncode, (r.stdout + r.stderr).strip()[:200], flush=True)
+        print('tela:', [label(n).strip()[:90] for n in nodes() if 'GPS' in label(n) or 'km' in label(n) or 'local' in label(n).lower()], flush=True)
+        print('entregas:', '\n'.join(l.strip()[:160] for l in adb('shell', 'dumpsys', 'location', check=False).splitlines() if 'atlasia' in l)[-2500:], flush=True)
+        print('hora:', adb('shell', 'date', '+%s').strip(), flush=True)
+        print('console:', '\n'.join(l[:220] for l in adb('logcat', '-d', check=False).splitlines() if 'chromium' in l or 'CONSOLE' in l)[-2500:], flush=True)
         MOCK[0] = True
         walk(0, 15)
         print('com o provedor de teste:', gps_note(), flush=True)
@@ -324,9 +328,11 @@ def main():
     adb('wait-for-device', timeout=600)
     ver = adb('shell', 'getprop', 'ro.build.version.release').strip()
     report.append(f'Android emulado {ver}')
-    upgrade_from_release('hub')
-    upgrade_from_release('saude')
-    for app in APPS:
+    only = os.environ.get('SMOKE_ONLY', '').strip()  # teste rápido de um app só
+    if not only:
+        upgrade_from_release('hub')
+        upgrade_from_release('saude')
+    for app in ([only] if only else APPS):
         try:
             smoke(app)
             if app in ('saude', 'financas'):
