@@ -230,8 +230,9 @@ def record_screen_off():
     pkg = f'{PREFIX}.saude'
     adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
     started = False
-    for _ in range(2):
-        if not tap_visible(lambda t: t.lstrip('● ').startswith('Gravar')):
+    for _ in range(3):
+        if wait_for('Gravar', 60) is None or not tap_visible(lambda t: t.lstrip('● ').startswith('Gravar')):
+            adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
             continue
         if tap_visible(lambda t: t.endswith('Corrida'), 4):
             started = wait_for('Gravando', 10) is not None
