@@ -1,0 +1,12 @@
+# Dados e percurso na foto (saúde.ia, ciclo 92)
+
+Na atividade: "Colocar os dados na foto".
+
+- Números e percurso são blocos separados: um dedo move, dois dedos aumentam. Também há controle de tamanho e setas do teclado.
+- Dados: distância, ritmo, tempo, subida, calorias, FC média e data.
+- Até 3 pessoas na mesma foto: a sua atividade, dados digitados ou arquivo GPX (traz o percurso).
+- Formatos: story (1080 × 1920), post (1080 × 1350) e original.
+- "Sem fundo" gera um PNG transparente para colar sobre vídeo ou story.
+- Calorias: estimativa de 1,036 kcal por kg e km correndo e 0,75 caminhando, com o último peso registrado. Sem peso, o dado não aparece.
+- A foto escolhida no editor não é guardada no app nem enviada a servidor. No Android 10 ou mais novo, a imagem vai para a galeria (Imagens/MR) e abre a lista de apps. Em versões antigas, a pessoa escolhe onde salvar.
+- O percurso mostra só o desenho, sem mapa nem nomes de ruas.

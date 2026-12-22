@@ -685,6 +685,50 @@ public class MainActivity extends Activity {
             LocationService.clear(MainActivity.this);
         }
 
+        /** Guarda a imagem na galeria (pasta Imagens/MR) e, se pedido, abre a lista de apps para enviar. Não precisa de permissão no Android 10+. */
+        @JavascriptInterface
+        public void saveImage(final String name, final String mime, final String base64, final boolean send) {
+            final String type = "image/png".equals(mime) ? "image/png" : "image/jpeg";
+            if (Build.VERSION.SDK_INT < 29) { // versões antigas: a pessoa escolhe onde salvar
+                saveFile(name, type, base64);
+                return;
+            }
+            Uri made = null;
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safeName(name));
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type);
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/MR");
+                made = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (made == null) throw new IOException("sem galeria");
+                try (OutputStream out = getContentResolver().openOutputStream(made)) {
+                    if (out == null) throw new IOException("sem galeria");
+                    out.write(bytes);
+                }
+            } catch (Exception e) {
+                if (made != null) try { getContentResolver().delete(made, null, null); } catch (Exception ignored) { }
+                saveFile(name, type, base64);
+                return;
+            }
+            final Uri uri = made;
+            runOnUiThread(() -> {
+                toast("Imagem salva na galeria.");
+                if (!send) return;
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType(type);
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+                i.setClipData(android.content.ClipData.newRawUri("imagem", uri));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    internalLaunch = true;
+                    startActivity(Intent.createChooser(i, "Compartilhar imagem"));
+                } catch (ActivityNotFoundException e) {
+                    toast("Nenhum app para compartilhar neste aparelho.");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void shareText(final String text, final boolean whatsapp) {
             runOnUiThread(() -> share(text == null ? "" : text, whatsapp));
