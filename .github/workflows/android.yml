@@ -10,10 +10,9 @@ on:
         description: 'Testar só este app no emulador (ex.: saude)'
         default: ''
 
+# Só leitura por padrão; cada job de publicação pede o que precisa.
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: atlas-${{ github.ref }}
@@ -27,27 +26,31 @@ jobs:
       hub_release_tag: ${{ steps.web.outputs.hub_release_tag }}
       public_apks: ${{ steps.web.outputs.public_apks }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
 
       - name: Gerar arquivos web dos apps e site de download
         id: web
         run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME}" != "v$(jq -r .versionName atlas.config.json)" ]]; then
+            echo "::error::A tag ${GITHUB_REF_NAME} é diferente de versionName em atlas.config.json."
+            exit 1
+          fi
           python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
           jq -r '"hub_release_tag=" + (if (.publicApks | index("atlas-hub.apk")) then .hubReleaseTag else "" end)' build-web/build-info.json >> "$GITHUB_OUTPUT"
           jq -r '"public_apks=" + (.publicApks | tojson)' build-web/build-info.json >> "$GITHUB_OUTPUT"
 
       - name: Testar cofre, LGPD e convite (Chromium)
         run: |
-          python -m pip install --quiet playwright
+          python -m pip install --quiet playwright==1.66.1
           python -m playwright install --with-deps chromium
           python tests/test_shell.py
           python tests/test_visual.py
@@ -59,6 +62,7 @@ jobs:
           python tests/test_trocar.py
           python tests/test_corridas.py
           python tests/test_a11y.py
+          python tests/test_regressoes.py
 
       - name: Preparar chave de assinatura
         env:
@@ -71,7 +75,7 @@ jobs:
           echo "$ATLAS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/atlas.jks"
           echo "ATLAS_KEYSTORE=$RUNNER_TEMP/atlas.jks" >> "$GITHUB_ENV"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Compilar os 10 APKs assinados
         env:
@@ -102,19 +106,19 @@ jobs:
           (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
           rm -f "$RUNNER_TEMP/atlas.jks"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: atlas-apks
           path: dist/
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: atlas-aab-play-store
           path: dist-aab/
           retention-days: 30
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.ref == 'refs/heads/main'
         with:
           path: build-web/public-site/
@@ -124,8 +128,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: atlas-apks
           path: dist/
@@ -135,7 +139,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Testar os 10 APKs no Android emulado
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64
@@ -146,7 +150,7 @@ jobs:
           script: python3 tests/emulator_smoke.py
         env:
           SMOKE_ONLY: ${{ inputs.so_app }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: emulador-relatorio
@@ -154,11 +158,16 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !inputs.so_app
     needs: [build, emulator]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: atlas-release-publica
+      cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: atlas-apks
           path: dist/
@@ -172,7 +181,26 @@ jobs:
             cp "dist/$apk" dist-public/
           done
           (cd dist-public && sha256sum *.apk > SHA256SUMS.txt)
-      - uses: softprops/action-gh-release@v2
+      - name: Conferir que o saúde.ia atualiza a versão publicada
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Mesmo pacote, mesmo certificado e versionCode maior; senão, quem já tem o app não consegue atualizar.
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern atlas-saude.apk --dir previous
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          identity() { "$BT/aapt" dump badging "$1" | sed -n "s/^package: name='\([^']*\)' versionCode='\([^']*\)'.*/\1 \2/p"; }
+          signer() { "$BT/apksigner" verify --print-certs "$1" | sed -nE 's/^(V[0-9]+ )?Signer( #[0-9]+)?:? certificate SHA-256 digest: ([[:xdigit:]]{64})[[:space:]]*$/\3/p' | sort -u; }
+          read -r old_id old_code <<< "$(identity previous/atlas-saude.apk)"
+          read -r new_id new_code <<< "$(identity dist-public/atlas-saude.apk)"
+          old_signer=$(signer previous/atlas-saude.apk); new_signer=$(signer dist-public/atlas-saude.apk)
+          if [[ -z "$old_signer" || "$old_signer" != "$new_signer" || "$old_id" != "$new_id" ||
+                ! "$old_code" =~ ^[0-9]+$ || ! "$new_code" =~ ^[0-9]+$ ]] || (( new_code <= old_code )); then
+            echo "::error::O APK não atualiza a versão publicada ($old_id $old_code → $new_id $new_code)."
+            exit 1
+          fi
+          echo "Atualização compatível: $new_id, código $old_code → $new_code."
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: saúde.ia ${{ github.ref_name }}
           prerelease: false
@@ -186,13 +214,15 @@ jobs:
 
   release_mr:
     needs: [build, emulator]
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.hub_release_tag != ''
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.hub_release_tag != '' && !inputs.so_app
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     concurrency:
       group: atlas-mr-${{ needs.build.outputs.hub_release_tag }}
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: atlas-apks
           path: dist/
@@ -215,7 +245,10 @@ jobs:
           fi
 
           # Compara o APK novo ao que os usuários já baixam pelo catálogo.
-          gh release download --repo "$repo" --pattern atlas-hub.apk --dir previous
+          # O Hub tem releases próprias (hub-v*); a release principal pode conter só o saúde.ia.
+          previous_tag=$(gh release list --repo "$repo" --exclude-drafts --limit 100 --json tagName,publishedAt \
+            --jq '[.[] | select(.tagName | startswith("hub-v"))] | sort_by(.publishedAt) | last | .tagName // ""')
+          gh release download ${previous_tag:+"$previous_tag"} --repo "$repo" --pattern atlas-hub.apk --dir previous
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           apk_identity() {
             "$BT/aapt" dump badging "$1" | sed -n "s/^package: name='\([^']*\)' versionCode='\([^']*\)'.*/\1 \2/p"
@@ -254,14 +287,18 @@ jobs:
 
 
   pages:
-    needs: [build, release_mr]
+    needs: [build, emulator, release_mr]
     if: >-
-      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.so_app &&
+          needs.build.result == 'success' && needs.emulator.result == 'success' &&
           (needs.release_mr.result == 'success' || needs.release_mr.result == 'skipped') }}
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

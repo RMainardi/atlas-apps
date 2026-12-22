@@ -23,16 +23,16 @@ Em **Settings › Pages**, em **Source**, escolha **GitHub Actions**.
 
 ## 5. Gerar os APKs
 - A cada envio de arquivos, a aba **Actions** roda os testes e compila os 10 APKs (cerca de 10 minutos). Ao final, os APKs ficam em **Artifacts › atlas-apks**, para você testar antes de divulgar.
-- Para **publicar para os testadores**: **Releases › Draft a new release › Choose a tag**, digite `v1.0.0-beta.1`, clique em **Create new tag** e depois em **Publish release**. O GitHub anexa à release apenas os APKs listados em `publicProductIds` de `atlas.config.json`. A página `https://SEU-USUARIO.github.io/atlas-apps/` é atualizada a partir da branch `main`.
+- Para **publicar para os testadores**: confira `versionName` em `atlas.config.json` e envie uma tag igual a ela, com `v` na frente (`git tag v1.0.0-beta.44` e `git push origin v1.0.0-beta.44`). O workflow testa, confere se o APK atualiza a versão publicada e só então cria a release, com os APKs listados em `publicProductIds`. **Não crie a release pela página do GitHub:** ela nasceria sem o APK e o link de download ficaria quebrado até o fim dos testes. A página `https://SEU-USUARIO.github.io/atlas-apps/` é atualizada a partir da branch `main`.
 - Os convites enviados pelos apps apontam para essa página. Os links "Baixar para Android" sempre levam à release mais recente.
 
 ## 6. Atualizar
-Altere os arquivos, envie de novo e publique uma nova release com outra tag (`v1.0.0-beta.2`, ...). Os testadores instalam por cima e os dados são mantidos, desde que a mesma chave seja usada.
+Altere os arquivos, envie de novo e aumente `versionName` e envie a nova tag, como no passo 5. Os testadores instalam por cima e os dados são mantidos, desde que a mesma chave seja usada.
 
 ## Se algo falhar
 - **"Segredos de assinatura ausentes"**: revise o passo 3. Os nomes precisam ser exatamente iguais.
 - **Erro na compilação**: abra o passo vermelho em **Actions**, copie as últimas linhas do erro e envie para correção.
-- **Página não publicada**: revise o passo 4 e publique a release de novo.
+- **Página não publicada**: revise o passo 4 e rode o workflow de novo na branch `main`.
 
 ## Identificação dos apps
 O prefixo está em `atlas.config.json` (`packagePrefix`: `br.com.atlasia`). **Decida antes da primeira release pública**: se mudar depois, os testadores terão de desinstalar o app antigo e perderão os dados que não estiverem em backup.

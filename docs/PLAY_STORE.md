@@ -45,9 +45,9 @@ Atualizado em 17/12/2026. Os textos abaixo são rascunhos para colar na Play Con
 **Imagens:** ícone 512×512, imagem de destaque 1024×500 e pelo menos 2 capturas de celular. O teste no Android emulado (CI, artefato `emulador-relatorio`) já gera capturas que servem de ponto de partida.
 
 ## 3. Segurança dos dados (rascunho)
-Para a Google, "coleta" é dado enviado para fora do aparelho. O ATLAS não envia dados a servidores. Por isso:
-- **Coleta ou compartilha dados de usuários?** Não.
-- **Criptografia em trânsito:** não se aplica (não há transmissão). Os dados ficam criptografados no aparelho com chave do Android Keystore.
+Para a Google, "coleta" é dado enviado para fora do aparelho. O saúde.ia envia um dado, e só se a pessoa ativar o clima: a localização aproximada do início da atividade (cerca de 1 km), ao MET Norway. Por isso:
+- **Coleta ou compartilha dados de usuários?** Declare a localização aproximada, opcional, para funcionalidade do app. Confira nas regras atuais da Google se o caso é coleta, compartilhamento ou processamento efêmero.
+- **Criptografia em trânsito:** sim, HTTPS. Os dados ficam criptografados no aparelho com chave do Android Keystore.
 - **O usuário pode pedir a exclusão?** Sim: "Apagar dados" no app ou desinstalar. Informe também o e-mail de contato.
 - **Atenção:** o compartilhamento iniciado pelo usuário (WhatsApp, arquivo de backup, link de agendamento) não conta como coleta, desde que seja sempre a pessoa que toca para enviar. Mantenha assim.
 - Se no futuro houver Health Connect, tutor com IA ou envio pela API do WhatsApp, a resposta muda (ver docs/INTEGRACOES.md).

@@ -84,11 +84,13 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader loader;
     private ValueCallback<Uri[]> fileCallback;
     private byte[] pendingSave;
-    private boolean internalLaunch;
+    private long saveAt;
     private boolean authPending;
     private boolean enablingLock;
     private boolean loaded;
     private long pausedAt;
+    private static final long RENDERER_RETRY_MS = 60 * 1000L;
+    private static long rendererGoneAt;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -119,15 +121,26 @@ public class MainActivity extends Activity {
             HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
             Scale.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
         }
+        if (state != null) saveAt = state.getLong("save_at");
         if (lockActive()) {
             web.setVisibility(View.INVISIBLE);
-            requestAuth(false);
+            // Tela recriada com o pedido de PIN ainda aberto: espera o resultado dele em vez de pedir outra vez.
+            if (state != null && state.getBoolean("auth_pending")) authPending = true;
+            else requestAuth(false);
         } else {
             loadApp();
         }
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("auth_pending", authPending && !enablingLock);
+        out.putLong("save_at", saveAt);
+    }
+
     private void loadApp() {
+        if (web == null) return;
         loaded = true;
         web.setVisibility(View.VISIBLE);
         web.loadUrl(startUrl(getIntent()));
@@ -162,7 +175,6 @@ public class MainActivity extends Activity {
         }
         enablingLock = enabling;
         authPending = true;
-        internalLaunch = true;
         startActivityForResult(i, REQ_AUTH);
     }
 
@@ -338,6 +350,7 @@ public class MainActivity extends Activity {
         String hash = intent.getStringExtra("atlas.hash");
         if (hash != null && hash.matches("^[a-z]{1,20}$")) {
             setIntent(intent);
+            if (web == null) return;
             web.evaluateJavascript("window.atlasShell&&atlasShell.flush()", null);
             web.loadUrl(startUrl(intent));
         }
@@ -367,6 +380,24 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return route(request.getUrl());
+        }
+
+        /** Sem isto, a queda do renderizador encerra o processo inteiro, inclusive a gravação por GPS. */
+        @Override
+        public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+            long now = SystemClock.elapsedRealtime();
+            boolean again = rendererGoneAt > 0 && now - rendererGoneAt < RENDERER_RETRY_MS;
+            rendererGoneAt = now;
+            web = null;
+            setContentView(new View(MainActivity.this));
+            view.destroy();
+            if (again) { // caiu de novo logo depois de recriar: fecha a tela em vez de insistir; o serviço de GPS continua
+                toast("A tela do app falhou. Abra de novo.");
+                finish();
+            } else {
+                recreate();
+            }
+            return true;
         }
     }
 
@@ -436,7 +467,6 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
             i.setType(type); // fotos de evidência (gestão.ia) abrem direto na galeria
             try {
-                internalLaunch = true;
                 startActivityForResult(Intent.createChooser(i, "Escolher arquivo"), REQ_FILE);
                 return true;
             } catch (ActivityNotFoundException e) {
@@ -500,7 +530,7 @@ public class MainActivity extends Activity {
                 i.setType(type.isEmpty() ? "application/octet-stream" : type);
                 i.putExtra(Intent.EXTRA_TITLE, safeName(name));
                 try {
-                    internalLaunch = true;
+                    saveAt = System.currentTimeMillis();
                     startActivityForResult(i, REQ_SAVE);
                 } catch (ActivityNotFoundException e) {
                     pendingSave = null;
@@ -540,7 +570,6 @@ public class MainActivity extends Activity {
                 };
                 for (Intent i : tries) {
                     try {
-                        internalLaunch = true;
                         startActivity(i);
                         return;
                     } catch (Exception ignored) { }
@@ -587,7 +616,6 @@ public class MainActivity extends Activity {
                 ReminderReceiver.ensureChannel(MainActivity.this);
                 if (Build.VERSION.SDK_INT >= 33
                         && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-                    internalLaunch = true;
                     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY);
                 } else {
                     notifyPermission(notificationsEnabled());
@@ -605,7 +633,6 @@ public class MainActivity extends Activity {
         public void gpsRequest() {
             runOnUiThread(() -> {
                 if (!gpsAllowedApp()) return;
-                internalLaunch = true;
                 requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, REQ_GPS);
             });
         }
@@ -613,9 +640,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean gpsStart(String title) {
             if (!gpsGranted()) return false;
+            android.location.LocationManager lm = (android.location.LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null || !lm.getAllProviders().contains(android.location.LocationManager.GPS_PROVIDER)) return false;
             Intent it = new Intent(MainActivity.this, LocationService.class).putExtra(LocationService.EXTRA_TITLE, title == null ? "Gravando atividade" : title);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(it);
-            else startService(it);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(it);
+                else startService(it);
+            } catch (IllegalStateException e) { // Android 12+: início negado com o app em segundo plano
+                return LocationService.running;
+            }
             return true;
         }
 
@@ -680,7 +713,6 @@ public class MainActivity extends Activity {
         public void hrRequest() {
             runOnUiThread(() -> {
                 if (!gpsAllowedApp()) return;
-                internalLaunch = true;
                 requestPermissions(blePermissions(), REQ_BLE);
             });
         }
@@ -773,7 +805,6 @@ public class MainActivity extends Activity {
                 i.setClipData(android.content.ClipData.newRawUri("imagem", uri));
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try {
-                    internalLaunch = true;
                     startActivity(Intent.createChooser(i, "Compartilhar imagem"));
                 } catch (ActivityNotFoundException e) {
                     toast("Nenhum app para compartilhar neste aparelho.");
@@ -789,6 +820,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void print() {
             runOnUiThread(() -> {
+                if (web == null) return;
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                 PrintDocumentAdapter adapter = web.createPrintDocumentAdapter("ATLAS");
                 pm.print(getString(R.string.app_name), adapter, new PrintAttributes.Builder().build());
@@ -834,12 +866,15 @@ public class MainActivity extends Activity {
             boolean ok = result == RESULT_OK;
             if (enablingLock) {
                 enablingLock = false;
-                if (ok) prefs().edit().putBoolean("device_lock", true).apply();
+                if (ok) {
+                    pausedAt = 0; // acabou de confirmar: não pede de novo no onResume
+                    prefs().edit().putBoolean("device_lock", true).apply();
+                }
                 notifyLock();
             } else if (ok) {
                 pausedAt = 0;
                 if (!loaded) loadApp();
-                else web.setVisibility(View.VISIBLE);
+                else if (web != null) web.setVisibility(View.VISIBLE);
             } else {
                 finish();
             }
@@ -851,17 +886,42 @@ public class MainActivity extends Activity {
                 fileCallback = null;
             }
         } else if (request == REQ_SAVE) {
-            if (result == RESULT_OK && data != null && data.getData() != null && pendingSave != null) {
-                try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
-                    if (out == null) throw new IOException("destino indisponível");
-                    out.write(pendingSave);
-                    toast("Arquivo salvo.");
-                } catch (IOException | SecurityException e) {
-                    toast("Não foi possível salvar o arquivo.");
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                if (pendingSave == null) { // o Android fechou esta tela com o seletor aberto: o conteúdo se perdeu
+                    discardJustCreated(data.getData());
+                    toast("O arquivo não foi salvo. Exporte de novo.");
+                } else {
+                    try (OutputStream out = openTruncated(data.getData())) {
+                        if (out == null) throw new IOException("destino indisponível");
+                        out.write(pendingSave);
+                        toast("Arquivo salvo.");
+                    } catch (IOException | SecurityException e) {
+                        toast("Não foi possível salvar o arquivo.");
+                    }
                 }
             }
             pendingSave = null;
         }
+    }
+
+    /** "wt" apaga a sobra ao gravar por cima de um arquivo maior; se o destino não aceitar esse modo, usa o padrão. */
+    private OutputStream openTruncated(Uri uri) throws IOException {
+        try {
+            return getContentResolver().openOutputStream(uri, "wt");
+        } catch (IOException | RuntimeException e) {
+            return getContentResolver().openOutputStream(uri);
+        }
+    }
+
+    /** Remove só o documento vazio criado por este pedido; na dúvida (já existia, tem conteúdo ou faltam dados), não apaga. */
+    private void discardJustCreated(Uri uri) {
+        if (saveAt <= 0) return;
+        String[] cols = {android.provider.DocumentsContract.Document.COLUMN_SIZE, android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED};
+        try (android.database.Cursor c = getContentResolver().query(uri, cols, null, null, null)) {
+            if (c == null || !c.moveToFirst() || c.isNull(0) || c.isNull(1)) return;
+            if (c.getLong(0) != 0 || c.getLong(1) < saveAt) return;
+            android.provider.DocumentsContract.deleteDocument(getContentResolver(), uri);
+        } catch (Exception ignored) { }
     }
 
     private void toast(String message) {
@@ -878,11 +938,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (internalLaunch) {
-            internalLaunch = false;
-            return;
-        }
-        if (loaded && !authPending && lockActive() && pausedAt > 0
+        if (web != null && !isFinishing() && loaded && !authPending && lockActive() && pausedAt > 0
                 && SystemClock.elapsedRealtime() - pausedAt > RELOCK_MS) {
             web.setVisibility(View.INVISIBLE);
             requestAuth(false);
@@ -899,12 +955,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (current.get() == this) current = new WeakReference<>(null);
-        HeartRate.setListener(null);
-        Scale.setListener(null);
-        Scale.stop(this);
-        Scale.disconnect();
-        if (!LocationService.hasTrack(this)) HeartRate.disconnect();
+        if (current.get() == this) { // se outra tela já assumiu, o Bluetooth é dela
+            current = new WeakReference<>(null);
+            HeartRate.setListener(null);
+            Scale.setListener(null);
+            Scale.stop(this);
+            Scale.disconnect();
+            if (!LocationService.hasTrack(this)) HeartRate.disconnect();
+        }
         if (tts != null) { tts.shutdown(); tts = null; }
         if (web != null) {
             web.destroy();

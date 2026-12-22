@@ -34,7 +34,11 @@
 }
 .hub-sound[hidden] { display: none !important; }
 .hub-sound svg { width: 18px; height: 18px; }
-.hub-sound-status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.hub-sound-status { flex-basis: 100%; font-size: 14px; text-align: right; }
+.hub-sound-status:empty { display: none; }
+.mainardi-hub > header { flex-wrap: wrap; }
+.hub-sound .hub-stop, .hub-sound.is-playing .hub-play { display: none; }
+.hub-sound.is-playing .hub-stop { display: inline; }
 .hub-intro {
   position: relative;
   isolation: isolate;
@@ -110,8 +114,8 @@
 .mr-development .card { margin: 0; }
 .mr-development h3 { font-size: 16px; margin-bottom: 4px; }
 .mr-help { margin-top: 22px; }
-.mr-help summary { cursor: pointer; }
-.mainardi-hub footer a { color: inherit; }
+.mr-help summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
+.mainardi-hub footer a { color: inherit; display: inline-block; padding: 13px 0; }
 @media (prefers-color-scheme: dark) {
   .mr-available { color: #9adbc9; }
   .mainardi-hub .mr-featured a.primary { background: #365d9a; color: white; }
@@ -147,7 +151,7 @@
     </span>
   </div>
   <button type="button" class="hub-sound" id="hubSound" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3m12 0a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="hub-play" d="M3 9v6h4l5 4V5L7 9H3m12 0a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/><path class="hub-stop" d="M8 5v14M16 5v14"/></svg>
     <span class="hub-sound-text">Ouvir MR</span>
   </button>
   <audio id="hubSignature" src="mainardi-hub.mp3" preload="none"></audio>
@@ -224,6 +228,7 @@ window.HUB74={parseManifest,verifyAll,route,INFO};
   const status = document.getElementById('hubSoundStatus');
   function sync() {
     label.textContent = audio.paused ? 'Ouvir MR' : 'Pausar som';
+    button.classList.toggle('is-playing', !audio.paused);
   }
   button.addEventListener('click', function () {
     if (!audio.paused) {
@@ -232,7 +237,10 @@ window.HUB74={parseManifest,verifyAll,route,INFO};
     }
     audio.currentTime = 0;
     status.textContent = '';
-    audio.play().catch(function () {
+    audio.play().catch(function (error) {
+      if (error.name === 'AbortError') return;
+      audio.pause();
+      sync();
       status.textContent = 'Não foi possível reproduzir o som da marca.';
     });
   });

@@ -1,7 +1,7 @@
 """Teste em Android emulado (GitHub Actions): instala cada APK, abre, confere que a tela de consentimento aparece,
 que não há travamento, que os dados ficam guardados depois de uma atualização e que a versão publicada atualiza para a nova.
 Roda dentro do android-emulator-runner. Gera capturas e relatório em emulator-out/."""
-import os, re, subprocess, sys, time, urllib.request
+import json, os, re, subprocess, sys, time, urllib.request
 import xml.etree.ElementTree as ET
 
 OUT = 'emulator-out'
@@ -281,6 +281,15 @@ def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
     url = f'https://github.com/{REPO}/releases/latest/download/atlas-{app}.apk'
+    if app == 'hub':  # o MR tem releases próprias; a principal pode conter só o saúde.ia
+        try:
+            with urllib.request.urlopen(f'https://api.github.com/repos/{REPO}/releases?per_page=100', timeout=30) as r:
+                hubs = [x for x in json.load(r) if x['tag_name'].startswith('hub-v') and not x['draft']]
+            if hubs:
+                tag = max(hubs, key=lambda x: x['published_at'])['tag_name']
+                url = f'https://github.com/{REPO}/releases/download/{tag}/atlas-hub.apk'
+        except Exception as e:
+            print('releases do MR:', e, flush=True)
     try:
         urllib.request.urlretrieve(url, f'{OUT}/old-{app}.apk')
     except Exception as e:
@@ -352,7 +361,7 @@ def main():
             f.write(adb('logcat', '-d', '-t', '4000', check=False))
         print(f'RESUMO: {len(fails)} falha(s)')
         sys.exit(1)
-    print(f'RESUMO: {len(report) - 1} verificações aprovadas no Android emulado')
+    print(f'RESUMO: {sum(x.startswith("OK") for x in report)} verificações aprovadas e {sum(x.startswith("AVISO") for x in report)} não executadas (AVISO) no Android emulado')
 
 
 if __name__ == '__main__':

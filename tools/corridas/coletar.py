@@ -465,6 +465,15 @@ def validar(r):
     assert all(isinstance(x, (int, float)) and 0 < x <= 400 for x in r.get('dist', [])), r
     if 'lat' in r:
         assert -90 <= r['lat'] <= 90 and -180 <= r['lon'] <= 180, r
+    preco = r.get('preco')
+    if preco is not None:  # vai para a tela do app: só números e código de moeda
+        assert isinstance(preco, dict), r
+        for k in ('de', 'ate'):
+            v = preco.get(k)
+            assert v is None or (isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 100000), r
+        assert preco.get('moeda') is None or re.fullmatch(r'[A-Z]{3}', str(preco['moeda'])), r
+    if r.get('verificado'):
+        dt.date.fromisoformat(r['verificado'])
 
 
 def ok_url(u):

@@ -81,17 +81,17 @@ def site_page(cfg, site_url, apk_base, hub_apk_url):
             apk = hub_apk_url
         cards.append(f'''<article id="{p['id']}" style="--c:{p['color']}"><h2>{e(p['name'])}</h2><p>{e(p['short'])}</p>
 <p class="row"><a class="btn primary" href="{e(apk)}" download>Baixar para Android</a><a class="btn" href="web/{e(p['file'])}">Usar no navegador</a></p></article>''')
-    invite = ("Conheça os apps gratuitos do ATLAS: organização de finanças, saúde, estudos, rotina, casa e trabalho, "
+    invite = ("Conheça os apps gratuitos do MR: organização de finanças, saúde, estudos, rotina, casa e trabalho, "
               "com os dados guardados só no seu celular, de forma protegida. Baixe aqui: " + (site_url or ""))
     return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATLAS — baixar aplicativos (beta)</title><meta name="description" content="Aplicativos ATLAS gratuitos, privados e sem anúncios.">
+<title>MR — ambiente de teste (não publicado)</title><meta name="robots" content="noindex">
 <style>body{{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#f6f7f8;color:#1d2329}}main{{max-width:880px;margin:0 auto;padding:20px}}
 header{{background:#24323f;color:#fff;padding:28px 20px}}header div{{max-width:880px;margin:0 auto}}h1{{margin:0 0 6px;font-size:28px}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}}article{{background:#fff;border-radius:14px;padding:16px;border-top:6px solid var(--c)}}
 article h2{{margin:0 0 4px;font-size:20px;color:var(--c)}}.row{{display:flex;flex-wrap:wrap;gap:8px}}.btn{{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #b9c0c7;color:#1d2329;text-decoration:none;font-weight:600;background:#fff}}
 .btn.primary{{background:#24323f;color:#fff;border-color:transparent}}article .btn.primary{{background:var(--c)}}.card{{background:#fff;border-radius:14px;padding:16px;margin:18px 0}}ol li{{margin:6px 0}}small{{color:#5b6670}}
 .btn:focus-visible{{outline:3px solid #f0b400;outline-offset:2px}}</style></head><body>
-<header><div><h1>ATLAS</h1><p>Aplicativos gratuitos para organizar a vida e o trabalho. Seus dados ficam só no seu celular, cifrados. Sem senha para lembrar, sem anúncios e sem cadastro.</p>
+<header><div><h1>MR · ambiente de teste</h1><p>Aplicativos gratuitos para organizar a vida e o trabalho. Seus dados ficam só no seu celular, cifrados. Sem senha para lembrar, sem anúncios e sem cadastro.</p>
 <p class="row"><a class="btn primary" style="background:#25d366;color:#08331a" href="https://wa.me/?text={e(__import__('urllib.parse').parse.quote(invite))}">Convidar pelo WhatsApp</a><a class="btn" href="privacidade.html">Privacidade e termos</a></p></div></header>
 <main><p><strong>Versão de teste (beta) {e(cfg["versionName"])}.</strong> Instale apenas a partir desta página.</p><section class="grid">{"".join(cards)}</section>
 <section class="card"><h2>Como instalar no Android</h2><ol><li>Toque em <strong>Baixar para Android</strong> no app desejado.</li><li>Abra o arquivo baixado. Se o Android pedir, permita que o navegador ou o WhatsApp <strong>instale apps desconhecidos</strong> (só para esta instalação).</li><li>Se aparecer um aviso do Play Protect, confira que o arquivo veio desta página e toque em <strong>Instalar mesmo assim</strong>.</li><li>Abra o app e aceite a política. Não é preciso criar conta nem senha. Se quiser, ligue no menu ☰ o desbloqueio pela digital ou PIN do celular.</li><li>Para atualizar, baixe a nova versão e instale por cima: os dados são mantidos.</li></ol>
@@ -103,17 +103,26 @@ TRACK = ('<svg class="mr-track" viewBox="0 0 350 230" aria-hidden="true" focusab
          '<g stroke="#3a5486" stroke-width="1.2"><path d="M175 220H235A105 105 0 0 0 235 10H115A105 105 0 0 0 115 220Z"/><path d="M175 210H235A95 95 0 0 0 235 20H115A95 95 0 0 0 115 210Z"/><path d="M175 200H235A85 85 0 0 0 235 30H115A85 85 0 0 0 115 200Z"/><path d="M175 190H235A75 75 0 0 0 235 40H115A75 75 0 0 0 115 190Z"/></g><path stroke="#f4f7fc" stroke-width="2.4" d="M175 190V220"/>'
          '<path class="mr-lap" pathLength="100" stroke="#7cf3e3" stroke-width="7" stroke-linecap="round" d="M175 205H235A90 90 0 0 0 235 25H128"/></g>'
          '<circle cx="128" cy="25" r="7" fill="#fff" stroke="#7cf3e3" stroke-width="4"/></svg>')
+DESCRIPTION = "saúde.ia: treinos, provas e recordes. Grátis, em beta."
 FEATURES = {"saude": ["Grava corrida, pedal e trilha por GPS, com ou sem internet", "Calendário de provas, com filtro pela distância de você",
                       "Metas, recordes, segmentos e mapa de calor, sem pagar"]}
 
 
-def public_catalog(cfg, products, apk_base, hub_apk_url, web_prefix, root_prefix):
+def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, root_prefix):
     hub = (ROOT / "web/index.html").read_text(encoding="utf-8")
     before, start, _ = hub.partition("<!-- mr-internal-catalog-start -->")
     _, end, after = hub.partition("<!-- mr-internal-catalog-end -->")
     assert start and end
     e = html.escape
     before = before.replace('src="mainardi-hub.mp3"', f'src="{web_prefix}mainardi-hub.mp3"')
+    meta = (f'<title>MR</title><meta name="description" content="{e(DESCRIPTION)}"><meta name="theme-color" content="#0c172c">'
+            f'<link rel="icon" type="image/svg+xml" href="{web_prefix}mr.svg">'
+            f'<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">'
+            f'<meta property="og:title" content="MR"><meta property="og:description" content="{e(DESCRIPTION)}">')
+    if site_url:
+        meta += f'<meta property="og:url" content="{e(site_url)}"><meta property="og:image" content="{e(site_url)}web/mr-convite.png">'
+    assert before.count("<title>MR</title>") == 1
+    before = before.replace("<title>MR</title>", meta)
     active, development = [], []
     for p in cfg["products"]:
         app_id, name, short = e(p["id"]), e(p["name"]), e(p["short"])
@@ -155,7 +164,7 @@ def development_page(prod):
     name = html.escape(prod["name"])
     return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name} · MR</title>
+<title>{name} · MR</title><meta name="theme-color" content="#0c172c"><link rel="icon" type="image/svg+xml" href="mr.svg">
 <style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:35rem;margin:12vh auto;padding:0 1.25rem;color:#f4f7fc;background:#0c172c}}a{{color:#7cf3e3;display:inline-block;padding:10px 0}}</style>
 </head><body><main><h1>{name}</h1><p>Em desenvolvimento</p><a href="index.html">Voltar ao MR</a></main></body></html>
 '''
@@ -171,14 +180,19 @@ def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, pub
         source = site / "web" / name
         if source.exists():
             shutil.copy(source, web)
-    (out / "index.html").write_text(public_catalog(cfg, public_ids, apk_base, hub_apk_url, "web/", ""), encoding="utf-8")
-    (web / "index.html").write_text(public_catalog(cfg, public_ids, apk_base, hub_apk_url, "", "../"), encoding="utf-8")
+    for name in ("mr.svg", "mr-convite.png"):
+        shutil.copy(ROOT / "web" / name, web)
+    shutil.copy(ROOT / "docs/icone-saude-512.png", web / "saude.png")
+    (out / "index.html").write_text(public_catalog(cfg, public_ids, site_url, apk_base, hub_apk_url, "web/", ""), encoding="utf-8")
+    (web / "index.html").write_text(public_catalog(cfg, public_ids, site_url, apk_base, hub_apk_url, "", "../"), encoding="utf-8")
     for p in cfg["products"]:
         if p["id"] == "hub":
             continue
         source = ROOT / "web" / p["file"]
         page = (transform(source.read_text(encoding="utf-8"), p, public_cfg, site_url)
                 if p["id"] in public_ids else development_page(p))
+        if p["id"] == "saude" and p["id"] in public_ids:
+            page = page.replace("<head>", f'<head><meta name="description" content="{html.escape(DESCRIPTION)}"><link rel="icon" type="image/png" href="saude.png">', 1)
         (web / p["file"]).write_text(page, encoding="utf-8")
 
 
@@ -219,7 +233,7 @@ def main():
         www.mkdir(parents=True)
         source = (ROOT / "web" / p["file"]).read_text(encoding="utf-8")
         page = transform(source, p, cfg, site_url)
-        native_page = transform(source, p, public_cfg, site_url) if p["id"] in public_ids and p["id"] != "hub" else page
+        native_page = transform(source, p, public_cfg, site_url) if p["id"] in public_ids or p["id"] == "hub" else page
         for d in (www, site / "web"):
             (d / p["file"]).write_text(native_page if d == www else page, encoding="utf-8")
             shutil.copy(ROOT / "shell/atlas-shell.js", d)

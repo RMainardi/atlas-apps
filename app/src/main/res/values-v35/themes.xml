@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 15+: mantém o conteúdo entre as barras do sistema. Provisório: deixa de valer com targetSdk 36. -->
+<resources>
+    <style name="AtlasTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/atlas_bg</item>
+        <item name="android:statusBarColor">@color/atlas_brand</item>
+        <item name="android:navigationBarColor">@color/atlas_bg</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

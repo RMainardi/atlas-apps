@@ -44,6 +44,7 @@ final class HeartRate {
     private static volatile String name = "";
     private static BluetoothGatt gatt;
     private static ScanCallback scanCb;
+    private static volatile int scanToken = 0;
     private static Listener listener;
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -128,8 +129,9 @@ final class HeartRate {
             return false;
         }
         state = "scanning";
+        final int token = ++scanToken;
         main.postDelayed(() -> {
-            if ("scanning".equals(state)) {
+            if (token == scanToken && "scanning".equals(state)) {
                 stopScan(c);
                 state = "idle";
                 emit("window.atlasShell&&atlasShell.onHrState&&atlasShell.onHrState('scan-end')");

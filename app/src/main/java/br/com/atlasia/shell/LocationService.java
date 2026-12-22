@@ -39,6 +39,8 @@ public class LocationService extends Service implements LocationListener {
     private static final int NOTIFICATION_ID = 71;
     private static final ArrayList<double[]> POINTS = new ArrayList<>();
     static volatile boolean running;
+    /** Trajeto apagado: ignora leituras que cheguem até o serviço parar (protegido por POINTS). */
+    private static boolean discarded;
     private static final long MAX_WAKE_MS = 12 * 60 * 60 * 1000L;
     private static String title = "Gravando atividade";
     private static String text = "Toque para ver distância e ritmo.";
@@ -74,9 +76,18 @@ public class LocationService extends Service implements LocationListener {
         }
         title = intent != null && intent.getStringExtra(EXTRA_TITLE) != null ? intent.getStringExtra(EXTRA_TITLE) : "Gravando atividade";
         Notification n = buildNotification(this);
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-        else startForeground(NOTIFICATION_ID, n);
-        synchronized (POINTS) { if (POINTS.isEmpty()) loadFile(this); }
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            else startForeground(NOTIFICATION_ID, n);
+        } catch (RuntimeException e) { // Android 12+: recriado em segundo plano ou sem a permissão de localização
+            if (running) return START_STICKY;
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        synchronized (POINTS) {
+            discarded = false;
+            if (POINTS.isEmpty()) loadFile(this);
+        }
         if (!running) {
             lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             try {
@@ -89,8 +100,9 @@ public class LocationService extends Service implements LocationListener {
                     wake.acquire(MAX_WAKE_MS);
                 }
                 clock.postDelayed(tick, 1000L);
-            } catch (SecurityException e) {
+            } catch (SecurityException | IllegalArgumentException e) { // sem permissão ou aparelho sem GPS
                 stopSelf();
+                return START_NOT_STICKY;
             }
         }
         return START_STICKY;
@@ -132,10 +144,13 @@ public class LocationService extends Service implements LocationListener {
     @Override
     public void onLocationChanged(Location l) {
         double[] p = {l.getLatitude(), l.getLongitude(), (double) l.getTime(), l.hasAltitude() ? l.getAltitude() : 0, l.hasAccuracy() ? l.getAccuracy() : 0};
-        synchronized (POINTS) { POINTS.add(p); }
-        try (FileOutputStream out = openFileOutput(FILE, Context.MODE_APPEND)) {
-            out.write(line(p).getBytes("UTF-8"));
-        } catch (IOException ignored) { }
+        synchronized (POINTS) {
+            if (discarded) return;
+            POINTS.add(p);
+            try (FileOutputStream out = openFileOutput(FILE, Context.MODE_APPEND)) {
+                out.write(line(p).getBytes("UTF-8"));
+            } catch (IOException ignored) { }
+        }
         MainActivity.onGpsFix();
     }
 
@@ -190,7 +205,10 @@ public class LocationService extends Service implements LocationListener {
     }
 
     static void clear(Context c) {
-        synchronized (POINTS) { POINTS.clear(); }
-        new File(c.getFilesDir(), FILE).delete();
+        synchronized (POINTS) {
+            discarded = true;
+            POINTS.clear();
+            new File(c.getFilesDir(), FILE).delete();
+        }
     }
 }

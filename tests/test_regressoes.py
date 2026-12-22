@@ -1,0 +1,386 @@
+# Regressões da rodada 1: cada bloco reproduz um defeito já corrigido, com dados fictícios.
+# Executar após: python3 tools/build_web.py --repo dono/repositorio
+# Um bloco que falha não impede os outros; o resumo lista todas as falhas.
+import datetime as dt, functools, http.server, json, os, sys, threading, time, traceback
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools/corridas'))
+CHROME = os.environ.get('ATLAS_CHROMIUM') or None
+AUDIT = (ROOT / 'tests/a11y_audit.js').read_text(encoding='utf-8')
+ok, falhas = 0, []
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+B = f'http://127.0.0.1:{srv.server_address[1]}/'
+SAUDE, FIN, PUB = 'site/web/saude.html', 'site/web/financas.html', 'build-web/public-site/'
+
+# Serviço de GPS do Android simulado: os pontos sobrevivem ao fechamento da página.
+GPS = """(()=>{const L=window.localStorage,K='__gps',S=()=>JSON.parse(L.getItem(K)||'{"run":false,"pts":[]}'),W=s=>L.setItem(K,JSON.stringify(s));window.__calls=[];
+window.__push=a=>{const s=S();s.pts.push(...a);W(s)};window.__kill=()=>W({...S(),run:false});window.__gps=S;
+window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',deviceLockAvailable:()=>false,deviceLockEnabled:()=>false,setReminders:()=>{},
+gpsPermission:()=>'granted',gpsRequest:()=>{},gpsStart:()=>{W({...S(),run:true});window.__calls.push('start');return true},gpsStop:()=>W({...S(),run:false}),
+gpsRunning:()=>S().run||S().pts.length>0,gpsPoints:f=>JSON.stringify(S().pts.slice(f)),gpsClear:()=>{W({run:false,pts:[]});window.__calls.push('clear')}}})();"""
+
+
+def check(cond, label):
+    global ok
+    assert cond, label
+    ok += 1
+    print('OK', label)
+
+
+def until(p, expr, seconds=8):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if p.evaluate('()=>{try{return !!(' + expr + ')}catch{return false}}'):
+                return
+        except Exception:
+            pass
+        time.sleep(.1)
+    raise AssertionError('tempo esgotado: ' + expr)
+
+
+def goto(c, path):
+    p = c.new_page()
+    p.set_default_timeout(8000)
+    p.on('dialog', lambda d: d.accept())
+    p.goto(B + path)
+    return p
+
+
+def begin(p):
+    p.wait_for_selector('#atlas-overlay h1')
+    for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
+        cb.check()
+    p.get_by_role('button', name='Concordo e quero continuar').click()
+    p.locator('#atlas-overlay button', has_text='Começar').click()
+    until(p, "typeof mutate==='function'")
+    return p
+
+
+def title(p):
+    return p.locator('#atlas-overlay h1').inner_text()
+
+
+def abas(b):
+    c = b.new_context()
+    row = "id=>mutate(s=>s.rows.push({id,title:id,type:'Despesa',category:'Outros',date:'2026-01-02',amount:1000,status:'pending'}))"
+    a = begin(goto(c, FIN))
+    a.evaluate(row, 'aba-A')
+    a.evaluate('atlasShell.flush()')
+    z = goto(c, FIN)
+    until(z, "document.querySelector('#atlas-overlay h1')?.textContent.includes('outra aba')")
+    check(z.evaluate("typeof mutate==='undefined'"), 'duas abas: a segunda não abre os dados sem confirmação')
+    z.get_by_role('button', name='Usar nesta aba').click()
+    until(z, "typeof mutate==='function'")
+    until(a, "document.querySelector('#atlas-overlay h1').textContent==='Aberto em outra aba'")
+    z.evaluate(row, 'aba-B')
+    z.evaluate('atlasShell.flush()')
+    a.evaluate(row, 'fora-de-hora')
+    a.evaluate('atlasShell.flush()')
+    z.reload()
+    until(z, "typeof mutate==='function'")
+    check(z.evaluate('state.rows.map(r=>r.title)') == ['aba-A', 'aba-B'], 'duas abas: nenhum registro é perdido')
+    c.close()
+
+
+def foco(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = goto(c, 'site/web/foco.html')
+    p.wait_for_selector('#atlas-overlay h1')
+    p.keyboard.press('Escape')
+    check(title(p) == 'Antes de começar' and p.locator('#atlas-overlay').is_visible(), 'Esc não dispensa o consentimento')
+    begin(p)
+    p.focus('#atlas-menu-btn')
+    p.keyboard.press('Enter')
+    p.keyboard.press('Escape')
+    check(p.locator('#atlas-overlay').is_hidden() and p.evaluate("document.activeElement.id") == 'atlas-menu-btn', 'menu: Esc fecha e devolve o foco ao ☰')
+    p.locator('#atlas-tools .atlas-tbtn').first.click()
+    p.wait_for_timeout(100)
+    for tecla in ['Tab'] * 25 + ['Shift+Tab'] * 25:
+        p.keyboard.press(tecla)
+        assert p.evaluate("!!document.activeElement.closest('#atlas-sheet')"), 'folha: foco escapou com ' + tecla
+    check(True, 'folha de ferramentas: Tab não sai do painel aberto')
+    p.keyboard.press('Escape')
+    p.evaluate("mutate(s=>s.rows.push({id:'t1',title:'Teste',date:today(),priority:'Normal',status:'pending'}))")
+    p.locator('#rows .atlas-dots').first.click()
+    p.keyboard.press('Escape')
+    check(p.locator('#atlas-acts').is_hidden() and p.evaluate("document.activeElement.classList.contains('atlas-dots')"), 'ações "⋯": Esc devolve o foco')
+    c.close()
+
+
+def impressao(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = begin(goto(c, 'site/web/gestao.html'))
+    p.evaluate("window.print=()=>{window.__pr=1}")
+    p.click('#atlas-menu-btn')
+    p.locator('#atlas-overlay button', has_text='Assinar documento').click()
+    p.fill('#atlas-s-tit', 'Termo de teste')
+    p.fill('#atlas-s-txt', 'Texto fictício.')
+    p.fill('#atlas-s-nome', 'Pessoa Fictícia')
+    q = p.locator('.atlas-pad').bounding_box()
+    p.locator('.atlas-pad').scroll_into_view_if_needed()
+    q = p.locator('.atlas-pad').bounding_box()
+    p.mouse.move(q['x'] + 20, q['y'] + 20)
+    p.mouse.down()
+    p.mouse.move(q['x'] + 90, q['y'] + 40, steps=4)
+    p.mouse.up()
+    p.check('#atlas-s-ac')
+    p.click('#atlas-s-go')
+    p.wait_for_selector('#atlas-overlay .atlas-code')
+    p.evaluate("()=>{const f=t=>[...document.querySelectorAll('#atlas-overlay button')].find(x=>x.textContent.startsWith(t)).click();f('Salvar PDF');setTimeout(()=>f('Fechar'),100)}")
+    p.wait_for_timeout(1000)
+    check(p.evaluate("window.__pr===1&&!document.body.classList.contains('atlas-locked')"), 'fechar logo depois de gerar o PDF não trava o app')
+    c.close()
+
+
+def escuro(b):
+    for tema in ('dark', 'light'):
+        c = b.new_context(viewport={'width': 320, 'height': 700}, color_scheme=tema)
+        p = goto(c, SAUDE)
+        p.wait_for_selector('#atlas-overlay h1')
+        p.get_by_role('button', name='Concordo e quero continuar').click()
+        r = p.evaluate(AUDIT)
+        begin(p)
+        p.click('#atlas-menu-btn')
+        p.get_by_role('button', name='Meus dados').click()
+        r += p.evaluate(AUDIT)
+        r = [x for x in r if 'atlas-brand' not in x[1]]  # o filtro de brilho do tema escuro não entra no cálculo da auditoria
+        check(not r, f'{tema}: consentimento com erro e Meus dados legíveis {json.dumps(r[:4], ensure_ascii=False)}')
+        c.close()
+
+
+def pontos(t0, n, de=0):
+    return [[-29.68 + (de + i) * 6 / 111320, -53.8, t0 + i * 2000, 80, 4] for i in range(n)]
+
+
+def gravar(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    return c, p
+
+
+def gps_pausa(b):
+    c, p = gravar(b)
+    p.click('#a64rec')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    agora = int(time.time() * 1000)
+    p.evaluate('a=>__push(a)', pontos(agora - 500000, 200))
+    until(p, 'A64.state().pts.length===200')
+    p.evaluate('A64.pauseRec()')
+    p.evaluate('atlasShell.flush()')
+    p.wait_for_timeout(300)
+    p.close()  # o Android fechou a tela durante a pausa; o serviço continua e registra a caminhada até o carro
+    p = goto(c, SAUDE)
+    until(p, "typeof A64!=='undefined'&&A64.state()")
+    na_pausa = int(time.time() * 1000) + 50
+    p.evaluate('a=>__push(a)', [[-29.6, -53.8, na_pausa + i * 100, 80, 4] for i in range(3)])
+    p.wait_for_timeout(1700)
+    check(p.evaluate('A64.state().paused&&A64.state().pts.length') == 200, 'gravação pausada: reabrir o app mantém o trajeto')
+    check(p.evaluate('Date.now()-A64.state().pauseAt') > 500, 'gravação pausada: o tempo de pausa continua contando ao reabrir')
+    p.evaluate('A64.pauseRec()')
+    p.evaluate('atlasShell.flush()')
+    p.wait_for_timeout(300)
+    p.reload()
+    until(p, "typeof A64!=='undefined'&&A64.state()")
+    p.wait_for_timeout(300)
+    n = p.evaluate('A64.state().pts.length')
+    check(n == 200, f'pontos captados durante a pausa não entram no trajeto ({n})')
+    p.evaluate("A64.finishRec()")
+    a = p.evaluate('state.act64.acts.at(-1)')
+    check(a and abs(a['dist'] - 199 * 6) < 40, 'distância completa depois de pausar, fechar, reabrir e concluir')
+    c.close()
+
+
+def gps_recupera(b):
+    c, p = gravar(b)
+    p.click('#a64rec')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 300000, 100))
+    until(p, 'A64.state().pts.length===100')
+    p.evaluate('__kill()')
+    p.reload()
+    until(p, "typeof A64!=='undefined'&&A64.state()")
+    check(p.evaluate("__calls.includes('start')&&!__calls.includes('clear')&&__gps().run"), 'gravação recuperada volta a registrar o GPS, sem apagar o trajeto')
+    # falha ao salvar: a única cópia do trajeto não pode sumir
+    r = p.evaluate("(()=>{const s=save;save=()=>{throw Error('sem espaço')};const r=A64.finishRec();save=s;return r})()")
+    check('sem espaço' in r.get('error', '') and p.evaluate('__gps().pts.length===100&&A64.state()?.pts.length===100'), 'falha ao salvar mantém a gravação em pausa')
+    check(p.evaluate("(()=>{const r=A64.finishRec();return !!r.a&&state.act64.acts.length===1&&__gps().pts.length===0})()"), 'na segunda tentativa a atividade é salva e o arquivo temporário é apagado')
+    c.close()
+
+
+def gps_pausa_automatica(b):
+    c, p = gravar(b)
+    p.evaluate("mutate(s=>{s.rua93={ap:true}})")
+    p.click('#a64rec')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    t0 = int(time.time() * 1000) - 900000
+    ida = pontos(t0, 60)
+    parado = [[ida[-1][0], -53.8, ida[-1][2] + 2000 * (i + 1), 80, 4] for i in range(10)]
+    p.evaluate('a=>__push(a)', ida + parado)
+    until(p, 'A64.state().paused&&A64.state().auto93')
+    p.evaluate('atlasShell.flush()')
+    p.wait_for_timeout(300)
+    p.close()  # o Android fechou a tela no semáforo; a pessoa seguiu correndo com o serviço ligado
+    p = goto(c, SAUDE)
+    until(p, "document.querySelector('#atlas-menu-btn')||document.querySelector('#atlas-overlay')")
+    p.close()
+    c.add_init_script("if(!localStorage.getItem('__volta')){localStorage.setItem('__volta','1');__push(" + json.dumps(pontos(parado[-1][2] + 2000, 200, 60)) + ")}")
+    p = goto(c, SAUDE)
+    until(p, "typeof A64!=='undefined'&&A64.state()")
+    p.wait_for_timeout(500)
+    d = p.evaluate('A64.state().sum.dist')
+    check(d > 1450, f'pausa automática: o trecho corrido com a tela fechada entra no trajeto ({round(d)} m)')
+    ms = p.evaluate('A64.state().pausedMs')
+    check(0 <= ms < 60000, f'pausa automática: só o tempo parado é descontado ({ms} ms)')
+    c.close()
+
+
+def gps_avisos(b):
+    c, p = gravar(b)
+    p.click('#a64rec')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 60000, 5))
+    until(p, 'A64.state().pts.length===5')
+    fim = "document.querySelector('#a64dlg [data-a64=finish]')"
+    p.evaluate(fim + '.click()')
+    check(p.evaluate("!!A64.state()&&/descartar/i.test(" + fim + ".textContent)"), 'trajeto curto: avisa antes de descartar')
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 50000, 24, 5))
+    until(p, 'A64.state().pts.length>25')
+    p.evaluate("()=>{window.__s=save;save=()=>{throw Error('sem espaço')};" + fim + ".click()}")
+    p.wait_for_timeout(500)
+    check(p.locator('#a64msg').is_visible() and 'sem espaço' in p.inner_text('#a64msg'), 'falha ao salvar pelo botão Concluir: o aviso fica na tela')
+    p.evaluate("()=>{save=window.__s;" + fim + ".click()}")
+    until(p, 'state.act64.acts.length===1&&!A64.state()')
+    check(True, 'depois do aviso, Concluir salva a atividade')
+    c.close()
+
+
+def abas_gravando(b):
+    c = b.new_context()
+    a = begin(goto(c, SAUDE))
+    a.evaluate("A64.startRec('run')")
+    a.evaluate('L=>L.forEach(A64.feed)', pontos(int(time.time() * 1000) - 60000, 5))
+    z = goto(c, SAUDE)
+    until(z, "document.querySelector('#atlas-overlay h1')?.textContent.includes('outra aba')")
+    z.get_by_role('button', name='Usar nesta aba').click()
+    until(z, "typeof A64!=='undefined'&&A64.state()")
+    check(z.evaluate('A64.state().pts.length') == 5, 'troca de aba durante a gravação: nenhum ponto é perdido')
+    until(a, "document.querySelector('#atlas-overlay h1').textContent==='Aberto em outra aba'")
+    check(a.evaluate('!A64.state()'), 'troca de aba: a aba antiga para de gravar')
+    a.get_by_role('button', name='Usar nesta aba').click(timeout=3000)
+    until(a, "document.querySelector('#atlas-overlay h1')?.textContent==='Já aberto em outra aba'")
+    check(True, 'troca de aba com gravação aberta: o botão da aba antiga responde')
+    c.close()
+
+
+def calendario(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    dia = (dt.date.today() + dt.timedelta(days=9)).isoformat()
+    mau = '<img src=x onerror="window.__xss=1">'
+    base = {'data': dia, 'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste'}
+    corridas = {'versao': 1, 'atualizado': dia, 'corridas': [
+        {**base, 'id': 'p1', 'nome': 'Prova Preço', 'preco': {'de': mau, 'moeda': 'BRL'}, 'verificado': mau},
+        {**base, 'id': 'p2', 'nome': 'Prova Normal', 'preco': {'de': 90, 'ate': 120, 'moeda': 'BRL'}, 'verificado': dia},
+        {**base, 'id': 'p3', 'nome': 'Prova Data Impossível', 'data': f'{dt.date.today().year + 1}-13-01'}]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=corridas, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(d=>/Calendário/.test(d.querySelector('summary')?.textContent||''));d.open=true;d.dispatchEvent(new Event('toggle'))}")
+    until(p, "document.querySelectorAll('.rc81').length>=2")
+    p.wait_for_timeout(300)
+    check(p.evaluate("!window.__xss&&!document.querySelector('.rc81 img')"), 'calendário: preço com HTML não executa código')
+    txt = p.evaluate("[...document.querySelectorAll('.rc81')].map(x=>x.textContent).join(' ')")
+    check('90,00' in txt and 'Prova Preço' in txt, 'calendário: prova com campo inválido continua listada e preço válido aparece')
+    c.close()
+    import coletar
+    ruim = dict(corridas['corridas'][0])
+    ruim.pop('verificado')
+    try:
+        coletar.validar(ruim)
+        aceitou = True
+    except AssertionError:
+        aceitou = False
+    coletar.validar(corridas['corridas'][1])
+    check(not aceitou, 'coletor: recusa preço que não é número')
+
+
+def backup(b):
+    c = b.new_context()
+    p = begin(goto(c, SAUDE))
+    r = p.evaluate("""()=>{const base=JSON.parse(JSON.stringify(state)),inc={...JSON.parse(JSON.stringify(state)),workout8:[{name:'Agachamento',sets:3,reps:10}],prefs:{goal:222},ev73:{auto:false,hrEasy:true},wx87:{on:true,d:{}},
+     act64:{acts:[],gear:[],segs:[],goal:{run:30,ride:0,walk:0,hike:0},prefs:{voice:false}}};
+     const novo=mergeBackup(base,inc),meu=mergeBackup({...base,prefs:{goal:99},workout8:[{name:'Remada',sets:1,reps:5}],ev73:{auto:true,hrEasy:false}},inc);validate(novo);return {novo,meu}}""")
+    n, m = r['novo'], r['meu']
+    check(n.get('workout8') and n.get('prefs', {}).get('goal') == 222 and n.get('ev73', {}).get('auto') is False and n['act64']['goal']['run'] == 30 and n['act64']['prefs']['voice'] is False, 'trocar de celular: ficha, metas e preferências vêm no backup')
+    check(m['prefs']['goal'] == 99 and m['workout8'][0]['name'] == 'Remada' and m['ev73']['auto'] is True, 'importar backup não substitui o que já existe no aparelho')
+    check(n['wx87']['on'] is False, 'importar backup não liga o envio de localização do clima')
+    c.close()
+
+
+def telas(b):
+    for w in (320, 390):
+        c = b.new_context(viewport={'width': w, 'height': 700})
+        p = begin(goto(c, SAUDE))
+        p.evaluate("A64.show('Tela 1','<button>x</button>')")
+        p.evaluate("document.querySelector('#a64dlg .a64-x').focus()")
+        p.evaluate("A64.show('Tela 2','<button>y</button>')")
+        check(p.evaluate("document.activeElement.id") == 'a64title', f'{w}px: trocar de tela em Atividades leva o foco ao título')
+        r = p.evaluate("""()=>{A64.show('Abas','<div class="a64-tabs"><button>Atividades</button><button>Progresso</button><button>Segmentos</button><button>Equipamentos</button></div>');
+         return [...document.querySelectorAll('#a64dlg .a64-tabs button,#a64dlg .a64-x,#a64dlg .a64-back')].filter(e=>e.offsetParent).map(e=>[e.textContent,Math.round(e.getBoundingClientRect().height),e.scrollWidth<=e.clientWidth])}""")
+        check(all(h >= 44 and cabe for _, h, cabe in r), f'{w}px: abas inteiras e alvos de 44px {r}')
+        c.close()
+
+
+def publico(b):
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    for pagina in ('index.html', 'web/index.html', 'web/saude.html', 'web/vida.html'):
+        p = goto(c, PUB + pagina)
+        icone = p.evaluate("document.querySelector('link[rel=icon]')?.href||''")
+        check(icone and p.request.get(icone).ok, f'{pagina}: ícone da aba existe')
+        if 'vida' not in pagina:
+            check(p.locator('meta[name=description]').count() == 1 and p.locator('meta[name=theme-color]').count() == 1, f'{pagina}: descrição e cor do tema')
+        if 'index' in pagina:
+            img = p.get_attribute('meta[property="og:image"]', 'content')
+            check(img.startswith('https://') and (ROOT / PUB / 'web' / img.rsplit('/', 1)[1]).is_file(), f'{pagina}: imagem do convite publicada')
+            check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('summary,footer a')].every(e=>e.getBoundingClientRect().height>=44)"), f'{pagina}: 320px sem rolagem lateral e alvos de 44px')
+            check(not p.evaluate(AUDIT), f'{pagina}: auditoria de acessibilidade')
+    p = goto(c, PUB + 'index.html')
+    icone = "getComputedStyle(document.querySelector('#hubSound .hub-stop')).display!=='none'"
+    check(not p.evaluate(icone), 'som parado: ícone de tocar')
+    p.click('#hubSound')
+    until(p, icone)
+    check(True, 'som tocando: ícone muda mesmo sem o texto')
+    c.route('**/*.mp3', lambda r: r.abort())
+    p = goto(c, PUB + 'index.html')
+    p.click('#hubSound')
+    until(p, "document.getElementById('hubSoundStatus').getBoundingClientRect().width>50")
+    check('Não foi possível' in p.inner_text('#hubSoundStatus') and p.inner_text('#hubSound .hub-sound-text') == 'Ouvir MR', 'falha no som aparece na tela e o botão volta ao início')
+    conf = p.evaluate("t=>JSON.parse(new DOMParser().parseFromString(t,'text/html').getElementById('atlas-config').textContent)", (ROOT / 'build-web/hub/www/index.html').read_text(encoding='utf-8'))
+    check([x['id'] for x in conf['products']] == json.loads((ROOT / 'atlas.config.json').read_text(encoding='utf-8'))['publicProductIds'], 'APK do MR: convite só oferece apps públicos')
+    c.close()
+
+
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, backup, telas, publico]
+with sync_playwright() as pw:
+    navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+    for bloco in BLOCOS:
+        try:
+            bloco(navegador)
+        except Exception as e:
+            falhas.append(bloco.__name__)
+            print('FALHA', bloco.__name__, '-', str(e).splitlines()[0][:400] if str(e) else traceback.format_exc()[-400:])
+    navegador.close()
+srv.shutdown()
+print(f'RESUMO: {ok} verificações aprovadas' + (f'; blocos com falha: {", ".join(falhas)}' if falhas else ''))
+sys.exit(1 if falhas else 0)
