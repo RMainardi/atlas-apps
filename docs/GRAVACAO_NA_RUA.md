@@ -1,0 +1,13 @@
+# Gravação na rua (saúde.ia, ciclo 93)
+
+- **Primeira posição errada:** se o GPS começava em um ponto distante, o app descartava todas as leituras seguintes e a distância ficava em 0,00. Agora 5 leituras coerentes seguidas substituem o início errado.
+- **Distância:** posição suavizada em janelas de ±3 s, e nada é somado com a pessoa parada. Em simulação com ruído de GPS, o maior erro médio caiu de 19% para 2,4%. Trajetos com pontos espaçados (relógio, GPX) não mudam.
+- **Atividades já salvas não são recalculadas.**
+- **Tela bloqueada:** a notificação mostra distância, tempo, ritmo e etapa do treino, com botão Pausar/Continuar.
+- **Relógio do treino:** o serviço do Android marca cada segundo, com a CPU acordada (WAKE_LOCK, só durante a gravação, no máximo 12 h). Os avisos de etapa não dependem de sinal de GPS.
+- **Voz e música:** o app pede ao Android que baixe a música só enquanto fala (Android 8 ou mais novo).
+- **Pausa automática:** opcional, desligada por padrão. Para depois de 10 s em um raio de 7 m; volta ao sair 12 m do ponto. Não atua em treinos com etapas, na esteira nem em trilha.
+- **Como foi?:** ao terminar, um toque registra o esforço, que alimenta a carga de treino.
+
+O teste no emulador (tests/emulator_smoke.py) grava uma corrida, apaga a tela e confere a distância na notificação.
+Teste rápido de um app: rodar o workflow com `so_app=saude`.
