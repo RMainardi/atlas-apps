@@ -191,6 +191,50 @@ def seed_record(title):
     return find_scrolling(title)
 
 
+def gps_note():
+    """Texto da notificação de gravação, como aparece na tela bloqueada."""
+    log = adb('shell', 'dumpsys', 'notification', '--noredact', check=False)
+    m = re.search(r'android\.text=String \(([\d.]+,\d\d km[^)]*)\)', log)
+    return m.group(1) if m else ''
+
+
+def walk(first, count):
+    """Simula uma corrida de 3 m/s com leituras de GPS a cada segundo."""
+    for i in range(first, first + count):
+        adb('emu', 'geo', 'fix', '-53.8100', f'{-29.6900 + i * 0.000027:.6f}', check=False)
+        time.sleep(1)
+
+
+def record_screen_off():
+    """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
+    btn = next((n for _ in range(6) for n in nodes() if label(n).strip() in ('● Gravar', 'Gravar', 'Gravar atividade')), None)
+    if btn is None:
+        shot('saude-4-sem-gravar'); report.append('AVISO saude: botão Gravar não encontrado, gravação não testada'); print(report[-1], flush=True); return
+    tap(btn); time.sleep(2)
+    run = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip().endswith('Corrida')), None)
+    if run is None:
+        shot('saude-4-esportes'); report.append('AVISO saude: opção Corrida não encontrada, gravação não testada'); print(report[-1], flush=True); return
+    tap(run); time.sleep(3)
+    walk(0, 15)
+    shot('saude-4-gravando')
+    adb('shell', 'input', 'keyevent', '223', check=False)  # apaga a tela
+    time.sleep(2)
+    asleep = 'Awake' not in adb('shell', 'dumpsys', 'power', check=False).split('mWakefulness=')[1][:12]
+    walk(15, 8); a = gps_note()
+    walk(23, 25); b = gps_note()
+    adb('shell', 'input', 'keyevent', '224', check=False); adb('shell', 'wm', 'dismiss-keyguard', check=False); time.sleep(2)
+    shot('saude-4-depois-da-tela-apagada')
+    km = [float(x.split(' km')[0].replace('.', '').replace(',', '.')) if x else 0 for x in (a, b)]
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao gravar com a tela apagada'); return
+    if asleep and km[1] > km[0] > 0:
+        ok(f'saude: grava com a tela apagada e mostra na notificação ({a} → {b})')
+    else:
+        diag(pkg); bad(f'saude: gravação com a tela apagada não avançou (tela apagada: {asleep}; antes: {a!r}; depois: {b!r})')
+
+
 def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
@@ -207,6 +251,9 @@ def upgrade_from_release(app):
     if app == 'saude':
         try:
             seeded = seed_record(title)
+            if not seeded:  # toques perdidos no emulador: recomeça uma vez do zero
+                adb('shell', 'pm', 'clear', pkg, check=False); launch(pkg); time.sleep(10)
+                seeded = seed_record(title)
         except Exception as e:
             print('registro na versão publicada:', e)
         if not seeded:
@@ -247,6 +294,8 @@ def main():
             smoke(app)
             if app in ('saude', 'financas'):
                 retention(app)
+            if app == 'saude':
+                record_screen_off()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')
         finally:

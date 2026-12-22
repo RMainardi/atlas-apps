@@ -13,8 +13,10 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -30,13 +32,28 @@ import java.util.Locale;
  */
 public class LocationService extends Service implements LocationListener {
     static final String ACTION_STOP = "br.com.atlasia.shell.GPS_STOP";
+    static final String ACTION_PAUSE = "br.com.atlasia.shell.GPS_PAUSE";
     static final String EXTRA_TITLE = "title";
     private static final String CHANNEL = "atlas_gps";
     private static final String FILE = "gps-track.csv";
     private static final int NOTIFICATION_ID = 71;
     private static final ArrayList<double[]> POINTS = new ArrayList<>();
     static volatile boolean running;
+    private static final long MAX_WAKE_MS = 12 * 60 * 60 * 1000L;
+    private static String title = "Gravando atividade";
+    private static String text = "Toque para ver distância e ritmo.";
+    private static boolean paused;
     private LocationManager lm;
+    private PowerManager.WakeLock wake;
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    /** Relógio do treino: sem ele, com a tela apagada e o GPS sem sinal, os avisos de etapa atrasariam. */
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            MainActivity.onGpsTick();
+            clock.postDelayed(this, 1000L);
+        }
+    };
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -47,8 +64,16 @@ public class LocationService extends Service implements LocationListener {
             stopSelf();
             return START_NOT_STICKY;
         }
-        String title = intent != null && intent.getStringExtra(EXTRA_TITLE) != null ? intent.getStringExtra(EXTRA_TITLE) : "Gravando atividade";
-        Notification n = buildNotification(title);
+        if (intent != null && ACTION_PAUSE.equals(intent.getAction())) {
+            MainActivity.onGpsPause();
+            return START_STICKY;
+        }
+        if (!running) {
+            text = "Toque para ver distância e ritmo.";
+            paused = false;
+        }
+        title = intent != null && intent.getStringExtra(EXTRA_TITLE) != null ? intent.getStringExtra(EXTRA_TITLE) : "Gravando atividade";
+        Notification n = buildNotification(this);
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
         else startForeground(NOTIFICATION_ID, n);
         synchronized (POINTS) { if (POINTS.isEmpty()) loadFile(this); }
@@ -57,6 +82,13 @@ public class LocationService extends Service implements LocationListener {
             try {
                 if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper());
                 running = true;
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "saude:gravacao");
+                    wake.setReferenceCounted(false);
+                    wake.acquire(MAX_WAKE_MS);
+                }
+                clock.postDelayed(tick, 1000L);
             } catch (SecurityException e) {
                 stopSelf();
             }
@@ -64,19 +96,34 @@ public class LocationService extends Service implements LocationListener {
         return START_STICKY;
     }
 
-    private Notification buildNotification(String title) {
+    /** Distância, tempo e ritmo na notificação, visíveis com a tela bloqueada. */
+    static void note(Context c, String newTitle, String newText, boolean isPaused) {
+        if (!running) return;
+        title = newTitle;
+        text = newText;
+        paused = isPaused;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(c));
+    }
+
+    private static Notification buildNotification(Context c) {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Gravação de atividade", NotificationManager.IMPORTANCE_LOW));
             }
         }
-        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pi = PendingIntent.getActivity(this, 7, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+        Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, 7, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
+        PendingIntent pause = PendingIntent.getService(c, 8, new Intent(c, LocationService.class).setAction(ACTION_PAUSE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return b.setSmallIcon(R.drawable.ic_stat_atlas)
                 .setContentTitle(title)
-                .setContentText("Toque para ver distância e ritmo.")
+                .setContentText(text)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .addAction(new Notification.Action.Builder(null, paused ? "Continuar" : "Pausar", pause).build())
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
@@ -99,6 +146,8 @@ public class LocationService extends Service implements LocationListener {
     @Override
     public void onDestroy() {
         if (lm != null) lm.removeUpdates(this);
+        clock.removeCallbacks(tick);
+        if (wake != null && wake.isHeld()) wake.release();
         running = false;
         super.onDestroy();
     }

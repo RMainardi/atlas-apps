@@ -68,6 +68,8 @@ public class MainActivity extends Activity {
     private static final int REQ_BLE = 46;
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private TextToSpeech tts;
+    private android.media.AudioFocusRequest voiceFocus;
+    private final java.util.concurrent.atomic.AtomicInteger voicePending = new java.util.concurrent.atomic.AtomicInteger();
     private boolean ttsReady;
     private final List<String> ttsQueue = new ArrayList<>();
     private static final long RELOCK_MS = 3 * 60 * 1000L;
@@ -194,6 +196,18 @@ public class MainActivity extends Activity {
         return getPackageName().endsWith(".saude");
     }
 
+    private static void gpsCall(String fn) {
+        MainActivity a = current.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            if (a.web != null) a.web.evaluateJavascript("window.atlasShell&&atlasShell." + fn + "&&atlasShell." + fn + "()", null);
+        });
+    }
+
+    static void onGpsTick() { gpsCall("onGpsTick"); }
+
+    static void onGpsPause() { gpsCall("onGpsPause"); }
+
     /** Chamado pelo serviço de localização a cada leitura: mantém a gravação e os avisos de voz em dia com a tela desligada. */
     static void onGpsFix() {
         MainActivity a = current.get();
@@ -215,6 +229,32 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    private android.media.AudioAttributes voiceAttributes() {
+        return new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build();
+    }
+
+    /** Fala por cima da música: pede ao Android para baixar o volume dela só enquanto a voz toca. */
+    private void utter(String text) {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && am != null) {
+            if (voiceFocus == null) {
+                voiceFocus = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        .setAudioAttributes(voiceAttributes()).build();
+            }
+            am.requestAudioFocus(voiceFocus);
+        }
+        voicePending.incrementAndGet();
+        if (tts.speak(text, TextToSpeech.QUEUE_ADD, null, "atlas") != TextToSpeech.SUCCESS) voiceDone();
+    }
+
+    private void voiceDone() {
+        if (voicePending.updateAndGet(n -> Math.max(0, n - 1)) > 0) return;
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && am != null && voiceFocus != null) am.abandonAudioFocusRequest(voiceFocus);
+    }
+
     private void speakNow(String text) {
         if (tts == null) {
             ttsQueue.add(text);
@@ -222,13 +262,19 @@ public class MainActivity extends Activity {
                 ttsReady = status == TextToSpeech.SUCCESS;
                 if (ttsReady) {
                     tts.setLanguage(new Locale("pt", "BR"));
-                    for (String q : ttsQueue) tts.speak(q, TextToSpeech.QUEUE_ADD, null, "atlas");
+                    tts.setAudioAttributes(voiceAttributes());
+                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        @Override public void onStart(String id) { }
+                        @Override public void onDone(String id) { voiceDone(); }
+                        @Override public void onError(String id) { voiceDone(); }
+                    });
+                    for (String q : ttsQueue) utter(q);
                 }
                 ttsQueue.clear();
             });
             return;
         }
-        if (ttsReady) tts.speak(text, TextToSpeech.QUEUE_ADD, null, "atlas");
+        if (ttsReady) utter(text);
         else if (ttsQueue.size() < 10) ttsQueue.add(text);
     }
 
@@ -571,6 +617,12 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(it);
             else startService(it);
             return true;
+        }
+
+        @JavascriptInterface
+        public void gpsNote(final String title, final String text, final boolean paused) {
+            if (!gpsAllowedApp() || title == null || text == null || title.length() > 60 || text.length() > 120) return;
+            runOnUiThread(() -> LocationService.note(MainActivity.this, title, text, paused));
         }
 
         @JavascriptInterface
