@@ -198,10 +198,17 @@ def gps_note():
     return m.group(1) if m else ''
 
 
+MOCK = [False]
+
+
 def walk(first, count):
     """Simula uma corrida de 3 m/s com leituras de GPS a cada segundo."""
     for i in range(first, first + count):
-        adb('emu', 'geo', 'fix', '-53.8100', f'{-29.6900 + i * 0.000027:.6f}', check=False)
+        lat = f'{-29.6900 + i * 0.000027:.6f}'
+        if MOCK[0]:
+            adb('shell', 'cmd', 'location', 'providers', 'set-test-provider-location', 'gps', '--location', f'{lat},-53.8100', '--accuracy', '4', check=False)
+        else:
+            adb('emu', 'geo', 'fix', '-53.8100', lat, check=False)
         time.sleep(1)
 
 
@@ -235,6 +242,19 @@ def record_screen_off():
         shot('saude-4-sem-gravar'); print('botões na tela:', [label(n).strip()[:40] for n in nodes() if n.get('class') == 'android.widget.Button'][:40], flush=True)
         report.append('AVISO saude: não foi possível iniciar a gravação pela tela, gravação não testada'); print(report[-1], flush=True); return
     walk(0, 15)
+    first = gps_note()
+    if not first or first.startswith('0,00'):
+        # o emulador nem sempre entrega “geo fix”: mostra o que o Android recebeu e usa o provedor de teste do próprio sistema
+        print('GPS do emulador sem movimento:', first, '|', adb('emu', 'geo', 'fix', '-53.8100', '-29.6890', check=False).strip(), flush=True)
+        print('\n'.join(l.strip()[:200] for l in adb('shell', 'dumpsys', 'location', check=False).splitlines() if 'last location' in l.lower() or 'Location[' in l)[:1500], flush=True)
+        for cmd in (['appops', 'set', 'com.android.shell', 'android:mock_location', 'allow'],
+                    ['cmd', 'location', 'providers', 'add-test-provider', 'gps'],
+                    ['cmd', 'location', 'providers', 'set-test-provider-enabled', 'gps', 'true']):
+            r = subprocess.run(['adb', 'shell', *cmd], capture_output=True, text=True, timeout=60)
+            print(' '.join(cmd), '->', r.returncode, (r.stdout + r.stderr).strip()[:200], flush=True)
+        MOCK[0] = True
+        walk(0, 15)
+        print('com o provedor de teste:', gps_note(), flush=True)
     shot('saude-4-gravando')
     adb('shell', 'input', 'keyevent', '223', check=False)  # apaga a tela
     time.sleep(2)
