@@ -205,18 +205,35 @@ def walk(first, count):
         time.sleep(1)
 
 
+def tap_visible(match, tries=9):
+    """Rola a tela até o botão ficar na área visível e toca nele."""
+    for _ in range(tries):
+        for n in nodes():
+            if n.get('class') == 'android.widget.Button' and match(label(n).strip()):
+                _, top, _, end = map(int, re.findall(r'\d+', n.get('bounds')))
+                if end - top > 40 and top > 250 and end < 2150:
+                    tap(n); time.sleep(2); return True
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400', check=False)
+        time.sleep(1)
+    return False
+
+
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
     pkg = f'{PREFIX}.saude'
     adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
-    btn = next((n for _ in range(6) for n in nodes() if label(n).strip() in ('● Gravar', 'Gravar', 'Gravar atividade')), None)
-    if btn is None:
-        shot('saude-4-sem-gravar'); report.append('AVISO saude: botão Gravar não encontrado, gravação não testada'); print(report[-1], flush=True); return
-    tap(btn); time.sleep(2)
-    run = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip().endswith('Corrida')), None)
-    if run is None:
-        shot('saude-4-esportes'); report.append('AVISO saude: opção Corrida não encontrada, gravação não testada'); print(report[-1], flush=True); return
-    tap(run); time.sleep(3)
+    started = False
+    for _ in range(2):
+        if not tap_visible(lambda t: t.lstrip('● ').startswith('Gravar')):
+            continue
+        if tap_visible(lambda t: t.endswith('Corrida'), 4):
+            started = wait_for('Gravando', 10) is not None
+        if started:
+            break
+        adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
+    if not started:
+        shot('saude-4-sem-gravar'); print('botões na tela:', [label(n).strip()[:40] for n in nodes() if n.get('class') == 'android.widget.Button'][:40], flush=True)
+        report.append('AVISO saude: não foi possível iniciar a gravação pela tela, gravação não testada'); print(report[-1], flush=True); return
     walk(0, 15)
     shot('saude-4-gravando')
     adb('shell', 'input', 'keyevent', '223', check=False)  # apaga a tela
