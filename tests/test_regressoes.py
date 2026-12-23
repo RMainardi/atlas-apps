@@ -1582,9 +1582,10 @@ def casa(b):
     p.click('#fo92 [data-f92=x]')
     # imagem rápida
     p.evaluate("window.open=()=>null;A64.detail(state.act64.acts.find(a=>a.name==='Longa').id)")
+    p.click('#a64dlg [data-a64=share]')
     with p.expect_download():
-        p.click('#a64dlg [data-a64=share]')
-    check('sem o começo e o fim' in p.inner_text('#a64msg'), 'casa: a imagem rápida também sai sem as pontas')
+        p.click('#a64dlg [data-a64=shimg][data-v="0"]')
+    check('sem o começo e o fim' in p.inner_text('#a64body'), 'casa: a imagem rápida também sai sem as pontas')
     c.close()
 
 
@@ -1897,6 +1898,37 @@ def fim_atividade(b):
     check(r[0] == ['Ficou 20 segundos por km mais rápida que a média das suas últimas 3 de distância parecida.'] and r[1] == [] and r[2] == ['Você manteve o ritmo de costume.'], f'fim: compara com distâncias parecidas, e a mais lenta não recebe comentário {r[:3]}')
     check(r[3] == ['Foi a mais longa até agora, com 2,20 km a mais.', 'É a 4ª atividade desta semana.'] and r[4] == ['Você terminou mais rápido do que começou.'], f'fim: mais longa, semana e final forte {r[3:5]}')
     check(r[5] == 'Primeira pedalada registrada' and r[6] == 'Primeira corrida registrada' and r[7] == ['É a 4ª atividade desta semana.'], f'fim: outra modalidade, histórico posterior e atividade sem distância {r[5:]}')
+    c.close()
+
+
+def compartilhar(b):
+    """Compartilhar: a pessoa vê a imagem antes, e ela vai mesmo para a lista de apps; nada sai antes do toque."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},saveImage:(n,m,d,s)=>__env.push(['img',n,m,d.length>5000,s]),saveFile:n=>__env.push(['arq',n]),shareText:(t,w)=>__env.push(['txt',t,w])});")
+    p = begin(goto(c, SAUDE))
+    at = "([id,sport,dist,gain])=>A64.saveAct({id,sport,name:'Teste '+id,start:'2026-12-20T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:2700,elapsed:2700,gain,splits:[],best:{}})"
+    p.evaluate(at, ['c1', 'run', 7500, 0])
+    p.evaluate(at, ['y1', 'yoga', 0, 0])
+    p.evaluate("A64.detail('c1')")
+    p.click('#a64dlg [data-a64=share]')
+    until(p, "document.querySelector('#a64shi')?.naturalWidth===1080")
+    check(p.evaluate('__env.length') == 0, 'compartilhar: abre a prévia, e nada sai sozinho')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.shv button')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'compartilhar: cabe em 320 px, com alvos de 44 px')
+    p.click('[data-a64=shimg][data-v="1"]')
+    p.click('[data-a64=shimg][data-v="0"]')
+    p.click('[data-a64=shtxt]')
+    r = p.evaluate('__env')
+    check(r[0] == ['img', 'atividade-2026-12-20.png', 'image/png', True, True] and r[1][4] is False and len(r) == 3 and r[2][2] is True and '7,50 km em 45:00 (6:00 /km)' in r[2][1], f'compartilhar: imagem para os apps, só salvar e texto {r}')
+    p.click('[data-a64=shfoto]')
+    check(p.locator('#fo92').is_visible(), 'compartilhar: Usar uma foto minha abre o editor')
+    p.click('#fo92 [data-f92=x]')
+    p.click('#a64dlg .a64-back')
+    check(p.inner_text('#a64title') == 'Teste c1' and p.locator('.gl91').count() == 1, 'compartilhar: voltar refaz a atividade inteira, com todas as partes')
+    p.evaluate("()=>{A64.resetNav();__env.length=0;A64.detail('y1')}")
+    p.click('#a64dlg [data-a64=share]')
+    p.click('[data-a64=shtxt]')
+    x = p.evaluate('__env[0][1]')
+    check('45:00' in x and 'km' not in x and '—' not in x and p.locator('[data-a64=shfoto]').count() == 0, f'compartilhar: atividade sem distância não mostra número vazio {x!r}')
     c.close()
 
 
@@ -2436,7 +2468,200 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade]
+def promessas(b):
+    """O que o botão promete é o que a parte Android faz: voz, localização, provas, cópia, arquivos e alarme."""
+    # toda chamada da tela para o Android existe na ponte, e o app enxerga a voz do celular
+    java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
+    ponte = set(re.findall(r'@JavascriptInterface\s+public \S+ (\w+)\(', java))
+    novas = {'gpsOn', 'openSettings', 'speechOk', 'returnAlarm', 'saveImage', 'saveFile', 'shareText', 'speak', 'speakFirst', 'hush', 'gpsRequest', 'gpsPermission', 'setReminders'}
+    check(novas <= ponte, f'promessas: a tela só chama o que existe no Android {novas - ponte}')
+    man = (ROOT / 'app/src/saude/AndroidManifest.xml').read_text(encoding='utf-8')
+    check(re.search(r'<queries>.*android\.intent\.action\.TTS_SERVICE.*</queries>', man, re.S), 'promessas: o app declara que usa a voz do celular (Android 11 ou mais novo)')
+    sim = GPS + """;window.__e=[];window.__on=true;window.__perm='granted';window.__voz=true;Object.assign(window.AtlasNative,{speak:()=>{},speakFirst:()=>{},hush:()=>{},vibrate:()=>{},keepScreenOn:()=>{},
+      gpsOn:()=>__on,gpsPermission:()=>__perm,gpsRequest:()=>__e.push(['pede']),openSettings:w=>__e.push(['config',w]),speechOk:()=>__voz,setReminders:j=>{window.__rem=JSON.parse(j)},
+      returnAlarm:at=>__e.push(['alarme',at]),requestNotificationPermission:()=>__e.push(['notif']),saveFile:n=>__e.push(['arq',n]),saveImage:(n,m,d,s)=>__e.push(['img',n,s]),shareText:()=>{}});"""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(sim)
+    base = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
+    longe = (dt.date.today() + dt.timedelta(days=30)).isoformat()
+    prova = {**base['corridas'][0], 'id': 'pr-longe', 'nome': 'Prova Longe', 'data': longe}
+    cal = {**base, 'corridas': [prova]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps(cal)))
+    p = begin(goto(c, SAUDE))
+
+    # localização do celular desligada
+    p.evaluate("()=>{__on=false;A64.startRec('run','')}")
+    until(p, "!document.getElementById('a64perm').hidden")
+    check('desligada' in p.inner_text('#a64dlg') and p.inner_text('#a64perm') == 'Ligar a localização', 'promessas: localização desligada aparece na gravação')
+    p.click('#a64perm')
+    check(p.evaluate("__e.at(-1)") == ['config', 'local'], 'promessas: o botão abre a localização do celular')
+    p.evaluate("()=>{__on=true;atlasShell.onResume()}")
+    check(p.locator('#a64perm').is_hidden() and 'desligada' not in p.inner_text('#a64dlg'), 'promessas: ao ligar e voltar, o aviso some')
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    until(p, '!A64.state()')
+
+    # permissão negada: uma vez pergunta de novo; de vez, abre as configurações do app; ao voltar, grava
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());__perm='ask';__calls.length=0;__e.length=0;A64.startRec('run','')}")
+    p.evaluate("()=>atlasShell.onGpsPermission(false,false)")
+    p.click('#a64perm')
+    p.evaluate("()=>atlasShell.onGpsPermission(false,true)")
+    p.click('#a64perm')
+    check(p.evaluate("__e") == [['pede'], ['pede'], ['config', 'app']] and not p.evaluate("__calls.includes('start')"), f"promessas: permissão negada de vez abre as configurações do app {p.evaluate('__e')}")
+    p.evaluate("()=>{__perm='granted';atlasShell.onResume()}")
+    until(p, "__calls.includes('start')")
+    check(p.locator('#a64perm').is_hidden() and p.evaluate("!A64.state().err"), 'promessas: ao permitir e voltar, a gravação começa sozinha')
+
+    # hora de voltar sem notificação
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    until(p, '!A64.state()')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());__e.length=0}")
+    p.click('#nav90 .rec90')
+    p.select_option('#vq113', '60')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
+    until(p, "__e.some(x=>x[0]==='notif')")
+    p.evaluate("()=>atlasShell.onNotifyPermission(false)")
+    check('não permite notificações' in p.evaluate("document.body.textContent"), 'promessas: sem notificação, a hora de voltar diz que só toca durante a gravação')
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    until(p, '!A64.state()')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+    # prova salva: só promete aviso com os lembretes ligados, e agenda mesmo a 30 dias
+    p.evaluate("()=>NAV90.go('provas')")
+    p.locator('#rl81 [data-ra=fav]').first.scroll_into_view_if_needed()
+    p.locator('#rl81 [data-ra=fav]').first.click()
+    m = p.inner_text('#rm81')
+    check('ative os lembretes' in m and 'Você recebe' not in m and p.locator('#rml81').is_visible(), f'promessas: prova salva com lembretes desligados oferece ligar {m!r}')
+    check(p.evaluate("document.getElementById('rml81').getBoundingClientRect().height>=44&&document.documentElement.scrollWidth<=320"), 'promessas: o botão dos lembretes tem 44 px e cabe em 320 px')
+    p.click('#rml81')
+    check(title(p) == 'Lembretes', 'promessas: o botão abre a tela de lembretes')
+    p.check('#atlas-rem-on')
+    for d in (3, 5):
+        p.uncheck(f'.atlas-day input[value="{d}"]')
+    p.click('#atlas-overlay .atlas-primary')
+    until(p, "window.__rem&&__rem.some(x=>/Prova Longe/.test(x.body))", 15)
+    r = p.evaluate("__rem.filter(x=>/Prova Longe/.test(x.body)).map(x=>[Math.round((new Date(new Date(x.at).toDateString())-new Date(new Date().toDateString()))/864e5),x.body])")
+    check([x[0] for x in r] == [23, 29] and 'Falta 1 semana' in r[0][1] and 'Amanhã' in r[1][1], f'promessas: avisos de uma semana antes e da véspera já ficam agendados {r}')
+    fav = "()=>document.querySelector('#rl81 [data-ra=fav]').click()"
+    p.evaluate(fav)
+    until(p, "!__rem.some(x=>/Prova Longe/.test(x.body))")
+    p.evaluate(fav)
+    check('Você recebe um aviso uma semana antes e na véspera' in p.locator('#rm81').text_content() and p.locator('#rml81').count() == 0, 'promessas: com lembretes ligados, a tela promete o aviso')
+    until(p, "__rem.some(x=>/Prova Longe/.test(x.body))")
+    check(True, 'promessas: salvar ou tirar a prova refaz os avisos na hora')
+
+    # copiar quando o WebView nega a área de transferência: na página, por cima de uma tela do app e dentro de uma janela
+    for onde, abre in (('no menu', '()=>{}'), ('na página', "()=>{document.getElementById('atlas-overlay').hidden=true;document.body.classList.remove('atlas-locked')}"), ('em Atividades', "()=>A64.show('T','<button>x</button>')")):
+        p.evaluate(abre)
+        r = p.evaluate("""async()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(Error('NotAllowed'))}});let t='';document.addEventListener('copy',()=>{const a=document.activeElement;t=a.value?.slice(a.selectionStart,a.selectionEnd)},{once:true});
+          await atlasShell.copia('texto de teste');return t}""")
+        check(r == 'texto de teste', f'promessas: copiar {onde} funciona mesmo quando o Android nega a área de transferência {r!r}')
+    check(p.evaluate("async()=>{const e=document.execCommand;document.execCommand=()=>false;try{await atlasShell.copia('x');return false}catch{return true}finally{document.execCommand=e}}"), 'promessas: se não copiar, a tela não diz que copiou')
+    web = (ROOT / 'web/saude.html').read_text(encoding='utf-8')
+    check('clipboard.writeText' not in web, 'promessas: todo copiar do Saúde.ia usa o mesmo caminho')
+
+    # imagens vão para a galeria, e a mensagem de arquivo não diz "gerado" antes de a pessoa salvar
+    p.evaluate("()=>{__e.length=0;A64.resetNav();const M=1/111320,t=Date.now()-9e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Rua',src:'gps'}))}")
+    toca = "k=>{const b=document.createElement('button');b.dataset.c84=k;b.dataset.y=new Date().getFullYear();document.body.append(b);b.click();b.remove()}"
+    p.evaluate(toca, 'year')
+    p.evaluate(toca, 'yshare')
+    r = p.evaluate('__e')
+    check(len(r) == 1 and r[0][0] == 'img' and r[0][2] is True, f'promessas: a imagem do ano abre a lista de apps {r}')
+    p.evaluate(toca, 'heat')
+    until(p, "document.querySelector('#a64dlg canvas')?.width>0")
+    p.evaluate('()=>{__e.length=0}')
+    p.evaluate(toca, 'hsave')
+    r = p.evaluate('__e')
+    check(r == [['img', 'mapa-de-calor.jpg', False]], f'promessas: o mapa vai para a galeria {r}')
+    p.evaluate("()=>{__e.length=0;A64.resetNav();A64.detail(state.act64.acts[0].id);const b=document.createElement('button');b.dataset.a64='gpxcasa';b.dataset.id=state.act64.acts[0].id;document.querySelector('#a64dlg').append(b);b.click();b.remove()}")
+    until(p, "__e.some(x=>x[0]==='arq')")
+    check('Escolha onde salvar o GPX' in p.locator('#a64dlg').text_content() and 'GPX exportado' not in p.locator('#a64dlg').text_content(), 'promessas: o GPX pede para escolher onde salvar')
+
+    # celular sem voz em português: "Ouvir exemplo" explica o silêncio
+    p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());__voz=false}")
+    p.click('#nav90 .rec90')
+    p.evaluate("()=>{const c=document.getElementById('a64voice');if(c)c.checked=true;document.getElementById('vo117').click()}")
+    until(p, "/sem voz em português/.test(document.querySelector('#a64dlg').textContent)")
+    check(True, 'promessas: sem voz em português, o app diz como instalar')
+
+    # apagar os dados também desliga o alarme da hora de voltar
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.prompt=()=>'APAGAR';AtlasNative.returnAlarm=at=>{window.name='alarme:'+at}}")
+    p.click('#atlas-menu-btn')
+    p.get_by_role('button', name='Meus dados (exportar ou apagar)').click()
+    p.get_by_role('button', name='Apagar todos os dados').click()
+    until(p, "window.name==='alarme:0'")
+    check(True, 'promessas: apagar os dados desliga o alarme da hora de voltar')
+    c.close()
+
+
+def copia_grande(b):
+    """A cópia de quem tem histórico grande volta inteira, e importar GPX não inventa atividade."""
+    c = b.new_context(viewport={'width': 390, 'height': 800}, accept_downloads=True)
+    p = begin(goto(c, SAUDE))
+    # histórico de três mil atividades: com recuos e quebras de linha, o arquivo passava do limite da própria restauração
+    antes = p.evaluate("""()=>{const M=1/111320,t=Date.now()-9e9,L=[];for(let i=0;i<=1600;i++)L.push([-29.68+i*3*M,-53.8,t+i*1000,50]);const {ll,t:_,z,t0,...r}=A64.buildAct(L,{sport:'run',name:'Rua',src:'gpx'});
+      const s=JSON.parse(JSON.stringify(state));s.act64=A64.base64(s);for(let i=0;i<9000&&JSON.stringify(s,null,2).length<5.2e6;i++){for(let k=0;k<100;k++)s.act64.acts.push({...r,id:'g'+i+'x'+k,src:'manual'});if(s.act64.acts.length>=4900)break}
+      window.__g=s;return [s.act64.acts.length,JSON.stringify(s,null,2).length,JSON.stringify(s).length]}""")
+    with tempfile.TemporaryDirectory() as d:
+        antigo = Path(d) / 'antigo.json'  # arquivo no formato que o app gerava antes, acima de 5 MB
+        antigo.write_text(p.evaluate("()=>{const s=JSON.parse(JSON.stringify(__g));while(JSON.stringify(s,null,2).length<5.1e6)s.act64.acts.forEach(a=>{a.notes+='observação '.repeat(5)});return JSON.stringify(s,null,2)}"), encoding='utf-8')
+        check(antigo.stat().st_size > 5_000_000, f'cópia: arquivo de teste acima de 5 MB {antes}')
+        p.set_input_files('#file', str(antigo))
+        until(p, f"state.act64?.acts?.length==={antes[0]}", 15)
+        check(True, 'cópia: um arquivo grande, gerado pelo próprio app, é restaurado')
+        with p.expect_download() as dl:
+            p.evaluate("()=>document.getElementById('backup').click()")
+        t = Path(dl.value.path()).read_text(encoding='utf-8')
+        check('\n' not in t and len(json.loads(t)['act64']['acts']) == antes[0], 'cópia: o arquivo novo sai compacto e completo')
+    # GPX sem horário é só o desenho de um percurso, como o que o app gera para as provas
+    pt = lambda i, h: f'<trkpt lat="{-29.6 + i * 1e-4:.5f}" lon="-53.8">' + (f'<time>2026-12-01T10:{i // 60:02d}:{i % 60:02d}Z</time>' if h else '') + '</trkpt>'
+    gpx = lambda h: {'name': 'rota.gpx', 'mimeType': 'application/gpx+xml', 'buffer': ('<gpx><trk><name>Rota</name><trkseg>' + ''.join(pt(i * 4, h) for i in range(200)) + '</trkseg></trk></gpx>').encode()}
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[]})")
+    p.locator('#a64more').evaluate('e=>e.click()')
+    p.set_input_files('#a64file', gpx(False))
+    until(p, "/sem os horários/.test(document.querySelector('#a64dlg').textContent)")
+    check(p.evaluate('state.act64.acts.length') == 0, 'GPX: percurso sem horário não vira atividade com tempo inventado')
+    until(p, "document.getElementById('a64file').value===''")
+    p.set_input_files('#a64file', gpx(True))
+    until(p, 'state.act64.acts.length===1')
+    a = p.evaluate('state.act64.acts[0]')
+    check(a['name'] == 'Rota' and 700 < a['moving'] <= 800 and 8000 < a['dist'] < 9500, f"GPX: atividade gravada continua entrando {a['dist']} m em {a['moving']} s")
+    c.close()
+
+
+def so_esta_vez(b):
+    """Permissão "Apenas esta vez": se o Android fecha o app no meio da corrida, dá para permitir de novo e continuar a mesma gravação."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + ";const LP=window.localStorage;window.__p=LP.getItem('__perm')||'granted';Object.assign(AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},gpsOn:()=>true,gpsPermission:()=>__p,gpsRequest:()=>__calls.push('pede'),openSettings:w=>__calls.push('config:'+w)});window.__revoga=()=>LP.setItem('__perm','ask');")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>A64.startRec('run','')")
+    until(p, '__gps().run')
+    t = int(time.time() * 1000)
+    p.evaluate('a=>__push(a)', pontos(t - 60000, 20))
+    until(p, 'A64.state().pts.length===20')
+    p.evaluate("()=>{A64.store();__revoga();__kill();atlasShell.flush()}")
+    p.wait_for_timeout(400)
+    p.reload()
+    until(p, 'window.A64&&A64.state()')
+    p.evaluate("()=>{__calls.length=0;A64.panel()}")
+    p.locator('#a64rec').evaluate('e=>e.click()')
+    until(p, "document.getElementById('a64perm')&&!document.getElementById('a64perm').hidden")
+    check('já foi gravado está guardado' in p.inner_text('#a64dlg') and p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320"), 'só esta vez: a tela explica por que parou')
+    p.click('#a64perm')
+    check(p.evaluate("__calls.includes('pede')&&!__calls.includes('start')"), 'só esta vez: o botão pede a permissão de novo')
+    p.evaluate("()=>{__p='granted';atlasShell.onGpsPermission(true,false)}")
+    until(p, "__calls.includes('start')")
+    p.evaluate('a=>__push(a)', pontos(t + 5000, 20))
+    until(p, 'A64.state().pts.length===40')
+    check(p.locator('#a64perm').is_hidden() and not p.evaluate('A64.state().err'), 'só esta vez: a mesma corrida continua, com os pontos de antes e de depois')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

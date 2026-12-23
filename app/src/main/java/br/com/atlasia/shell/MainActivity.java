@@ -82,7 +82,9 @@ public class MainActivity extends Activity {
         final String text; final boolean first; final long at;
         Voice(String text, boolean first, long at) { this.text = text; this.first = first; this.at = at; }
     }
-    private boolean ttsReady;
+    private volatile boolean ttsReady;
+    private volatile boolean ttsSpeaks; // pronta e com voz em português
+    private boolean ttsFailed;
     private final List<String> ttsQueue = new ArrayList<>();
     private static final long RELOCK_MS = 3 * 60 * 1000L;
     private static final String KS_ALIAS = "atlas_vault_wrap";
@@ -267,7 +269,9 @@ public class MainActivity extends Activity {
         }
         if (request == REQ_GPS) {
             boolean ok = gpsGranted();
-            if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onGpsPermission&&atlasShell.onGpsPermission(" + ok + ")", null);
+            // recusada de vez: o Android não mostra mais a pergunta, e só as configurações do app resolvem
+            boolean blocked = !ok && !shouldShowRequestPermissionRationale("android.permission.ACCESS_FINE_LOCATION");
+            if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onGpsPermission&&atlasShell.onGpsPermission(" + ok + "," + blocked + ")", null);
         }
     }
 
@@ -362,12 +366,18 @@ public class MainActivity extends Activity {
     }
 
     private void speakNow(String text) {
+        if (ttsFailed) { // a voz não abriu da outra vez (motor atualizando, por exemplo): tenta de novo
+            if (tts != null) tts.shutdown();
+            tts = null;
+            ttsFailed = false;
+        }
         if (tts == null) {
             ttsQueue.add(text);
             tts = new TextToSpeech(this, status -> {
                 ttsReady = status == TextToSpeech.SUCCESS;
+                ttsFailed = !ttsReady;
                 if (ttsReady) {
-                    tts.setLanguage(new Locale("pt", "BR"));
+                    ttsSpeaks = tts.setLanguage(new Locale("pt", "BR")) >= TextToSpeech.LANG_AVAILABLE;
                     tts.setAudioAttributes(voiceAttributes());
                     tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
@@ -778,6 +788,33 @@ public class MainActivity extends Activity {
                 if (!gpsAllowedApp()) return;
                 requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, REQ_GPS);
             });
+        }
+
+        /** false quando a localização do celular está desligada: com a permissão dada, o GPS também não responde. */
+        @JavascriptInterface
+        public boolean gpsOn() {
+            android.location.LocationManager lm = (android.location.LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            return lm != null && lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER);
+        }
+
+        /** Abre a tela do Android que resolve: "app" (permissões deste app) ou a localização do celular. */
+        @JavascriptInterface
+        public void openSettings(final String which) {
+            runOnUiThread(() -> {
+                try {
+                    startActivity("app".equals(which)
+                            ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
+                            : new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                } catch (ActivityNotFoundException e) {
+                    toast("Abra as Configurações do celular.");
+                }
+            });
+        }
+
+        /** A voz do celular abriu e fala português? */
+        @JavascriptInterface
+        public boolean speechOk() {
+            return ttsReady && ttsSpeaks;
         }
 
         @JavascriptInterface

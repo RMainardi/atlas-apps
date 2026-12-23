@@ -574,6 +574,36 @@ def record_screen_off():
         diag(pkg); bad(f'saude: gravação com a tela apagada não avançou (tela apagada: {asleep}; antes: {a!r}; depois: {b!r})')
 
 
+def share_image():
+    """Compartilhar a corrida gravada: "Enviar imagem" abre mesmo a lista de aplicativos do Android."""
+    pkg = f'{PREFIX}.saude'
+    # concluir pede para segurar o botão, que fica fixo embaixo e é lido como "Concluir gravação"
+    end = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip().startswith('Concluir')), None)
+    if end is not None:
+        l, t, r, b = map(int, re.findall(r'\d+', end.get('bounds')))
+        x, y = str((l + r) // 2), str((t + b) // 2)
+        adb('shell', 'input', 'swipe', x, y, x, y, '1500'); time.sleep(4)
+    for name in ('Compartilhar', 'Enviar imagem'):
+        if not tap_visible(lambda t: t == name):
+            shot('saude-9-sem-compartilhar'); print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True)
+            report.append(f'AVISO saude: envio da imagem não testado (sem o botão "{name}")'); print(report[-1], flush=True); return
+        time.sleep(2)
+    top = ''
+    for _ in range(8):
+        top = next((l.strip() for l in adb('shell', 'dumpsys', 'activity', 'activities', check=False).splitlines() if 'ResumedActivity' in l), '')
+        if re.search('chooser|resolver', top, re.I):
+            break
+        time.sleep(2)
+    shot('saude-9-enviar-imagem')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao enviar a imagem da atividade'); return
+    if re.search('chooser|resolver', top, re.I):
+        ok('saude: "Enviar imagem" abre a lista de aplicativos')
+    else:
+        bad(f'saude: "Enviar imagem" não abriu a lista de aplicativos ({top[:160]})')
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+
+
 def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
@@ -655,6 +685,7 @@ def main():
                 shortcut()
                 workout_link()
                 record_screen_off()
+                share_image()
                 one_tap_update()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')
