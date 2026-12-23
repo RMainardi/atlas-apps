@@ -370,7 +370,7 @@ function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:re
 // muitos pontos de uma vez (app reaberto no meio da gravação): as contas saem a cada 10 pontos, não a cada um
 let pula=false;function lote(L){const k=L.length>120?10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);try{feed(p)}finally{pula=false}})}
 function feed(p){if(!rec)return;if(p[2]>(rec.seen||0))rec.seen=+p[2];if(rec.paused){hook('idle',rec,p);return}const q=rec.pts[rec.pts.length-1];if(q&&p[2]<=q[2])return;rec.pts.push([+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0)]);rec.fix=p;rec.err='';/* no Android o serviço já guarda cada ponto; com muito histórico, gravar o cofre a cada 10 s gastaria bateria */if(rec.pts.length%(N()?60:10)===0)recStore();if(pula)return;
- const c=clean(rec.pts,rec.sport),s=summarize(c,rec.sport);if(s.splits.length>rec.kmSaid){rec.kmSaid=s.splits.length;const last=s.splits[s.splits.length-1];buzz([80,60,80]);say(`${s.splits.length} quilômetro${s.splits.length>1?'s':''}. ${SPORTS[rec.sport].pace?`Ritmo ${Math.floor(last/60)} minutos e ${last%60} segundos`:`Velocidade ${(3600/last).toFixed(1).replace('.',',')} quilômetros por hora`}.`);}if(rec.sum&&s.dist<rec.sum.dist)s.dist=rec.sum.dist;rec.sum=s;hook('feed',rec,s);draw()}
+ const c=clean(rec.pts,rec.sport),s=summarize(c,rec.sport);if(s.splits.length>rec.kmSaid){rec.kmSaid=s.splits.length;const last=s.splits[s.splits.length-1];buzz([80,60,80]);say(window.VOZ117?.frase(rec,{km:s.splits.length,ult:last,dist:s.dist,mov:s.moving})||`${s.splits.length} quilômetro${s.splits.length>1?'s':''}. ${SPORTS[rec.sport].pace?`Ritmo ${Math.floor(last/60)} minutos e ${last%60} segundos`:`Velocidade ${(3600/last).toFixed(1).replace('.',',')} quilômetros por hora`}.`);}if(rec.sum&&s.dist<rec.sum.dist)s.dist=rec.sum.dist;rec.sum=s;hook('feed',rec,s);draw()}
 function startRec(sport,gear,opt){if(rec)return;rec={sport,gear:gear||'',pts:[],paused:false,pausedMs:0,t0:Date.now(),kmSaid:0,sum:null,fix:null,wo:opt?.wo||null,hr:null};rec.indoor=!!opt?.indoor;hook('start',rec);recStore();if(rec.indoor){keepOn(true);tick=setInterval(draw,1000);openRec();return}
  const n=N();if(n){const go=()=>{try{n.gpsClear&&n.gpsClear()}catch{}if(!n.gpsStart(P_NAME())){rec.err='Permita o acesso à localização para gravar.';draw();return}let from=0;const pull=()=>{try{const arr=JSON.parse(n.gpsPoints(from)||'[]');from+=arr.length;lote(arr)}catch{}};window.atlasShell=window.atlasShell||{};window.atlasShell.onGpsFix=pull;poll=setInterval(pull,1500)};const perm=n.gpsPermission?n.gpsPermission():'granted';
   if(perm==='granted')go();else if(perm==='ask'){window.atlasShell=window.atlasShell||{};window.atlasShell.onGpsPermission=ok=>{if(!rec)return;rec.nega=!ok;if(ok){rec.err='';/* o tempo da pergunta não conta */if(!rec.pts.length){rec.t0=Date.now();rec.pausedMs=0;if(rec.wo)Object.assign(rec.wo,{started:false,i:0,laps:[]})}go();draw()}else{rec.err='Sem permissão de localização. Ative em Configurações › Apps › Saúde.ia › Permissões › Local.';draw()}};rec.err='';n.gpsRequest()}else{rec.err='Este aplicativo não grava por GPS.'}}
@@ -1830,8 +1830,8 @@ X.hooks.pick.push(()=>{const c=$('a64voice')?.closest('label');if(!c||$('av91'))
 document.addEventListener('change',e=>{if(e.target.id==='av91'){const v=e.target.value;mutate(q=>{if(v)q.gd91={av:v};else delete q.gd91})}});
 const spk=(m,t)=>{const p=Math.round(t/(m/1000)),a=Math.floor(p/60),b=p%60;return `Ritmo médio, ${a} minutos${b?` e ${b} segundos`:''}`};
 function extra(r){const k=av();if(!k||!r||r.paused||r.wo&&!r.wo.done||r.indoor)return;const d=r.sum?.dist||0,mv=r.sum?.moving||0,pc=X.SPORTS[r.sport].pace&&d>200&&mv?'. '+spk(d,mv):'';
- if(k==='500'){const n=Math.floor(d/500);if(n>(r.a5||0)){r.a5=n;if(n%2)X.say(`${(n*.5).toLocaleString('pt-BR')} quilômetro${n>3?'s':''}${pc}.`)}}
- else{const n=Math.floor(el(r)/300);if(n>(r.am||0)){r.am=n;X.say(`${n*5} minutos. ${(d/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} quilômetro${d>=2000?'s':''}${pc}.`)}}}
+ if(k==='500'){const n=Math.floor(d/500);if(n>(r.a5||0)){r.a5=n;if(n%2)X.say(window.VOZ117?.frase(r,{dist:n*500,mov:mv,real:d})||`${(n*.5).toLocaleString('pt-BR')} quilômetro${n>3?'s':''}${pc}.`)}}
+ else{const n=Math.floor(el(r)/300);if(n>(r.am||0)){r.am=n;X.say(window.VOZ117?.frase(r,{dist:d,mov:mv,seg:n*300})||`${n*5} minutos. ${(d/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} quilômetro${d>=2000?'s':''}${pc}.`)}}}
 X.hooks.feed.push(extra);X.hooks.live.push(extra);
 setInterval(()=>{const r=X.state();if(r)try{guide(r);extra(r)}catch(e){console.error('gd91',e)}},1000);
 // ---------- entenda os números ----------
@@ -2671,6 +2671,33 @@ const st=document.createElement('style');st.textContent=`.cx110{display:grid;gap
 #cp110 polyline{stroke:var(--mr-soft);opacity:.45}#cp110 #cl110{stroke:var(--mr-link);opacity:1;stroke-width:6}.ct110{margin:14px 0}.ct110 label{display:flex;justify-content:space-between;margin:0}.ct110 b{font-variant-numeric:tabular-nums}.ct110>div{display:grid;grid-template-columns:48px 1fr 48px;gap:10px;align-items:center}.ct110 input{width:100%;min-width:0;height:44px;margin:0;padding:0;accent-color:var(--accent)}html body.mr88 .ct110 button{min-height:48px;padding:0;font-size:24px;line-height:1}
 #cs110 small:last-child{display:block;font-variant-numeric:tabular-nums}.cg110{width:100%;min-height:52px}.cg110:disabled{opacity:.5}`;document.head.append(st);
 window.CUT110={base,calc,sugere,abre};window.R89?.relook?.()})();
+// Ciclo 117 — o que a voz fala: a pessoa escolhe quais números quer ouvir em cada aviso. Sem escolha, tudo continua como antes.
+(()=>{'use strict';const X=window.A64;if(!X)return;
+const OP=[['dist','Distância'],['km','Ritmo do último km'],['tempo','Tempo de atividade'],['medio','Ritmo médio'],['fc','Batimentos (com cinta)']],PAD=['dist','km'];
+const sel=()=>state.voz117||PAD,igual=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+function confere(q){const v=q?.voz117;if(v===undefined)return;if(!Array.isArray(v)||!v.length||new Set(v).size!==v.length||v.some(x=>!OP.some(o=>o[0]===x)))throw Error('Escolha de voz inválida.')}
+{const v=validate;validate=function(q){confere(q);return v(q)}}
+{const m=mergeBackup;mergeBackup=function(b,i){confere(i);const r=m(b,i);if(i.voz117&&!b.voz117)r.voz117=[...i.voz117];return r}}
+const pl=(n,t)=>`${n} ${t}${n===1?'':'s'}`,dura=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return [h&&pl(h,'hora'),m&&pl(m,'minuto'),(s||t<60)&&pl(s,'segundo')].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' e $1')};
+const el=r=>Math.max(0,(Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000);
+const vel=(t,seg,ritmo)=>ritmo?`${t}, ${dura(seg)}`:`${t.replace('Ritmo','Velocidade').replace('médio','média')}, ${(3600/seg).toFixed(1).replace('.',',')} quilômetros por hora`;
+// d: {km,ult} no quilômetro fechado; {dist,mov,seg,real} nos avisos entre quilômetros. Ali não há "último km", então o ritmo médio entra no lugar.
+function monta(L,d,ritmo,seg,fc){const o=[],has=k=>L.includes(k),n=d.km||Math.round(d.dist/100)/10,km=`${n.toLocaleString('pt-BR')} quilômetro${n>=2?'s':''}`,base=d.real||d.dist,med=d.mov>0&&base>200?d.mov/(base/1000):0;
+ if(has('dist'))o.push(km);if(has('tempo'))o.push(`Tempo, ${dura(d.seg||seg)}`);
+ if(has('km')&&d.km&&d.ult>0)o.push(vel('Ritmo do último quilômetro',d.ult,ritmo));
+ if((has('medio')||has('km')&&!d.km)&&med)o.push(vel('Ritmo médio',med,ritmo));
+ if(has('fc')&&fc)o.push(`Batimentos, ${fc}`);return (o.length?o:[km]).join('. ')+'.'}
+function frase(r,d){if(!state.voz117)return '';const h=window.HR69?.state().cur;return monta(sel(),d,X.SPORTS[r.sport]?.pace,el(r),h?.bpm&&Date.now()-h.at<10000?h.bpm:0)}
+const exemplo=()=>monta(sel(),{km:5,ult:342,dist:5000,mov:1750},true,1765,152);
+const pinta=()=>{const e=$('vx117');if(e)e.textContent=`Exemplo: “${exemplo()}”`};
+X.hooks.pick.push(()=>{const a=$('av91');if(!a||$('vz117'))return;a.insertAdjacentHTML('afterend',`<details id="vz117"><summary>O que a voz fala</summary><fieldset><legend class="sr117">O que a voz fala</legend>${OP.map(([k,t])=>`<label><input type="checkbox" data-vz117="${k}" ${sel().includes(k)?'checked':''}> ${t}</label>`).join('')}</fieldset><p id="vx117" aria-live="polite"></p><button type="button" id="vo117">Ouvir exemplo</button></details>`);pinta()});
+document.addEventListener('change',e=>{const k=e.target.dataset?.vz117;if(!k)return;const L=OP.map(o=>o[0]).filter(x=>x===k?e.target.checked:sel().includes(x));
+ if(!L.length){e.target.checked=true;return X.msg('Deixe pelo menos um item. Para não ouvir nada, desmarque Avisos por voz e vibração.')}
+ try{mutate(q=>{if(igual(L,PAD))delete q.voz117;else q.voz117=L})}catch(x){e.target.checked=!e.target.checked;X.msg(x.message)}pinta()});
+document.addEventListener('click',e=>{if(e.target.id!=='vo117')return;const c=$('a64voice');if(c&&!c.checked)return X.msg('Marque Avisos por voz e vibração para ouvir.');X.say(exemplo(),1)});
+const st=document.createElement('style');st.textContent=`#vz117{margin:4px 0 8px}#vz117 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}#vz117 fieldset{border:0;margin:0;padding:0;min-width:0}#vz117 label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:500}#vz117 summary::after{content:'';width:8px;height:8px;margin:-4px 0 0 10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}#vz117[open] summary::after{margin-top:4px;transform:rotate(-135deg)}#vz117 input{accent-color:var(--accent);flex:none;width:24px;height:24px;margin:0}#vz117 p{margin:6px 0 10px;color:var(--mr-soft)}#vz117 button{min-height:44px}.sr117{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.append(st);
+window.VOZ117={frase,monta,exemplo,sel};
+})();
 // Ciclo 111 — voltar ao início por voz: segue ao contrário o rastro da própria gravação, sem internet e sem mapa. As curvas saem do
 // desenho do rastro ("vire à direita"); nomes de rua não existem aqui. Funciona com a tela apagada, junto com a gravação.
 (function(){const X=window.A64;if(!X||!X.hooks)return;const $=id=>document.getElementById(id),K=Math.PI/180,STEP=10;

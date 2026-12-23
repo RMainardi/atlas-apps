@@ -1629,6 +1629,49 @@ def esteira(b):
     c.close()
 
 
+def voz_escolha(b):
+    """O que a voz fala: sem escolha nada muda; com escolha, só os números pedidos, no quilômetro e entre quilômetros."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__fala=[];Object.assign(window.AtlasNative,{speak:t=>__fala.push(t),speakFirst:t=>__fala.push(t),vibrate:()=>{},keepScreenOn:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.VOZ117')
+    corre = """atras=>{A64.startRec('run','');const r=A64.state(),t=Date.now()-400000-atras;r.t0=t;r.pausedMs=atras;window.__fala=[];
+      for(let i=0;i<=375;i++)A64.feed([-29.68+i*3/111320,-53.8,t+i*1000,20,5]);const f=[...__fala];return f}"""
+    antes = p.evaluate(corre, 7200000)
+    check(len(antes) == 1 and re.fullmatch(r'1 quilômetro\. Ritmo \d+ minutos e \d+ segundos\.', antes[0]), f'voz: sem escolha, a frase de sempre {antes}')
+    p.evaluate("()=>{if(A64.state())A64.finishRec();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    p.click('#nav90 .rec90')
+    p.click('#vz117 summary')
+    check(p.evaluate("[...document.querySelectorAll('[data-vz117]:checked')].map(x=>x.dataset.vz117).join()") == 'dist,km', 'voz: a tela começa com o que já era falado')
+    for k in ('tempo', 'medio', 'fc'):
+        p.check(f'[data-vz117={k}]')
+    p.uncheck('[data-vz117=km]')
+    check(p.evaluate('state.voz117.join()') == 'dist,tempo,medio,fc', 'voz: a escolha fica guardada')
+    ex = p.inner_text('#vx117')
+    check('5 quilômetros. Tempo, 29 minutos e 25 segundos. Ritmo médio, 5 minutos e 50 segundos. Batimentos, 152.' in ex, f'voz: o exemplo mostra a frase inteira {ex}')
+    p.evaluate('window.__fala=[]')
+    p.click('#vo117')
+    check(p.evaluate('__fala.length') == 1, 'voz: Ouvir exemplo fala a frase')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('#vz117 label,#vz117 summary,#vz117 button')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'voz: cabe em 320 px, com alvos de toque de 44 px')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    depois = p.evaluate(corre, 0)
+    check(len(depois) == 1 and re.fullmatch(r'1 quilômetro\. Tempo, \d+ minutos( e \d+ segundos?)?\. Ritmo médio, \d+ minutos( e \d+ segundos?)?\.', depois[0]), f'voz: no quilômetro, só o que foi pedido, sem batimentos quando não há cinta {depois}')
+    r = p.evaluate("""()=>{const m=VOZ117.monta;return [m(['km'],{dist:500,mov:150},true,150,0),m(['fc'],{km:2,ult:300,dist:2000,mov:600},true,600,0),m(['km','medio'],{km:20,ult:144,dist:20000,mov:3000},false,3000,0),m(['tempo'],{km:12,ult:300,dist:12000,mov:3661},true,3661,0),m(['dist'],{dist:1960,mov:600,seg:600},true,600,0)]}""")
+    check(r == ['Ritmo médio, 5 minutos.', '2 quilômetros.', 'Velocidade do último quilômetro, 25,0 quilômetros por hora. Velocidade média, 24,0 quilômetros por hora.', 'Tempo, 1 hora, 1 minuto e 1 segundo.', '2 quilômetros.'], f'voz: entre quilômetros, sem cinta, no pedal e acima de 1 hora {r}')
+    p.evaluate("()=>{A64.finishRec();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    p.click('#nav90 .rec90')
+    p.click('#vz117 summary')
+    for k in ('tempo', 'medio', 'fc'):
+        p.uncheck(f'[data-vz117={k}]')
+    p.locator('[data-vz117=dist]').click()
+    check(p.is_checked('[data-vz117=dist]') and p.evaluate('state.voz117.join()') == 'dist', 'voz: não dá para ficar sem nenhum item')
+    p.check('[data-vz117=km]')
+    check(p.evaluate('state.voz117===undefined'), 'voz: voltar à seleção inicial volta à frase de sempre')
+    check(p.evaluate("[[],['x'],['dist','dist'],'dist'].every(v=>{try{validate({...state,voz117:v});return false}catch{return true}})"), 'voz: valor inválido é recusado ao importar')
+    check(p.evaluate("mergeBackup(state,{...state,voz117:['tempo']}).voz117.join()") == 'tempo', 'voz: a escolha volta com o backup')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -2142,7 +2185,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
