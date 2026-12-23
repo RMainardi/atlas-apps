@@ -1579,6 +1579,74 @@ def treino_link(b):
     c.close()
 
 
+def semana_link(b):
+    """Semana de treinos em um só link: cabe no WhatsApp, a pessoa vê tudo e escolhe o que salvar."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 700})
+    p.evaluate("""()=>{window.__zap=[];AtlasNative.shareText=(t,w)=>__zap.push([t,w]);mutate(s=>{s.wo69={custom:[{...WO69.buildCustom({name:'Subida <i>forte</i>',sport:'run',wu:15,rep:10,by:'time',v:60,rest:120,cd:10,pace:'4:30',zone:'3'}),id:'sub'}],plan:null}});A64.resetNav();document.querySelector('[data-a69=hub]').click()}""")
+    p.locator('[data-t114=semana]').click()
+    p.locator('[data-t114=confere]').click()
+    check('pelo menos um' in p.inner_text('#a64msg'), 'semana por link: vazia não segue')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'semana por link: montagem acessível e sem rolagem lateral em 320px')
+    p.fill('#ns114', 'Semana 3')
+    p.select_option('#d1141', 'my:sub')
+    p.select_option('#d1143', 'tpl:t800')
+    p.select_option('#d1146', 'tpl:tempo20')
+    p.locator('[data-t114=confere]').click()
+    check(p.locator('.cd114').count() == 3 and 'Terça: Subida <i>forte</i>' in p.inner_text('#a64body') and p.locator('.cd114 i:not(svg *)').count() == 0, 'semana por link: mostra os treinos antes de enviar')
+    p.locator('#a64dlg .a64-back').click()
+    check(p.input_value('#d1141') == 'my:sub' and p.input_value('#ns114') == 'Semana 3', 'semana por link: voltar mantém as escolhas')
+    p.locator('[data-t114=confere]').click()
+    p.locator('[data-t114=whatsem]').click()
+    msg, zap = p.evaluate('__zap[0]')
+    cod = msg.rsplit('#t=', 1)[1]
+    dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    check(zap and '• Terça: Subida' in msg and dados[0] == 2 and dados[1] == 'Semana 3' and [(x[0], x[1], len(x)) for x in dados[2]] == [(1, 'Subida <i>forte</i>', 4), (3, 'Tiros 5 × 800 m', 4), (6, 'Ritmo forte 20 min', 4)], f'semana por link: só nomes, dias, esporte e etapas {dados}')
+    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://rmainardi.github.io/atlas-apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
+    check(tam <= 2000, f'semana por link: sete treinos com nome longo, ritmo e zona cabem no link ({tam} caracteres)')
+    check(p.evaluate("""()=>{const steps=Array.from({length:40},()=>({k:'run',by:'time',v:600,p:[290,310]}));try{TR114.codeSem({name:'x',dias:[0,1,2,3,4,5,6].map(dia=>({dia,name:'x',sport:'run',steps}))});return false}catch(e){return /grande demais/.test(e.message)}}"""), 'semana por link: grande demais é avisada antes de enviar')
+
+    faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+    e, dia = [[4, 0, 600]], lambda n, *r: [n, 'x', 0, [[4, 0, 600]], *r]
+    ruins = [[2, 'x', []], [2, 'x', [dia(1), dia(1)]], [2, 'x', [dia(3), dia(1)]], [2, 'x', [dia(7)]], [2, 'x', [dia(-1)]], [2, 'x', [dia('1')]], [2, 'x', [dia(0, 1)]], [2, 'x', [dia(0), [1, 'x', 0, [[4, 0, 10**9]]]]],
+             [2, '  ', [dia(0)]], [2, 'x', [dia(0)], 1], [2, 'x', {'0': dia(0)}], [2, 'x', [None]], [2, 'x', [[0, 'x', 5, e]]], [2, 'x', [dia(i) for i in range(7)] + [dia(8)]]]
+    r = [p.evaluate('c=>TR114.readSem(c)||TR114.read(c)', faz(x)) for x in ruins]
+    check(not any(r), f'semana por link: recusa {len(ruins)} links adulterados')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([3, 'x', []]) + "'}")
+    until(p, "document.getElementById('a64body').textContent.includes('versão mais nova')")
+    check(True, 'semana por link: link de versão futura pede para atualizar')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+
+    p.evaluate("()=>{location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Semana recebida'")
+    check(p.locator('.cd114 .st69').count() == 3 and p.locator('.av69').count() == 1 and p.evaluate('state.wo69.custom.length===1'), 'semana por link: mostra todas as etapas e não salva nada sozinha')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'semana por link: conferência acessível e sem rolagem lateral em 320px')
+    for x in p.locator('.cd114 input').all():
+        x.uncheck()
+    check(p.locator('[data-t114=salvasem]').is_disabled(), 'semana por link: sem nada marcado, não salva')
+    p.locator('.cd114 input').nth(0).check()
+    p.locator('.cd114 input').nth(2).check()
+    check(p.inner_text('[data-t114=salvasem]') == 'Salvar 2 treinos', 'semana por link: o botão diz quantos serão salvos')
+    p.locator('[data-t114=salvasem]').click()
+    check(p.evaluate("state.wo69.custom.map(x=>x.name)") == ['Subida <i>forte</i>', 'Ter: Subida <i>forte</i>', 'Dom: Ritmo forte 20 min'] and '2 treinos salvos' in p.inner_text('#a64msg'), 'semana por link: salva só os escolhidos, com o dia no nome')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Semana recebida'")
+    check(p.locator('.cd114 input').count() == 1, 'semana por link: abrir de novo não oferece o que já foi salvo')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{while(s.wo69.custom.length<49)s.wo69.custom.push({...s.wo69.custom[0],id:'x'+s.wo69.custom.length})});location.hash='#treino=" + faz([2, 'x', [dia(0), dia(1)]]) + "'}")
+    p.locator('[data-t114=salvasem]').click()
+    check('Só cabe mais 1' in p.inner_text('#a64msg') and p.evaluate('state.wo69.custom.length===49'), 'semana por link: se não couberem todos, avisa e não salva pela metade')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    check(p.inner_text('h1') == 'Semana 3' and p.locator('ol li').count() == 3 and 'Terça: Subida <i>forte</i> (Corrida)' in p.inner_text('ol') and p.locator('#v').is_visible() and cod in p.get_attribute('#a', 'href'), 'página do treino: mostra a semana e abre o app')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página do treino: semana acessível e sem rolagem lateral em 320px')
+    p.evaluate("()=>{location.hash='#t=" + faz(ruins[7]) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(not p.locator('#a').is_visible() and not p.locator('#v').is_visible(), 'página do treino: semana adulterada não abre o app')
+    c.close()
+
+
 def locais(b):
     """Onde treinar: a lista vem no app, a localização só é pedida no toque e não sai do aparelho nem fica guardada."""
     sys.path.insert(0, str(ROOT / 'tools/locais'))
@@ -1636,7 +1704,7 @@ def locais(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
