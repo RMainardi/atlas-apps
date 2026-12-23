@@ -3030,6 +3030,35 @@ def tela_estreita(b):
     c.close()
 
 
+def registrar_mao(b):
+    """Registrar à mão: vem primeiro, pede só o que o esporte usa e aceita a hora de início."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
+    p = begin(goto(c, SAUDE))
+    abre = "()=>{A64.resetNav();document.getElementById('a64more').click()}"
+    ult = "(a=>[a.sport,a.dist,a.moving,a.start])(state.act64.acts.at(-1))"
+    p.evaluate(abre)
+    check(p.evaluate("""(()=>{const y=q=>document.querySelector(q).getBoundingClientRect().top,d=document.getElementById('a64dlg');return y('[data-a64=manual]')<y('#hc96')&&y('#hc96')<y('#st113')&&y('#st113')<y('#a64file')&&y('[data-a64=manual]')<700&&d.scrollWidth<=d.clientWidth})()"""), 'à mão: vem antes das importações e cabe na primeira tela em 320 px')
+    n = lambda: p.evaluate('state.act64?.acts?.length||0')
+    p.click('[data-a64=manual]')
+    check(n() == 0 and p.evaluate("document.activeElement.id") == 'a64mdist', 'à mão: sem distância, avisa e leva ao campo')
+    p.fill('#a64mdist', '5,25'); p.fill('#a64mmin', '30'); p.fill('#a64mdate', '2026-01-10'); p.fill('#a64mhr', '06:15'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult) == ['run', 5250, 1800, '2026-01-10T06:15:00'], f'à mão: distância com vírgula e hora de início {p.evaluate(ult)}')
+    p.evaluate(abre)
+    p.select_option('#a64msport', 'yoga')
+    check(not p.is_visible('#a64mdist'), 'à mão: yoga não pede distância')
+    p.fill('#a64mmin', '40'); p.fill('#a64mdate', '2099-01-01'); p.click('[data-a64=manual]')
+    check(n() == 1, 'à mão: não aceita data no futuro')
+    p.fill('#a64mdate', '2026-01-11'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult) == ['yoga', 0, 2400, '2026-01-11T08:00:00'], 'à mão: sem a hora, continua salvando')
+    p.evaluate(abre)
+    check(p.input_value('#a64msport') == 'yoga', 'à mão: começa no esporte da última atividade')
+    p.select_option('#a64msport', 'swim')
+    check('metros' in p.inner_text('#a64mdl'), 'à mão: natação pede metros')
+    p.fill('#a64mdist', '1000'); p.fill('#a64mmin', '25'); p.fill('#a64mdate', '2026-01-12'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult)[:3] == ['swim', 1000, 1500], f'à mão: 1000 metros de natação viram 1 km {p.evaluate(ult)}')
+    c.close()
+
+
 def conta_ao_vivo(b):
     """A conta que acompanha a gravação só refaz o fim do trajeto: tem de dar o mesmo que a conta inteira, e não pesar mais em corrida longa."""
     c = b.new_context(viewport={'width': 390, 'height': 800})
@@ -3048,7 +3077,7 @@ def conta_ao_vivo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, conta_ao_vivo]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
