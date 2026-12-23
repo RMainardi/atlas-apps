@@ -108,3 +108,10 @@ O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e 
 - **União dos Corredores de Santa Maria (ucrsm.com.br, @ucrsm_oficial):** organizadora local; boa candidata a enviar provas pelo "Divulgar uma prova".
 - **Instagram:** a busca mostra só os perfis; as publicações exigem login e os termos não permitem coleta automática. Serve para consulta manual.
 - **Prefeitura de Santa Maria:** publica o calendário homologado do ano em notícia; o de 2027 ainda não foi encontrado.
+
+## Mais provas gaúchas (pesquisa de 23/12/2026)
+- 14 provas novas na base, todas com data vista na página do organizador, na página de inscrição ou no cartaz da UCRSM.
+- **Data divergente da Supermaratona do Rio Grande:** a página de inscrição diz 21/03/2027; um jornal local cita também 27/03. Vale a da inscrição.
+- **21K Lajeado:** a página escreve o fim do lote de lançamento como "11/01/2026". O valor de lançamento ainda estava em vigor em 23/12/2026, então o prazo foi lido como 11/01/2027.
+- **Maratona Internacional de Torres:** o organizador confirma os dias 13 e 14/03/2027, mas ainda não publica as outras distâncias nem os valores.
+- **Fora por enquanto:** XI Rústica Autismo em Movimento (11/04/2027), porque o cartaz não diz a cidade.
