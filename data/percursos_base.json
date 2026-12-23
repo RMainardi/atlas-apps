@@ -1,0 +1,206 @@
+{
+ "aviso": "Ruas copiadas à mão da divulgação de cada prova. Rode tools/corridas/percurso.py depois de mudar.",
+ "percursos": [
+  {
+   "prova": "Corrida Internacional de São Silvestre",
+   "km": 15,
+   "edicao": 2025,
+   "conferido": "2026-12-23",
+   "area": [
+    -23.575,
+    -46.68,
+    -23.515,
+    -46.63
+   ],
+   "fonte": [
+    {
+     "nome": "Gazeta Esportiva (organização)",
+     "url": "https://www.gazetaesportiva.com/?p=3745028"
+    },
+    {
+     "nome": "DCI",
+     "url": "https://www.dci.com.br/esporte/corrida-sao-silvestre-de-2025-quantos-km-veja-o-percurso/"
+    },
+    {
+     "nome": "Terra (interdições)",
+     "url": "https://www.terra.com.br/noticias/brasil/cidades/sao-silvestre-e-reveillon-na-paulista-veja-bloqueios-ruas-fechadas-e-horarios-em-sp,4842e9b5872d65a71a6b468f038a1dcfy1vi6j2y.html"
+    }
+   ],
+   "trajeto": [
+    {
+     "entre": [
+      "Avenida Paulista",
+      "Rua Frei Caneca",
+      "Rua Augusta"
+     ]
+    },
+    "Avenida Doutor Arnaldo",
+    "Rua Major Natanael",
+    "Rua Desembargador Paulo Passaláqua",
+    "Avenida Pacaembu",
+    "Avenida Mário de Andrade",
+    {
+     "esquina": [
+      "Rua Norma Pieruccini Giannotti",
+      "Avenida Rudge"
+     ],
+     "rua": "Avenida Rudge"
+    },
+    "Avenida Rio Branco",
+    "Avenida Ipiranga",
+    "Avenida São João",
+    "Avenida Duque de Caxias",
+    "Largo do Arouche",
+    "Rua Rego Freitas",
+    "Rua Marquês de Itu",
+    "Rua Bento Freitas",
+    "Largo do Arouche",
+    "Avenida Vieira de Carvalho",
+    "Avenida Ipiranga",
+    "Avenida São João",
+    "Largo do Paissandú",
+    "Rua Conselheiro Crispiniano",
+    "Rua Coronel Xavier de Toledo",
+    "Viaduto Nove de Julho",
+    "Viaduto Jacareí",
+    "Rua Maria Paula",
+    "Avenida Brigadeiro Luís Antônio",
+    "Avenida Paulista",
+    {
+     "p": [
+      -23.5655,
+      -46.6518
+     ]
+    }
+   ],
+   "marcos": [
+    {
+     "km": 4,
+     "n": "Pacaembu com Mário de Andrade",
+     "p": [
+      -23.52859,
+      -46.66102
+     ]
+    },
+    {
+     "km": 7,
+     "n": "Rio Branco com Helvétia",
+     "p": [
+      -23.53473,
+      -46.64382
+     ]
+    },
+    {
+     "km": 8,
+     "n": "Ipiranga, antes da São João",
+     "p": [
+      -23.542,
+      -46.6398
+     ]
+    },
+    {
+     "km": 10,
+     "n": "Vieira de Carvalho",
+     "p": [
+      -23.5418,
+      -46.6438
+     ]
+    },
+    {
+     "km": 11,
+     "n": "Largo do Paissandu",
+     "p": [
+      -23.54355,
+      -46.63809
+     ]
+    },
+    {
+     "km": 12,
+     "n": "Viaduto Nove de Julho",
+     "p": [
+      -23.549,
+      -46.6418
+     ]
+    }
+   ],
+   "passa": [
+    "Paulista",
+    "Pacaembu",
+    "Rudge",
+    "Centro",
+    "Largo do Paissandu",
+    "subida da Brigadeiro",
+    "Paulista"
+   ]
+  },
+  {
+   "prova": "Boston Marathon",
+   "km": 42.2,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "relacao": 11680552,
+   "fonte": [
+    {
+     "nome": "OpenStreetMap",
+     "url": "https://www.openstreetmap.org/relation/11680552"
+    }
+   ],
+   "passa": [
+    "Hopkinton",
+    "Ashland",
+    "Framingham",
+    "Natick",
+    "Wellesley",
+    "Newton",
+    "Brookline",
+    "Boston"
+   ]
+  },
+  {
+   "prova": "Maratona NB42K",
+   "km": 42,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "mapa": "1ojaRwIspvSDhECkiBuG2m7Ei8jcogDc",
+   "fonte": [
+    {
+     "nome": "EPTC, Prefeitura de Porto Alegre",
+     "url": "https://prefeitura.poa.br/eptc/noticias/definido-o-esquema-de-transito-e-transporte-para-maratona-new-balance"
+    },
+    {
+     "nome": "Prefeitura de Porto Alegre (SMEL)",
+     "url": "https://prefeitura.poa.br/smel/noticias/maratona-nb-42k-chega-com-novo-percurso-e-presenca-historica-de-eliud-kipchoge"
+    }
+   ],
+   "passa": [
+    "Margs",
+    "Mercado Público",
+    "Cais Mauá",
+    "Usina do Gasômetro",
+    "Estádio Olímpico",
+    "Pracinha dos Tratores",
+    "Beira-Rio",
+    "Orla do Guaíba"
+   ]
+  },
+  {
+   "prova": "Maratona NB42K",
+   "km": 21,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "mapa": "1wXzgfOsvVj97o4NHebzTemECKzbzgjM",
+   "fonte": [
+    {
+     "nome": "EPTC, Prefeitura de Porto Alegre",
+     "url": "https://prefeitura.poa.br/eptc/noticias/definido-o-esquema-de-transito-e-transporte-para-maratona-new-balance"
+    }
+   ],
+   "passa": [
+    "Parque Harmonia",
+    "Usina do Gasômetro",
+    "Beira-Rio",
+    "Orla do Guaíba"
+   ]
+  }
+ ]
+}

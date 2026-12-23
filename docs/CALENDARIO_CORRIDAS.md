@@ -49,6 +49,16 @@
 - **Distância de você:** no app, a pessoa escolhe a cidade dela ou usa a localização atual, e filtra por até 50, 100, 150 ou 300 km, em linha reta. O cálculo é feito no aparelho e nada é enviado.
 - **Etiquetas:** 🏅 medalha, 🌙 noturna, ⛰️ trilha, 🧒 kids e 🚶 caminhada. A etiqueta de medalha só aparece quando a fonte ou o organizador informa; o app não presume.
 
+## Percurso das provas (beta.53)
+O corredor toca em **Ver percurso e subidas** e encontra tudo pronto: desenho com os quilômetros, altitude, maior subida, ruas em ordem, link para o Google Maps e arquivo GPX para o relógio. Ele não preenche nada.
+- **Quem busca é a MR.** As ruas divulgadas (organização, prefeitura, órgão de trânsito ou imprensa) entram à mão em `data/percursos_base.json`, sempre com a fonte e o ano da edição. Três formas: lista de ruas, mapa público da prefeitura ou da organização, ou percurso já desenhado no OpenStreetMap.
+- **Traçar:** `python tools/corridas/percurso.py` acha as esquinas, liga as ruas, mede a altitude e grava `data/percursos.json`. Serviços gratuitos, usados só aqui e em pouca quantidade: Overpass, BRouter e OpenTopoData.
+- **Trava:** traçado com mais de 4% de diferença da distância da prova é recusado. Quando a divulgação informa pontos de quilômetro, eles entram em `marcos` e a ferramenta mostra a distância de cada um ao traçado.
+- **Levar ao app:** `python tools/corridas/coletar.py --so-percursos` junta ao calendário atual. A coleta semanal também junta. Percurso novo chega sem APK novo.
+- **Sempre "aproximado, não oficial"** na tela, com a edição usada. Prova salva sem percurso mostra que ainda não foi encontrado; o app nunca inventa.
+- **Privacidade:** o app só lê o mesmo arquivo público do calendário e não consulta serviço de mapa. O Google Maps só abre se a pessoa tocar, e recebe apenas os pontos da prova.
+- **Créditos:** mapa © colaboradores do OpenStreetMap (ODbL); altitude SRTM.
+
 ## Divulgar uma prova (organizadores, sem login)
 1. No app: Calendário → “Divulgar uma prova”. O organizador preenche os dados e o app prepara um e-mail para atlas.ecossistema@gmail.com com um código `ATLAS-PROVA:…`. O envio é feito pelo próprio organizador.
 2. No computador: `python3 tools/corridas/aprovar.py --ver "<texto do e-mail>"` mostra a prova. Depois de conferir no site ou com o organizador, rode sem `--ver` para gravar em `data/corridas_enviadas.json`. A ferramenta descarta links inválidos e o contato, e recusa município fora da lista do IBGE.

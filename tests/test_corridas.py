@@ -122,4 +122,15 @@ def km(c):
     return 12742 * math.asin(math.sqrt(x))
 perto = [x for x in base if x.get('uf') == 'RS' and km(C.coords('RS', x['cidade'])) <= 150]
 ok(len(perto) >= 14 and all(x.get('ref', '').startswith('https://') for x in perto), f'{len(perto)} provas a até 150 km de Santa Maria, todas com fonte')
+# percurso das provas
+import percurso as PC
+v = [{'id': 'a', 'nome': 'Corrida Internacional de Sao Silvestre', 'dist': [15]}, {'id': 'b', 'nome': 'Maratona NB42K', 'dist': [42.0, 21.0, 5.0]}, {'id': 'c', 'nome': 'Outra', 'dist': [15]}]
+C.percursos(v)
+ok(len(v[0].get('percurso', [])) == 1 and [p['km'] for p in v[1].get('percurso', [])] == [42, 21] and 'percurso' not in v[2], 'percurso: entra só na prova e na distância certas')
+L = [(-23.55868, -46.65969), (-23.56, -46.65), (-23.57, -46.655)]
+ok(PC.codifica([(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]) == '_p~iF~ps|U_ulLnnqC_mqNvxq`@' and abs(PC.acumula(L)[-1] - 2224) < 40, 'percurso: traçado compacto no formato padrão e distância certa')
+ok(PC.subidas([0, 1, 2, 1, 2, 1]) == (0, 0) and PC.subidas([0, 10, 5, 20]) == (25, 5), 'percurso: subidas ignoram o ruído da altitude')
+base_p = json.loads((C.ROOT / 'data/percursos_base.json').read_text(encoding='utf-8'))['percursos']
+ok(all(p['fonte'] and all(C.ok_url(f['url']) for f in p['fonte']) and p['edicao'] and p['conferido'] for p in base_p), 'percurso: toda prova tem fonte, edição e data de conferência')
+
 print(f'RESUMO: {n} verificações aprovadas')

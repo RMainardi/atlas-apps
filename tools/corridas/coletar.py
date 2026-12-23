@@ -482,6 +482,7 @@ def ok_url(u):
 
 
 RESULTADOS = ROOT / 'data/resultados.json'
+PERCURSOS = ROOT / 'data/percursos.json'
 JANELA_RES = 60   # dias em que um resultado fica em “Resultados recentes”
 RE_RES = re.compile(r'<a\b[^>]*href=["\'](https://[^"\'#\s]{8,300})["\'][^>]*>(.{0,200}?)</a>', re.I | re.S)
 
@@ -626,12 +627,35 @@ def coletar(offline=False, hoje=None):
             'fontes': fontes, 'corridas': out, 'resultados': resultados(rede, antes, hoje, log, offline)}, log
 
 
+def percursos(corridas):
+    """Junta a cada prova o percurso traçado pela MR (tools/corridas/percurso.py), quando houver."""
+    if not PERCURSOS.exists():
+        return 0
+    n = 0
+    for p in json.loads(PERCURSOS.read_text(encoding='utf-8'))['percursos']:
+        assert re.fullmatch(r'[\x3f-\x7e]{10,6000}', p['ll']) and 2 <= len(p['alt']) <= 200 and p['fonte'] and all(ok_url(f['url']) for f in p['fonte']), p['prova']
+        for r in corridas:
+            if norm(r['nome']) == norm(p['prova']) and any(abs(d - p['km']) < .3 for d in r.get('dist', [])):
+                r.setdefault('percurso', []).append({k: v for k, v in p.items() if k != 'prova'})
+                n += 1
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--offline', action='store_true')
     ap.add_argument('--hoje')
+    ap.add_argument('--so-percursos', action='store_true', help='só troca os percursos no calendário atual, sem coletar')
     a = ap.parse_args()
+    if a.so_percursos:
+        data = json.loads(OUT.read_text(encoding='utf-8'))
+        for r in data['corridas']:
+            r.pop('percurso', None)
+        print(f"{percursos(data['corridas'])} percursos")
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+        return
     data, log = coletar(a.offline, dt.date.fromisoformat(a.hoje) if a.hoje else None)
+    print(f"{percursos(data['corridas'])} percursos")
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"{len(data['corridas'])} corridas · fontes: " + '; '.join(f"{f['nome']}={f['qtd']}{'' if f['ok'] else ' (ERRO)'}" for f in data['fontes']))
     for l in log:

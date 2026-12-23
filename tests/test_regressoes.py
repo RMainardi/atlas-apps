@@ -1,7 +1,7 @@
 # Regressões da rodada 1: cada bloco reproduz um defeito já corrigido, com dados fictícios.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio
 # Um bloco que falha não impede os outros; o resumo lista todas as falhas.
-import datetime as dt, functools, http.server, json, os, sys, threading, time, traceback
+import datetime as dt, functools, http.server, json, os, re, sys, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sem_abertura  # noqa: F401
@@ -624,6 +624,39 @@ def maratona(b):
     c.close()
 
 
+
+def percurso(b):
+    """Percurso da prova: tudo pronto, com aviso de não oficial, sem consultar mapa nenhum e tolerante a dado estragado."""
+    cal = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
+    ps = [(r, q) for r in cal['corridas'] for q in r.get('percurso', [])]
+    check(len(ps) >= 4 and all(q['fonte'] and abs(q['medido'] / q['km'] - 1) <= .04 for _, q in ps), f'percurso: {len(ps)} no calendário, todos com fonte e com a distância conferida')
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    until(p, "window.PC106&&window.RUN81")
+    fora = []
+    p.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/)', q.url) else None)
+    p.evaluate("d=>{const q=JSON.parse(JSON.stringify(d.corridas.filter(r=>r.percurso)));window.__p=q;RUN81.races=()=>q}", cal)
+    # a tela busca a prova pelo id na lista do app; aqui a lista é a do arquivo publicado
+    n = p.evaluate("()=>window.__p.map(r=>[r.nome,PC106.of(r).length,PC106.of(r).every(q=>{const L=PC106.pts(q.ll);let s=0;for(let i=1;i<L.length;i++){const k=Math.PI/180,x=(L[i][1]-L[i-1][1])*k*Math.cos(L[i][0]*k),y=(L[i][0]-L[i-1][0])*k;s+=6371*Math.hypot(x,y)}return Math.abs(s/q.km-1)<.05})])")
+    check(all(x[1] and x[2] for x in n), f'percurso: o app lê o traçado e mede a mesma distância {n}')
+    for nome, tem in (('Silvestre', ('O caminho', 'Avenida Pacaembu', 'Maior subida', 'edição de 2025', 'pode mudar')), ('NB42K', ('Por onde passa', 'mapa divulgado', '21 km'))):
+        i = p.evaluate("n=>window.__p.find(r=>r.nome.includes(n)).id", nome)
+        p.evaluate("id=>PC106.open(id)", i)
+        t = p.evaluate("document.querySelector('dialog[open]').textContent")
+        check('não oficial' in t and all(x in t for x in tem) and 'OpenStreetMap' in t, f'percurso: {nome} mostra aviso, caminho e fontes')
+        check(p.locator('.mp106 .l').count() == 1 and p.locator('.ev106 .l').count() == 1 and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))"), f'percurso: {nome} com mapa e subidas, cabendo em 320px')
+    p.locator('[data-p106=km][data-i="1"]').click()
+    check('21' in p.locator('[data-p106=km][aria-pressed=true]').inner_text(), 'percurso: troca a distância')
+    u = p.evaluate("()=>PC106.maps(PC106.of(window.__p.find(r=>r.nome.includes('Silvestre')))[0])")
+    check(u.startswith('https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=-23.5') and u.count('%7C') == 8, 'percurso: link do Google Maps só com os pontos da prova')
+    g = p.evaluate("()=>{const r=window.__p.find(r=>r.nome.includes('Silvestre')),t=PC106.gpx({...r,nome:'A & <b>'},PC106.of(r)[0]),x=new DOMParser().parseFromString(t,'application/xml');return [!x.querySelector('parsererror'),x.querySelectorAll('trkpt').length,x.querySelector('trk>name').textContent]}")
+    check(g[0] and g[1] > 50 and g[2] == 'A & <b> 15 km', f'percurso: arquivo GPX válido {g}')
+    r = p.evaluate("()=>{const o=window.__p[0].percurso[0],f=x=>PC106.of({percurso:[{...o,...x}]}).length;return [f({}),f({ll:'<img src=x>'}),f({alt:['x',1]}),f({fonte:[{nome:'x',url:'javascript:alert(1)'}]}),f({km:-1}),PC106.of({percurso:'x'}).length,PC106.of({}).length]}")
+    check(r == [1, 0, 0, 0, 0, 0, 0], f'percurso: dado estragado é descartado {r}')
+    check(fora == [], f'percurso: nenhuma consulta a serviço de mapa {fora[:2]}')
+    c.close()
+
+
 def instalar(b):
     """Atualização dentro do app, com o instalador do Android simulado. O arquivo real só é conferido e instalado no aparelho."""
     c = b.new_context(viewport={'width': 320, 'height': 700})
@@ -888,7 +921,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, instalar, esportes, maratona, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
