@@ -190,6 +190,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          cores: 4 # com os 2 do padrão, a tela inicial do Android 14 às vezes trava o teste inteiro
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: python3 tests/emulator_smoke.py

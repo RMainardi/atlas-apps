@@ -2745,7 +2745,7 @@ def inicio_enxuto(b):
     check(p.evaluate(ordem) == 'ini115,mais122', 'início: antes da primeira atividade, sem semana zerada nem missão repetida')
     p.evaluate("()=>{A64.saveAct(__a('h',0,5));A64.saveAct(__a('v',-20,8));mutate(s=>{s.act64.goal={...s.act64.goal,run:20}})}")
     check(p.evaluate(ordem) == 'mis122,rit89,mais122' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
-    t = p.inner_text('#rit89')
+    t = p.inner_text('#rit89').replace('\u00a0', ' ')
     check('Meta da semana' in t and '5 de 20 km' in t and '25%' in t and '1 atividade, 30 min' in t, f'início: tempo e meta falam da mesma semana {t[:90]!r}')
     check(p.evaluate("(()=>{const g=document.querySelector('#rit89 .mi122 .go').getAttribute('stroke-dasharray').split(' ').map(Number);return Math.abs(g[0]/g[1]-.25)<.01})()"), 'início: a pista pequena mostra a mesma fração da meta')
     p.evaluate("()=>mutate(s=>{s.act64.goal={...s.act64.goal,run:0}})")
@@ -2776,6 +2776,39 @@ def inicio_enxuto(b):
     for w in (320, 384):
         p.set_viewport_size({'width': w, 'height': 700})
         check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('main>section button')].filter(b=>b.offsetHeight).every(b=>b.offsetHeight>=44)") and not p.evaluate(AUDIT), f'início: acessível e sem rolagem lateral em {w}px')
+    c.close()
+
+
+def achar(b):
+    """Registros: com lista longa, dá para achar uma atividade antiga por nome, mês ou esporte."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    poe = """n=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=Array.from({length:n},(_,i)=>{const d=new Date(Date.UTC(2026,11,20,12)-i*3*864e5).toISOString().slice(0,10);return {id:'f'+i,sport:i%5?'run':'ride',name:i===300?'Meia de São João':'Treino '+i,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:i===200?'com a Ana <b>':'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}}).reverse()});NAV90.go('voce');document.querySelector('[data-s101="voce.reg"]').click()}"""
+    p.evaluate(poe, 12)
+    check(not p.locator('#fl125').is_visible() and p.locator('#reg109 .rg109').count() == 8, 'achar: com poucas atividades, a tela continua simples')
+    p.evaluate(poe, 400)
+    check(p.locator('#fq125').is_visible() and p.locator('#reg109 .rg109').count() == 8, 'achar: a busca aparece quando a lista é longa')
+    p.locator('#fq125').press_sequentially('sao joao')
+    check(p.locator('#reg109 .rg109').count() == 1 and 'Meia de São João' in p.inner_text('#ls125') and p.evaluate("document.activeElement.id==='fq125'"), 'achar: por nome, sem precisar de acento e sem perder o teclado')
+    check(p.inner_text('#fr125').startswith('1 atividade · 5,00 km'), f"achar: resumo do resultado {p.inner_text('#fr125')!r}")
+    p.locator('#reg109 .rg109').first.click()
+    check(p.inner_text('#a64title') == 'Meia de São João', 'achar: tocar abre a atividade')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('#fx125')
+    p.fill('#fq125', 'ana')
+    check(p.locator('#reg109 .rg109').count() == 1, 'achar: também procura nas anotações')
+    p.click('#fx125')
+    p.select_option('#fm125', '2026-10')
+    n = p.locator('#reg109 .rg109').count()
+    p.select_option('#fs125', 'ride')
+    m = p.locator('#reg109 .rg109').count()
+    check(n in (10, 11) and 0 < m < n and p.locator('#fm125 option').count() > 30, f'achar: por mês e esporte juntos {n} {m}')
+    p.fill('#fq125', 'zzz')
+    check('Nenhuma atividade encontrada' in p.inner_text('#fr125') and p.locator('#fx125').is_visible(), 'achar: sem resultado, oferece limpar')
+    check(p.evaluate("document.documentElement.scrollWidth<=320&&[...document.querySelectorAll('#fl125 input,#fl125 select,#fx125')].every(e=>e.getBoundingClientRect().height>=44)"), 'achar: cabe em 320 px, com alvos de 44 px')
+    check(not p.evaluate(AUDIT), 'achar: auditoria de acessibilidade')
+    p.click('#fx125')
+    check(p.locator('#reg109 .rg109').count() == 8 and p.input_value('#fm125') == '', 'achar: limpar volta à lista inteira')
     c.close()
 
 
@@ -2815,7 +2848,92 @@ def enxuto(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, widget, inicio_enxuto, enxuto]
+def provas_enxuta(b):
+    """Aba Provas: a primeira prova vem logo depois dos atalhos, e nada do que desceu se perde."""
+    c = b.new_context(viewport={'width': 384, 'height': 800})
+    hoje = dt.date.today()
+    d = lambda n: (hoje + dt.timedelta(days=n)).isoformat()
+    base = {'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste', 'local': 'Praça central'}
+    provas = {'versao': 1, 'atualizado': d(0), 'corridas': [{**base, 'id': f'x{i}', 'nome': f'Prova {i}', 'data': d(3 + 40 * i)} for i in range(8)],
+              'resultados': [{'id': 'r1', 'nome': 'Prova passada', 'data': d(-6), 'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'fonte': {'nome': 'Teste', 'url': 'https://exemplo.com/r'}}]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=provas, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    p.locator('#nav90 [data-t90=provas]').click()
+    until(p, "document.querySelectorAll('.rc81').length>=5")
+    # medida do layout (offsetTop): a animação de entrada desloca a lista em até 14 px e não deve contar
+    p.evaluate("()=>{window.topo=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}}")
+    check(p.evaluate("topo(document.querySelector('.rc81'))-topo(document.getElementById('run81'))<=170"), 'provas: só os atalhos e os meses vêm antes da primeira prova')
+    larga = "f=>{const e=document.getElementById('fl90');for(const b of e.children)b.style.setProperty('font-family',f,'important');return e.offsetHeight}"
+    check(p.evaluate(larga, 'DejaVu Sans') < 60, 'provas: os atalhos ficam em uma linha mesmo com uma fonte do sistema mais larga')
+    ordem = "['fl90','ry81','rl81','rmore81','rres81','rs81'].map(k=>topo(document.getElementById(k)))"
+    check(p.evaluate(ordem) == sorted(p.evaluate(ordem)) and p.locator('#rup81').is_visible(), 'provas: resultados e Atualizar ficam depois da lista')
+    check(p.evaluate("[...document.querySelectorAll('.rym81')].every(e=>e.offsetHeight>=44&&e.offsetWidth>=44)&&document.documentElement.scrollWidth<=innerWidth"), 'provas: meses com alvo de 44 px, sem alargar a página')
+    p.locator('.rym81:not(:disabled)').last.click()
+    p.wait_for_timeout(200)
+    check(p.evaluate("(()=>{const e=document.querySelector('.rym81[aria-pressed=true]'),r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&document.activeElement===e&&document.querySelectorAll('.rc81').length>0})()"), 'provas: o mês escolhido continua à vista e com o foco')
+    p.locator('.rym81[aria-pressed=true]').click()
+    check(p.locator('.rym81[aria-pressed=true]').count() == 0, 'provas: tocar de novo no mês mostra todas')
+    s = p.locator('.rc81 .rci81>summary').first
+    check('Valor não encontrado' in s.inner_text() and s.evaluate('e=>e.offsetHeight') >= 44, 'provas: o valor abre como se inscrever, com alvo de 44 px')
+    s.click()
+    check('Praça central' in p.locator('.rc81 .rci81').first.inner_text(), 'provas: tocar no valor mostra local e inscrição')
+    # quem correu há poucos dias vê o próprio resultado antes da lista
+    minha = "d=>{mutate(s=>{s.my82=[{id:'m1',nome:'Minha prova',data:d,dist:[5]}]});RUN81.draw()}"
+    antes = "topo(document.getElementById('rres81'))<topo(document.getElementById('rl81'))"
+    p.evaluate(minha, d(-3))
+    check(p.evaluate(antes), 'provas: quem correu há poucos dias vê o próprio resultado antes da lista')
+    p.evaluate(minha, d(-40))
+    check(not p.evaluate(antes), 'provas: resultado antigo volta para depois da lista')
+    c.close()
+
+
+def letra_grande(b):
+    """Texto Grande e Maior e fonte do sistema mais larga: nada passa da tela, nem as janelas que ocupam a tela toda."""
+    c = b.new_context(viewport={'width': 360, 'height': 760}, has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320;for(const dia of [1,2,9]){const t=Date.now()-dia*864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}
+      const d=new Date().getDay();mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()};s.wo69={custom:[],plan:{id:'10k',start:today(),dow:[d,(d+2)%7,(d+4)%7].sort(),manual:{},skip:{}}}})}""")
+    fora = """()=>{const R=document.querySelector('dialog[open]')||document.querySelector('main');return [...R.querySelectorAll('button,select,h2,h3,b,small,li')].filter(e=>e.checkVisibility()&&e.offsetWidth&&!e.closest('.sr117'))
+      .filter(e=>{for(let a=e.parentElement;a&&a!==R;a=a.parentElement)if(/auto|scroll|hidden/.test(getComputedStyle(a).overflowX))return false;const r=e.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).map(e=>e.textContent.trim().slice(0,30))}"""
+    janelas = {'detalhe': "()=>A64.detail(state.act64.acts.at(-1).id)", 'planos': "()=>{A64.resetNav();WO69.hub()}", 'gravação': "()=>A64.state()?document.querySelector('#nav90 .rec90').click():A64.startRec('run','')"}
+    regras = """()=>{const g=L=>[...L].flatMap(r=>r.cssRules?.length?g(r.cssRules):r.selectorText&&/\\d[dsl]?v[wh]/.test(r.style.cssText)?[r.cssText]:[]);return [...document.styleSheets].flatMap(f=>g(f.cssRules)).join()}"""
+    antes = p.evaluate(regras)
+    fonte = p.add_style_tag(content='html body.mr88 :is(button,small,p,b,li,span):not(#_){font-family:"DejaVu Sans",Verdana,sans-serif}')
+    for tam in (0, 1, 2):
+        p.evaluate("n=>{const h=document.documentElement;h.classList.remove('atlas-fs1','atlas-fs2');if(n)h.classList.add('atlas-fs'+n)}", tam)
+        ruim = {}
+        for aba in ('inicio', 'provas', 'treinos', 'voce'):
+            p.evaluate("t=>NAV90.go(t)", aba)
+            p.wait_for_timeout(400)
+            if p.evaluate("document.documentElement.scrollWidth>innerWidth+1") or p.evaluate(fora):
+                ruim[aba] = p.evaluate(fora)
+        for nome, abre in janelas.items():
+            p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+            p.evaluate(abre)
+            p.wait_for_timeout(400)
+            if not p.evaluate("(()=>{const r=document.querySelector('dialog[open]')?.getBoundingClientRect();return r&&r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()") or p.evaluate(fora):
+                ruim[nome] = p.evaluate(fora)
+        check(not ruim, f'letra: no tamanho {tam}, com fonte larga, abas e janelas cabem na tela {ruim or ""}')
+        p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check(p.evaluate("document.fonts.check('700 20px \"Saira MR\"')&&getComputedStyle(document.querySelector('.brand')).fontFamily.includes('Saira')"), 'letra: a fonte dos títulos continua carregada')
+    p.evaluate("document.documentElement.classList.remove('atlas-fs2')")
+    until(p, "getComputedStyle(document.body).zoom==='1'")
+    p.wait_for_timeout(100)
+    check(p.evaluate(regras) == antes, 'letra: voltar ao tamanho normal desfaz os ajustes')
+    # pelo menu e depois de reabrir o app
+    p.click('#atlas-menu-btn')
+    p.locator('#atlas-overlay button', has_text='Tamanho do texto').click()
+    p.locator('#atlas-overlay button', has_text='Maior').click()
+    p.reload()
+    until(p, "document.documentElement.classList.contains('atlas-fs2')&&typeof A64!=='undefined'&&state?.act64?.acts?.length")
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.detail(state.act64.acts.at(-1).id)}")
+    p.wait_for_timeout(400)
+    check(p.evaluate("(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect();return r.right<=innerWidth+1&&r.width>innerWidth*.95})()") and not p.evaluate(fora), 'letra: escolhido no menu, continua cabendo depois de reabrir o app')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
