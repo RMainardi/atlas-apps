@@ -3059,7 +3059,50 @@ def registrar_mao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao]
+def cronometro_visivel(b):
+    """Cronômetro: começar abre a tela dele, dá para sair e voltar, e o tempo para em Concluir."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{window.__d=0;const r=Date.now.bind(Date);Date.now=()=>r()+__d;mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'yoga',obj:Object.keys(MOD84.objs('yoga'))[0],lvl:'ini'}]}})}")
+    rec = '#nav90 .rec90'
+    p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]')
+    check(p.is_visible('#tm131t') and p.inner_text('#tm131s') == 'Contando', 'cronômetro: começar mostra o tempo na tela')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth&&[...document.querySelectorAll('.tm131 button')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)})()"), 'cronômetro: tempo e botões cabem em 320 px')
+    p.evaluate("()=>{__d+=605e3}")
+    until(p, "document.getElementById('tm131t').textContent.startsWith('10:')")
+    p.click('.tm131 [data-c84=pause]')
+    check(p.inner_text('#tm131s') == 'Pausado' and p.evaluate("document.activeElement.textContent") == 'Continuar', 'cronômetro: pausar avisa e mantém o foco')
+    p.evaluate("()=>{__d+=300e3}")
+    p.click('.tm131 [data-c84=pause]')
+    check(p.inner_text('#tm131t').startswith('10:'), 'cronômetro: o tempo pausado não conta')
+    p.click('#a64dlg [data-a64=close]')
+    check(p.inner_text(rec) == 'Gravando' and 'cronômetro' in p.get_attribute(rec, 'aria-label'), 'cronômetro: fora da tela, o botão do rodapé diz Gravando')
+    p.click(rec)
+    check(p.is_visible('#tm131t'), 'cronômetro: Gravando volta para o tempo')
+    t0 = p.evaluate('C84.T().t0')
+    p.evaluate("()=>C84.tmrStart('swim')")
+    check(p.evaluate('[C84.T().sport,C84.T().t0]') == ['yoga', t0], 'cronômetro: começar outro não apaga o que está contando')
+    p.click('.tm131 [data-c84=end]')
+    p.evaluate("()=>{__d+=1200e3}")
+    p.click('[data-c84=save]')
+    a = p.evaluate('state.act64.acts[0]')
+    check(600 <= a['moving'] <= 620 and 900 <= a['elapsed'] <= 930, f"cronômetro: o tempo para em Concluir ({a['moving']} s de {a['elapsed']} s)")
+    check(p.locator('[data-fe93]').count() == 5, 'cronômetro: o esforço é perguntado depois de salvar')
+    p.click('#a64dlg [data-a64=close]')
+    check(p.inner_text(rec) == 'Gravar', 'cronômetro: depois de salvar, o rodapé volta a Gravar')
+    p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]')
+    p.evaluate("()=>{__d+=4*3600e3}")
+    p.click('.tm131 [data-c84=end]'); p.fill('#tm131m', '0'); p.click('[data-c84=save]')
+    check(p.evaluate('state.act64.acts.length') == 1, 'cronômetro: tempo inválido não é salvo')
+    p.fill('#tm131m', '50'); p.click('[data-c84=save]')
+    check(p.evaluate('(a=>[a.moving,a.elapsed])(state.act64.acts[1])') == [3000, 3000], 'cronômetro: quem esqueceu de parar corrige o tempo')
+    p.click('#a64dlg [data-a64=close]'); p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]'); p.click('.tm131 [data-c84=end]')
+    p.click('[data-c84=discard]'); p.click('[data-c84=discard]')
+    check(p.evaluate('C84.T()') is None and p.inner_text(rec) == 'Gravar', 'cronômetro: descartar limpa o rodapé')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, cronometro_visivel]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
