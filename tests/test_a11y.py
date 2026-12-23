@@ -37,7 +37,7 @@ try:
      parte(p,'voce','reg');p.evaluate("mutate(s=>{const d=[-2,0,1,5];for(let i=0;i<4;i++){let r={id:'a'+i,status:i==3?'done':'pending'};for(const [k,l,t,a] of C.fields)r[k]=t==='money'?1990*(i+1):t==='number'?(a||1):t==='date'?shift(today(),d[i]):t==='select'?a[i%a.length]:'Registro '+i;if(C.kind==='study'){r.due=today();r.interval=0}s.rows.push(r)}})");p.click('#all');time.sleep(.2)
      r+=[[k,'[com dados] '+v] for k,v in p.evaluate(AUD)]
      parte(p,'treinos','ferr');p.locator('#atlas-tools .atlas-tbtn').first.click();time.sleep(.2);r+=[[k,'[folha] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
-     parte(p,'voce','reg');p.click('#create');time.sleep(.2);r+=[[k,'[formulário] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
+     parte(p,'voce','reg');p.locator('#create:visible,#atlas-empty .atlas-empty-b:visible').first.click();time.sleep(.2);r+=[[k,'[formulário] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
      p.locator('#rows .atlas-dots').first.click();time.sleep(.4);r+=[[k,'[ações] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
     r=list(dict.fromkeys(tuple(x) for x in r));cnt=collections.Counter(x[0] for x in r)
     check(not r,('escuro ' if dark else 'claro ')+prod['id']+': sem problemas de acessibilidade '+json.dumps(r[:5],ensure_ascii=False))
