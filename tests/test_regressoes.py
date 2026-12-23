@@ -1669,6 +1669,7 @@ def primeiros_minutos(b):
     p.click('#prof84 [data-p84=save]')
     check(p.evaluate("state.prof84.mods[0].obj==='prova'&&state.prof84.mods[0].lvl==='ini'") and p.locator('#ini115').is_visible(), 'primeira vez: o Início mostra por onde começar')
     check(not p.evaluate(AUDIT) and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#ini115 button')].every(b=>b.offsetHeight>=44)"), 'por onde começar: acessível e cabe em 320px')
+    check(p.locator('#summary').is_hidden() and p.evaluate("()=>{document.querySelector('a.skip').click();return document.activeElement.id}") == 'ini115', 'por onde começar: ocupa o lugar da pista zerada, e o atalho de teclado leva a ele')
     check(p.evaluate('__calls.length') == 0, 'primeira vez: nenhuma permissão pedida antes da hora')
     for k, titulo in (('hub', 'Treinos e planos'), ('onde', 'Onde treinar'), ('cola', 'Recebi um treino'), ('hist', 'Importar ou registrar')):
         p.click(f'[data-n115={k}]')
@@ -1696,7 +1697,7 @@ def primeiros_minutos(b):
     p.evaluate("()=>{localStorage.removeItem('atlas.ini115');render()}")
     check(p.locator('#ini115').count() == 1, 'por onde começar: sem atividades, aparece')
     p.evaluate("()=>A64.saveAct({...A64.buildAct(Array.from({length:60},(_,i)=>[-29.68+i*1e-4,-51.13,Date.now()-36e5+i*5000,0,5]),{sport:'run',src:'gps'})})")
-    until(p, "!document.getElementById('ini115')")
+    until(p, "!document.getElementById('ini115')&&document.getElementById('summary').offsetHeight>0")
     check(True, 'por onde começar: some depois da primeira atividade')
     c.close()
 
