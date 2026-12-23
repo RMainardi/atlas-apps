@@ -3183,7 +3183,23 @@ def leitura(b):
         c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura]
+def gravacao_leve(b):
+    """Gravando, o relógio e o ritmo mudam a cada segundo sem recriar pedaços da página (isso fazia o app rever a tela toda e gastar bateria)."""
+    c = b.new_context(viewport={'width': 390, 'height': 800}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>A64.startRec('run','')")
+    p.wait_for_timeout(1500)
+    r = p.evaluate("""async()=>{const m=[],t=()=>document.getElementById('a64t').textContent,a=t(),d=()=>document.getElementById('a64d').textContent,k0=d(),o=new MutationObserver(L=>L.forEach(x=>m.push(x.target.id||x.target.className)));o.observe(document.getElementById('a64dlg'),{childList:true,subtree:true});
+      const T=Date.now();for(let i=0;i<4;i++){for(let j=0;j<20;j++)A64.feed([-30+(i*20+j)*3/111320,-51,T+(i*20+j)*1000,50,5]);A64.draw();await new Promise(r=>setTimeout(r,700))}o.disconnect();return {recriou:[...new Set(m)],andou:a!==t(),km:[k0,d()]}}""")
+    check(not r['recriou'] and r['andou'] and r['km'][0] != r['km'][1], f'gravação leve: tempo e distância andam sem recriar a tela {r}')
+    p.evaluate("()=>{A64.pauseRec();A64.draw()}")
+    check(p.inner_text('#a64pause').strip() == 'Continuar' and 'Pausado' in p.inner_text('#a64gps'), 'gravação leve: pausar troca o botão e o aviso')
+    p.evaluate("()=>{A64.pauseRec();A64.draw()}")
+    check(p.inner_text('#a64pause').strip() == 'Pausar', 'gravação leve: continuar devolve o botão')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
