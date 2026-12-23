@@ -15,6 +15,7 @@ Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 | Compartilhar | Imagem do trajeto e resumo pelo WhatsApp. O percurso sai sem o começo e o fim (veja abaixo). |
 | Segurança | "Avisar alguém onde estou" pelo WhatsApp. |
 | GPX | Exporta (para Strava, Garmin ou relógios) e importa. A mesma atividade não entra duas vezes. |
+| Histórico do Strava | Traz todas as atividades antigas pelo .zip do Strava, só no aparelho. Ver `HISTORICO_STRAVA.md`. |
 | Sem GPS | Registro manual de distância e tempo. |
 
 ## Novidades do beta.17
