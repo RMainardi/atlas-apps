@@ -10,7 +10,7 @@ const V1='atlas.vault.v1.'+P.id, V2='atlas.vault.v2.'+P.id, FAIL='atlas.vault.fa
 const native=window.AtlasNative||null, KIND=native&&native.vaultKey?'native':'browser';
 const mem=new Map();let key=null,dirty=false,saving=null,started=false;
 const $=s=>document.querySelector(s), el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}for(const k of kids)e.append(k);return e};
-const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)}, unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)}, unb64=s=>{const b=atob(s),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);return a};
 document.documentElement.style.setProperty('--atlas-brand',P.color);
 
 /* ---------- chave do aparelho ---------- */
