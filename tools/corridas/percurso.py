@@ -314,8 +314,6 @@ def monta(p):
         L = relacao(p['relacao']) if 'relacao' in p else mapa(p['mapa'], p.get('linhas'), p.get('voltas')) if 'mapa' in p else gpx(p['gpx'])
         L = L[::-1] if p.get('inverte') else L
         A = altitude(L)
-    elif 'pontos' in p:  # rota do Google Maps divulgada pela organização: largada, passagens e chegada
-        L = A = rota([tuple(q) for q in p['pontos']], p.get('perfil', 'shortest'))
     else:
         nomes = {t for t in p['trajeto'] if isinstance(t, str)}
         for t in p['trajeto']:
@@ -334,7 +332,7 @@ def monta(p):
     if p.get('altitude') is False:  # túnel, prédio ou morro ao lado da rua: o satélite não mede a rua, então não mostramos subidas
         for k in ('alt', 'sobe', 'desce'):
             del out[k]
-    out['tipo'] = 'mapa' if 'mapa' in p or 'gpx' in p or 'pontos' in p else 'ruas' if 'trajeto' in p else 'osm'
+    out['tipo'] = 'mapa' if 'mapa' in p or 'gpx' in p else 'ruas' if 'trajeto' in p else 'osm'
     if p.get('_esquinas'):
         out['ruas'] = caminho(p, L, D)
     elif p.get('passa'):

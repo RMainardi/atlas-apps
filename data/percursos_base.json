@@ -691,29 +691,6 @@
     }
    ],
    "mapa": "1CvM6g0_odEQbI8SBL5-nkQMPmaGJ1cE"
-  },
-  {
-   "prova": "51ª Rústica de Carlos Barbosa",
-   "km": 6.6,
-   "edicao": 2026,
-   "conferido": "2026-12-23",
-   "fonte": [
-    {
-     "nome": "Rota no Google Maps, indicada no regulamento",
-     "url": "https://maps.app.goo.gl/6zrPWVnWdkrDEsRW8"
-    }
-   ],
-   "pontos": [
-    [
-     -29.2972024,
-     -51.5020808
-    ],
-    [
-     -29.3489042,
-     -51.5097327
-    ]
-   ],
-   "obs": "o regulamento dá a largada, a chegada e 6,6 km; as ruas entre elas são o caminho mais curto do mapa"
   }
  ]
 }
