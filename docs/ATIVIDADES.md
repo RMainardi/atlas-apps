@@ -12,7 +12,7 @@ Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 | Segmentos | Trecho salvo a partir de uma atividade. Cada nova passagem entra no ranking pessoal. |
 | Progresso | Gráfico das últimas 12 semanas, condicionamento (42 dias), cansaço (7 dias), forma e meta semanal. |
 | Equipamentos | Quilometragem do tênis ou da bike, com aviso de troca. |
-| Compartilhar | Imagem do trajeto e resumo pelo WhatsApp. |
+| Compartilhar | Imagem do trajeto e resumo pelo WhatsApp. O percurso sai sem o começo e o fim (veja abaixo). |
 | Segurança | "Avisar alguém onde estou" pelo WhatsApp. |
 | GPX | Exporta (para Strava, Garmin ou relógios) e importa. A mesma atividade não entra duas vezes. |
 | Sem GPS | Registro manual de distância e tempo. |
@@ -44,3 +44,22 @@ Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (And
 - Não há fundo de mapa (decisão do produto: nenhuma conexão com a internet).
 - Não há feed social nem ranking entre pessoas, porque isso exigiria servidor.
 - No navegador (site), a gravação para quando a tela desliga. No APK, continua.
+
+## Esconder a casa ao compartilhar
+
+- A imagem rápida, a foto com dados e a imagem do mapa de calor saem sem os pontos a menos de 200 a 400 m da largada e da chegada, mesmo que a corrida passe por ali no meio. A distância e o tempo não mudam.
+- O centro da área escondida é deslocado 100 m, sempre para o mesmo lado em cada aparelho. Sem isso, vários trajetos juntos desenhariam um círculo com a casa no meio.
+- Na foto com dados, dá para mostrar o percurso inteiro só naquela imagem. A próxima volta a esconder.
+- Exportar GPX pergunta: completo (relógio, Strava) ou sem o começo e o fim. Percurso curto demais sai sem desenho.
+- Limite: reduz o risco, não elimina. O nome da atividade, a foto e as ruas próximas ainda podem dar pistas.
+
+## Aviso de corrida longa
+
+- Uma vez por corrida, por voz e na tela, ao passar em 10% (e pelo menos 500 m) a corrida mais longa dos últimos 30 dias.
+- Só com 4 corridas ou mais nesses 30 dias. Não avisa em prova, treino do app, esteira ou outra modalidade, nem antes da distância do próximo treino do plano.
+- Base: estudo observacional do BJSM de 2025, com 5.200 corredores (https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110). É um alerta, não orientação médica; o limite ainda deve ser visto por um profissional de educação física.
+
+## Lembrete de cópia de segurança
+
+- Aparece no Início a partir de 10 atividades ou registros, se não houver cópia nos últimos 30 dias e houver pelo menos 5 novidades desde a última. "Depois" silencia por 30 dias.
+- "Fazer agora" abre direto a senha. A data só é marcada quando o Android confirma que o arquivo foi salvo.

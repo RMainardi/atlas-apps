@@ -393,6 +393,304 @@
      ]
     }
    ]
+  },
+  {
+   "prova": "1ª Rústica Maria Corre",
+   "km": 5.2,
+   "edicao": 2027,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Mapa oficial do Sesc/RS",
+     "url": "https://www.google.com/maps/d/viewer?mid=1sSe7mqbJDNA8JkWKlJN_v-MaMz4TRrc"
+    },
+    {
+     "nome": "Regulamento (Sesc/RS)",
+     "url": "https://www.sesc-rs.com.br/wp-content/uploads/2019/03/REGULAMENTO-GERAL-MARIA-CORRE-1.pdf"
+    }
+   ],
+   "mapa": "1sSe7mqbJDNA8JkWKlJN_v-MaMz4TRrc",
+   "voltas": [
+    {
+     "linha": "5,2 KM"
+    }
+   ]
+  },
+  {
+   "prova": "1ª Rústica Maria Corre",
+   "km": 3,
+   "edicao": 2027,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Mapa oficial do Sesc/RS",
+     "url": "https://www.google.com/maps/d/viewer?mid=1sSe7mqbJDNA8JkWKlJN_v-MaMz4TRrc"
+    },
+    {
+     "nome": "Regulamento (Sesc/RS)",
+     "url": "https://www.sesc-rs.com.br/wp-content/uploads/2019/03/REGULAMENTO-GERAL-MARIA-CORRE-1.pdf"
+    }
+   ],
+   "mapa": "1sSe7mqbJDNA8JkWKlJN_v-MaMz4TRrc",
+   "voltas": [
+    {
+     "linha": "3 KM"
+    }
+   ]
+  },
+  {
+   "prova": "Circuito Sesc de Corridas – 5ª etapa (São Leopoldo)",
+   "km": 10,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Mapa oficial do Sesc/RS",
+     "url": "https://www.google.com/maps/d/viewer?mid=1_59HlPFohB974I97K-qiw0nJEMk9I98"
+    },
+    {
+     "nome": "Circuito Sesc de Corridas",
+     "url": "https://www.sesc-rs.com.br/circuitodecorridas/"
+    }
+   ],
+   "mapa": "1_59HlPFohB974I97K-qiw0nJEMk9I98",
+   "voltas": [
+    {
+     "linha": "10Km",
+     "ida_e_volta": true
+    },
+    {
+     "linha": "10Km",
+     "ida_e_volta": true
+    }
+   ],
+   "obs": "o mapa desenha só a ida e a descrição oficial manda fazer duas voltas",
+   "altitude": false
+  },
+  {
+   "prova": "Circuito Sesc de Corridas – 5ª etapa (São Leopoldo)",
+   "km": 5,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Mapa oficial do Sesc/RS",
+     "url": "https://www.google.com/maps/d/viewer?mid=1_59HlPFohB974I97K-qiw0nJEMk9I98"
+    },
+    {
+     "nome": "Circuito Sesc de Corridas",
+     "url": "https://www.sesc-rs.com.br/circuitodecorridas/"
+    }
+   ],
+   "mapa": "1_59HlPFohB974I97K-qiw0nJEMk9I98",
+   "voltas": [
+    {
+     "linha": "10Km",
+     "ida_e_volta": true
+    }
+   ],
+   "obs": "o desenho de 5 km do mapa está incompleto: uma volta do de 10 km, pelas mesmas ruas da descrição oficial",
+   "altitude": false
+  },
+  {
+   "prova": "POA Day Run 3ª Etapa",
+   "km": 21.0975,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Day Run",
+     "url": "https://www.poadayrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=125rRck4xe5YqpZx_RaQhQFg5RBbmz8E"
+    }
+   ],
+   "mapa": "125rRck4xe5YqpZx_RaQhQFg5RBbmz8E",
+   "voltas": [
+    {
+     "linha": "10 KM",
+     "desvio": "1ª volta 21km"
+    },
+    {
+     "linha": "10 KM"
+    }
+   ]
+  },
+  {
+   "provas": [
+    "POA Day Run 1ª Etapa",
+    "POA Day Run 2ª Etapa",
+    "POA Day Run 3ª Etapa"
+   ],
+   "km": 10,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Day Run",
+     "url": "https://www.poadayrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1fbmWJeXlc6w1SZTkkht8Wtgt8MdUc-o"
+    }
+   ],
+   "mapa": "1fbmWJeXlc6w1SZTkkht8Wtgt8MdUc-o"
+  },
+  {
+   "provas": [
+    "POA Night Run 1ª Etapa",
+    "POA Night Run 2ª Etapa"
+   ],
+   "km": 10,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Night Run",
+     "url": "https://www.poanightrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1fbmWJeXlc6w1SZTkkht8Wtgt8MdUc-o"
+    }
+   ],
+   "mapa": "1fbmWJeXlc6w1SZTkkht8Wtgt8MdUc-o"
+  },
+  {
+   "provas": [
+    "POA Day Run 1ª Etapa",
+    "POA Day Run 2ª Etapa",
+    "POA Day Run 3ª Etapa"
+   ],
+   "km": 5,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Day Run",
+     "url": "https://www.poadayrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1FmF2zz2JtDvIbYylugWYJ1mK18bjZxs"
+    }
+   ],
+   "mapa": "1FmF2zz2JtDvIbYylugWYJ1mK18bjZxs"
+  },
+  {
+   "provas": [
+    "POA Night Run 1ª Etapa",
+    "POA Night Run 2ª Etapa"
+   ],
+   "km": 5,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Night Run",
+     "url": "https://www.poanightrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1FmF2zz2JtDvIbYylugWYJ1mK18bjZxs"
+    }
+   ],
+   "mapa": "1FmF2zz2JtDvIbYylugWYJ1mK18bjZxs"
+  },
+  {
+   "provas": [
+    "POA Day Run 1ª Etapa",
+    "POA Day Run 2ª Etapa",
+    "POA Day Run 3ª Etapa"
+   ],
+   "km": 3,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Day Run",
+     "url": "https://www.poadayrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1U5oCwo0U13OqBofTVMOmLkYVR81POVU"
+    }
+   ],
+   "mapa": "1U5oCwo0U13OqBofTVMOmLkYVR81POVU"
+  },
+  {
+   "provas": [
+    "POA Night Run 1ª Etapa",
+    "POA Night Run 2ª Etapa"
+   ],
+   "km": 3,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Night Run",
+     "url": "https://www.poanightrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1U5oCwo0U13OqBofTVMOmLkYVR81POVU"
+    }
+   ],
+   "mapa": "1U5oCwo0U13OqBofTVMOmLkYVR81POVU"
+  },
+  {
+   "prova": "POA Ladies Run",
+   "km": 10,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Ladies Run",
+     "url": "https://www.poaladiesrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1AZXevf8pTXoS6ysP4cWDt1AQubD1cyg"
+    }
+   ],
+   "mapa": "1AZXevf8pTXoS6ysP4cWDt1AQubD1cyg"
+  },
+  {
+   "prova": "POA Ladies Run",
+   "km": 5,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Ladies Run",
+     "url": "https://www.poaladiesrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1dA4tXNSqve114gnzfC5EhdAkyD9jiDc"
+    }
+   ],
+   "mapa": "1dA4tXNSqve114gnzfC5EhdAkyD9jiDc"
+  },
+  {
+   "prova": "POA Ladies Run",
+   "km": 3,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da POA Ladies Run",
+     "url": "https://www.poaladiesrun.com.br/"
+    },
+    {
+     "nome": "Mapa da organização",
+     "url": "https://www.google.com/maps/d/viewer?mid=1CvM6g0_odEQbI8SBL5-nkQMPmaGJ1cE"
+    }
+   ],
+   "mapa": "1CvM6g0_odEQbI8SBL5-nkQMPmaGJ1cE"
   }
  ]
 }
