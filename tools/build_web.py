@@ -180,6 +180,8 @@ def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, pub
         source = site / "web" / name
         if source.exists():
             shutil.copy(source, web)
+    if (site / "web/academias").is_dir():
+        shutil.copytree(site / "web/academias", web / "academias")
     for name in ("mr.svg", "mr-convite.png"):
         shutil.copy(ROOT / "web" / name, web)
     shutil.copy(ROOT / "docs/icone-saude-512.png", web / "saude.png")
@@ -248,6 +250,8 @@ def main():
                 shutil.copy(ROOT / "data/municipios.json", d / "municipios.json")  # distâncias “perto de mim”, sem internet
             if p["id"] == "saude" and (ROOT / "data/locais.json").exists():
                 shutil.copy(ROOT / "data/locais.json", d / "locais.json")  # locais de treino, sem internet e sem enviar a localização
+            if p["id"] == "saude" and (ROOT / "data/academias").is_dir():
+                shutil.copytree(ROOT / "data/academias", d / "academias", dirs_exist_ok=True)
         left = len(re.findall("Use dados fictícios", page))
         report.append(f"{p['id']}: {p['file']} ({len(page)} bytes){' — aviso remanescente' if left else ''}")
     (site / "privacidade.html").write_text(pol, encoding="utf-8")
