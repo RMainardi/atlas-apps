@@ -2860,7 +2860,34 @@ def letra_grande(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, widget, inicio_enxuto, enxuto, letra_grande]
+def tela_estreita(b):
+    """Celular de 320 px com texto Maior: títulos inteiros, botões com espaço e começar com outra gravação aberta leva até ela."""
+    c = b.new_context(viewport={'width': 320, 'height': 640}, has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}));
+      mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()}});document.documentElement.classList.add('atlas-fs2')}""")
+    until(p, "document.documentElement.classList.contains('est127')")
+    check(p.evaluate("()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('body>header .brand'));return g.getBoundingClientRect().right}") <= min(p.evaluate("[...document.querySelectorAll('body>header button')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().left)")) + 1, 'estreita: o nome do app não fica embaixo dos botões do topo')
+    telas = {'criar treino': ("()=>WO69.hub()", 'Criar treino'), 'recebi': ("()=>WO69.hub()", 'Recebi um treino'), 'treino pronto': ("()=>WO69.hub()", 'Ritmo forte 20 min'),
+             'previsões': ("()=>WO69.hub()", 'Previsões de prova'), 'corrigir': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Corrigir distância'), 'gpx': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Exportar GPX'), 'relatar': ("()=>RL120.abre()", None)}
+    ruim = []
+    for nome, (abre, toque) in telas.items():
+        p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.resetNav()}")
+        p.evaluate(abre)
+        if toque:
+            p.evaluate("t=>[...document.querySelectorAll('#a64dlg button')].find(b=>b.textContent.trim().startsWith(t)).click()", toque)
+        p.wait_for_timeout(300)
+        ruim += p.evaluate("""n=>{const d=document.getElementById('a64dlg'),h=document.getElementById('a64title'),o=[],B=[...document.querySelectorAll('#a64body>button')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect());
+          if(d.scrollWidth>d.clientWidth+1)o.push(n+': rola para o lado');if(h.scrollHeight>h.clientHeight+parseFloat(getComputedStyle(h).fontSize)*.6||h.scrollWidth>h.clientWidth+1)o.push(n+': título cortado');
+          if(B.some((r,i)=>i&&r.top<B[i-1].bottom+6&&r.left<B[i-1].right+6))o.push(n+': botões colados');return o}""", nome)
+    check(not ruim, f'estreita: títulos inteiros, sem rolagem lateral e botões separados {ruim or ""}')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.startRec('run','');document.getElementById('a64dlg').close();WO69.startWo(WO69.TPL[0],null,{})}")
+    p.wait_for_timeout(300)
+    check(p.locator('#a64dlg [data-a64=finish]').is_visible() and 'Já existe uma gravação' in p.inner_text('#a64msg') and not p.evaluate("A64.state().wo"), 'estreita: começar com outra gravação aberta mostra a gravação, sem trocar o treino dela')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, widget, inicio_enxuto, enxuto, letra_grande, tela_estreita]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
