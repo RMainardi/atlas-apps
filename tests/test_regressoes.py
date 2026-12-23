@@ -1203,7 +1203,53 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+def visual(b):
+    c, p = gravar(b)
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 200000, 60))
+    until(p, 'A64.state().pts.length===60')
+    fim = p.locator('#a64dlg .a64-finish')
+    check('Segure para concluir' in fim.inner_text(), 'gravação: o botão pede para segurar')
+    fim.click()
+    check(p.evaluate('!!A64.state()') and 'toque de novo' in fim.inner_text(), 'gravação: um toque sem querer não encerra')
+    p.wait_for_timeout(4200)
+    fim.dblclick()
+    check(p.evaluate('!!A64.state()'), 'gravação: toque duplo rápido não encerra')
+    p.wait_for_timeout(4200)
+    fim.click(delay=300)
+    check(p.evaluate('!!A64.state()'), 'gravação: soltar antes da hora não encerra')
+    fundo = "getComputedStyle(document.getElementById('a64dlg')).backgroundColor"
+    check(p.evaluate(fundo) == 'rgb(5, 8, 15)', 'gravação: fundo escuro no tema automático')
+    p.evaluate("R89.setLook('mode','light');document.getElementById('ap89').close()")
+    check(p.evaluate(fundo) == 'rgb(255, 255, 255)', 'gravação: quem escolheu o tema claro continua no claro')
+    p.wait_for_timeout(4200)
+    fim.click(delay=1000)
+    until(p, 'state.act64.acts.length===1&&!A64.state()')
+    check(True, 'gravação: segurar conclui e salva')
+    p.wait_for_timeout(2600)
+    check(p.evaluate("!document.querySelector('#a64body line[style*=hidden],.abre109')&&document.querySelectorAll('#a64body .a64-route line').length>5"), 'treino aberto: o percurso termina inteiro na tela')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.evaluate("mutate(s=>{const a=s.act64.acts[0];for(let i=1;i<12;i++){const d=shift(today(),-7*i);s.act64.acts.push({...a,id:'v'+i,start:d+'T07:00:00',name:'Treino '+i})}})")
+    p.click('#nav90 [data-t90=voce]')
+    p.click('.se101 [data-s101="voce.reg"]')
+    check(p.locator('#reg109 .rg109').count() == 8 and p.locator('#atlas-empty').is_hidden(), 'registros: mostra as atividades gravadas, sem o convite de lista vazia')
+    p.click('#reg109 .mais109')
+    check(p.locator('#reg109 .rg109').count() == 12, 'registros: ver mais')
+    p.locator('#reg109 .rg109').nth(1).click()
+    check(p.inner_text('#a64title') == 'Treino 1', 'registros: tocar abre o treino')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('.se101 [data-s101="voce.evol"]')
+    check(p.locator('#ev109').is_visible() and p.locator('#ev109 path:not(.b109)').count() == 8, 'evolução: oito semanas em barras')
+    check(not p.evaluate(AUDIT), 'evolução: auditoria de acessibilidade')
+    p.click('.se101 [data-s101="voce.reg"]')
+    check(not p.evaluate(AUDIT), 'registros: auditoria de acessibilidade')
+    p.click('#nav90 [data-t90=inicio]')
+    check(p.evaluate("document.getAnimations().filter(a=>['lap89','flame89'].includes(a.animationName)).every(a=>a.effect.getTiming().iterations<9)"), 'início: a luz da pista e a chama param sozinhas')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
