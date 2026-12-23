@@ -213,6 +213,39 @@ def leitor_tela(b):
     c.close()
 
 
+
+def relatar(b):
+    """Problema ou sugestão: a mensagem aparece inteira antes, só leva versão, Android, modelo e aba, e a pessoa escolhe por onde enviar."""
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    c.add_init_script(GPS + """;window.__env=[];Object.assign(window.AtlasNative,{shareText:(t,w)=>__env.push([t,w]),deviceInfo:()=>JSON.stringify({maker:'samsung',model:'SM-A075M\\nX',android:'14'})});""")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{const P=[],t0=Date.now()-864e5;for(let i=0;i<400;i++)P.push([-10.1234+i*8e-5,-30.4321,t0+i*3000,50,5]);const a=A64.buildAct(P,{sport:'run',src:'gps'});a.name='Corrida secreta';A64.saveAct(a);render();NAV90.go('provas')}")
+    p.click('.ft120')
+    p.click('[data-r120=envia]')
+    check(p.evaluate("__env.length===0&&document.activeElement.id==='tx120'&&document.getElementById('a64msg').textContent!==''"), 'relatar: mensagem vazia não é enviada')
+    p.click('[data-r120=ideia]')
+    p.fill('#tx120', 'Queria <b>mais</b> cor')
+    v = p.evaluate("document.getElementById('pv120').textContent")
+    ver = p.evaluate("JSON.parse(document.getElementById('atlas-config').textContent).versionName")
+    check(v == f'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor\n\nApp: Saúde.ia {ver}\nAndroid: 14\nAparelho: Samsung SM-A075M X\nAba aberta: Provas', f'relatar: a prévia mostra tudo, sem atividade nem lugar {v!r}')
+    check(p.evaluate("getComputedStyle(document.querySelector('[data-r120=ideia]')).backgroundColor!==getComputedStyle(document.querySelector('[data-r120=duvida]')).backgroundColor"), 'relatar: o tipo escolhido fica marcado')
+    check(not p.evaluate(AUDIT), 'relatar: passa na auditoria')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'relatar: cabe em 360px')
+    p.click('[data-r120=envia]')
+    check(p.evaluate("__env") == [[v, False]], 'relatar: envia só o que foi mostrado, e a pessoa escolhe o aplicativo')
+    p.uncheck('#ap120')
+    p.click('[data-r120=envia]')
+    check(p.evaluate("__env[1][0]") == 'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor', 'relatar: dá para enviar sem os dados do aparelho')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('#atlas-menu-btn')
+    p.locator('.atlas-menu-item', has_text='Relatar problema ou sugestão').click()
+    check(p.input_value('#tx120') == 'Queria <b>mais</b> cor', 'relatar: abre também pelo menu e mantém o que foi escrito')
+    # aplicativo anterior, sem deviceInfo, e navegador que esconde o modelo
+    r = p.evaluate("""()=>{delete AtlasNative.deviceInfo;const f=u=>{Object.defineProperty(navigator,'userAgent',{value:u,configurable:true});return RL120.aparelho()};return [f('Mozilla/5.0 (Linux; Android 14; SM-A075M Build/UP1A; wv) Chrome/140'),f('Mozilla/5.0 (Linux; Android 10; K) Chrome/140')]}""")
+    check(r[0] == {'and': '14', 'mod': 'SM-A075M'} and r[1]['mod'] == '', f'relatar: modelo lido também no app anterior {r}')
+    c.close()
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -2236,7 +2269,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, relatar]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

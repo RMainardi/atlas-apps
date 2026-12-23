@@ -3037,4 +3037,39 @@ let ult=0,ant=null;function placar(r){const L=document.querySelector('#a64dlg .a
 X.hooks.live.push(r=>queueMicrotask(()=>{if(X.state()===r)placar(r)}));
 const st=document.createElement('style');st.textContent='.lt119{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap}html body :is(h2,h3,[role=heading])[tabindex="-1"]:focus{outline:none}';document.head.append(st);
 window.LT119={diz}})();
+// Ciclo 120 — relatar problema ou sugestão: monta uma mensagem com o que a pessoa escreveu e, se ela quiser, a versão do app, o Android, o modelo
+// e a aba aberta. Tudo aparece antes, e quem escolhe por onde e para quem enviar é a pessoa. Não lê registros, trajeto nem localização, e o
+// app não envia nada sozinho. Para ter um destinatário fixo, é preciso decidir antes qual contato fica público no app.
+(function(){const X=window.A64,$=id=>document.getElementById(id),N=()=>window.AtlasNative;if(!X)return;
+const TIPO={problema:['Problema','O que aconteceu?','Ex.: toquei em Pausar e a tela não mudou.'],ideia:['Sugestão','Qual é a sua ideia?','Ex.: queria ver a semana inteira em uma tela só.'],duvida:['Dúvida','O que você quer saber?','Ex.: como mudo a meta da semana?']};
+const ABA={inicio:'Início',provas:'Provas',treinos:'Treinos',voce:'Você'},MAX=1500;
+let R={tipo:'problema',txt:'',apar:true};
+const limpo=(v,n)=>String(v??'').replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
+function aparelho(){let i=null;try{i=JSON.parse(N()?.deviceInfo?.()||'null')}catch{}const u=navigator.userAgent;let and=limpo(i?.android,20),mod=limpo(i?.model,60),mk=limpo(i?.maker,30);
+ if(!and)and=/Android (\d[\d.]*)/.exec(u)?.[1]||'';if(!mod){const m=/Android [\d.]+; ([^;)]+?)(?: Build|\)|;)/.exec(u)?.[1]||'';if(m!=='K')mod=limpo(m,60)}
+ if(mk&&!mod.toLowerCase().startsWith(mk.toLowerCase()))mod=limpo(mk[0].toUpperCase()+mk.slice(1)+' '+mod,80);return {and,mod}}
+function linhas(){let v='';try{v=JSON.parse($('atlas-config').textContent).versionName}catch{}const a=aparelho();return [`App: Saúde.ia ${limpo(v,30)||'sem versão'}${N()?'':' (no navegador)'}`,a.and?'Android: '+a.and:'',a.mod?'Aparelho: '+a.mod:'','Aba aberta: '+(ABA[document.body.dataset.t]||'Início')].filter(Boolean)}
+const texto=()=>`Saúde.ia: ${TIPO[R.tipo][0].toLowerCase()}\n\n${R.txt.trim()}${R.apar?'\n\n'+linhas().join('\n'):''}`;
+function previa(){const p=$('pv120');if(p)p.textContent=R.txt.trim()?texto():texto().replace('\n\n\n\n','\n\n(o que você escrever aparece aqui)\n\n')}
+function abre(){X.resetNav();const T=TIPO[R.tipo];X.show('Problema ou sugestão',`<div class="rl120"><p>Conte o que aconteceu ou o que faria o app ficar melhor. Você confere a mensagem e escolhe por onde e para quem enviar.</p>
+<div class="tp120" role="group" aria-label="Tipo de mensagem">${Object.entries(TIPO).map(([k,v])=>`<button type="button" data-r120="${k}" aria-pressed="${k===R.tipo}">${v[0]}</button>`).join('')}</div>
+<label for="tx120" id="lb120">${T[1]}</label><textarea id="tx120" rows="4" maxlength="${MAX}" placeholder="${T[2]}" aria-describedby="av120"></textarea><p id="av120" class="muted a64-small">Não escreva dados de saúde, endereço nem senha.</p>
+<label class="a64-chk"><input type="checkbox" id="ap120"${R.apar?' checked':''}> Incluir versão do app e modelo do celular</label>
+<h3>A mensagem vai assim</h3><pre id="pv120" class="pv120"></pre>
+<button type="button" class="primary" data-r120="envia">Escolher por onde enviar</button><button type="button" data-r120="copia">Copiar mensagem</button>
+<p class="muted a64-small">Seus treinos, peso, trajetos e localização não entram na mensagem. Se ajudar, junte um print na conversa.</p></div>`);$('tx120').value=R.txt;previa()}
+const copia=()=>{try{navigator.clipboard.writeText(texto()).then(()=>X.msg('Mensagem copiada. Cole na conversa ou no e-mail.'),()=>X.msg('Não foi possível copiar. Use Escolher por onde enviar.'))}catch{X.msg('Não foi possível copiar.')}};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-r120]');if(!b)return;const k=b.dataset.r120;if(k==='abre')return abre();
+ if(TIPO[k]){R.tipo=k;for(const x of b.parentElement.children)x.setAttribute('aria-pressed',String(x===b));$('lb120').textContent=TIPO[k][1];$('tx120').placeholder=TIPO[k][2];return previa()}
+ if(!R.txt.trim()){X.msg('Escreva a mensagem antes de enviar.');$('tx120').focus();return}
+ if(k==='copia')return copia();X.msg('');const n=N();if(n?.shareText){n.shareText(texto(),false);return}
+ if(navigator.share)navigator.share({text:texto()}).catch(()=>{});else copia()});
+document.addEventListener('input',e=>{if(e.target.id==='tx120'){R.txt=e.target.value.slice(0,MAX);previa()}});
+document.addEventListener('change',e=>{if(e.target.id==='ap120'){R.apar=e.target.checked;previa()}});
+const S=window.atlasShell=window.atlasShell||{};(S.extras=S.extras||[]).push({text:()=>'Relatar problema ou sugestão',go:abre});
+const f=document.querySelector('body>footer');if(f)f.insertAdjacentHTML('beforebegin','<button type="button" class="ft120" data-r120="abre">Relatar problema ou sugestão</button>');
+const st=document.createElement('style');st.textContent=`html body.mr88>.ft120{display:block;width:auto;min-height:44px;margin:0 auto 4px;padding:8px 14px;border:0;background:none;color:var(--accent);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tp120{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tp120 button{flex:1 1 0;min-width:min-content;min-height:44px}html body.mr88 #a64dlg #a64body .tp120 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rl120 textarea{display:block;width:100%;min-height:112px;margin:6px 0;resize:vertical}.rl120>button{display:block;width:100%;min-height:48px;margin-top:10px}.rl120 h3{margin:16px 0 6px}.rl120>button+p{margin-top:12px}.pv120{margin:0;padding:12px;border:1px solid var(--mr-line);border-radius:12px;font:inherit;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}`;document.head.append(st);
+window.RL120={abre,texto,aparelho}})();
 </script></body></html>

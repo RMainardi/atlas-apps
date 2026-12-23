@@ -21,6 +21,8 @@ Explique que é uma versão de teste e que convém exportar backups.
 4. Algo confuso, lento ou com erro? Peça print, quando possível. No Saúde.ia, o print só é recusado nas telas com dados de saúde, senha ou localização; nos outros apps, em todas. Nesses casos, peça para descreverem ou fotografarem com outro aparelho.
 5. Usariam de novo? Indicariam a alguém?
 
+No Saúde.ia, a pessoa também pode tocar em “Relatar problema ou sugestão”, no fim de cada aba ou no menu ☰. O app monta a mensagem com a versão, o Android e o modelo do celular, mostra tudo antes e deixa a pessoa escolher por onde e para quem enviar. Diga a ela para quem mandar, porque o app não traz um contato.
+
 Receba os retornos pelo e-mail atlas.ecossistema@gmail.com ou pelo WhatsApp. Não peça aos testadores que enviem backups ou dados registrados.
 
 ## Leitor de tela (TalkBack) no Saúde.ia
