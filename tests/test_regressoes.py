@@ -2563,6 +2563,38 @@ def promessas(b):
     check(p.evaluate("async()=>{const e=document.execCommand;document.execCommand=()=>false;try{await atlasShell.copia('x');return false}catch{return true}finally{document.execCommand=e}}"), 'promessas: se não copiar, a tela não diz que copiou')
     web = (ROOT / 'web/saude.html').read_text(encoding='utf-8')
     check('clipboard.writeText' not in web, 'promessas: todo copiar do Saúde.ia usa o mesmo caminho')
+
+    # imagens vão para a galeria, e a mensagem de arquivo não diz "gerado" antes de a pessoa salvar
+    p.evaluate("()=>{__e.length=0;A64.resetNav();const M=1/111320,t=Date.now()-9e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Rua',src:'gps'}))}")
+    toca = "k=>{const b=document.createElement('button');b.dataset.c84=k;b.dataset.y=new Date().getFullYear();document.body.append(b);b.click();b.remove()}"
+    p.evaluate(toca, 'year')
+    p.evaluate(toca, 'yshare')
+    r = p.evaluate('__e')
+    check(len(r) == 1 and r[0][0] == 'img' and r[0][2] is True, f'promessas: a imagem do ano abre a lista de apps {r}')
+    p.evaluate(toca, 'heat')
+    until(p, "document.querySelector('#a64dlg canvas')?.width>0")
+    p.evaluate('()=>{__e.length=0}')
+    p.evaluate(toca, 'hsave')
+    r = p.evaluate('__e')
+    check(r == [['img', 'mapa-de-calor.jpg', False]], f'promessas: o mapa vai para a galeria {r}')
+    p.evaluate("()=>{__e.length=0;A64.resetNav();A64.detail(state.act64.acts[0].id);const b=document.createElement('button');b.dataset.a64='gpxcasa';b.dataset.id=state.act64.acts[0].id;document.querySelector('#a64dlg').append(b);b.click();b.remove()}")
+    until(p, "__e.some(x=>x[0]==='arq')")
+    check('Escolha onde salvar o GPX' in p.locator('#a64dlg').text_content() and 'GPX exportado' not in p.locator('#a64dlg').text_content(), 'promessas: o GPX pede para escolher onde salvar')
+
+    # celular sem voz em português: "Ouvir exemplo" explica o silêncio
+    p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());__voz=false}")
+    p.click('#nav90 .rec90')
+    p.evaluate("()=>{const c=document.getElementById('a64voice');if(c)c.checked=true;document.getElementById('vo117').click()}")
+    until(p, "/sem voz em português/.test(document.querySelector('#a64dlg').textContent)")
+    check(True, 'promessas: sem voz em português, o app diz como instalar')
+
+    # apagar os dados também desliga o alarme da hora de voltar
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.prompt=()=>'APAGAR';AtlasNative.returnAlarm=at=>{window.name='alarme:'+at}}")
+    p.click('#atlas-menu-btn')
+    p.get_by_role('button', name='Meus dados (exportar ou apagar)').click()
+    p.get_by_role('button', name='Apagar todos os dados').click()
+    until(p, "window.name==='alarme:0'")
+    check(True, 'promessas: apagar os dados desliga o alarme da hora de voltar')
     c.close()
 
 
