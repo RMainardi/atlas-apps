@@ -2598,7 +2598,42 @@ def promessas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas]
+def copia_grande(b):
+    """A cópia de quem tem histórico grande volta inteira, e importar GPX não inventa atividade."""
+    c = b.new_context(viewport={'width': 390, 'height': 800}, accept_downloads=True)
+    p = begin(goto(c, SAUDE))
+    # histórico de três mil atividades: com recuos e quebras de linha, o arquivo passava do limite da própria restauração
+    antes = p.evaluate("""()=>{const M=1/111320,t=Date.now()-9e9,L=[];for(let i=0;i<=1600;i++)L.push([-29.68+i*3*M,-53.8,t+i*1000,50]);const {ll,t:_,z,t0,...r}=A64.buildAct(L,{sport:'run',name:'Rua',src:'gpx'});
+      const s=JSON.parse(JSON.stringify(state));s.act64=A64.base64(s);for(let i=0;i<9000&&JSON.stringify(s,null,2).length<5.2e6;i++){for(let k=0;k<100;k++)s.act64.acts.push({...r,id:'g'+i+'x'+k,src:'manual'});if(s.act64.acts.length>=4900)break}
+      window.__g=s;return [s.act64.acts.length,JSON.stringify(s,null,2).length,JSON.stringify(s).length]}""")
+    with tempfile.TemporaryDirectory() as d:
+        antigo = Path(d) / 'antigo.json'  # arquivo no formato que o app gerava antes, acima de 5 MB
+        antigo.write_text(p.evaluate("()=>{const s=JSON.parse(JSON.stringify(__g));while(JSON.stringify(s,null,2).length<5.1e6)s.act64.acts.forEach(a=>{a.notes+='observação '.repeat(5)});return JSON.stringify(s,null,2)}"), encoding='utf-8')
+        check(antigo.stat().st_size > 5_000_000, f'cópia: arquivo de teste acima de 5 MB {antes}')
+        p.set_input_files('#file', str(antigo))
+        until(p, f"state.act64?.acts?.length==={antes[0]}", 15)
+        check(True, 'cópia: um arquivo grande, gerado pelo próprio app, é restaurado')
+        with p.expect_download() as dl:
+            p.evaluate("()=>document.getElementById('backup').click()")
+        t = Path(dl.value.path()).read_text(encoding='utf-8')
+        check('\n' not in t and len(json.loads(t)['act64']['acts']) == antes[0], 'cópia: o arquivo novo sai compacto e completo')
+    # GPX sem horário é só o desenho de um percurso, como o que o app gera para as provas
+    pt = lambda i, h: f'<trkpt lat="{-29.6 + i * 1e-4:.5f}" lon="-53.8">' + (f'<time>2026-12-01T10:{i // 60:02d}:{i % 60:02d}Z</time>' if h else '') + '</trkpt>'
+    gpx = lambda h: {'name': 'rota.gpx', 'mimeType': 'application/gpx+xml', 'buffer': ('<gpx><trk><name>Rota</name><trkseg>' + ''.join(pt(i * 4, h) for i in range(200)) + '</trkseg></trk></gpx>').encode()}
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[]})")
+    p.locator('#a64more').evaluate('e=>e.click()')
+    p.set_input_files('#a64file', gpx(False))
+    until(p, "/sem os horários/.test(document.querySelector('#a64dlg').textContent)")
+    check(p.evaluate('state.act64.acts.length') == 0, 'GPX: percurso sem horário não vira atividade com tempo inventado')
+    until(p, "document.getElementById('a64file').value===''")
+    p.set_input_files('#a64file', gpx(True))
+    until(p, 'state.act64.acts.length===1')
+    a = p.evaluate('state.act64.acts[0]')
+    check(a['name'] == 'Rota' and 700 < a['moving'] <= 800 and 8000 < a['dist'] < 9500, f"GPX: atividade gravada continua entrando {a['dist']} m em {a['moving']} s")
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
