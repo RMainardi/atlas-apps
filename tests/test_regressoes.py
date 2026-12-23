@@ -1489,10 +1489,7 @@ def partes(b):
     ir('treinos', 'desafios')
     d = p.inner_text('#chal78')
     check('dias ativos' in d and not any(x in d for x in ('Correr', 'Pedalar', 'Caminhar')), 'modalidades: desafios só do que serve para o vôlei')
-    ir('treinos', 'ferr')
-    p.evaluate("()=>document.querySelector('#atlas-tools .atlas-tall:not(.pf84off)')?.click()")
-    n = p.evaluate(nomes)
-    check(n and not any(x in n for x in ('ritmo', 'corrida', 'séries', 'Fichas', 'Recordes')), f'modalidades: ferramentas de corrida e musculação somem no vôlei')
+    check(p.locator('.se101 [data-s101="treinos.ferr"]').count() == 0, 'modalidades: sem ferramenta que sirva, a parte Ferramentas não aparece no vôlei')
     def provas_a_vista():
         p.click('#nav90 [data-t90=provas]')
         return p.evaluate("document.body.dataset.t==='provas'") and p.evaluate(vis, 'run81')
@@ -1516,7 +1513,7 @@ def partes(b):
     d = p.inner_text('#chal78')
     check('Correr' in d and 'Pedalar' not in d, 'modalidades: desafios seguem a combinação escolhida')
     ruins = []
-    for aba, subs in (('inicio', ('hoje', 'ativ')), ('treinos', ('treinar', 'forca', 'desafios', 'ferr')), ('voce', ('perfil', 'evol', 'reg'))):
+    for aba, subs in (('inicio', ('hoje', 'ativ')), ('treinos', ('treinar', 'forca', 'desafios')), ('voce', ('perfil', 'evol', 'reg'))):
         for s in subs:
             ir(aba, s)
             r = p.evaluate("({l:document.documentElement.scrollWidth<=innerWidth,b:[...document.querySelectorAll('#sg101 button,#nav90 button')].every(e=>e.offsetHeight>=44),t:document.querySelector('main').innerText.trim().length>20,h:document.documentElement.scrollHeight/innerHeight})")
@@ -2661,7 +2658,43 @@ def so_esta_vez(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez]
+def enxuto(b):
+    """Treinos e Você enxutos: nada repetido nem zerado, e tudo o que saiu da vista continua a um toque quando serve."""
+    c = b.new_context(viewport={'width': 384, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    perfil = """m=>mutate(s=>{s.prof84={mods:m.map(sp=>({sp,lvl:'ama',obj:Object.keys(MOD84.objs(sp))[0]})),at:today()}})"""
+    nomes = "()=>[...document.querySelectorAll('.atlas-tbtn')].filter(e=>e.offsetParent).map(e=>e.textContent.trim())"
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2000,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}""")
+    p.evaluate(perfil, ['run'])
+    p.evaluate("NAV90.go('treinos')")
+    until(p, "document.getElementById('calc125')?.offsetHeight>0")
+    check(p.evaluate("[...document.querySelectorAll('#sg101 .se101 button')].map(b=>b.textContent.trim()).join()") == 'Treinar,Força,Desafios', 'enxuto: quem só grava pelo app não vê ferramentas que mostrariam zero')
+    check(p.evaluate("['pr85h','loc112','calc125'].every((k,i,a)=>{const r=document.getElementById(k).getBoundingClientRect();return r.height>=44&&r.height<76&&(!i||r.top>=document.getElementById(a[i-1]).getBoundingClientRect().bottom-1)})"), 'enxuto: previsão, onde treinar e calculadora são linhas curtas, uma embaixo da outra')
+    check(p.evaluate("document.getElementById('act64').getBoundingClientRect().bottom<=800"), 'enxuto: Treinar cabe em uma tela de 800 de altura')
+    p.click('#calc125 button')
+    until(p, "document.getElementById('atlas-sheet')?.hidden===false")
+    check('Calculadora de ritmo' in p.inner_text('#atlas-sheet-h'), 'enxuto: a linha abre a calculadora')
+    p.keyboard.press('Escape')
+    check(p.evaluate("document.activeElement===document.querySelector('#calc125 button')"), 'enxuto: ao fechar, o foco volta para a linha')
+    check(not p.evaluate(AUDIT), 'enxuto: Treinar passa na auditoria')
+    # com um registro feito à mão, as ferramentas que leem esses registros voltam
+    p.evaluate("()=>mutate(s=>{s.rows.push({id:crypto.randomUUID(),title:'Caminhada',type:'Caminhada',date:today(),minutes:30,status:'pending'})})")
+    until(p, """document.querySelector('.se101 [data-s101="treinos.ferr"]')""")
+    p.click('.se101 [data-s101="treinos.ferr"]')
+    antes = p.evaluate(nomes)
+    p.click('#atlas-tools .atlas-tall')
+    todas = p.evaluate(nomes)
+    check(antes == ['Metas da semana'] and 'Recordes pessoais' in todas and 'Evolução esportiva' in todas and not any('Calculadora' in t for t in todas), f'enxuto: com registro à mão, as ferramentas voltam, as antigas em Ver todas {antes} {len(todas)}')
+    p.evaluate(perfil, ['run', 'workout'])
+    until(p, "[...document.querySelectorAll('.atlas-tbtn')].some(e=>e.offsetParent&&/Fichas/.test(e.textContent))")
+    p.evaluate("()=>atlasShell.flush()")
+    p.reload()
+    until(p, "document.querySelector('.pf84b b')")
+    check(p.evaluate("()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.perfil\"]').click();return document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.pf84b b').textContent==='Corrida e Musculação'&&document.querySelector('[data-p84=edit]').getBoundingClientRect().right<=384}"), 'enxuto: o Perfil cabe na largura com duas modalidades')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, enxuto]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
