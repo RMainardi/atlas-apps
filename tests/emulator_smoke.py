@@ -43,6 +43,8 @@ def nodes():
                 # aviso do próprio Android ("não está respondendo") por cima de tudo, comum quando o emulador liga devagar
                 print('aviso do Android fechado:', [label(n).strip()[:60] for n in found if label(n).strip()][:4], flush=True)
                 tap(wait)
+                if any('Launcher' in label(n) for n in found):  # a tela inicial do emulador travou: sem reiniciá-la, o aviso volta e cobre o app no teste inteiro
+                    adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher', check=False); time.sleep(3)
             except ET.ParseError:
                 pass
         time.sleep(1)
