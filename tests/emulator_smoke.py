@@ -395,6 +395,12 @@ def screenshots():
 
     adb('shell', 'am', 'force-stop', pkg); launch(pkg)
     if wait_for('Início', 40) is None:
+        # mostra o motivo antes de abrir de novo: app travado, aviso por cima ou emulador lento
+        print('Início não apareceu em 40 s; app vivo:', alive(pkg), flush=True); shot('saude-7-primeira-abertura')
+        if crashed(pkg):
+            diag(pkg); bad('saude: travou ao abrir o Início'); return
+        diag(pkg); adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    if wait_for('Início', 40) is None:
         shot('saude-7-sem-inicio'); report.append('AVISO saude: print de tela não testado (o Início não abriu)'); print(report[-1], flush=True); return
     time.sleep(3)
     shot('saude-7-print-inicio'); home = picture('inicio'); home_recents, listed = recents('saude-7-recentes-inicio')
