@@ -510,8 +510,13 @@ def open_home_widget_card():
             tap(n); time.sleep(2)
     for _ in range(12):
         n = next((n for n in nodes() if label(n).strip().startswith('Widget na tela inicial')), None)
-        if n is not None and int(re.findall(r'\d+', n.get('bounds'))[3]) < 2050:
-            tap(n); time.sleep(1); return True
+        if n is not None:
+            print('cartão do widget:', n.get('class'), n.get('bounds'), flush=True)
+            _, top, _, end = map(int, re.findall(r'\d+', n.get('bounds')))
+            if end - top > 40 and top > 250 and end < 2050:  # fora da área visível, o WebView devolve medidas sem altura
+                tap(n); time.sleep(1.5)
+                if any('Mostra o tempo de atividade' in label(m) for m in nodes()):
+                    return True
         adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400', check=False); time.sleep(1)
     return False
 
