@@ -98,7 +98,7 @@ def alive(pkg):
 
 def accept_consent():
     """Marca as caixas obrigatórias e toca em “Concordo e quero continuar” (com novas tentativas: o emulador às vezes perde toques)."""
-    for attempt in range(3):
+    for attempt in range(6):  # o aviso da tela inicial do emulador ("não está respondendo") cobre a janela e consome tentativas
         for _ in range(3):
             boxes = [n for n in nodes() if n.get('checkable') == 'true' and n.get('checked') == 'false']
             if not boxes:
@@ -107,7 +107,7 @@ def accept_consent():
                 tap(n)
         btn = wait_for(CONSENT, 10)
         if btn is None:
-            if wait_for('Começar', 2) is None and attempt == 0:
+            if wait_for('Começar', 2) is None and attempt >= 3:
                 return False
         else:
             tap(btn)
