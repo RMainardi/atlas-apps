@@ -201,6 +201,198 @@
     "Beira-Rio",
     "Orla do Guaíba"
    ]
+  },
+  {
+   "prova": "Maratona Internacional de Porto Alegre",
+   "km": 21.0975,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "area": [
+    -30.1,
+    -51.265,
+    -30.015,
+    -51.205
+   ],
+   "fonte": [
+    {
+     "nome": "EPTC, Prefeitura de Porto Alegre",
+     "url": "https://prefeitura.poa.br/sites/default/files/usu_doc/noticias/2026/05/27/41%C2%AA%20Maratona%20Internacional%20de%20Porto%20Alegre%20-certo%20%281%29.pdf"
+    }
+   ],
+   "trajeto": [
+    {
+     "p": [
+      -30.0852,
+      -51.2474
+     ],
+     "rua": "Avenida Diário de Notícias"
+    },
+    {
+     "p": [
+      -30.0876,
+      -51.248
+     ],
+     "rua": "Avenida Diário de Notícias"
+    },
+    "Avenida Padre Cacique",
+    "Rua Fernando Lúcio da Costa",
+    {
+     "p": [
+      -30.06677,
+      -51.23914
+     ],
+     "rua": "Avenida Edvaldo Pereira Paiva"
+    },
+    "Avenida Loureiro da Silva",
+    {
+     "esquina": [
+      "Avenida Loureiro da Silva",
+      "Viaduto Imperatriz Leopoldina"
+     ],
+     "rua": "Avenida Loureiro da Silva"
+    },
+    "Avenida Presidente João Goulart",
+    "Rua Siqueira Campos",
+    "Travessa Leonardo Truda",
+    "Avenida Mauá",
+    "Avenida Presidente João Goulart",
+    "Avenida Edvaldo Pereira Paiva",
+    {
+     "p": [
+      -30.06677,
+      -51.23914
+     ],
+     "rua": "Avenida Edvaldo Pereira Paiva"
+    },
+    {
+     "p": [
+      -30.0714,
+      -51.2404
+     ],
+     "rua": "Avenida Padre Cacique"
+    },
+    "Avenida Diário de Notícias",
+    {
+     "p": [
+      -30.0852,
+      -51.2474
+     ]
+    }
+   ],
+   "altitude": false
+  },
+  {
+   "prova": "Maratona do Rio",
+   "km": 42.195,
+   "edicao": 2027,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da Maratona do Rio",
+     "url": "https://maratonadorio.com.br/pt/corrida/42k-2027"
+    }
+   ],
+   "gpx": "https://static.maratonadorio.com.br/media/upload/corrida/20642423490147a98bb7947594b8e338.gpx",
+   "obs": "em 23/12/2026 o site já anuncia o arquivo, mas ele ainda não abre"
+  },
+  {
+   "prova": "Maratona do Rio",
+   "km": 21.0975,
+   "edicao": 2027,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Site oficial da Maratona do Rio",
+     "url": "https://maratonadorio.com.br/pt/corrida/21k-2027"
+    }
+   ],
+   "gpx": "https://static.maratonadorio.com.br/media/upload/corrida/d7805ea9e7d14f0cb7140c91963865ba.gpx",
+   "obs": "em 23/12/2026 o site já anuncia o arquivo, mas ele ainda não abre"
+  },
+  {
+   "prova": "Tokyo Marathon",
+   "km": 42.195,
+   "edicao": 2026,
+   "conferido": "2026-12-23",
+   "fonte": [
+    {
+     "nome": "Tokyo Marathon Foundation",
+     "url": "https://www.marathon.tokyo/en/"
+    }
+   ],
+   "mapa": "1jGYjkrF_m5K3rWgYJu1XqyMbjHPq2pQ",
+   "linhas": [
+    1,
+    0
+   ],
+   "inverte": true,
+   "altitude": false
+  },
+  {
+   "prova": "Corrida de Aniversário Sicoob Veranópolis",
+   "km": 5,
+   "edicao": 2027,
+   "conferido": "2026-12-23",
+   "area": [
+    -28.952,
+    -51.566,
+    -28.925,
+    -51.532
+   ],
+   "fonte": [
+    {
+     "nome": "Sesc/RS",
+     "url": "https://www.sesc-rs.com.br/wp-content/uploads/2019/03/Percurso-Corrida-Anivers%C3%A1rio-Sicoob-Veran%C3%B3polis-2027.pdf"
+    }
+   ],
+   "trajeto": [
+    {
+     "p": [
+      -28.93518,
+      -51.5516
+     ],
+     "rua": "Avenida Osvaldo Aranha"
+    },
+    {
+     "p": [
+      -28.9413,
+      -51.5513
+     ],
+     "rua": "Avenida Osvaldo Aranha"
+    },
+    "Rua Benjamin Constant",
+    {
+     "p": [
+      -28.93843,
+      -51.54971
+     ],
+     "rua": "Rua Benjamin Constant"
+    },
+    "Avenida Osvaldo Aranha",
+    "Rua 24 de Maio",
+    {
+     "p": [
+      -28.9361,
+      -51.5436
+     ],
+     "rua": "Rua 24 de Maio"
+    },
+    "Avenida Osvaldo Aranha",
+    "Avenida Júlio de Castilhos",
+    {
+     "p": [
+      -28.9348,
+      -51.5431
+     ],
+     "rua": "Avenida Júlio de Castilhos"
+    },
+    {
+     "p": [
+      -28.93518,
+      -51.5516
+     ]
+    }
+   ]
   }
  ]
 }

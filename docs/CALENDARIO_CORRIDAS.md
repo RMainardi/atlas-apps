@@ -12,7 +12,7 @@
   - Sem internet, usa a última cópia guardada. No primeiro uso sem internet, usa a cópia que vem junto com o app.
 - **Privacidade:** o app só **lê** um arquivo público e não envia nenhum dado do usuário.
   - Essa é a única exceção de rede do ecossistema, e vale só no Saúde.ia: no Android, o app só deixa passar esse endereço exato; no CSP, só o domínio raw.githubusercontent.com.
-  - A política de privacidade foi atualizada (versão 2026-12-21).
+  - A política de privacidade explica quando o download acontece (versão 2026-12-23.4).
 
 ## Atualização semanal
 - **Agenda:** o workflow `.github/workflows/corridas.yml` roda toda segunda-feira às 06:17 (Brasília). Também pode ser disparado à mão em Actions › Calendário de corridas › Run workflow.
@@ -49,10 +49,20 @@
 - **Distância de você:** no app, a pessoa escolhe a cidade dela ou usa a localização atual, e filtra por até 50, 100, 150 ou 300 km, em linha reta. O cálculo é feito no aparelho e nada é enviado.
 - **Etiquetas:** 🏅 medalha, 🌙 noturna, ⛰️ trilha, 🧒 kids e 🚶 caminhada. A etiqueta de medalha só aparece quando a fonte ou o organizador informa; o app não presume.
 
+## Tempo no dia da prova (beta.54)
+O corredor abre a prova e já encontra a temperatura na largada e duas horas depois, a chuva, o vento e o que fazer. Ele não preenche nada.
+- **Quem busca é a MR.** `tools/corridas/tempo.py` consulta o MET Norway (licença CC BY 4.0) pela cidade de cada prova de hoje até 9 dias à frente e grava as horas do dia da prova em `data/corridas.json`, no campo `tempo`. Uma consulta por cidade.
+- **Quando:** o workflow `.github/workflows/tempo.yml` roda às 06:37 e às 18:37 (Brasília). A coleta de segunda-feira também atualiza. Se o serviço falhar, fica a previsão anterior.
+- **No app:** cartão da prova no calendário, cartão da semana da prova no Início e a folha **Tempo na prova**. Vale o horário de largada que a pessoa ajustou; sem horário informado, mostra a manhã e avisa. Prova salva fora do prazo mostra "aparece 9 dias antes".
+- **Chuva em milímetros,** não em chance: o serviço não informa chance de chuva para o Brasil.
+- **Atualização:** com prova salva nos próximos 9 dias, a cópia guardada vale 4 horas (nos outros casos, 12), e o app busca o arquivo ao abrir.
+- **Privacidade:** o app só lê o mesmo arquivo público do calendário; não consulta serviço de previsão nem envia cidade ou localização.
+
 ## Percurso das provas (beta.53)
 O corredor toca em **Ver percurso e subidas** e encontra tudo pronto: desenho com os quilômetros, altitude, maior subida, ruas em ordem, link para o Google Maps e arquivo GPX para o relógio. Ele não preenche nada.
-- **Quem busca é a MR.** As ruas divulgadas (organização, prefeitura, órgão de trânsito ou imprensa) entram à mão em `data/percursos_base.json`, sempre com a fonte e o ano da edição. Três formas: lista de ruas, mapa público da prefeitura ou da organização, ou percurso já desenhado no OpenStreetMap.
+- **Quem busca é a MR.** As ruas divulgadas (organização, prefeitura, órgão de trânsito ou imprensa) entram à mão em `data/percursos_base.json`, sempre com a fonte e o ano da edição. Quatro formas: arquivo GPX da organização, lista de ruas, mapa público da prefeitura ou da organização, ou percurso já desenhado no OpenStreetMap.
 - **Traçar:** `python tools/corridas/percurso.py` acha as esquinas, liga as ruas, mede a altitude e grava `data/percursos.json`. Serviços gratuitos, usados só aqui e em pouca quantidade: Overpass, BRouter e OpenTopoData.
+- **Altitude:** onde túnel, prédio ou morro ao lado da rua engana o satélite, a base leva `"altitude": false` e o app diz que ainda não há medida confiável, sem inventar subida.
 - **Trava:** traçado com mais de 4% de diferença da distância da prova é recusado. Quando a divulgação informa pontos de quilômetro, eles entram em `marcos` e a ferramenta mostra a distância de cada um ao traçado.
 - **Levar ao app:** `python tools/corridas/coletar.py --so-percursos` junta ao calendário atual. A coleta semanal também junta. Percurso novo chega sem APK novo.
 - **Sempre "aproximado, não oficial"** na tela, com a edição usada. Prova salva sem percurso mostra que ainda não foi encontrado; o app nunca inventa.

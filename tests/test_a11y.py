@@ -38,7 +38,7 @@ try:
      r+=[[k,'[com dados] '+v] for k,v in p.evaluate(AUD)]
      parte(p,'treinos','ferr');p.locator('#atlas-tools .atlas-tbtn').first.click();time.sleep(.2);r+=[[k,'[folha] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
      parte(p,'voce','reg');p.click('#create');time.sleep(.2);r+=[[k,'[formulário] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
-     p.locator('#rows .atlas-dots').first.click();time.sleep(.1);r+=[[k,'[ações] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
+     p.locator('#rows .atlas-dots').first.click();time.sleep(.4);r+=[[k,'[ações] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
     r=list(dict.fromkeys(tuple(x) for x in r));cnt=collections.Counter(x[0] for x in r)
     check(not r,('escuro ' if dark else 'claro ')+prod['id']+': sem problemas de acessibilidade '+json.dumps(r[:5],ensure_ascii=False))
     c.close()

@@ -633,12 +633,22 @@ def percursos(corridas):
         return 0
     n = 0
     for p in json.loads(PERCURSOS.read_text(encoding='utf-8'))['percursos']:
-        assert re.fullmatch(r'[\x3f-\x7e]{10,6000}', p['ll']) and 2 <= len(p['alt']) <= 200 and p['fonte'] and all(ok_url(f['url']) for f in p['fonte']), p['prova']
+        assert re.fullmatch(r'[\x3f-\x7e]{10,6000}', p['ll']) and 2 <= len(p.get('alt', [0, 0])) <= 200 and p['fonte'] and all(ok_url(f['url']) for f in p['fonte']), p['prova']
         for r in corridas:
-            if norm(r['nome']) == norm(p['prova']) and any(abs(d - p['km']) < .3 for d in r.get('dist', [])):
+            if norm(r['nome']) == norm(p['prova']) and (not r.get('dist') or any(abs(d - p['km']) < .3 for d in r['dist'])):
+                r['dist'] = r.get('dist') or [p['km']]  # calendário sem distância: vale a do percurso divulgado
                 r.setdefault('percurso', []).append({k: v for k, v in p.items() if k != 'prova'})
                 n += 1
     return n
+
+
+def leva_tempo(antes, corridas):
+    """A coleta refaz a lista; a previsão do tempo já buscada (tools/corridas/tempo.py) continua na mesma prova e na mesma data."""
+    T = {(r['id'], r['data']): r['tempo'] for r in antes if r.get('tempo')}
+    for r in corridas:
+        if (r['id'], r['data']) in T:
+            r['tempo'] = T[(r['id'], r['data'])]
+    return len(T)
 
 
 def main():
@@ -654,7 +664,9 @@ def main():
         print(f"{percursos(data['corridas'])} percursos")
         OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
         return
+    antes = json.loads(OUT.read_text(encoding='utf-8'))['corridas'] if OUT.exists() else []
     data, log = coletar(a.offline, dt.date.fromisoformat(a.hoje) if a.hoje else None)
+    leva_tempo(antes, data['corridas'])
     print(f"{percursos(data['corridas'])} percursos")
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"{len(data['corridas'])} corridas · fontes: " + '; '.join(f"{f['nome']}={f['qtd']}{'' if f['ok'] else ' (ERRO)'}" for f in data['fontes']))

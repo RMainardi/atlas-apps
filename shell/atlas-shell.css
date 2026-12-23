@@ -159,7 +159,7 @@ html body main #rows>article.atlas-rc{padding:14px 14px 12px;border-left:0!impor
 @media(max-width:759px){html body dialog#dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;border:0;animation:atlasUp .22s cubic-bezier(.2,.8,.2,1)}}
 html body dialog#dialog #editor>button.primary{width:100%;min-height:50px;border-radius:14px;margin-top:8px;font-size:16px}
 html body dialog#dialog #close{width:40px;height:40px;min-height:40px;border-radius:50%;border:0;background:rgba(120,130,145,.16);padding:0;font-size:18px}
-@media (prefers-color-scheme:dark){.atlas-acts-card{background:#1b2430}.atlas-chip{background:#263241;color:#c9d4df}.atlas-chip-date{background:#22303f;color:#cfe3f5}.atlas-chip-late{background:#3a2020;color:#ffb4a8}.atlas-chip-hot{background:#3a2b18;color:#ffcf8a}.atlas-amt.in{color:#6fd3a0}.atlas-amt.out{color:#ff9c8f}}
+@media (prefers-color-scheme:dark){.atlas-acts-card{background:#1b2430}.atlas-acts-t{color:#a9b6c3}.atlas-act.danger{color:#ff9c8f!important}.atlas-chip{background:#263241;color:#c9d4df}.atlas-chip-date{background:#22303f;color:#cfe3f5}.atlas-chip-late{background:#3a2020;color:#ffb4a8}.atlas-chip-hot{background:#3a2b18;color:#ffcf8a}.atlas-amt.in{color:#6fd3a0}.atlas-amt.out{color:#ff9c8f}}
 .atlas-due{font-size:12.5px;white-space:nowrap;color:#6b7680}
 /* ---------- beta.10: dez rodadas ---------- */
 .atlas-group{margin:18px 4px 6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b7680}.atlas-group:first-child{margin-top:6px}.atlas-group.late{color:#b23b3b}

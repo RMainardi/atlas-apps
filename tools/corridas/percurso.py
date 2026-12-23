@@ -5,7 +5,7 @@ Entrada: data/percursos_base.json (ruas em ordem, copiadas à mão da divulgaç�
 Saída:   data/percursos.json (traçado, altitude e subidas), que o coletar.py junta ao calendário que o app baixa.
 
 O corredor não faz nada e o app não fala com nenhum serviço de mapa: tudo é calculado aqui, no computador da MR.
-Serviços usados, em pouca quantidade: Overpass e BRouter (dados do OpenStreetMap, licença ODbL; altitude SRTM) e OpenTopoData
+Serviços usados, em pouca quantidade: Overpass, API do OpenStreetMap e BRouter (dados do OpenStreetMap, licença ODbL; altitude SRTM) e OpenTopoData
 (altitude SRTM, domínio público).
 
 Uso: python tools/corridas/percurso.py [--so trecho-do-nome] [--cache pasta]
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE, SAIDA = ROOT / 'data/percursos_base.json', ROOT / 'data/percursos.json'
-UA = 'MR-calendario-corridas/1.0 (+https://rmainardi.github.io/atlas-apps/)'
+UA = 'calendario-corridas/1.0'  # rodado à mão, em pouca quantidade
 TOLERANCIA = .04  # traçado com mais de 4% de diferença da distância da prova é recusado
 CACHE, ULTIMO, TRAVA, UM = None, {}, threading.Lock(), threading.Lock()  # UM: o Overpass atende um pedido por vez
 
@@ -101,6 +101,8 @@ def pontos(p, R):
         elif 'p' in t:
             out.append(tuple(t['p']))
             ant = t.get('rua', ant)
+            if 'rua' in t:
+                nomes.append((out[-1], t['rua']))
         elif 'entre' in t:  # no meio da quadra entre duas esquinas da mesma rua
             r, a, b = t['entre']
             x, y = cruza(R[r], R[a]), cruza(R[r], R[b])
@@ -227,11 +229,32 @@ def no_km(L, D, km):
     return L[i]
 
 
+def em_ordem(T, janela=40):
+    """Trechos na ordem da prova, com um ou outro fora do lugar: segue pelo primeiro que continua o caminho. None se sobrar buraco."""
+    a, b = T[0], T[1] if len(T) > 1 else T[0]
+    ini = a[::-1] if min(metros(a[0], q) for q in (b[0], b[-1])) < min(metros(a[-1], q) for q in (b[0], b[-1])) else a
+    L, falta = list(ini), list(range(1, len(T)))
+    while falta:
+        g = [(min(metros(L[-1], T[k][0]), metros(L[-1], T[k][-1])), k) for k in falta[:janela]]
+        d, k = next((x for x in g if x[0] < 5), min(g))
+        if d > 70:
+            return None
+        L += T[k] if metros(L[-1], T[k][0]) <= metros(L[-1], T[k][-1]) else T[k][::-1]
+        falta.remove(k)
+    return L
+
+
 def relacao(n):
-    """Percurso já desenhado no OpenStreetMap: emenda os trechos do começo ao fim, sempre pelo mais próximo que falta."""
-    M = pega('https://overpass-api.de/api/interpreter', 'data=' + urllib.parse.quote(f'[out:json][timeout:60];relation({n});out geom;'))['elements'][0]['members']
+    """Percurso já desenhado no OpenStreetMap: na ordem dos trechos ou, se ela falhar, sempre pelo mais próximo que falta."""
+    E = pega(f'https://api.openstreetmap.org/api/0.6/relation/{n}/full.json')['elements']
+    N = {e['id']: {'lat': e['lat'], 'lon': e['lon']} for e in E if e['type'] == 'node'}
+    W = {e['id']: [N[k] for k in e['nodes']] for e in E if e['type'] == 'way'}
+    M = [{**m, 'geometry': W.get(m['ref'])} if m['type'] == 'way' else {**m, **N.get(m['ref'], {})} for m in next(e for e in E if e['type'] == 'relation' and e['id'] == n)['members']]
     T = [[(q['lat'], q['lon']) for q in m['geometry']] for m in M if m['type'] == 'way' and m.get('geometry')]
     ini = next(((m['lat'], m['lon']) for m in M if m['type'] == 'node' and m.get('role') == 'start'), T[0][0])
+    L = em_ordem(T)
+    if L:
+        return L
     L, falta, prox = [], list(range(len(T))), 0
     while falta:
         fim = L[-1] if L else ini
@@ -245,16 +268,21 @@ def relacao(n):
     return L
 
 
-def mapa(mid):
-    """Mapa público do Google publicado pela prefeitura ou pela organização: a linha mais longa é o percurso."""
+def mapa(mid, linhas=None):
+    """Mapa público do Google publicado pela prefeitura ou pela organização: a linha mais longa é o percurso, ou as linhas indicadas, emendadas."""
     t = pega(f'https://www.google.com/maps/d/kml?mid={mid}&forcekml=1', texto=True)
     L = [[tuple(map(float, q.split(',')[:2]))[::-1] for q in x.split()] for x in re.findall(r'<LineString>.*?<coordinates>(.*?)</coordinates>', t, re.S)]
-    return max(L, key=lambda x: acumula(x)[-1])
+    return [q for i in linhas for q in L[i]] if linhas else max(L, key=lambda x: acumula(x)[-1])
+
+
+def gpx(u):
+    """Arquivo GPX publicado pela organização. Enquanto não estiver no ar, a prova fica sem percurso."""
+    return [(float(a), float(b)) for a, b in re.findall(r'<(?:trkpt|rtept)\s+lat="([-\d.]+)"\s+lon="([-\d.]+)"', pega(u, texto=True))]
 
 
 def monta(p):
-    if 'relacao' in p or 'mapa' in p:
-        L = relacao(p['relacao']) if 'relacao' in p else mapa(p['mapa'])
+    if 'relacao' in p or 'mapa' in p or 'gpx' in p:
+        L = relacao(p['relacao']) if 'relacao' in p else mapa(p['mapa'], p.get('linhas')) if 'mapa' in p else gpx(p['gpx'])
         L = L[::-1] if p.get('inverte') else L
         A = altitude(L)
     else:
@@ -272,7 +300,10 @@ def monta(p):
     am = [round(alt[round(i * (len(alt) - 1) / n)]) for i in range(n + 1)]
     out = {'prova': p['prova'], 'km': p['km'], 'edicao': p['edicao'], 'medido': round(D[-1] / 1000, 2), 'll': codifica(simplifica(L)), 'alt': am,
            'sobe': sobe, 'desce': desce, 'fonte': p['fonte'], 'conferido': p['conferido']}
-    out['tipo'] = 'mapa' if 'mapa' in p else 'ruas' if 'trajeto' in p else 'osm'
+    if p.get('altitude') is False:  # túnel, prédio ou morro ao lado da rua: o satélite não mede a rua, então não mostramos subidas
+        for k in ('alt', 'sobe', 'desce'):
+            del out[k]
+    out['tipo'] = 'mapa' if 'mapa' in p or 'gpx' in p else 'ruas' if 'trajeto' in p else 'osm'
     if p.get('_esquinas'):
         out['ruas'] = caminho(p, L, D)
     elif p.get('passa'):
@@ -300,7 +331,7 @@ def main():
             print(f"FALHA  {p['prova']} {p['km']} km: {type(e).__name__} {e}", flush=True)
             return antes.get(ch), False
         ok = abs(dif) <= TOLERANCIA
-        linhas.append(f"{'OK     ' if ok else 'RECUSA '}{p['prova']} {p['km']} km: traçado {x['medido']} km ({dif:+.1%}), sobe {x['sobe']} m, desce {x['desce']} m, altitude {min(x['alt'])} a {max(x['alt'])} m, {len(x['ll'])} letras")
+        linhas.append(f"{'OK     ' if ok else 'RECUSA '}{p['prova']} {p['km']} km: traçado {x['medido']} km ({dif:+.1%}), {'sobe %s m, desce %s m, altitude %s a %s m' % (x['sobe'], x['desce'], min(x['alt']), max(x['alt'])) if 'alt' in x else 'sem altitude confiável'}, {len(x['ll'])} letras")
         linhas += [f'        km {k}: {n}, a {m} m do traçado' for k, n, m in erros]
         print('\n'.join(linhas), flush=True)
         return (x if ok else None), ok

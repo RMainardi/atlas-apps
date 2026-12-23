@@ -29,6 +29,9 @@ jobs:
         run: python3 tests/test_corridas.py
       - name: Coletar (fontes públicas, robots.txt respeitado)
         run: python3 tools/corridas/coletar.py
+      - name: Previsão do tempo das provas próximas
+        run: python3 tools/corridas/tempo.py
+        continue-on-error: true
       - name: Publicar se mudou
         run: |
           if git diff --quiet -- data/corridas.json; then echo "Sem mudanças no calendário."; exit 0; fi

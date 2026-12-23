@@ -661,6 +661,10 @@ def percurso(b):
         t = p.evaluate("document.querySelector('dialog[open]').textContent")
         check('não oficial' in t and all(x in t for x in tem) and 'OpenStreetMap' in t, f'percurso: {nome} mostra aviso, caminho e fontes')
         check(p.locator('.mp106 .l').count() == 1 and p.locator('.ev106 .l').count() == 1 and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))"), f'percurso: {nome} com mapa e subidas, cabendo em 320px')
+    p.evaluate("n=>PC106.open(window.__p.find(r=>r.nome.includes(n)).id)", 'Internacional de Porto Alegre')
+    t = p.evaluate("()=>{const d=document.querySelector('dialog[open]'),r=window.__p.find(r=>r.nome.includes('Internacional de Porto Alegre'));return [d.textContent,d.querySelectorAll('.ev106').length,PC106.gpx(r,PC106.of(r)[0]).includes('<ele>')]}")
+    check('Ainda não temos uma medida confiável' in t[0] and 'Rua Siqueira Campos' in t[0] and t[1:] == [0, False], 'percurso: sem altitude confiável, mostra o caminho e diz que não tem as subidas')
+    p.evaluate("n=>PC106.open(window.__p.find(r=>r.nome.includes(n)).id)", 'NB42K')
     p.locator('[data-p106=km][data-i="1"]').click()
     check('21' in p.locator('[data-p106=km][aria-pressed=true]').inner_text(), 'percurso: troca a distância')
     u = p.evaluate("()=>PC106.maps(PC106.of(window.__p.find(r=>r.nome.includes('Silvestre')))[0])")
@@ -670,6 +674,58 @@ def percurso(b):
     r = p.evaluate("()=>{const o=window.__p[0].percurso[0],f=x=>PC106.of({percurso:[{...o,...x}]}).length;return [f({}),f({ll:'<img src=x>'}),f({alt:['x',1]}),f({fonte:[{nome:'x',url:'javascript:alert(1)'}]}),f({km:-1}),PC106.of({percurso:'x'}).length,PC106.of({}).length]}")
     check(r == [1, 0, 0, 0, 0, 0, 0], f'percurso: dado estragado é descartado {r}')
     check(fora == [], f'percurso: nenhuma consulta a serviço de mapa {fora[:2]}')
+    c.close()
+
+
+def tempo(b):
+    """Tempo no dia da prova: vem pronto no calendário, aparece na largada certa e o app nunca consulta serviço de previsão."""
+    import datetime as D
+    cal = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
+    m = next(r for r in cal['corridas'] if r['pais'] == 'BR' and r.get('uf') == 'RS')
+    dia = lambda n: (D.date.today() + D.timedelta(days=n)).isoformat()
+    em = D.datetime.now(D.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    base = {k: v for k, v in m.items() if k not in ('tempo', 'percurso', 'fim', 'hora')}
+    hh = [[h, 14 + h, 15 + h * 1.3, 10 + h, .8 if 7 <= h < 10 else 0, 1, 'rainshowers_day' if 7 <= h < 10 else 'clearsky_day', 4.0] for h in range(24)]
+    seis = [[3, 20, 20, 5, 0, 6, 'clearsky_night', None], [9, 26, 26, 8, 0, 6, 'fair_day', None], [15, 30, 30, 9, 2.5, 6, 'rain', None]]
+    R = [{**base, 'id': 'perto', 'nome': 'Prova Perto', 'data': dia(3), 'hora': '07:30', 'tempo': {'em': em, 'h': hh}},
+         {**base, 'id': 'semhora', 'nome': 'Prova Sem Hora', 'data': dia(8), 'tempo': {'em': em, 'h': seis}},
+         {**base, 'id': 'longe', 'nome': 'Prova Longe', 'data': dia(30), 'hora': '08:00'},
+         {**base, 'id': 'ruim', 'nome': 'Prova Ruim', 'data': dia(4), 'tempo': {'em': em, 'h': [[7, 20, 20, 5, 0, 1, '<img src=x onerror=alert(1)>', None]]}}]
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    pedidos, fora = [], []
+    c.route('https://raw.githubusercontent.com/**', lambda q: (pedidos.append(q.request.url), q.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps({**cal, 'corridas': R}))))
+    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/)', q.url) else None)
+    p = begin(goto(c, SAUDE))
+    until(p, "window.TP107&&window.RUN81")
+    p.wait_for_timeout(3200)
+    check(pedidos == [], 'tempo: sem prova salva por perto, nada é baixado ao abrir o app')
+    p.evaluate("RUN81.load(true)")
+    until(p, "RUN81.races().length===4")
+    x = p.evaluate("()=>{const o=TP107.calc(RUN81.races().find(r=>r.id==='perto'));return [o.t0,o.t1,Math.round(o.mm*10)/10,o.de,o.ate,o.hora]}")
+    check(x == [21.5, 23.5, 2.4, 7, 11, '07:30'], f'tempo: calcula a hora da largada entre duas horas da previsão {x}')
+    p.evaluate("['perto','longe'].forEach(i=>RUN81.toggleFav(i))")
+    t = p.evaluate("()=>{const f=i=>TP107.lista(RUN81.races().find(r=>r.id===i),true).replace(/<[^>]+>/g,'').trim();return ['perto','semhora','longe','ruim'].map(f)}")
+    check('Na largada 22°, chuva' in t[0] and 'Às 7h 24°, sem chuva prevista' in t[1] and t[2] == 'Previsão do tempo: aparece 9 dias antes.' and t[3] == '', f'tempo: cartão da prova {t}')
+    for i, tem in (('perto', ('Largada, 7h30', 'Às 9h30', '22°', '2,4 mm entre 7h e 11h', 'Pode chover', 'MET Norway', 'ainda pode mudar', 'ligue 192', 'dor no peito')), ('semhora', ('Às 7h', 'ainda não foi informado', 'Faltam 8 dias', 'protetor solar'))):
+        p.evaluate("i=>TP107.open(i)", i)
+        s = p.evaluate("document.querySelector('dialog[open]').textContent")
+        check(all(k in s for k in tem) and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))"), f'tempo: folha da prova {i} completa e cabendo em 320px')
+        p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    d = p.evaluate("()=>{const f=x=>TP107.dicas({s0:20,s1:21,mm:0,w:5,uv:1,c:'cloudy',sol:false,a:7,b:9,...x}).join(' ');return [f({}),f({s1:33}),f({s1:28}),f({s0:8}),f({w:35}),f({c:'rainandthunder',mm:5}),f({uv:8}),f({s1:39}),f({s1:31.6}),f({s1:33,sol:true})]}")
+    check(all(k in v for k, v in zip(('Tempo bom', 'considere não largar', 'conforme a sede', 'Frio', 'Vento forte', 'Espere 30 minutos', 'protetor', 'não correr', 'Calor forte', 'No sol direto'), d)) and 'Calor forte' not in d[7] and all('Tempo bom' not in x for x in d[1:]), 'tempo: conselho certo para calor, frio, vento, chuva e sol')
+    d = p.evaluate("()=>{const o=RUN81.races().find(r=>r.id==='perto'),f=x=>!!TP107.of({...o,...x}),h=o.tempo.h;return [f({}),f({tempo:null}),f({tempo:{em:'ontem',h}}),f({tempo:{...o.tempo,h:[]}}),f({tempo:{...o.tempo,h:[[7,999,1,1,0,1,'rain',null]]}}),f({tempo:{...o.tempo,h:[h[3],h[2]]}}),f({data:'2020-01-01'}),!!TP107.calc({...o,tempo:{...o.tempo,h:h.slice(12)}})]}")
+    check(d == [True] + [False] * 7, f'tempo: dado estragado, prova passada e largada fora das horas previstas não aparecem {d}')
+    # semana da prova, no Início, e atualização sozinha ao abrir o app
+    p.evaluate("()=>{const k='atlas.corridas81',c=JSON.parse(localStorage.getItem(k));c.at-=5*3600e3;localStorage.setItem(k,JSON.stringify(c))}")
+    pedidos.clear()
+    p.reload()
+    until(p, "window.TP107&&RUN81.races().length===4", 12)
+    check(len(pedidos) == 1, 'tempo: com prova salva por perto, o app atualiza a previsão sozinho ao abrir')
+    p.evaluate("TP107.auto()")
+    p.wait_for_timeout(400)
+    check(len(pedidos) == 1 and fora == [], f'tempo: não repete o download nem consulta serviço de previsão {fora[:2]}')
+    s = p.evaluate("TP107.semana('perto')")
+    check('Na largada 22°' in s and '<img' not in s, 'tempo: resumo para a semana da prova')
     c.close()
 
 
@@ -937,7 +993,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, tempo, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

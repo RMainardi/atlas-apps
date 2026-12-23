@@ -132,5 +132,28 @@ ok(PC.codifica([(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]) == '_p~iF~
 ok(PC.subidas([0, 1, 2, 1, 2, 1]) == (0, 0) and PC.subidas([0, 10, 5, 20]) == (25, 5), 'percurso: subidas ignoram o ruído da altitude')
 base_p = json.loads((C.ROOT / 'data/percursos_base.json').read_text(encoding='utf-8'))['percursos']
 ok(all(p['fonte'] and all(C.ok_url(f['url']) for f in p['fonte']) and p['edicao'] and p['conferido'] for p in base_p), 'percurso: toda prova tem fonte, edição e data de conferência')
+# tempo no dia da prova (sem internet: a resposta do serviço é inventada)
+import tempo as T
+def hora(t, g, mm=0.0, n=1): return {'time': t, 'data': {'instant': {'details': {'air_temperature': g, 'apparent_air_temperature': g + 2, 'wind_speed': 5.0, 'ultraviolet_index_clear_sky': 3.04}}, f'next_{n}_hours': {'summary': {'symbol_code': 'rain'}, 'details': {'precipitation_amount': mm}}}}
+falso = {'properties': {'timeseries': [hora('2026-12-24T02:00:00Z', 18), hora('2026-12-24T03:00:00Z', 20), hora('2026-12-24T10:00:00Z', 24.04, 1.26), hora('2026-12-25T02:00:00Z', 22, 3, 6), hora('2026-12-25T03:00:00Z', 9)]}}
+P = lambda **k: {'nome': 'X', 'cidade': 'X', 'pais': 'BR', 'uf': 'RS', 'data': '2026-12-24', 'lat': -30.0, 'lon': -51.0, **k}
+hj, ag = dt.date(2026, 12, 23), dt.datetime(2026, 12, 23, 12, tzinfo=dt.timezone.utc)
+ped = []
+def fonte_falsa(la, lo): ped.append((la, lo)); return falso
+v = [P(), P(lat=-30.001), P(uf='AM', lat=-3.1), P(data='2027-01-02', tempo={'em': 'x'}), P(data='2026-12-20', tempo={'em': 'x'}), P(pais='XX')]
+q = T.juntar(v, hj, ag, fonte_falsa, 0)
+ok(v[0]['tempo'] == {'em': '2026-12-23T12:00Z', 'h': [[0, 20, 22, 18, 0.0, 1, 'rain', 3.0], [7, 24.0, 26.0, 18, 1.3, 1, 'rain', 3.0], [23, 22, 24, 18, 3, 6, 'rain', 3.0]]}, 'tempo: só as horas do dia da prova, no horário da cidade')
+ok([x[0] for x in v[2]['tempo']['h']] == [6, 22, 23] and len(ped) == 2 and q == (3, []), 'tempo: fuso do Amazonas certo e uma consulta por cidade')
+ok(all('tempo' not in x for x in v[3:]), 'tempo: prova longe, passada ou sem fuso conhecido fica sem previsão')
+antigo = {'em': '2026-12-22T00:00Z', 'h': [[7, 1, 1, 1, 0, 1, 'rain', None]]}
+def caiu(*a): raise OSError('fora do ar')
+w = [P(tempo=antigo)]; q = T.juntar(w, hj, ag, caiu, 0)
+ok(w[0]['tempo'] == antigo and q[0] == 0 and len(q[1]) == 1, 'tempo: serviço fora do ar mantém a previsão anterior')
+w = [P(tempo={'em': 'x', 'h': [[5, 1, 1, 1, 0, 1, 'rain', None], [7, 1, 1, 1, 0, 1, 'rain', None]]})]
+T.juntar(w, dt.date(2026, 12, 24), dt.datetime(2026, 12, 24, 10, tzinfo=dt.timezone.utc), lambda *a: {'properties': {'timeseries': falso['properties']['timeseries'][2:]}}, 0)
+ok([x[0] for x in w[0]['tempo']['h']] == [5, 7, 23] and w[0]['tempo']['h'][1][1] == 24.0, 'tempo: no dia da prova, as horas que já passaram continuam')
+nova = [{'id': 'a', 'data': '2026-12-24'}, {'id': 'b', 'data': '2026-12-25'}]
+C.leva_tempo([{'id': 'a', 'data': '2026-12-24', 'tempo': antigo}, {'id': 'b', 'data': '2026-12-24', 'tempo': antigo}], nova)
+ok(nova[0].get('tempo') == antigo and 'tempo' not in nova[1], 'tempo: a coleta semanal não apaga a previsão; prova que mudou de data perde a antiga')
 
 print(f'RESUMO: {n} verificações aprovadas')

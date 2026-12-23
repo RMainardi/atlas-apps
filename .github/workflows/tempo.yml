@@ -1,0 +1,43 @@
+name: Tempo no dia das provas (duas vezes por dia)
+
+# Atualiza a previsão do tempo das provas dos próximos 9 dias dentro de data/corridas.json (fonte: MET Norway, CC BY 4.0).
+# Nenhum dado de usuário é usado: a consulta é só pela cidade da prova.
+on:
+  schedule:
+    - cron: "37 9,21 * * *"   # 06:37 e 18:37 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: corridas
+  cancel-in-progress: false
+
+jobs:
+  tempo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Buscar a previsão
+        run: python3 tools/corridas/tempo.py
+      - name: Publicar se mudou
+        run: |
+          if git diff --quiet -- data/corridas.json; then echo "Sem mudanças na previsão."; exit 0; fi
+          git config user.name "atlas-calendario[bot]"
+          git config user.email "atlas.ecossistema@gmail.com"
+          git add data/corridas.json
+          git commit -m "Tempo no dia das provas: $(date -u +%Y-%m-%dT%H:%MZ)"
+          # A main pode ter avançado: refaz a previsão em cima do calendário novo, sem misturar arquivos.
+          for i in 1 2 3; do
+            git push && exit 0
+            git fetch origin "$GITHUB_REF_NAME" && git reset --hard "origin/$GITHUB_REF_NAME"
+            python3 tools/corridas/tempo.py
+            git diff --quiet -- data/corridas.json && exit 0
+            git commit -am "Tempo no dia das provas: $(date -u +%Y-%m-%dT%H:%MZ)"
+          done
+          git push
