@@ -577,7 +577,13 @@ def record_screen_off():
 def share_image():
     """Compartilhar a corrida gravada: "Enviar imagem" abre mesmo a lista de aplicativos do Android."""
     pkg = f'{PREFIX}.saude'
-    for name in ('Concluir', 'Compartilhar', 'Enviar imagem'):
+    # concluir pede para segurar o botão, que fica fixo embaixo e é lido como "Concluir gravação"
+    end = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip().startswith('Concluir')), None)
+    if end is not None:
+        l, t, r, b = map(int, re.findall(r'\d+', end.get('bounds')))
+        x, y = str((l + r) // 2), str((t + b) // 2)
+        adb('shell', 'input', 'swipe', x, y, x, y, '1500'); time.sleep(4)
+    for name in ('Compartilhar', 'Enviar imagem'):
         if not tap_visible(lambda t: t == name):
             shot('saude-9-sem-compartilhar'); print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True)
             report.append(f'AVISO saude: envio da imagem não testado (sem o botão "{name}")'); print(report[-1], flush=True); return
