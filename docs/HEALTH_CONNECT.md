@@ -1,4 +1,4 @@
-# Avaliação: Health Connect no saúde.ia (frente 039)
+# Avaliação: Health Connect no Saúde.ia (frente 039)
 
 Data: 12/12/2026 · Situação: avaliação concluída, **integração não implementada** (decisão abaixo).
 
@@ -9,7 +9,7 @@ Health Connect é o repositório de saúde e atividade física do próprio Andro
 
 Para o ATLAS, é a forma oficial de trocar dados com relógios e outros apps (Samsung Health, Google Fit, Garmin Connect, Strava e outros) sem servidor nosso.
 
-## O que faria sentido para o saúde.ia
+## O que faria sentido para o Saúde.ia
 | Direção | Dado | Uso no app | Permissão |
 |---|---|---|---|
 | Ler | Passos (StepsRecord) | Mostrar passos do dia sem digitar | READ_STEPS |

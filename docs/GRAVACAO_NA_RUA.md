@@ -1,4 +1,4 @@
-# Gravação na rua (saúde.ia, ciclo 93)
+# Gravação na rua (Saúde.ia, ciclo 93)
 
 - **Primeira posição errada:** se o GPS começava em um ponto distante, o app descartava todas as leituras seguintes e a distância ficava em 0,00. Agora 5 leituras coerentes seguidas substituem o início errado.
 - **Distância:** posição suavizada em janelas de ±3 s, e nada é somado com a pessoa parada. Em simulação com ruído de GPS, o maior erro médio caiu de 19% para 2,4%. Trajetos com pontos espaçados (relógio, GPX) não mudam.

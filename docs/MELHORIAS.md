@@ -8,7 +8,7 @@ Barra superior translúcida com menu ☰, cartão de resumo em degradê, cartõe
 ## finanças.ia (Mobills, Organizze) — beta.4 ✅
 1 rosca de despesas por categoria · 2 barras de 6 meses · 3 atalhos de lançamento por categoria · 4 saldo de hoje e previsto no fim do mês · 5 limites por categoria com alerta · 6 próximas despesas (7 dias) · 7 maiores despesas · 8 média diária e projeção · 9 repetir lançamento no próximo mês · 10 taxa de economia do mês.
 
-## saúde.ia (Strava, Hevy, Strong) — beta.4 ✅
+## Saúde.ia (Strava, Hevy, Strong) — beta.4 ✅
 1 anel da meta semanal · 2 calendário do mês · 3 semanas ativas · 4 aviso de novo recorde · 5 1RM estimado · 6 gráfico de evolução de carga · 7 calculadora de anilhas · 8 repetir último treino · 9 modalidades do mês · 10 exportação CSV.
 
 ## foco.ia (Todoist, TickTick) — beta.5 ✅

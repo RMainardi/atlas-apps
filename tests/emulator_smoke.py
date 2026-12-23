@@ -281,7 +281,7 @@ def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
     url = f'https://github.com/{REPO}/releases/latest/download/atlas-{app}.apk'
-    if app == 'hub':  # o MR tem releases próprias; a principal pode conter só o saúde.ia
+    if app == 'hub':  # o MR tem releases próprias; a principal pode conter só o Saúde.ia
         try:
             with urllib.request.urlopen(f'https://api.github.com/repos/{REPO}/releases?per_page=100', timeout=30) as r:
                 hubs = [x for x in json.load(r) if x['tag_name'].startswith('hub-v') and not x['draft']]

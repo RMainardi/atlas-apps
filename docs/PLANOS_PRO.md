@@ -1,4 +1,4 @@
-# Proposta: área de membros e planos (saúde.ia)
+# Proposta: área de membros e planos (Saúde.ia)
 
 **Situação:** proposta, não implementada. Hoje o app funciona sem conta e sem servidor. O primeiro passo já está pronto: o envio de provas sem login (“Divulgar uma prova”, aprovado pelo ATLAS).
 

@@ -1,8 +1,8 @@
-# Recursos pagos do Strava, grátis no saúde.ia
+# Recursos pagos do Strava, grátis no Saúde.ia
 
-Decisão (21/12/2026): por enquanto, tudo o que o Strava cobra fica gratuito no saúde.ia. Lista de recursos pagos: página "What features are included in a Strava subscription?" (support.strava.com, consultada em 21/12/2026).
+Decisão (21/12/2026): por enquanto, tudo o que o Strava cobra fica gratuito no Saúde.ia. Lista de recursos pagos: página "What features are included in a Strava subscription?" (support.strava.com, consultada em 21/12/2026).
 
-| Recurso pago no Strava | saúde.ia (grátis) | Situação |
+| Recurso pago no Strava | Saúde.ia (grátis) | Situação |
 |---|---|---|
 | Esforço relativo | "Esforço dos últimos 7 dias" (tempo × esforço percebido ou frequência cardíaca) | ✅ |
 | Condicionamento e cansaço | Progresso › condicionamento (42 dias) e cansaço (7 dias) | ✅ |

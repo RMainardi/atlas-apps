@@ -1,6 +1,6 @@
 name: Calendário de corridas (semanal)
 
-# Atualiza data/corridas.json toda segunda-feira (e quando disparado à mão). O saúde.ia baixa esse arquivo público;
+# Atualiza data/corridas.json toda segunda-feira (e quando disparado à mão). O Saúde.ia baixa esse arquivo público;
 # sem internet, o app usa a última cópia guardada no aparelho.
 on:
   schedule:

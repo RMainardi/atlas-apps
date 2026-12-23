@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aprova uma prova enviada pelo saúde.ia (“Divulgar uma prova”) e a inclui em data/corridas_enviadas.json.
+"""Aprova uma prova enviada pelo Saúde.ia (“Divulgar uma prova”) e a inclui em data/corridas_enviadas.json.
 
 Uso:  python3 tools/corridas/aprovar.py "ATLAS-PROVA:..."     (cole o código que chegou por e-mail)
       python3 tools/corridas/aprovar.py --ver "ATLAS-PROVA:..."  (só mostra, sem gravar)

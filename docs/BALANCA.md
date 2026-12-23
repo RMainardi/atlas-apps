@@ -1,4 +1,4 @@
-# saúde.ia: peso e balança Bluetooth (beta.19, ampliado no beta.20)
+# Saúde.ia: peso e balança Bluetooth (beta.19, ampliado no beta.20)
 
 ## O que faz
 - **Painel "Peso":** último peso, variação em 7 e 30 dias, IMC (se houver altura) e gráfico de 90 dias.

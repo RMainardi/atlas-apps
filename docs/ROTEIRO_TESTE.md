@@ -9,7 +9,7 @@
 ## Quem convidar
 Comece com 5 a 15 pessoas de confiança, por perfil:
 - autônomo.ia: manicure, cabeleireiro, barbeiro e outros profissionais;
-- finanças.ia, saúde.ia e vida.ia: uso pessoal;
+- finanças.ia, Saúde.ia e vida.ia: uso pessoal;
 - estudo.ia: estudantes.
 
 Explique que é uma versão de teste e que convém exportar backups.

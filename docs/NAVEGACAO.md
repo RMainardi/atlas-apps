@@ -1,4 +1,4 @@
-# Navegação e plano até a prova (saúde.ia, ciclo 90)
+# Navegação e plano até a prova (Saúde.ia, ciclo 90)
 
 ## Abas
 | Aba | O que mostra |

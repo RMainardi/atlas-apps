@@ -47,7 +47,7 @@ jobs:
           python-version: '3.12'
       - run: python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - name: Compilar o saúde.ia e o MR (sem assinatura de publicação)
+      - name: Compilar o Saúde.ia e o MR (sem assinatura de publicação)
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleSaudeDebug assembleHubDebug

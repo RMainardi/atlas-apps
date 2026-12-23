@@ -1,4 +1,4 @@
-# beta.19 — saúde.ia no app instalado: balança Bluetooth com ponte nativa simulada, acessibilidade e privacidade.
+# beta.19 — Saúde.ia no app instalado: balança Bluetooth com ponte nativa simulada, acessibilidade e privacidade.
 import os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright

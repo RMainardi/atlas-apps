@@ -1,4 +1,4 @@
-# Calendário de corridas (saúde.ia)
+# Calendário de corridas (Saúde.ia)
 
 ## Como funciona
 - **No app:** o painel "Calendário de corridas", em Recursos, mostra as provas dos próximos 12 meses.
@@ -11,7 +11,7 @@
   - O app baixa `data/corridas.json` deste repositório (`https://raw.githubusercontent.com/RMainardi/atlas-apps/main/data/corridas.json`) ao abrir o app (para quem tem Corrida no perfil) ou o calendário, e no máximo a cada 12 horas (ou ao tocar em Atualizar).
   - Sem internet, usa a última cópia guardada. No primeiro uso sem internet, usa a cópia que vem junto com o app.
 - **Privacidade:** o app só **lê** um arquivo público e não envia nenhum dado do usuário.
-  - Essa é a única exceção de rede do ecossistema, e vale só no saúde.ia: no Android, o app só deixa passar esse endereço exato; no CSP, só o domínio raw.githubusercontent.com.
+  - Essa é a única exceção de rede do ecossistema, e vale só no Saúde.ia: no Android, o app só deixa passar esse endereço exato; no CSP, só o domínio raw.githubusercontent.com.
   - A política de privacidade foi atualizada (versão 2026-12-21).
 
 ## Atualização semanal

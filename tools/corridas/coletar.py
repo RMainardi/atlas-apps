@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coletor semanal do calendário de corridas do saúde.ia.
+"""Coletor semanal do calendário de corridas do Saúde.ia.
 
 Junta três coisas e grava data/corridas.json (lido pelo app, online e offline):
   1. data/corridas_base.json — base curada (Brasil + grandes provas do mundo), revisada à mão;

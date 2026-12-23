@@ -1,4 +1,4 @@
-# Dados e percurso na foto (saúde.ia, ciclo 92)
+# Dados e percurso na foto (Saúde.ia, ciclo 92)
 
 Na atividade: "Colocar os dados na foto".
 

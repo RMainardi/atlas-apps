@@ -1,4 +1,4 @@
-# Motivação e movimento (saúde.ia, ciclo 89)
+# Motivação e movimento (Saúde.ia, ciclo 89)
 
 ## O que entrou
 - **Seu ritmo:** pontos do mês, nível, semana em 7 marcas, semanas seguidas, missão do dia, medalhas e a próxima prova perto.

@@ -1,4 +1,4 @@
-# beta.12 — saúde.ia: gravação por GPS com o serviço nativo do Android (simulado): permissão, tela desligada e recuperação.
+# beta.12 — Saúde.ia: gravação por GPS com o serviço nativo do Android (simulado): permissão, tela desligada e recuperação.
 import json, math, os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -39,8 +39,8 @@ try:
    if bt.count() and bt.is_visible():bt.click();break
    if p.evaluate("!!document.getElementById('act64')"):break
    time.sleep(.1)
-  check(p.locator('#act64').is_visible(),'saúde.ia: painel Atividades no app instalado')
-  check('Localização (saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica o uso do GPS')
+  check(p.locator('#act64').is_visible(),'Saúde.ia: painel Atividades no app instalado')
+  check('Localização (Saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica o uso do GPS')
   p.click('#a64rec');p.locator('#a64dlg [data-sport="run"]').click()
   wait_js(p,"window.__calls.some(c=>c[0]==='gpsStart')")
   calls=[c[0] for c in p.evaluate('window.__calls')]

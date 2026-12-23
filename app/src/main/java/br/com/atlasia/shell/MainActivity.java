@@ -366,7 +366,7 @@ public class MainActivity extends Activity {
             if (HOST.equals(u.getHost()) && "https".equals(u.getScheme())) {
                 return loader.shouldInterceptRequest(u);
             }
-            // Única exceção: o saúde.ia baixa o calendário público de corridas (arquivo do próprio projeto, só leitura,
+            // Única exceção: o Saúde.ia baixa o calendário público de corridas (arquivo do próprio projeto, só leitura,
             // sem enviar dados do usuário). Qualquer outro endereço continua bloqueado.
             if ("saude".equals(BuildConfig.PRODUCT) && "GET".equalsIgnoreCase(request.getMethod())
                     && "https".equals(u.getScheme()) && RACES_HOST.equals(u.getHost()) && RACES_PATH.equals(u.getPath())) {
@@ -446,11 +446,12 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
-        /** saúde.ia: localização para “provas perto de mim”, só do próprio app e só se a permissão de localização já foi concedida. */
+        /** Saúde.ia: localização para “provas perto de mim”, só do próprio app e só se a permissão de localização já foi concedida. */
         @Override
         public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback callback) {
             boolean ok = "saude".equals(BuildConfig.PRODUCT) && origin != null && origin.contains(HOST)
-                    && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == PackageManager.PERMISSION_GRANTED;
+                    && (gpsGranted() // para achar a cidade, a localização aproximada basta
+                    || checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == PackageManager.PERMISSION_GRANTED);
             callback.invoke(origin, ok, false);
         }
 
@@ -478,7 +479,7 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
-        /** saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
+        /** Saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
          *  com identificação, coordenadas com 2 casas (≈1 km) e uma única chamada; o resultado volta por atlasShell.onWeather. */
         @JavascriptInterface
         public void weather(final String reqId, final double lat, final double lon) {
@@ -548,7 +549,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** saúde.ia: true quando o Android está economizando bateria do app (pode parar a gravação com a tela apagada). */
+        /** Saúde.ia: true quando o Android está economizando bateria do app (pode parar a gravação com a tela apagada). */
         @JavascriptInterface
         public boolean batteryOptimized() {
             if (Build.VERSION.SDK_INT < 23) return false;
@@ -574,7 +575,7 @@ public class MainActivity extends Activity {
                         return;
                     } catch (Exception ignored) { }
                 }
-                toast("Abra Configurações › Apps › saúde.ia › Bateria.");
+                toast("Abra Configurações › Apps › Saúde.ia › Bateria.");
             });
         }
 
@@ -822,7 +823,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (web == null) return;
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                PrintDocumentAdapter adapter = web.createPrintDocumentAdapter("ATLAS");
+                PrintDocumentAdapter adapter = web.createPrintDocumentAdapter("MR");
                 pm.print(getString(R.string.app_name), adapter, new PrintAttributes.Builder().build());
             });
         }

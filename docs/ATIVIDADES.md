@@ -1,4 +1,4 @@
-# saúde.ia — atividades por GPS (beta.12, ampliado no beta.17)
+# Saúde.ia — atividades por GPS (beta.12, ampliado no beta.17)
 
 Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 
@@ -27,7 +27,7 @@ Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 
 | Ritmo-alvo (beta.18) | Faixa de ±10 s no tiro; a voz pede para acelerar ou diminuir, no máximo a cada 20 s. |
 | Esteira (beta.18) | Treino sem GPS com a tela ligada; tiros por distância concluídos com um toque; distância total opcional. |
-| Lembrete do plano (beta.18) | O lembrete diário do saúde.ia diz qual é o treino do plano no dia. |
+| Lembrete do plano (beta.18) | O lembrete diário do Saúde.ia diz qual é o treino do plano no dia. |
 
 Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (Android 12+ e anterior) e vibração.
 

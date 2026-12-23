@@ -30,7 +30,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
         int id = intent.getIntExtra("id", 0);
-        show(context, id, title == null ? "ATLAS" : title, body == null ? "" : body);
+        show(context, id, title == null ? "MR" : title, body == null ? "" : body);
     }
 
     static void reschedule(Context context) {
@@ -106,7 +106,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 JSONObject o = arr.getJSONObject(i);
                 long at = o.getLong("at");
                 if (at <= now) continue;
-                String title = o.optString("title", "ATLAS");
+                String title = o.optString("title", "MR");
                 String body = o.optString("body", "");
                 if (title.length() > 60) title = title.substring(0, 60);
                 if (body.length() > 200) body = body.substring(0, 200);

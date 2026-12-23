@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ícone do saúde.ia: pista de atletismo com o sinal do MR. Os PNG gerados ficam no repositório."""
+"""Ícone do Saúde.ia: pista de atletismo com o sinal do MR. Os PNG gerados ficam no repositório."""
 import io
 from pathlib import Path
 import cairosvg
@@ -14,4 +14,4 @@ d = ROOT / 'app/src/saude/res/mipmap-xxxhdpi'
 for name, r in (('ic_launcher', False), ('ic_launcher_round', True)):
     cairosvg.svg2png(svg(r).encode(), write_to=str(d / f'{name}.png'), output_width=192, output_height=192)
 cairosvg.svg2png(svg(False).encode(), write_to=str(ROOT / 'docs/icone-saude-512.png'), output_width=512, output_height=512)
-print('ícone do saúde.ia gerado')
+print('ícone do Saúde.ia gerado')

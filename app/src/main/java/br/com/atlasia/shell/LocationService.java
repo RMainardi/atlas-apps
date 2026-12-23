@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Grava a atividade (saúde.ia) em primeiro plano, com a tela desligada.
+ * Grava a atividade (Saúde.ia) em primeiro plano, com a tela desligada.
  * Os pontos ficam só no aparelho: em memória e em um arquivo privado do app,
  * para não perder o trajeto se o sistema fechar o app no meio da atividade.
  */

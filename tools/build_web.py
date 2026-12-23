@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; connect-src 'self' blob: data:; frame-src 'self'; media-src 'self' blob:; "
        "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'")
-# saúde.ia: única exceção de rede — baixar o calendário público de corridas (data/corridas.json do próprio repositório).
+# Saúde.ia: única exceção de rede — baixar o calendário público de corridas (data/corridas.json do próprio repositório).
 RACES_ORIGIN = "https://raw.githubusercontent.com"
 # Textos da fase de piloto substituídos na versão distribuída (dados reais protegidos pelo cofre).
 TEXT = [
@@ -103,7 +103,7 @@ TRACK = ('<svg class="mr-track" viewBox="0 0 350 230" aria-hidden="true" focusab
          '<g stroke="#3a5486" stroke-width="1.2"><path d="M175 220H235A105 105 0 0 0 235 10H115A105 105 0 0 0 115 220Z"/><path d="M175 210H235A95 95 0 0 0 235 20H115A95 95 0 0 0 115 210Z"/><path d="M175 200H235A85 85 0 0 0 235 30H115A85 85 0 0 0 115 200Z"/><path d="M175 190H235A75 75 0 0 0 235 40H115A75 75 0 0 0 115 190Z"/></g><path stroke="#f4f7fc" stroke-width="2.4" d="M175 190V220"/>'
          '<path class="mr-lap" pathLength="100" stroke="#7cf3e3" stroke-width="7" stroke-linecap="round" d="M175 205H235A90 90 0 0 0 235 25H128"/></g>'
          '<circle cx="128" cy="25" r="7" fill="#fff" stroke="#7cf3e3" stroke-width="4"/></svg>')
-DESCRIPTION = "saúde.ia: treinos, provas e recordes. Grátis, em beta."
+DESCRIPTION = "Saúde.ia: treinos, provas e recordes. Grátis, em beta."
 FEATURES = {"saude": ["Grava corrida, pedal e trilha por GPS, com ou sem internet", "Calendário de provas, com filtro pela distância de você",
                       "Metas, recordes, segmentos e mapa de calor, sem pagar"]}
 

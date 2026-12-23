@@ -1,4 +1,4 @@
-# Perfil esportivo (saúde.ia)
+# Perfil esportivo (Saúde.ia)
 
 Ao entrar, a pessoa escolhe a modalidade, o objetivo e o nível. O app mostra só as funções daquela modalidade. Com mais de uma modalidade, mostra as funções de todas e oferece um atalho para focar em uma de cada vez. O perfil fica só no aparelho e entra no backup.
 

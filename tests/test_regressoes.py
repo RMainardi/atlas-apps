@@ -315,6 +315,64 @@ def calendario(b):
     check(not aceitou, 'coletor: recusa preço que não é número')
 
 
+def distancia(b):
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    dia = (dt.date.today() + dt.timedelta(days=9)).isoformat()
+    provas = [{'id': f'd{km}', 'nome': f'Prova a {km}', 'data': dia, 'pais': 'BR', 'uf': 'PR', 'cidade': 'Teste', 'paisNome': 'Brasil', 'dist': [5],
+               'fonte': 'Teste', 'lat': round(-29.69 + km / 111.2, 4), 'lon': -53.8} for km in (200, 480, 680, 730)]
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json={'versao': 1, 'atualizado': dia, 'corridas': provas}, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    abre = "()=>{const d=[...document.querySelectorAll('details')].find(d=>/Calendário/.test(d.querySelector('summary')?.textContent||''));d.open=true;d.dispatchEvent(new Event('toggle'))}"
+    p.evaluate(abre)
+    until(p, "document.querySelectorAll('.rc81').length===4")
+    p.evaluate("document.getElementById('rfoc81').click()")
+    until(p, "[...document.querySelectorAll('#rou81 option')].some(o=>o.value==='RS')")
+    p.evaluate("()=>{const q=i=>document.getElementById(i);q('rou81').value='RS';q('rou81').onchange();q('roc81').value='Santa Maria';q('ros81').click()}")
+    for raio, n in (('300', 1), ('500', 2), ('700', 3)):
+        p.evaluate("v=>{const e=document.getElementById('rfr81');e.value=v;e.dispatchEvent(new Event('change'))}", raio)
+        achou = p.evaluate("[document.getElementById('rfr81').value,document.querySelectorAll('.rc81').length]")
+        check(achou == [raio, n], f'distância de você: até {raio} km mostra {n} prova(s) {achou}')
+    p.evaluate('atlasShell.flush()')
+    p.wait_for_timeout(200)
+    p.reload()
+    until(p, "document.getElementById('rfr81')")
+    p.evaluate(abre)
+    until(p, "document.querySelectorAll('.rc81').length===3")
+    check(p.evaluate("document.getElementById('rfr81').value") == '700', 'distância de você: a escolha de 700 km é lembrada')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'distância de você: cabe em 320px')
+    c.close()
+
+
+# Android simulado sem a permissão do app: a localização só responde depois do pedido aceito.
+GEO = """(()=>{let dada=false;const G=navigator.geolocation;window.__pedidos=0;
+Object.defineProperty(navigator,'geolocation',{value:{watchPosition:()=>0,clearWatch(){},getCurrentPosition:(ok,no,o)=>dada?ok({coords:window.__onde}):setTimeout(()=>no({code:1}),0)}});
+window.__onde={latitude:-29.7012,longitude:-53.8069};
+window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',deviceLockAvailable:()=>false,deviceLockEnabled:()=>false,setReminders:()=>{},
+gpsStart:()=>false,gpsStop:()=>{},gpsRunning:()=>false,gpsPoints:()=>'[]',gpsClear:()=>{},gpsPermission:()=>dada?'granted':'ask',
+gpsRequest:()=>{window.__pedidos++;setTimeout(()=>{dada=!window.__nega;atlasShell.onGpsPermission(dada)},50)}}})();"""
+
+
+def localizacao(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    c.add_init_script(GEO)
+    p = begin(goto(c, SAUDE))
+    toca = "()=>{const q=i=>document.getElementById(i);if(q('rfop81').hidden)q('rfoc81').click();q('rgeo81').click()}"
+    p.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(d=>/Calendário/.test(d.querySelector('summary')?.textContent||''));d.open=true;d.dispatchEvent(new Event('toggle'));window.__nega=true}")
+    p.evaluate(toca)
+    until(p, "/Saúde.ia está sem permissão/.test(document.getElementById('rom81').textContent)")
+    check(p.evaluate("__pedidos===1&&!document.getElementById('rgeo81').disabled"), 'usar minha localização: pede a permissão do app e explica se for negada')
+    p.evaluate("()=>{window.__nega=false}")
+    p.evaluate(toca)
+    until(p, "document.getElementById('rfon81').textContent==='Partindo de Santa Maria (RS)'")
+    check(p.evaluate("document.getElementById('rfop81').hidden&&!document.getElementById('rfr81').disabled"), 'usar minha localização: a cidade aparece sozinha, sem escolher o município')
+    p.evaluate("()=>{window.__onde={latitude:48.85,longitude:2.35}}")
+    p.evaluate(toca)
+    until(p, "document.getElementById('rfon81').textContent==='Partindo de sua localização atual'")
+    check(True, 'usar minha localização: fora do Brasil, não inventa uma cidade')
+    c.close()
+
+
 def backup(b):
     c = b.new_context()
     p = begin(goto(c, SAUDE))
@@ -371,7 +429,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

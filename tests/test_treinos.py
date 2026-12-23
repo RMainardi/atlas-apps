@@ -1,4 +1,4 @@
-# beta.17 — saúde.ia no app instalado: treino com voz nativa, avanço pelo GPS nativo e cinta cardíaca (pontes simuladas).
+# beta.17 — Saúde.ia no app instalado: treino com voz nativa, avanço pelo GPS nativo e cinta cardíaca (pontes simuladas).
 import os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -27,7 +27,7 @@ try:
   c=b.new_context(viewport={'width':390,'height':844});c.add_init_script(MOCK)
   p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.set_default_timeout(10000);p.goto(B+'site/web/saude.html')
   p.wait_for_selector('#atlas-overlay h1')
-  check('Frequência cardíaca (saúde.ia)' in p.inner_text('#atlas-overlay') or 'Frequência cardíaca (saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica a cinta cardíaca')
+  check('Frequência cardíaca (Saúde.ia)' in p.inner_text('#atlas-overlay') or 'Frequência cardíaca (Saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica a cinta cardíaca')
   for cb in p.locator('#atlas-overlay input[type=checkbox]:visible').all():cb.check()
   p.get_by_role('button',name='Concordo e quero continuar').click()
   for _ in range(60):

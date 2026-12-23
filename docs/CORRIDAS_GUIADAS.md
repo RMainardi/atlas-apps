@@ -1,7 +1,7 @@
-# 3 km, corridas guiadas e plano flexível (saúde.ia, ciclo 91)
+# 3 km, corridas guiadas e plano flexível (Saúde.ia, ciclo 91)
 
 ## O que os usuários elogiam em outros apps, e o que fizemos
-| Observado | Fonte | No saúde.ia |
+| Observado | Fonte | No Saúde.ia |
 |---|---|---|
 | Corridas guiadas por áudio são o ponto alto do Nike Run Club | Tom's Guide; Garage Gym Reviews; avaliações no Reddit reunidas pela GummySearch | 8 corridas guiadas por voz, com textos próprios, sem internet |
 | Mudar os dias do treino ajuda; plano que não se ajusta a treino perdido incomoda | Avaliações da Runna no Trustpilot | Ajustar plano: reorganizar, versão leve, pausa de 1 semana, trocar dias |

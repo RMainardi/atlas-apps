@@ -180,7 +180,7 @@ jobs:
             cp "dist/atlas-$id.apk" dist-public/
           done
           (cd dist-public && sha256sum *.apk > SHA256SUMS.txt)
-      - name: Conferir que o saúde.ia atualiza a versão publicada
+      - name: Conferir que o Saúde.ia atualiza a versão publicada
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -201,11 +201,11 @@ jobs:
           echo "Atualização compatível: $new_id, código $old_code → $new_code."
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          name: saúde.ia ${{ github.ref_name }}
+          name: Saúde.ia ${{ github.ref_name }}
           prerelease: false
           make_latest: 'true'
           body: |
-            Versão de teste do saúde.ia. Baixe pela página de download do projeto ou pelos arquivos abaixo.
+            Versão de teste do Saúde.ia. Baixe pela página de download do projeto ou pelos arquivos abaixo.
             Confira os hashes em SHA256SUMS.txt.
           files: dist-public/*
           fail_on_unmatched_files: true
@@ -244,7 +244,7 @@ jobs:
           fi
 
           # Compara o APK novo ao que os usuários já baixam pelo catálogo.
-          # O Hub tem releases próprias (hub-v*); a release principal pode conter só o saúde.ia.
+          # O Hub tem releases próprias (hub-v*); a release principal pode conter só o Saúde.ia.
           previous_tag=$(gh release list --repo "$repo" --exclude-drafts --limit 100 --json tagName,publishedAt \
             --jq '[.[] | select(.tagName | startswith("hub-v"))] | sort_by(.publishedAt) | last | .tagName // ""')
           gh release download ${previous_tag:+"$previous_tag"} --repo "$repo" --pattern atlas-hub.apk --dir previous

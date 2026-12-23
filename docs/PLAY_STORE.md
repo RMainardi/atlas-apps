@@ -8,7 +8,7 @@ Atualizado em 17/12/2026. Os textos abaixo são rascunhos para colar na Play Con
    - *Organização*, com CNPJ e D-U-N-S: não tem essa exigência, mas a verificação da empresa demora mais.
 2. **Pacote para a loja.** A Play exige **AAB** para apps novos. O CI gera os 10 AABs no artefato `atlas-aab-play-store`, além dos APKs para distribuição direta.
 3. **Assinatura.** Use a *Assinatura de apps do Google Play*. A chave atual (segredo do GitHub) vira a **chave de upload**. Guarde o backup da chave fora do GitHub.
-4. **Começar por 1 ou 2 apps.** Sugestão: saúde.ia e finanças.ia, os de maior apelo. Os demais entram depois, reaproveitando as declarações.
+4. **Começar por 1 ou 2 apps.** Sugestão: Saúde.ia e finanças.ia, os de maior apelo. Os demais entram depois, reaproveitando as declarações.
 
 ## 1. Itens comuns a todos os apps
 | Item na Play Console | Resposta sugerida |
@@ -28,7 +28,7 @@ Atualizado em 17/12/2026. Os textos abaixo são rascunhos para colar na Play Con
 | Hub | MR | Seus apps ATLAS num só lugar, com dados guardados só no seu aparelho. |
 | vida | vida.ia: hábitos e diário | Hábitos, diário de humor e foco da semana, sem conta e sem anúncios. |
 | finanças | finanças.ia: controle de gastos | Gastos, cartões e extratos OFX/CSV, com perguntas e dados no aparelho. |
-| saúde | saúde.ia: corrida e peso | Corrida com GPS e voz, planos de treino, cinta cardíaca e balança Bluetooth. |
+| saúde | Saúde.ia: corrida e peso | Corrida com GPS e voz, planos de treino, cinta cardíaca e balança Bluetooth. |
 | foco | foco.ia: tarefas e foco | Tarefas, Pomodoro, séries recorrentes e importação de agenda. |
 | estudo | estudo.ia: questões e revisão | 1000 questões originais (ENEM, concursos e escola) e revisão espaçada. |
 | casa | casa.ia: compras e casa | Lista de compras, cardápio e tarefas da casa, compartilháveis pelo WhatsApp. |
@@ -45,19 +45,19 @@ Atualizado em 17/12/2026. Os textos abaixo são rascunhos para colar na Play Con
 **Imagens:** ícone 512×512, imagem de destaque 1024×500 e pelo menos 2 capturas de celular. O teste no Android emulado (CI, artefato `emulador-relatorio`) já gera capturas que servem de ponto de partida.
 
 ## 3. Segurança dos dados (rascunho)
-Para a Google, "coleta" é dado enviado para fora do aparelho. O saúde.ia envia um dado, e só se a pessoa ativar o clima: a localização aproximada do início da atividade (cerca de 1 km), ao MET Norway. Por isso:
+Para a Google, "coleta" é dado enviado para fora do aparelho. O Saúde.ia envia um dado, e só se a pessoa ativar o clima: a localização aproximada do início da atividade (cerca de 1 km), ao MET Norway. Por isso:
 - **Coleta ou compartilha dados de usuários?** Declare a localização aproximada, opcional, para funcionalidade do app. Confira nas regras atuais da Google se o caso é coleta, compartilhamento ou processamento efêmero.
 - **Criptografia em trânsito:** sim, HTTPS. Os dados ficam criptografados no aparelho com chave do Android Keystore.
 - **O usuário pode pedir a exclusão?** Sim: "Apagar dados" no app ou desinstalar. Informe também o e-mail de contato.
 - **Atenção:** o compartilhamento iniciado pelo usuário (WhatsApp, arquivo de backup, link de agendamento) não conta como coleta, desde que seja sempre a pessoa que toca para enviar. Mantenha assim.
 - Se no futuro houver Health Connect, tutor com IA ou envio pela API do WhatsApp, a resposta muda (ver docs/INTEGRACOES.md).
 
-## 4. Declarações específicas do saúde.ia
+## 4. Declarações específicas do Saúde.ia
 ### 4.1 Serviço em primeiro plano: localização
-O saúde.ia usa `FOREGROUND_SERVICE_LOCATION` para gravar a atividade com a tela desligada. Na Play Console (Conteúdo do app › Serviços em primeiro plano):
+O Saúde.ia usa `FOREGROUND_SERVICE_LOCATION` para gravar a atividade com a tela desligada. Na Play Console (Conteúdo do app › Serviços em primeiro plano):
 - **Tipo:** localização. **Uso:** "Gravação de treino iniciada pelo usuário (corrida, pedal, caminhada); o rastreamento para quando o usuário toca em Concluir ou Descartar."
 - **Vídeo**, até 1 min, gravado no celular:
-  1. abrir o saúde.ia;
+  1. abrir o Saúde.ia;
   2. tocar em "+ Registrar atividade" e depois em Corrida;
   3. permitir a localização;
   4. mostrar a notificação "Gravando atividade";
@@ -84,7 +84,7 @@ Inclua na ficha: "Não substitui orientação médica ou de profissional de educ
 
 ## 6. Ordem sugerida
 1. Criar a conta e decidir o tipo (seção 0).
-2. Publicar o saúde.ia no teste interno com o AAB do CI.
+2. Publicar o Saúde.ia no teste interno com o AAB do CI.
 3. Preencher as seções 1, 3 e 4 e gravar o vídeo da 4.1.
 4. Teste fechado por 14 dias, se a conta for pessoal.
 5. Produção. Depois, repetir para os demais apps.

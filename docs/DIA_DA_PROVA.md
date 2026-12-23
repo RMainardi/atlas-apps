@@ -1,4 +1,4 @@
-# Dia da prova (saúde.ia, ciclo 94)
+# Dia da prova (Saúde.ia, ciclo 94)
 
 - **Onde começa:** salve uma prova em Provas e toque em "Estratégia da prova".
 - **Estratégia:** tempo-alvo e ritmo por km (blocos de 5 km acima de 12 km). "Começar controlado": 20% iniciais 2,5% mais lentos e 25% finais 2% mais rápidos; a soma dá exatamente o tempo-alvo. "Ritmo constante" também existe. Sem corridas nos últimos 120 dias, o app não sugere tempo.
