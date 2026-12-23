@@ -3077,6 +3077,30 @@ def conta_ao_vivo(b):
     c.close()
 
 
+def leitura(b):
+    """Letras miúdas e links: tamanho mínimo nos gráficos e contraste de 4,5 no claro e no escuro."""
+    for tema in ('light', 'dark'):
+        c = b.new_context(viewport={'width': 360, 'height': 740}, color_scheme=tema)
+        p = begin(goto(c, SAUDE))
+        p.evaluate("""()=>{const M=1/111320;for(const dias of [1,8,15]){const t=Date.now()-dias*864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50+20*Math.sin(i/40)]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}}""")
+        mede = """([sel,min])=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),C=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]},
+          lum=c=>{const f=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+          const E=[...document.querySelectorAll(sel)].filter(e=>e.checkVisibility()),o=[];for(const e of E){const s=getComputedStyle(e),svg=e.closest('svg'),px=parseFloat(s.fontSize)*(svg?e.getScreenCTM().a:1);let n=e;while(n&&C(getComputedStyle(n).backgroundColor)[3]<1)n=n.parentElement;
+           const f=lum(C(svg?s.fill:s.color)),g=lum(n?C(getComputedStyle(n).backgroundColor):[255,255,255]),k=(Math.max(f,g)+.05)/(Math.min(f,g)+.05)*+s.opacity;if(px<min||k<4.5)o.push([e.textContent.slice(0,20),+px.toFixed(1),+k.toFixed(2)])}return [E.length,o]}"""
+        p.evaluate("()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click()}")
+        until(p, "document.querySelector('#ev109 svg text')")
+        r = [p.evaluate(mede, ['#ev109 svg text', 11])]
+        p.evaluate("document.querySelector('[data-a73=prev]').click()")
+        r.append(p.evaluate(mede, ['.wk73 small', 12]))
+        check('1 atividade' in p.inner_text('.wk73') and p.evaluate("document.getElementById('a64dlg').scrollWidth<=document.getElementById('a64dlg').clientWidth"), f'leitura {tema}: semanas anteriores dizem o que o número conta, sem rolar para o lado')
+        p.evaluate("()=>{A64.resetNav();A64.detail(state.act64.acts.at(-1).id)}")
+        r.append(p.evaluate(mede, ['.a64-elev text', 11]))
+        p.evaluate("()=>{A64.resetNav();A64.show('Teste','<p class=\"muted\">Mapa de <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a></p>')}")
+        r.append(p.evaluate(mede, ['#a64body p a', 11]))
+        check(all(n and not ruim for n, ruim in r), f'leitura {tema}: gráficos, semanas e links legíveis {r}')
+        c.close()
+
+
 def gravacao_leve(b):
     """Gravando, o relógio e o ritmo mudam a cada segundo sem recriar pedaços da página (isso fazia o app rever a tela toda e gastar bateria)."""
     c = b.new_context(viewport={'width': 390, 'height': 800}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
@@ -3093,7 +3117,7 @@ def gravacao_leve(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, gravacao_leve]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, leitura, gravacao_leve]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
