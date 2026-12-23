@@ -635,6 +635,7 @@ def maratona(b):
     p.evaluate(abre, [200])
     check(p.evaluate("()=>{const t=document.createElement('div');const a=WO69.PLANS['42k'].who;return a.includes('14 km no último mês')}"), 'maratona: pede um longo recente antes de começar')
     check('avaliação médica' in p.evaluate(tela) and p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'maratona: avisa que pede base e avaliação médica')
+    check(p.evaluate("(()=>{const a=[...document.querySelectorAll('dialog[open] .av69')].find(x=>x.textContent===WO69.AVISO),b=document.querySelector('[data-p90=ok]');return !!a&&!!(a.compareDocumentPosition(b)&4)})()"), 'segurança: ao criar o plano para uma prova, o aviso de parada vem antes do botão')
     p.evaluate("()=>document.querySelector('[data-p90=ok]').click()")
     until(p, "state.wo69?.plan?.id==='42k'")
     check(p.evaluate("(()=>{const s=JSON.parse(JSON.stringify(state));try{validate(s);return WO69.planState(s).tot}catch(e){return e.message}})()") == 54, 'maratona: plano criado, com 54 treinos e backup válido')
@@ -668,6 +669,26 @@ def maratona(b):
     p.click('#nav90 [data-t90=treinos]')
     until(p, "document.querySelectorAll('#gd91 [data-g91=see]').length===12")
     check(p.evaluate("[...document.querySelectorAll('#gd91 [data-g91=see]')].every(b=>b.querySelector('svg path'))&&/5 km/.test(document.getElementById('gd91').textContent)&&document.documentElement.scrollWidth<=innerWidth"), 'guiadas: as 12 aparecem com ícone e duração, em 320px')
+    # aviso de parada nos treinos sem corrida guiada: na tela antes de começar e na voz, uma vez só
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.__f=[];window.AtlasNative=Object.assign(window.AtlasNative||{},{speak:t=>__f.push(t),vibrate:()=>{}})}")
+    ve = "id=>{const b=document.createElement('button');b.dataset.a69='view';b.dataset.src='tpl';b.dataset.id=id;(document.getElementById('a64body')||document.body).append(b);b.click();b.remove();const a=[...document.querySelectorAll('dialog[open] .av69')].find(x=>x.textContent===WO69.AVISO),g=document.querySelector('dialog[open] [data-a69=gow]');return !!a&&!!g&&!!(a.compareDocumentPosition(g)&4)&&document.documentElement.scrollWidth<=innerWidth}"
+    check(all(p.evaluate(ve, i) for i in p.evaluate("WO69.TPL.map(x=>x.id)")), 'segurança: todo treino avulso mostra o aviso de parada antes de começar')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    # vai(s): coloca o treino em s segundos (etapa atual com t segundos) e conta os avisos falados
+    vai = "([s,t])=>{const g=A64.state(),w=g.wo;g.t0=Date.now()-s*1000;g.pausedMs=0;w.st=s-t;WO69.advance(g);WO69.advance(g);return __f.filter(x=>x===WO69.AVISO).length}"
+    x = p.evaluate("()=>{const x=WO69.planState(state).next;WO69.startWo(x,x.key,{indoor:true});const g=A64.state();WO69.advance(g);return !!g.wo.plan}")
+    n = [p.evaluate(vai, [s, s]) for s in (0, 30, 41, 60, 300)]
+    check(x and n == [0, 0, 1, 1, 1], f'segurança: treino do plano fala o aviso de parada uma vez, aos 40 segundos {n}')
+    check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).wo.av") == 1, 'segurança: gravação retomada não repete o aviso')
+    solto = "()=>{const g=A64.state();g.wo={name:'Curto',steps:[1,2,3,4,5,6].map(()=>({k:'work',by:'time',v:%s,n:0,of:0})),indoor:true,i:0,laps:[],started:false,done:false};__f.length=0;g.t0=Date.now();WO69.advance(g)}"
+    p.evaluate(solto % 60)
+    n = [p.evaluate(vai, a) for a in ([45, 45], [62, 2])]
+    check(n == [0, 1], f'segurança: o aviso espera a troca de etapa quando ela está perto {n}')
+    p.evaluate(solto % 15)
+    n = [p.evaluate(vai, a) for a in ([45, 5], [88, 5], [91, 5])]
+    check(n == [0, 0, 1], f'segurança: com etapas muito curtas, o aviso sai até os 90 segundos {n}')
+    p.evaluate("()=>{const g=A64.state();g.wo={...g.wo,gd:'x',av:undefined};__f.length=0}")
+    check(p.evaluate(vai, [200, 5]) == 0, 'segurança: na corrida guiada o aviso não é falado em dobro')
     c.close()
 
 
