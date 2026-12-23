@@ -184,7 +184,7 @@ def find_scrolling(text, swipes=10):
 def open_records():
     """A partir da beta.50 os registros ficam em Você › Registros. Em versões antigas os botões não existem e nada acontece."""
     for name in ('Você', 'Registros'):
-        n = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip() == name), None)
+        n = next((n for n in nodes() if n.get('clickable') == 'true' and label(n).strip() == name), None)
         if n is not None:
             tap(n); time.sleep(2)
 
@@ -194,18 +194,16 @@ def seed_record(title):
     if not accept_consent():
         return False
     open_records()
-    btn = wait_for('Registrar atividade', 15)
-    if btn is None:
-        return False
-    tap(btn); time.sleep(1.5)
+    if not tap_visible(lambda t: 'Registrar atividade' in t):
+        shot('saude-0-sem-botao'); print('sem botão de registrar; na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True); return False
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
-        shot('saude-0-formulario'); return False
+        shot('saude-0-formulario'); print('formulário:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[0]); adb('shell', 'input', 'text', title); time.sleep(1)
     adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado sem sair do formulário
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
-        shot('saude-0-formulario'); return False
+        shot('saude-0-formulario'); print('formulário:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[-1]); adb('shell', 'input', 'text', '35'); time.sleep(.5)
     adb('shell', 'input', 'keyevent', '66'); time.sleep(3)  # Enter envia o formulário
     shot('saude-0-registro-na-publicada')
@@ -342,10 +340,7 @@ def edges(nav):
         else:
             shot(f'saude-7-voltar-{nav}'); bad(f'saude: Voltar não se comportou como esperado ({nav}: continuou no app: {first}; ficou aberto no segundo: {second})')
     adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(2)
-    for name in ('Você', 'Registros'):
-        n = next((n for n in nodes() if label(n).strip() == name and n.get('clickable') == 'true'), None)
-        if n is not None:
-            tap(n); time.sleep(2)
+    open_records()
     fields = []
     if tap_visible(lambda t: 'Registrar atividade' in t):
         fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
@@ -594,6 +589,7 @@ def main():
     only = os.environ.get('SMOKE_ONLY', '').strip()  # teste rápido de um app só
     if not only:
         upgrade_from_release('hub')
+    if only in ('', 'saude'):
         upgrade_from_release('saude')
     for app in ([only] if only else APPS):
         try:
