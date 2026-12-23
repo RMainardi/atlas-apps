@@ -53,5 +53,17 @@
             android:name="br.com.atlasia.shell.LocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- Widget da tela inicial: semana, próximo treino e Gravar. Sem dado de saúde nem trajeto. -->
+        <receiver
+            android:name="br.com.atlasia.shell.WeekWidget"
+            android:exported="false"
+            android:label="Sua semana">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_semana" />
+        </receiver>
     </application>
 </manifest>

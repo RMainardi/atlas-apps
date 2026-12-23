@@ -296,6 +296,52 @@ def conjunto(b):
     c.close()
 
 
+
+def widget(b):
+    """Widget da tela inicial: só tempo, quantidade e próximo treino saem para o Android, e só quando há um widget."""
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    c.add_init_script("""window.__w={on:false,sent:[],pin:0,clear:0};window.AtlasWidget={supported:()=>true,active:()=>__w.on,canPin:()=>true,
+      pin:()=>{__w.pin++;return true},update:j=>__w.sent.push(j),clear:()=>{__w.clear++}}""")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);
+      const o=A64.buildAct(L,{sport:'run',name:'Corrida secreta',src:'gps'});A64.saveAct(o);const q=JSON.parse(JSON.stringify(o));delete q.ll;
+      const a=(id,n,min)=>({...q,id,src:'manual',start:shift(today(),-n)+'T07:00:00',moving:min*60,elapsed:min*60,hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});
+      mutate(s=>{const seg=(new Date().getDay()+6)%7;s.act64.acts=[a('w1',0,30),a('w2',seg,31),a('w3',seg+1,50)];
+      s.wo69={custom:[],plan:{id:'5kr',start:today(),dow:[1,3,5],manual:{},skip:{}}}})}""")
+    p.wait_for_timeout(1200)
+    check(p.evaluate('__w.sent.length') == 0, 'widget: sem widget na tela inicial, nada é enviado ao Android')
+    p.evaluate("()=>{__w.on=true;render()}")
+    until(p, '__w.sent.length>0')
+    r = json.loads(p.evaluate('__w.sent.at(-1)'))
+    check(sorted(r) == ['dias', 'prox'] and all(sorted(d) == ['d', 'm', 'n', 's'] for d in r['dias']) and sorted(r['prox']) == ['d', 'n'], f'widget: só os campos combinados saem {r}')
+    check(sum(d['s'] for d in r['dias']) == 61 * 60 and sum(d['n'] for d in r['dias']) == 2, 'widget: soma a semana desde a segunda-feira; o domingo anterior fica de fora')
+    check(r['prox']['n'] == p.evaluate('WO69.planState(state).next.name') and not any(t in json.dumps(r) for t in ('secret', '151', '178', '2400', 'peso')), 'widget: próximo treino do plano, sem nome de atividade, batimentos nem distância')
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg123').open=true}")
+    check(p.evaluate("document.getElementById('wb123').hidden&&/já está/.test(document.getElementById('wt123').textContent)"), 'widget: com ele na tela inicial, o Perfil não oferece de novo')
+    p.evaluate("()=>{__w.on=false;WG123.manda()}")
+    until(p, "!document.getElementById('wb123').hidden")
+    check('Quem pegar o seu celular pode ver' in p.inner_text('#wg123') and not p.evaluate(AUDIT), 'widget: o Perfil avisa o que fica à vista e passa na auditoria')
+    p.evaluate("()=>{A64.show('Outra tela','<p>x</p>');location.hash='gravar'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Nova atividade'")
+    check(p.evaluate("document.getElementById('a64dlg').open&&!A64.state()"), 'widget: Gravar abre a escolha mesmo com outra janela aberta, sem começar sozinho')
+    p.evaluate("()=>{A64.show('Editar','<input id=\"zz\" value=\"a\">');document.getElementById('zz').value='texto novo';location.hash='gravar'}")
+    p.wait_for_timeout(700)
+    check(p.evaluate("document.getElementById('zz')?.value==='texto novo'"), 'widget: um texto ainda não salvo não se perde')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg123').open=true}")
+    p.click('#wb123')
+    check(p.evaluate('__w.pin') == 1, 'widget: o botão pede ao Android para colocar')
+    p.evaluate("()=>{__w.sent=[];__w.on=true}")  # a pergunta do Android não esconde a página: nenhum evento avisa que o widget entrou
+    until(p, "__w.sent.length>0&&document.getElementById('wb123').hidden")
+    check(p.evaluate('__w.sent.length') == 1, 'widget: assim que ele entra na tela inicial, recebe a semana sem reabrir o app')
+    c.close()
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    p = begin(goto(c, SAUDE))
+    p.wait_for_timeout(1000)
+    check(p.locator('#wg123').count() == 0, 'widget: no navegador, o cartão não aparece')
+    c.close()
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -2306,7 +2352,7 @@ def primeiros_minutos(b):
     p.evaluate("()=>{localStorage.removeItem('atlas.ini115');render()}")
     check(p.locator('#ini115').count() == 1, 'por onde começar: sem atividades, aparece')
     p.evaluate("()=>A64.saveAct({...A64.buildAct(Array.from({length:60},(_,i)=>[-29.68+i*1e-4,-51.13,Date.now()-36e5+i*5000,0,5]),{sport:'run',src:'gps'})})")
-    until(p, "!document.getElementById('ini115')&&document.getElementById('summary').offsetHeight>0")
+    until(p, "!document.getElementById('ini115')&&document.getElementById('rit89').offsetHeight>0")
     check(True, 'por onde começar: some depois da primeira atividade')
     c.close()
 
@@ -2658,6 +2704,81 @@ def so_esta_vez(b):
     c.close()
 
 
+def comparar(b):
+    """Evolução: semana pela metade não é comparada com a anterior inteira, e o ritmo mostra quatro semanas ao lado das quatro anteriores."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 16, 15, 0))  # quarta-feira
+    poe = """L=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=L.map(([d,dist,mov],i)=>({id:'q'+i,sport:'run',name:'C'+i,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:mov,elapsed:mov,gain:0,splits:[],best:{}}))});NAV90.go('voce');document.querySelector('[data-s101="voce.evol"]').click()}"""
+    faixa = "document.getElementById('w73').innerText"
+    p.evaluate(poe, [['2026-12-07', 4000, 1440], ['2026-12-09', 3000, 1080], ['2026-12-12', 10000, 3600], ['2026-12-14', 5000, 1800]])
+    t = p.evaluate(faixa)
+    check('Semana passada, até terça: 4,00 km' in t and '%' not in t, f'evolução: na quarta sem treino, compara até terça {t!r}')
+    p.evaluate(poe, [['2026-12-07', 4000, 1440], ['2026-12-09', 3000, 1080], ['2026-12-12', 10000, 3600], ['2026-12-16', 5000, 1800]])
+    check('Semana passada, até quarta: 7,00 km' in p.evaluate(faixa), 'evolução: com treino hoje, hoje entra na comparação')
+    p.evaluate(poe, [['2026-12-12', 10000, 3600], ['2026-12-14', 5000, 1800]])
+    check('Semana passada inteira: 10,00 km' in p.evaluate(faixa), 'evolução: sem nada até o mesmo dia, diz que é a semana inteira')
+    check(p.locator('.rc124').count() == 0, 'ritmo: com poucas corridas, não compara')
+    base = [[f'2026-{d}', 6000, 2160] for d in ('12-14', '12-08', '12-01')] + [[f'2026-{d}', 4000, 1520] for d in ('11-17', '11-10', '11-03')]
+    p.evaluate(poe, base)
+    t = p.inner_text('#ev109')
+    check('6:00 /km' in t and '6:20 /km' in t and '20 s por km mais rápido' in t and '3 corridas de 6,00 km' in t, f'ritmo: quatro semanas ao lado das quatro anteriores {t!r}')
+    check(p.evaluate("document.documentElement.scrollWidth<=320"), 'ritmo: cabe em 320 px')
+    p.evaluate(poe, [[d, m, s + 300] if d >= '2026-12' else [d, m, s] for d, m, s in base])
+    t = p.inner_text('#ev109')
+    check('6:50 /km' in t and 'mais rápido' not in t and 'lento' not in t, 'ritmo: mais lento aparece só em números, sem comentário')
+    p.evaluate("NAV90.go('inicio')")
+    check(not p.locator('#w73').is_visible() and not p.locator('#ev109').is_visible(), 'evolução: a tela Início não mudou')
+    c.close()
+
+
+def inicio_enxuto(b):
+    """Início: o que fazer hoje vem primeiro, a pista fica no cartão da semana e tudo cabe sem rolar."""
+    c = b.new_context(viewport={'width': 384, 'height': 800})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    ordem = "[...document.querySelectorAll('main>*')].filter(e=>e.offsetHeight>1).map(e=>e.id).join()"
+    p.evaluate("""()=>{window.__d=n=>{const d=new Date();d.setDate(d.getDate()+n);return localDay(d)};
+      window.__a=(id,n,km)=>({id,sport:'run',name:'Corrida',start:__d(n)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:km*1000,moving:km*360,elapsed:km*360,gain:0,splits:[],best:{}});
+      window.__plano=prox=>({custom:[],plan:{id:'5k',start:__d(prox?7-(new Date().getDay()+6)%7:0),dow:[1,3,5],manual:{},skip:{}}});
+      mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}})}""")
+    check(p.evaluate(ordem) == 'ini115,mais122', 'início: antes da primeira atividade, sem semana zerada nem missão repetida')
+    p.evaluate("()=>{A64.saveAct(__a('h',0,5));A64.saveAct(__a('v',-20,8));mutate(s=>{s.act64.goal={...s.act64.goal,run:20}})}")
+    check(p.evaluate(ordem) == 'mis122,rit89,mais122' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
+    t = p.inner_text('#rit89')
+    check('Meta da semana' in t and '5 de 20 km' in t and '25%' in t and '1 atividade, 30 min' in t, f'início: tempo e meta falam da mesma semana {t[:90]!r}')
+    check(p.evaluate("(()=>{const g=document.querySelector('#rit89 .mi122 .go').getAttribute('stroke-dasharray').split(' ').map(Number);return Math.abs(g[0]/g[1]-.25)<.01})()"), 'início: a pista pequena mostra a mesma fração da meta')
+    p.evaluate("()=>mutate(s=>{s.act64.goal={...s.act64.goal,run:0}})")
+    check('dia ativo' in p.inner_text('#rit89') and '1/7' in p.inner_text('#rit89'), 'início: sem meta, mostra os dias ativos da semana')
+    p.evaluate("()=>mutate(s=>{s.act64.goal={...s.act64.goal,run:4}})")
+    check('Meta da semana batida' in p.inner_text('#rit89') and '125%' in p.inner_text('#rit89'), 'início: meta batida aparece com a porcentagem real')
+    p.evaluate("()=>mutate(s=>{s.wo69=__plano(0)})")
+    check(p.evaluate(ordem) == 'hoje90,rit89,mais122' and 'Treino de hoje' in p.inner_text('#hoje90') and 'Missão' not in p.inner_text('main'), 'início: com treino do plano hoje, ele abre a tela e a missão não compete')
+    # os treinos de antes de hoje saem do plano: sem o aviso de atraso, é o dia comum que precisa caber
+    p.evaluate("()=>mutate(s=>{const w=new Date().getDay(),q={custom:[],plan:{id:'5k',start:__d(0),dow:[w,(w+1)%7,(w+2)%7],manual:{},skip:{}}};s.wo69=q;for(const x of WO69.planState(s).all)if(x.date<__d(0))q.plan.skip[x.key]=true})")
+    check(p.locator('#hoje90 .bk91').count() == 0 and 'Treino de hoje' in p.inner_text('#hoje90'), 'início: treino marcado para hoje, sem atraso')
+    alt = p.evaluate("[document.getElementById('mais122').getBoundingClientRect().bottom,document.getElementById('nav90').getBoundingClientRect().top,...[...document.querySelectorAll('main>section')].filter(e=>e.offsetHeight).map(e=>e.offsetHeight)]")
+    check(alt[0] <= alt[1], f'início: em 384 x 800, tudo aparece sem rolar {alt}')
+    check(p.evaluate("()=>{document.querySelector('a.skip').click();return document.activeElement.id}") == 'hoje90', 'início: o atalho de teclado leva ao primeiro cartão')
+    p.click('#hoje90 [data-a69=hub]')
+    check(p.locator('#a64dlg [data-g91=adj]').is_visible(), 'início: Ajustar plano continua a um toque, em Ver plano')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate("()=>mutate(s=>{s.wo69=__plano(1)})")
+    check(p.evaluate(ordem) == 'hoje90,rit89,mais122' and 'Próximo treino' in p.inner_text('#hoje90') and 'Missão de hoje' in p.inner_text('#rit89'), 'início: com o próximo treino em outro dia, a missão vira uma linha na semana')
+    p.click('#mais122 [data-r89=med]')
+    check('neste mês' in p.inner_text('#md89') and p.locator('#md89 .r89b').is_visible(), 'início: pontos e progresso do nível ficam nas medalhas')
+    p.evaluate("()=>document.getElementById('md89').close()")
+    p.evaluate("()=>{const i=__d(3);RUN81.setMy('fic',()=>({id:'fic',nome:'Prova Fictícia',data:i,cidade:'Cidade',uf:'RS',dist:[5]}));mutate(s=>{s.wo69=__plano(0)})}")
+    check(p.evaluate(ordem) == 'dia94,hoje90,rit89,mais122', 'início: na semana da prova, ela vem antes do treino e da semana')
+    p.reload()
+    until(p, "document.getElementById('hoje90')")
+    check(p.evaluate(ordem) == 'dia94,hoje90,rit89,mais122', 'início: a ordem é a mesma ao reabrir')
+    for w in (320, 384):
+        p.set_viewport_size({'width': w, 'height': 700})
+        check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('main>section button')].filter(b=>b.offsetHeight).every(b=>b.offsetHeight>=44)") and not p.evaluate(AUDIT), f'início: acessível e sem rolagem lateral em {w}px')
+    c.close()
+
+
 def enxuto(b):
     """Treinos e Você enxutos: nada repetido nem zerado, e tudo o que saiu da vista continua a um toque quando serve."""
     c = b.new_context(viewport={'width': 384, 'height': 800})
@@ -2694,7 +2815,7 @@ def enxuto(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, enxuto]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, widget, inicio_enxuto, enxuto]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_fundo"
+    android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:orientation="vertical">
+        <TextView android:id="@+id/w_rotulo" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Nesta semana" android:textColor="@color/w_suave" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/w_tempo" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"
+            android:text="0 min" android:textColor="@color/w_texto" android:textSize="26sp" android:ellipsize="end" />
+        <TextView android:id="@+id/w_linha" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Próximo treino" android:textColor="@color/w_texto" android:textSize="14sp" android:maxLines="2" android:ellipsize="end" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_gravar" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"
+        android:minHeight="48dp" android:gravity="center" android:background="@drawable/w_botao" android:text="Gravar"
+        android:contentDescription="Gravar atividade" android:textColor="#FFFFFF" android:textSize="16sp" />
+</LinearLayout>

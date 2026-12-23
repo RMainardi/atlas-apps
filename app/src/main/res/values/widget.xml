@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_descricao">Tempo de atividade da semana, próximo treino e botão para gravar</string>
+    <color name="w_fundo">#FFFFFF</color>
+    <color name="w_texto">#0C172C</color>
+    <color name="w_suave">#52617A</color>
+    <color name="w_botao">#C8321A</color>
+    <dimen name="w_raio">22dp</dimen>
+</resources>
