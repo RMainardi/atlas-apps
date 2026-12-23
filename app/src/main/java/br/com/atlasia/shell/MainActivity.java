@@ -614,6 +614,7 @@ public class MainActivity extends Activity {
                 } catch (ActivityNotFoundException e) {
                     pendingSave = null;
                     toast("Não há onde salvar arquivos neste aparelho.");
+                    notifySaved(false);
                 }
             });
         }
@@ -989,6 +990,7 @@ public class MainActivity extends Activity {
                 fileCallback = null;
             }
         } else if (request == REQ_SAVE) {
+            boolean saved = false;
             if (result == RESULT_OK && data != null && data.getData() != null) {
                 if (pendingSave == null) { // o Android fechou esta tela com o seletor aberto: o conteúdo se perdeu
                     discardJustCreated(data.getData());
@@ -997,14 +999,22 @@ public class MainActivity extends Activity {
                     try (OutputStream out = openTruncated(data.getData())) {
                         if (out == null) throw new IOException("destino indisponível");
                         out.write(pendingSave);
-                        toast("Arquivo salvo.");
+                        out.flush();
+                        saved = true;
                     } catch (IOException | SecurityException e) {
                         toast("Não foi possível salvar o arquivo.");
                     }
                 }
             }
+            if (saved) toast("Arquivo salvo.");
             pendingSave = null;
+            notifySaved(saved);
         }
+    }
+
+    /** Avisa a página se o arquivo foi mesmo salvo (a data da cópia de segurança depende disso). */
+    private void notifySaved(boolean ok) {
+        if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onSaved&&atlasShell.onSaved(" + ok + ")", null);
     }
 
     /** "wt" apaga a sobra ao gravar por cima de um arquivo maior; se o destino não aceitar esse modo, usa o padrão. */
