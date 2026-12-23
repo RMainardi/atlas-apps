@@ -1,7 +1,7 @@
 # Regressões da rodada 1: cada bloco reproduz um defeito já corrigido, com dados fictícios.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio
 # Um bloco que falha não impede os outros; o resumo lista todas as falhas.
-import base64, datetime as dt, functools, http.server, json, os, re, sys, threading, time, traceback
+import base64, datetime as dt, functools, http.server, json, os, re, subprocess, sys, tempfile, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sem_abertura  # noqa: F401
@@ -1508,6 +1508,38 @@ def hora_volta(b):
     c.close()
 
 
+def passos(b):
+    """Passos por minuto: o cálculo acerta sinais simulados, a tela mostra, a atividade guarda a média e nada aparece sem leitura."""
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['javac', '-encoding', 'UTF-8', '-d', d, str(ROOT / 'app/src/main/java/br/com/atlasia/shell/CadenceMeter.java'), str(ROOT / 'tests/CadenceMeterTest.java')], check=True, capture_output=True)
+        saida = subprocess.run(['java', '-cp', d, 'br.com.atlasia.shell.CadenceMeterTest'], check=True, capture_output=True, text=True).stdout
+    linhas = [x.split() for x in saida.splitlines()]
+    ruins = [x for x in linhas if abs(int(x[1]) - int(x[2])) > 2]
+    check(len(linhas) == 31 and not ruins, f'passos: {len(linhas)} sinais simulados com erro de até 2 passos por minuto {ruins}')
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__cad=0;Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},cadence:()=>window.__cad});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.CAD115')
+    p.evaluate("()=>A64.startRec('run','')")
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 420000, 200))
+    until(p, 'A64.state().pts.length===200')
+    le = "([v,n])=>{window.__cad=v;for(let i=0;i<n;i++){CAD115.zera();CAD115.le()}A64.draw();return document.getElementById('cad115')?.textContent||''}"
+    check(p.evaluate(le, [0, 3]) == '' and p.evaluate(le, [-1, 3]) == '' and p.evaluate('CAD115.v()') is None, 'passos: parado ou sem sensor, nada aparece')
+    check(p.evaluate(le, [170, 10]) == '170 passos por minuto' and p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320"), 'passos: número aparece na gravação e cabe em 320 px')
+    r = p.evaluate("()=>{const g=A64.curPace,r=A64.state(),t=Date.now();return [CAD115.certo(85,{pts:[],sport:'run'}),CAD115.certo(85,{sport:'run',pts:Array.from({length:40},(_,i)=>[-29.68+i*3/111320,-53.8,t-(40-i)*1000,80,4])}),CAD115.certo(105,{sport:'walk',pts:Array.from({length:40},(_,i)=>[-29.68+i*1.4/111320,-53.8,t-(40-i)*1000,80,4])})]}")
+    check(r == [85, 170, 105], f'passos: um pé só vira dois quando a pessoa está correndo, e a caminhada fica como está {r}')
+    p.evaluate("()=>{A64.pauseRec();window.__n=CAD115.v().n}")
+    p.evaluate(le, [100, 5])
+    check(p.evaluate('CAD115.v().n===window.__n'), 'passos: a pausa não entra na média')
+    p.evaluate('A64.pauseRec()')
+    p.evaluate(le, [180, 10])
+    a = p.evaluate("()=>{const v=CAD115.v(),m=Math.round(v.s/v.n),a=A64.finishRec().a;A64.detail(a.id);return [a.cad,m]}")
+    check(a[0] == a[1] and 170 < a[0] < 180 and str(a[0]) in p.inner_text('#cd115'), f'passos: a atividade guarda e mostra a média {a}')
+    check(p.evaluate("(()=>{try{validate({...state,act64:{...state.act64,acts:[{...state.act64.acts[0],cad:'x'}]}});return false}catch{return true}})()"), 'passos: valor inválido é recusado ao importar')
+    until(p, 'CAD115.v()===null')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -2021,7 +2053,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

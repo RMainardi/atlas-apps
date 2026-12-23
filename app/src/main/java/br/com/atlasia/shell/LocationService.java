@@ -8,6 +8,10 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -45,6 +49,17 @@ public class LocationService extends Service implements LocationListener {
     private static String title = "Gravando atividade";
     private static String text = "Toque para ver distância e ritmo.";
     private static boolean paused;
+    /** Passos por minuto: lê o sensor de movimento só durante a gravação e só se a página pedir. Nada é guardado aqui. */
+    private static final CadenceMeter CADENCE = new CadenceMeter();
+    private static LocationService current;
+    private static boolean sensing;
+    private static final SensorEventListener STEPS = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            synchronized (CADENCE) { CADENCE.add(e.timestamp, e.values[0], e.values[1], e.values[2]); }
+        }
+        @Override public void onAccuracyChanged(Sensor s, int accuracy) { }
+    };
     private LocationManager lm;
     private PowerManager.WakeLock wake;
     private final Handler clock = new Handler(Looper.getMainLooper());
@@ -93,6 +108,7 @@ public class LocationService extends Service implements LocationListener {
             try {
                 if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper());
                 running = true;
+                current = this;
                 PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
                 if (pm != null) {
                     wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "saude:gravacao");
@@ -161,6 +177,8 @@ public class LocationService extends Service implements LocationListener {
     @Override
     public void onDestroy() {
         if (lm != null) lm.removeUpdates(this);
+        cadenceOff();
+        current = null;
         clock.removeCallbacks(tick);
         if (wake != null && wake.isHeld()) wake.release();
         running = false;
@@ -198,6 +216,32 @@ public class LocationService extends Service implements LocationListener {
             }
         }
         return sb.append(']').toString();
+    }
+
+    /** Passos por minuto agora: 0 sem movimento regular, -1 sem sensor ou fora da gravação. Liga o sensor na primeira chamada. */
+    static int cadence() {
+        LocationService s = current;
+        if (s == null || !running) return -1;
+        synchronized (CADENCE) {
+            if (!sensing) {
+                SensorManager sm = (SensorManager) s.getSystemService(Context.SENSOR_SERVICE);
+                Sensor acc = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                CADENCE.reset();
+                sensing = acc != null && sm.registerListener(STEPS, acc, 20000, 1000000, new Handler(Looper.getMainLooper()));
+                return sensing ? 0 : -1;
+            }
+            return CADENCE.spm();
+        }
+    }
+
+    private void cadenceOff() {
+        synchronized (CADENCE) {
+            if (!sensing) return;
+            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            if (sm != null) sm.unregisterListener(STEPS);
+            sensing = false;
+            CADENCE.reset();
+        }
     }
 
     static boolean hasTrack(Context c) {
