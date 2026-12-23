@@ -247,6 +247,7 @@ def shortcut():
     """Atalho do ícone: abre a escolha da atividade sem começar a gravar. Se o emulador não colaborar, avisa e não reprova a versão."""
     pkg = f'{PREFIX}.saude'
     listed = 'id=gravar' in adb('shell', 'dumpsys', 'shortcut', check=False)
+    adb('shell', 'am', 'force-stop', pkg)  # o teste anterior deixa um texto não enviado na tela, que o atalho respeita
     opened = False
     for _ in range(3):
         adb('shell', 'am', 'start', '-n', f'{pkg}/br.com.atlasia.shell.MainActivity', '-a', 'android.intent.action.VIEW', '--es', 'atlas.hash', 'gravar', check=False)
@@ -424,7 +425,7 @@ def open_home_widget_card():
         if n is not None:
             tap(n); time.sleep(2)
     for _ in range(12):
-        n = next((n for n in nodes() if label(n).strip() == 'Widget na tela inicial'), None)
+        n = next((n for n in nodes() if label(n).strip().startswith('Widget na tela inicial')), None)
         if n is not None and int(re.findall(r'\d+', n.get('bounds'))[3]) < 2050:
             tap(n); time.sleep(1); return True
         adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400', check=False); time.sleep(1)
