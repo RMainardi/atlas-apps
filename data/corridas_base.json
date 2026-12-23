@@ -1048,11 +1048,15 @@
    "pais": "BR",
    "uf": "RS",
    "cidade": "Pejuçara",
-   "dist": [],
+   "dist": [
+    5,
+    3
+   ],
    "hora": "08:00",
    "site": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-da-festa-da-uva/",
    "inscricao": {
-    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+    "url": "https://1-corrida-de-cross-country-da-festa-da-uva.base44.app",
+    "obs": "Também tem caminhada de 3 km e corrida infantil de 250 m a 2 km."
    },
    "ref": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-da-festa-da-uva/"
   },
@@ -1087,7 +1091,8 @@
    "hora": "07:00",
    "site": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/",
    "inscricao": {
-    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+    "url": "https://forms.gle/8sQkf1YCzCUrKgxJ7",
+    "obs": "2 km às 7h; 7 e 21 km e revezamento em trio às 7h30. Também tem caminhada de 2 km. Inscrições até 02/02."
    },
    "ref": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/"
   },
@@ -1104,7 +1109,8 @@
    "hora": "18:00",
    "site": "https://corridasderuars.com.br/evento/2a-rustica-cidade-de-colorado-rs/",
    "inscricao": {
-    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+    "url": "https://forms.gle/N6BkLDMd8J5UkFia9",
+    "obs": "Também tem caminhada de 3 km e corrida infantil às 17h."
    },
    "ref": "https://corridasderuars.com.br/evento/2a-rustica-cidade-de-colorado-rs/"
   },
@@ -1176,8 +1182,9 @@
    "hora": "07:30",
    "site": "https://www.ucrsm.com.br/igaraperun2edicao.html",
    "inscricao": {
+    "status": "encerradas",
     "url": "https://forms.gle/KT6xovxotEAW9Jsr8",
-    "obs": "Também tem 500 m e revezamento. Na Quinta do Igarapé, BR-285, km 502."
+    "obs": "O prazo de inscrição informado pelo organizador foi 02/12/2026. Também tem corrida infantil de 500 m e revezamento. Na Quinta do Igarapé, BR-285, km 502."
    },
    "ref": "https://www.ucrsm.com.br/igaraperun2edicao.html"
   },
@@ -1213,7 +1220,7 @@
    "site": "https://www.ucrsm.com.br/10rustica15milhas/",
    "inscricao": {
     "url": "https://forms.gle/E4uKPsU97tHX4cCC9",
-    "obs": "Inscrição pelo formulário do organizador."
+    "obs": "Também tem corrida infantil e categoria especial. Inscrições até 28/02 às 20h ou 400 atletas."
    },
    "ref": "https://www.ucrsm.com.br/10rustica15milhas/"
   },

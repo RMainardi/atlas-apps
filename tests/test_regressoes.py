@@ -44,6 +44,12 @@ def print_tela(b):
             if g:
                 p.click(f'[data-s101="{g}"]')
             livre(g or t)
+    p.click('[data-s101="voce.reg"]')
+    p.locator('.rt109 svg.a64-route').wait_for()
+    # o trajeto do teste é uma reta: a miniatura inteira ocuparia a altura toda com 401 pontos
+    check(p.evaluate("""()=>{const a=state.act64.acts.find(a=>a.id===__rua),M=1/111320,t=Date.now()-9e6,n=[...document.querySelectorAll('.rt109 polyline')].reduce((s,e)=>s+e.getAttribute('points').split(' ').length,0);
+      const volta=A64.buildAct(Array.from({length:60},(_,i)=>[-29.7+i*3*M,-53.8,t+i*1000,50]),{sport:'run',name:'Curta',src:'gps'});
+      return n===A64.semCasa(A64.unpackPts(a)).length&&n<320&&!document.querySelector('.rt109 circle')&&A64.miniSvg(volta)===''}"""), 'print: miniatura das listas sem o começo e o fim; trajeto curto vira o ícone do esporte')
     p.evaluate("()=>mutate(s=>{s.body71={list:[{id:'p1',at:localDay(new Date())+'T08:00',g:82300,src:'manual'}],prof:{h:178,sex:null,by:1985},goal:null,scale:null}})")
     p.click('[data-s101="voce.perfil"]')
     livre('Perfil, com peso guardado em outra parte')
@@ -118,6 +124,42 @@ def print_tela(b):
     c.close()
     java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
     check(java.index('protect(true)') < java.index('new WebView(this)') and java.count('protect(false)') == 1 and '"saude".equals(BuildConfig.PRODUCT)) return;' in java[java.index('void secureScreen'):java.index('protect(false)')], 'print: Android começa bloqueado e só o Saúde.ia libera')
+
+
+def na_rua(b):
+    """Letra grande, tela pequena, uma mão: na gravação os botões ficam à vista; nada sai da tela; o alvo de ritmo é legível."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    # como o Android com letra grande: aumenta o texto e deixa as outras medidas
+    letra = """z=>{const T=[...document.querySelectorAll('body *')].filter(e=>!(e instanceof SVGElement)&&!e.dataset.z0),F=T.map(e=>parseFloat(getComputedStyle(e).fontSize));T.forEach((e,i)=>{e.dataset.z0=1;e.style.setProperty('font-size',F[i]*z+'px','important')})}"""
+    p.evaluate("()=>mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'},{sp:'ride',obj:'cond',lvl:'ini'}]}})")
+    ruim = {}
+    for t, g in (('inicio', 'hoje'), ('inicio', 'ativ'), ('provas', ''), ('treinos', 'treinar'), ('treinos', 'desafios'), ('voce', 'reg')):
+        p.evaluate('t=>NAV90.go(t)', t)
+        if g:
+            p.click(f'[data-s101="{t}.{g}"]')
+        p.evaluate(letra, 1.3)
+        w = p.evaluate("[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('main button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>innerWidth+1&&!e.closest('.fo101')).map(e=>e.textContent.trim().slice(0,20)).slice(0,3)]")
+        if w[0] > 0 or (t, g) == ('treinos', 'desafios') and w[1]:
+            ruim[t + g] = w
+    check(not ruim, f'rua: com letra 30% maior em 320px, nada alarga a tela {ruim}')
+    p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros',sport:'run',wu:15,rep:10,by:'time',v:60,rest:120,cd:10,pace:'4:30',zone:'3'});WO69.startWo({name:'Tiros',sport:'run',steps:w.steps},'',{});
+      const t0=Date.now()-1500e3;A64.state().t0=t0;for(let i=0;i<500;i++)A64.feed([-29.7+i*8e-5,-53.8,t0+i*3000,50,5]);if(!document.getElementById('a64dlg').open)document.getElementById('a64rec').click()}""")
+    until(p, "document.querySelector('#a64wo .pc70')")
+    vista = "(()=>[...document.querySelectorAll('.a64-ctl button')].every(e=>{const r=e.getBoundingClientRect(),q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>0&&r.bottom<=innerHeight&&r.height>=64&&e.contains(q)&&e.scrollWidth<=e.clientWidth+1}))()"
+    check(p.evaluate(vista), 'rua: Pausar e Concluir à vista sem rolar, em tela de 320x640 com treino')
+    acima = "['.wh69 b','.wh69 span','.pc70'].every(q=>document.querySelector('#a64wo '+q).getBoundingClientRect().bottom<=document.querySelector('.a64-ctl').getBoundingClientRect().top)"
+    check(p.evaluate(acima), 'rua: etapa, tempo que falta e alvo aparecem acima dos botões')
+    lum = "(()=>{const L=s=>{const v=s.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},e=document.querySelector('#a64wo .pc70');return (L(getComputedStyle(e).color)+.05)/(L(getComputedStyle(document.getElementById('a64dlg')).backgroundColor)+.05)})()"
+    r = p.evaluate(lum)
+    check(r >= 7, f'rua: alvo de ritmo com contraste alto na gravação ({r:.1f})')
+    p.evaluate(letra, 1.6)
+    check(p.evaluate(vista), 'rua: os botões continuam inteiros e à vista com letra 60% maior')
+    p.evaluate("()=>{document.getElementById('a64dlg').scrollTop=99999}")
+    check(p.evaluate("(()=>{const e=document.querySelector('#a64body .av69').getBoundingClientRect();return e.bottom<=innerHeight&&e.top>60})()"), 'rua: dá para rolar até o fim, sem os botões por cima do aviso')
+    check(not p.evaluate(AUDIT), 'rua: gravação passa na auditoria')
+    c.close()
 
 
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -1540,6 +1582,53 @@ def passos(b):
     c.close()
 
 
+def esteira(b):
+    """Esteira sem plano e distância corrigida: recalcula ritmo, parciais e recordes, e desfaz sem perder nada."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.DIST116')
+    p.click('#nav90 .rec90')
+    p.click('#a64dlg [data-c116=est]')
+    until(p, "document.querySelector('.est116')")
+    check(p.evaluate("A64.state().indoor===true&&getComputedStyle(document.querySelector('.est116>.a64-big')).display==='none'&&document.querySelector('#a64dlg').scrollWidth<=320"), 'esteira: grava sem GPS e a tela mostra só o tempo')
+    p.evaluate("()=>{A64.state().t0=Date.now()-1800000;A64.detail(A64.finishRec().a.id)}")
+    p.fill('#de116', 'abc')
+    p.click('#a64dlg [data-c116=salva]')
+    check('como 5,05' in p.inner_text('#a64msg'), 'esteira: distância inválida é explicada')
+    p.fill('#de116', '5,2')
+    p.press('#de116', 'Enter')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(a['dist'] == 5200 and a['est'] is True and a['src'] == 'manual' and 'dfix' not in a and p.locator('#de116').count() == 0, f"esteira: distância informada ao concluir entra na atividade {a['dist']}")
+    # GPS mediu 4,93 km numa prova de 5 km
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-9e6,L=[];for(let i=0;i<=600;i++)L.push([-29.68+i*4930/600*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Prova',src:'gps'}))}""")
+    ache = "state.act64.acts.find(a=>a.name==='Prova')"
+    antes = p.evaluate(ache)
+    check(4900 <= antes['dist'] < 5000 and '5k' not in antes['best'] and len(antes['splits']) == 4, f"distância: antes, sem 5 km e sem recorde ({antes['dist']} m)")
+    p.evaluate(f"A64.detail({ache}.id)")
+    p.click('#a64dlg [data-c116=abre]')
+    p.fill('#di116', '9')
+    p.click('#a64dlg [data-c116=salva]')
+    check('25%' in p.inner_text('#a64msg') and p.evaluate(ache) == antes, 'distância: correção grande demais é recusada e nada muda')
+    p.fill('#di116', '5')
+    check('5:00 /km' in p.inner_text('#dp116'), 'distância: o ritmo novo aparece antes de salvar')
+    p.click('#a64dlg [data-c116=salva]')
+    d = p.evaluate(ache)
+    check(d['dist'] == 5000 and len(d['splits']) == 5 and abs(sum(d['splits']) - d['moving']) <= 5 and abs(d['best']['5k'] - 1500) <= 5 and d['moving'] == antes['moving'], f"distância: 5 parciais e recorde de 5 km, com o mesmo tempo {d['splits']} {d['best']}")
+    check(all(abs(d['best'][k] - v * antes['dist'] / 5000) <= 3 for k, v in antes['best'].items()), 'distância: os outros recordes mudam na mesma proporção')
+    check(p.evaluate("()=>{const v=JSON.parse(JSON.stringify(state));validate(v);v.act64.acts.at(-1).dfix={dist:'x'};try{validate(v);return false}catch{return true}}"), 'distância: backup aceita a correção e recusa valor inválido')
+    # cortar depois de corrigir, desfazer o corte e desfazer a correção
+    p.evaluate(f"CUT110.abre({ache}.id)")
+    p.evaluate("()=>{const e=document.getElementById('ct110j');e.value=Math.round(e.max*.8);e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    p.click('[data-c110=save]')
+    k = p.evaluate(ache)
+    check(3900 < k['dist'] < 4100 and 'dfix' not in k and k['cut']['dfix']['dist'] == antes['dist'], f"distância: o corte parte da distância corrigida ({k['dist']} m)")
+    p.click('[data-c110=undo]')
+    check(p.evaluate(ache) == d, 'distância: desfazer o corte devolve a correção')
+    p.click('[data-c116=undo]')
+    check(p.evaluate(ache) == antes, 'distância: desfazer a correção devolve o registro original inteiro')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -2035,7 +2124,7 @@ def revisao(b):
     until(p, "__f.some(x=>/Vamos começar/.test(x[1]))")
     p.locator('#a64wo [data-a69=skip]').click()
     check(p.evaluate("__f.at(-1)[0]") == 'ja' and p.evaluate("__f.find(x=>/Vamos/.test(x[1]))[0]") == 'fila', 'revisão: a troca de etapa fala na hora, sem esperar outro aviso')
-    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
+    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_):not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
     check(p.evaluate("parseFloat(document.getElementById('a64d').style.fontSize)>0"), 'revisão: a distância diminui quando a letra do celular não cabe')
     p.evaluate("()=>{document.getElementById('g').remove();__f.length=0;A64.state().wo=null}")
     p.locator('#a64dlg [data-a64=discard]').click()
@@ -2053,7 +2142,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

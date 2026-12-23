@@ -65,6 +65,13 @@ Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (And
 - Aparece no Início a partir de 10 atividades ou registros, se não houver cópia nos últimos 30 dias e houver pelo menos 5 novidades desde a última. "Depois" silencia por 30 dias.
 - "Fazer agora" abre direto a senha. A data só é marcada quando o Android confirma que o arquivo foi salvo.
 
+## Esteira e distância corrigida
+
+- **Esteira:** em Gravar, "Esteira" cronometra sem GPS e com a tela ligada. Ao concluir, a pessoa informa a distância que a esteira marcou. A atividade fica com `a.est`.
+- **Corrigir distância:** em qualquer atividade com distância. Com trajeto, a correção vai de 20% a menos até 25% a mais; o ritmo, as parciais e os recordes são recalculados em proporção. O tempo não muda.
+- O valor original fica em `a.dfix`, e "Desfazer correção" devolve tudo. Cortar depois de corrigir usa a distância corrigida.
+- Origem do pedido: no fórum do Strava, a pergunta sobre [editar a distância de uma corrida](https://communityhub.strava.com/strava-features-chat-5/edit-a-run-distance-932) passou de 40 mil visualizações, e a resposta oficial é que não dá.
+
 ## Passos por minuto
 
 - No Android, em corrida, caminhada e trilha, a gravação mostra os passos por minuto e a atividade guarda a média (`a.cad`). Menos de 1 minuto medido não vira média.

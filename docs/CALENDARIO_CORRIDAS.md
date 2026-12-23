@@ -115,3 +115,4 @@ O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e 
 - **21K Lajeado:** a página escreve o fim do lote de lançamento como "11/01/2026". O valor de lançamento ainda estava em vigor em 23/12/2026, então o prazo foi lido como 11/01/2027.
 - **Maratona Internacional de Torres:** o organizador confirma os dias 13 e 14/03/2027, mas ainda não publica as outras distâncias nem os valores.
 - **Fora por enquanto:** XI Rústica Autismo em Movimento (11/04/2027), porque o cartaz não diz a cidade.
+- **Sem valor porque ainda não há inscrição aberta (23/12/2026):** POA Night Run, POA Day Run, ECO Run, Desafio Energia Petrobras e Circuito das Estações – Inverno. Os sites oficiais ainda mostram a edição de 2026 ou "em breve"; vale olhar de novo mais perto das provas.
