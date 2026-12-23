@@ -635,6 +635,7 @@ def maratona(b):
     p.evaluate(abre, [200])
     check(p.evaluate("()=>{const t=document.createElement('div');const a=WO69.PLANS['42k'].who;return a.includes('14 km no último mês')}"), 'maratona: pede um longo recente antes de começar')
     check('avaliação médica' in p.evaluate(tela) and p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'maratona: avisa que pede base e avaliação médica')
+    check(p.evaluate("(()=>{const a=[...document.querySelectorAll('dialog[open] .av69')].find(x=>x.textContent===WO69.AVISO),b=document.querySelector('[data-p90=ok]');return !!a&&!!(a.compareDocumentPosition(b)&4)})()"), 'segurança: ao criar o plano para uma prova, o aviso de parada vem antes do botão')
     p.evaluate("()=>document.querySelector('[data-p90=ok]').click()")
     until(p, "state.wo69?.plan?.id==='42k'")
     check(p.evaluate("(()=>{const s=JSON.parse(JSON.stringify(state));try{validate(s);return WO69.planState(s).tot}catch(e){return e.message}})()") == 54, 'maratona: plano criado, com 54 treinos e backup válido')
@@ -668,6 +669,26 @@ def maratona(b):
     p.click('#nav90 [data-t90=treinos]')
     until(p, "document.querySelectorAll('#gd91 [data-g91=see]').length===12")
     check(p.evaluate("[...document.querySelectorAll('#gd91 [data-g91=see]')].every(b=>b.querySelector('svg path'))&&/5 km/.test(document.getElementById('gd91').textContent)&&document.documentElement.scrollWidth<=innerWidth"), 'guiadas: as 12 aparecem com ícone e duração, em 320px')
+    # aviso de parada nos treinos sem corrida guiada: na tela antes de começar e na voz, uma vez só
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.__f=[];window.AtlasNative=Object.assign(window.AtlasNative||{},{speak:t=>__f.push(t),vibrate:()=>{}})}")
+    ve = "id=>{const b=document.createElement('button');b.dataset.a69='view';b.dataset.src='tpl';b.dataset.id=id;(document.getElementById('a64body')||document.body).append(b);b.click();b.remove();const a=[...document.querySelectorAll('dialog[open] .av69')].find(x=>x.textContent===WO69.AVISO),g=document.querySelector('dialog[open] [data-a69=gow]');return !!a&&!!g&&!!(a.compareDocumentPosition(g)&4)&&document.documentElement.scrollWidth<=innerWidth}"
+    check(all(p.evaluate(ve, i) for i in p.evaluate("WO69.TPL.map(x=>x.id)")), 'segurança: todo treino avulso mostra o aviso de parada antes de começar')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    # vai(s): coloca o treino em s segundos (etapa atual com t segundos) e conta os avisos falados
+    vai = "([s,t])=>{const g=A64.state(),w=g.wo;g.t0=Date.now()-s*1000;g.pausedMs=0;w.st=s-t;WO69.advance(g);WO69.advance(g);return __f.filter(x=>x===WO69.AVISO).length}"
+    x = p.evaluate("()=>{const x=WO69.planState(state).next;WO69.startWo(x,x.key,{indoor:true});const g=A64.state();WO69.advance(g);return !!g.wo.plan}")
+    n = [p.evaluate(vai, [s, s]) for s in (0, 30, 41, 60, 300)]
+    check(x and n == [0, 0, 1, 1, 1], f'segurança: treino do plano fala o aviso de parada uma vez, aos 40 segundos {n}')
+    check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).wo.av") == 1, 'segurança: gravação retomada não repete o aviso')
+    solto = "()=>{const g=A64.state();g.wo={name:'Curto',steps:[1,2,3,4,5,6].map(()=>({k:'work',by:'time',v:%s,n:0,of:0})),indoor:true,i:0,laps:[],started:false,done:false};__f.length=0;g.t0=Date.now();WO69.advance(g)}"
+    p.evaluate(solto % 60)
+    n = [p.evaluate(vai, a) for a in ([45, 45], [62, 2])]
+    check(n == [0, 1], f'segurança: o aviso espera a troca de etapa quando ela está perto {n}')
+    p.evaluate(solto % 15)
+    n = [p.evaluate(vai, a) for a in ([45, 5], [88, 5], [91, 5])]
+    check(n == [0, 0, 1], f'segurança: com etapas muito curtas, o aviso sai até os 90 segundos {n}')
+    p.evaluate("()=>{const g=A64.state();g.wo={...g.wo,gd:'x',av:undefined};__f.length=0}")
+    check(p.evaluate(vai, [200, 5]) == 0, 'segurança: na corrida guiada o aviso não é falado em dobro')
     c.close()
 
 
@@ -917,7 +938,7 @@ def instalar(b):
     p.click('[data-u98=allow]')
     p.evaluate("()=>{window.__livre=true;atlasShell.onResume();atlasShell.onUpdateState('baixando',40)}")
     check(p.evaluate("__inst.length===3&&document.querySelector('.bx98 progress').value===40&&!document.querySelector('[data-u98=inst]')"), 'atualizar: depois de liberar continua sozinho e mostra o andamento')
-    check('toque em Atualizar' in p.evaluate(txt) and 'fora da janela' in p.evaluate(txt), 'atualizar: avisa onde tocar antes de a janela do Android abrir')
+    check('toque em Atualizar' in p.evaluate(txt) and 'fora dela' in p.evaluate(txt), 'atualizar: avisa onde tocar antes de a janela do Android abrir')
     p.evaluate("()=>{window.__pr=document.querySelector('.bx98 progress');atlasShell.onUpdateState('baixando',80)}")
     check(p.evaluate("__pr.isConnected&&__pr.value===80"), 'atualizar: o andamento avança sem redesenhar a tela')
     p.evaluate("()=>atlasShell.onUpdateState('instalando',100)")
@@ -928,6 +949,7 @@ def instalar(b):
     for s, parte_ in (('cancelado', 'toque só em Atualizar'), ('interrompido', 'sem dizer o motivo'), ('bloqueado', 'Play Protect'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
         p.evaluate("s=>atlasShell.onUpdateState(s,0)", s)
         ok = ok and parte_ in p.evaluate(txt) and p.evaluate("!!document.querySelector('[data-u98=inst]')&&document.querySelector('.nv98').href.endsWith('/atlas-saude.apk')")
+    check(p.evaluate("!document.querySelector('.gx98')"), 'atualizar: a dica do Bloqueador automático só aparece em Galaxy')
     check(ok, 'atualizar: cada falha é explicada, com nova tentativa e o download pelo navegador')
     check(p.evaluate("(()=>{const L=e=>{const c=getComputedStyle(e),f=s=>{const v=s.match(/[\\d.]+/g).map(Number);if(v.length>3&&v[3]<1)return null;const k=v.slice(0,3).map(x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*k[0]+.7152*k[1]+.0722*k[2]};const a=f(c.color),b=f(c.backgroundColor);return a===null||b===null?0:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};return L(document.querySelector('[data-u98=inst]'))>=4.5})()"), 'atualizar: o botão tem boa leitura no tema claro')
     p.evaluate("()=>atlasShell.onUpdateState('<img src=x>',5)")
@@ -939,6 +961,20 @@ def instalar(b):
     p.reload()
     until(p, "window.__inst&&__inst.length===1&&document.querySelector('#a64body .bx98')")
     check(True, 'atualizar: se o Android fechar o app ao liberar, a atualização continua ao voltar')
+    c.close()
+
+
+def galaxy(b):
+    """Em celular Samsung, uma instalação barrada explica o Bloqueador automático; falta de internet não."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 16; SM-A075M; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36')
+    c.add_init_script(HC + ";window.AtlasNative.updateCheck=()=>setTimeout(()=>atlasShell.onUpdate('1.0.0-beta.9999'),30);window.AtlasNative.updateInstall=()=>{};")
+    p = begin(goto(c, SAUDE))
+    until(p, "document.getElementById('upd98')")
+    p.click('#upd98 [data-u98=open]')
+    visto = [p.evaluate("s=>{atlasShell.onUpdateState(s,0);return !!document.querySelector('.bx98 .gx98')}", s) for s in ('cancelado', 'interrompido', 'bloqueado', 'erro', 'rede', 'espaco')]
+    check(visto == [True] * 4 + [False] * 2, f'galaxy: o Bloqueador automático é explicado só quando a instalação é barrada {visto}')
+    p.evaluate("()=>atlasShell.onUpdateState('interrompido',0)")
+    check('ligue de novo' in p.inner_text('.gx98') and p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'galaxy: pede para religar a proteção e cabe em 320px')
     c.close()
 
 
@@ -956,9 +992,9 @@ def atualizacao(b):
     p.emulate_media(reduced_motion='reduce')
     check(p.evaluate(bate % ('false', 'false')), 'atualização: com movimento reduzido no aparelho, o ícone fica parado')
     p.emulate_media(reduced_motion='no-preference')
-    p.evaluate("()=>document.body.classList.add('still89')")
+    p.evaluate("()=>{R89.setLook('mov','off');document.getElementById('ap89')?.close()}")
     check(p.evaluate(bate % ('false', 'false')), 'atualização: com o movimento desligado em Aparência, o ícone fica parado')
-    p.evaluate("()=>document.body.classList.remove('still89')")
+    p.evaluate("()=>{R89.setLook('mov','on');document.getElementById('ap89')?.close()}")
     p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
     vis = "id=>{const e=document.getElementById(id);return !!e&&e.offsetParent!==null}"
     check(p.evaluate(vis, 'upd98') and not p.evaluate(vis, 'fc97'), 'abas: no Início aparece o aviso, e não a força')
@@ -1167,7 +1203,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

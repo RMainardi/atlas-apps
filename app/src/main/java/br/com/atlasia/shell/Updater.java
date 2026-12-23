@@ -182,8 +182,8 @@ final class Updater {
         p.setAppPackageName(c.getPackageName());
         p.setSize(f.length());
         if (Build.VERSION.SDK_INT >= 26) p.setInstallReason(PackageManager.INSTALL_REASON_USER);
-        // Android 12+: pede para atualizar sem outra confirmação. O sistema decide e, se quiser, ainda pergunta.
-        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        // Sempre com a janela do Android: sem ela, alguns celulares recusam a instalação calados e a pessoa não vê o motivo.
+        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
         int id = pi.createSession(p);
         boolean sent = false;
         try (PackageInstaller.Session s = pi.openSession(id)) {
