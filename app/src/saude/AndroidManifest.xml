@@ -21,6 +21,12 @@
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <!-- Sem isto, do Android 11 em diante o app não enxerga o sintetizador de voz do celular e os avisos ficam mudos. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
     <application>
         <!-- Treino recebido por link: a página treino.html do site abre o app com saudeia://treino/código. Nada é salvo sem a pessoa conferir. -->
         <activity android:name="br.com.atlasia.shell.MainActivity">

@@ -2468,7 +2468,105 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar]
+def promessas(b):
+    """O que o botão promete é o que a parte Android faz: voz, localização, provas, cópia, arquivos e alarme."""
+    # toda chamada da tela para o Android existe na ponte, e o app enxerga a voz do celular
+    java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
+    ponte = set(re.findall(r'@JavascriptInterface\s+public \S+ (\w+)\(', java))
+    novas = {'gpsOn', 'openSettings', 'speechOk', 'returnAlarm', 'saveImage', 'saveFile', 'shareText', 'speak', 'speakFirst', 'hush', 'gpsRequest', 'gpsPermission', 'setReminders'}
+    check(novas <= ponte, f'promessas: a tela só chama o que existe no Android {novas - ponte}')
+    man = (ROOT / 'app/src/saude/AndroidManifest.xml').read_text(encoding='utf-8')
+    check(re.search(r'<queries>.*android\.intent\.action\.TTS_SERVICE.*</queries>', man, re.S), 'promessas: o app declara que usa a voz do celular (Android 11 ou mais novo)')
+    sim = GPS + """;window.__e=[];window.__on=true;window.__perm='granted';window.__voz=true;Object.assign(window.AtlasNative,{speak:()=>{},speakFirst:()=>{},hush:()=>{},vibrate:()=>{},keepScreenOn:()=>{},
+      gpsOn:()=>__on,gpsPermission:()=>__perm,gpsRequest:()=>__e.push(['pede']),openSettings:w=>__e.push(['config',w]),speechOk:()=>__voz,setReminders:j=>{window.__rem=JSON.parse(j)},
+      returnAlarm:at=>__e.push(['alarme',at]),requestNotificationPermission:()=>__e.push(['notif']),saveFile:n=>__e.push(['arq',n]),saveImage:(n,m,d,s)=>__e.push(['img',n,s]),shareText:()=>{}});"""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(sim)
+    base = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
+    longe = (dt.date.today() + dt.timedelta(days=30)).isoformat()
+    prova = {**base['corridas'][0], 'id': 'pr-longe', 'nome': 'Prova Longe', 'data': longe}
+    cal = {**base, 'corridas': [prova]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps(cal)))
+    p = begin(goto(c, SAUDE))
+
+    # localização do celular desligada
+    p.evaluate("()=>{__on=false;A64.startRec('run','')}")
+    until(p, "!document.getElementById('a64perm').hidden")
+    check('desligada' in p.inner_text('#a64dlg') and p.inner_text('#a64perm') == 'Ligar a localização', 'promessas: localização desligada aparece na gravação')
+    p.click('#a64perm')
+    check(p.evaluate("__e.at(-1)") == ['config', 'local'], 'promessas: o botão abre a localização do celular')
+    p.evaluate("()=>{__on=true;atlasShell.onResume()}")
+    check(p.locator('#a64perm').is_hidden() and 'desligada' not in p.inner_text('#a64dlg'), 'promessas: ao ligar e voltar, o aviso some')
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    until(p, '!A64.state()')
+
+    # permissão negada: uma vez pergunta de novo; de vez, abre as configurações do app; ao voltar, grava
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());__perm='ask';__calls.length=0;__e.length=0;A64.startRec('run','')}")
+    p.evaluate("()=>atlasShell.onGpsPermission(false,false)")
+    p.click('#a64perm')
+    p.evaluate("()=>atlasShell.onGpsPermission(false,true)")
+    p.click('#a64perm')
+    check(p.evaluate("__e") == [['pede'], ['pede'], ['config', 'app']] and not p.evaluate("__calls.includes('start')"), f"promessas: permissão negada de vez abre as configurações do app {p.evaluate('__e')}")
+    p.evaluate("()=>{__perm='granted';atlasShell.onResume()}")
+    until(p, "__calls.includes('start')")
+    check(p.locator('#a64perm').is_hidden() and p.evaluate("!A64.state().err"), 'promessas: ao permitir e voltar, a gravação começa sozinha')
+
+    # hora de voltar sem notificação
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    until(p, '!A64.state()')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());__e.length=0}")
+    p.click('#nav90 .rec90')
+    p.select_option('#vq113', '60')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
+    until(p, "__e.some(x=>x[0]==='notif')")
+    p.evaluate("()=>atlasShell.onNotifyPermission(false)")
+    check('não permite notificações' in p.evaluate("document.body.textContent"), 'promessas: sem notificação, a hora de voltar diz que só toca durante a gravação')
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    p.evaluate("()=>document.querySelector('#a64dlg [data-a64=discard]').click()")
+    until(p, '!A64.state()')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+
+    # prova salva: só promete aviso com os lembretes ligados, e agenda mesmo a 30 dias
+    p.evaluate("()=>NAV90.go('provas')")
+    p.locator('#rl81 [data-ra=fav]').first.scroll_into_view_if_needed()
+    p.locator('#rl81 [data-ra=fav]').first.click()
+    m = p.inner_text('#rm81')
+    check('ative os lembretes' in m and 'Você recebe' not in m and p.locator('#rml81').is_visible(), f'promessas: prova salva com lembretes desligados oferece ligar {m!r}')
+    check(p.evaluate("document.getElementById('rml81').getBoundingClientRect().height>=44&&document.documentElement.scrollWidth<=320"), 'promessas: o botão dos lembretes tem 44 px e cabe em 320 px')
+    p.click('#rml81')
+    check(title(p) == 'Lembretes', 'promessas: o botão abre a tela de lembretes')
+    p.check('#atlas-rem-on')
+    for d in (3, 5):
+        p.uncheck(f'.atlas-day input[value="{d}"]')
+    p.click('#atlas-overlay .atlas-primary')
+    until(p, "window.__rem&&__rem.some(x=>/Prova Longe/.test(x.body))", 15)
+    r = p.evaluate("__rem.filter(x=>/Prova Longe/.test(x.body)).map(x=>[Math.round((new Date(new Date(x.at).toDateString())-new Date(new Date().toDateString()))/864e5),x.body])")
+    check([x[0] for x in r] == [23, 29] and 'Falta 1 semana' in r[0][1] and 'Amanhã' in r[1][1], f'promessas: avisos de uma semana antes e da véspera já ficam agendados {r}')
+    fav = "()=>document.querySelector('#rl81 [data-ra=fav]').click()"
+    p.evaluate(fav)
+    until(p, "!__rem.some(x=>/Prova Longe/.test(x.body))")
+    p.evaluate(fav)
+    check('Você recebe um aviso uma semana antes e na véspera' in p.locator('#rm81').text_content() and p.locator('#rml81').count() == 0, 'promessas: com lembretes ligados, a tela promete o aviso')
+    until(p, "__rem.some(x=>/Prova Longe/.test(x.body))")
+    check(True, 'promessas: salvar ou tirar a prova refaz os avisos na hora')
+
+    # copiar quando o WebView nega a área de transferência: na página, por cima de uma tela do app e dentro de uma janela
+    for onde, abre in (('no menu', '()=>{}'), ('na página', "()=>{document.getElementById('atlas-overlay').hidden=true;document.body.classList.remove('atlas-locked')}"), ('em Atividades', "()=>A64.show('T','<button>x</button>')")):
+        p.evaluate(abre)
+        r = p.evaluate("""async()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(Error('NotAllowed'))}});let t='';document.addEventListener('copy',()=>{const a=document.activeElement;t=a.value?.slice(a.selectionStart,a.selectionEnd)},{once:true});
+          await atlasShell.copia('texto de teste');return t}""")
+        check(r == 'texto de teste', f'promessas: copiar {onde} funciona mesmo quando o Android nega a área de transferência {r!r}')
+    check(p.evaluate("async()=>{const e=document.execCommand;document.execCommand=()=>false;try{await atlasShell.copia('x');return false}catch{return true}finally{document.execCommand=e}}"), 'promessas: se não copiar, a tela não diz que copiou')
+    web = (ROOT / 'web/saude.html').read_text(encoding='utf-8')
+    check('clipboard.writeText' not in web, 'promessas: todo copiar do Saúde.ia usa o mesmo caminho')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
