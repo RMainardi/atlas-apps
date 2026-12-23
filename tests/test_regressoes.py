@@ -63,8 +63,9 @@ def begin(p):
     for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
         cb.check()
     p.get_by_role('button', name='Concordo e quero continuar').click()
-    p.locator('#atlas-overlay button', has_text='Começar').click()
     until(p, "typeof mutate==='function'")
+    if p.locator('#atlas-overlay button', has_text='Começar').is_visible():  # o Saúde.ia não mostra a tela de dicas
+        p.locator('#atlas-overlay button', has_text='Começar').click()
     return p
 
 
@@ -1647,6 +1648,75 @@ def semana_link(b):
     c.close()
 
 
+def primeiros_minutos(b):
+    """Primeira vez no app: poucas telas até gravar, permissão só ao gravar e um cartão que mostra por onde começar."""
+    pede = GPS.replace("gpsPermission:()=>'granted',gpsRequest:()=>{}", "gpsPermission:()=>window.__ok?'granted':'ask',gpsRequest:()=>{window.__calls.push('pede')},requestNotificationPermission:()=>window.__calls.push('notifica'),hrPermission:()=>'ask',hrRequest:()=>window.__calls.push('cinta')")
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(pede)
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    check('abre logo depois' not in p.inner_text('#atlas-overlay'), 'primeira vez: sem link, os termos não falam de treino recebido')
+    for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
+        cb.check()
+    p.get_by_role('button', name='Concordo e quero continuar').click()
+    until(p, "document.querySelector('#prof84 [data-p84=save]')?.offsetHeight>0")
+    check(p.evaluate("(document.getElementById('atlas-overlay')?.hidden??true)&&!document.querySelector('dialog[open]')"), 'primeira vez: dos termos vai direto para a escolha da modalidade')
+    check(p.locator('#prof84 select:visible').count() == 0 and not p.evaluate(AUDIT), 'primeira vez: nível, objetivo e meta ficam recolhidos')
+    p.click('#prof84 [data-p84=tog][data-sp=run]')
+    p.click('.pf84o summary')
+    p.select_option('#prof84 [data-p84=obj]', 'prova')
+    check(p.locator('#prof84 [data-p84=lvl]').is_visible() and p.input_value('#prof84 [data-p84=lvl]') == 'ini', 'primeira vez: as opções continuam abertas depois de mudar uma, e o nível começa em iniciante')
+    p.click('#prof84 [data-p84=save]')
+    check(p.evaluate("state.prof84.mods[0].obj==='prova'&&state.prof84.mods[0].lvl==='ini'") and p.locator('#ini115').is_visible(), 'primeira vez: o Início mostra por onde começar')
+    check(not p.evaluate(AUDIT) and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#ini115 button')].every(b=>b.offsetHeight>=44)"), 'por onde começar: acessível e cabe em 320px')
+    check(p.evaluate('__calls.length') == 0, 'primeira vez: nenhuma permissão pedida antes da hora')
+    for k, titulo in (('hub', 'Treinos e planos'), ('onde', 'Onde treinar'), ('cola', 'Recebi um treino'), ('hist', 'Importar ou registrar')):
+        p.click(f'[data-n115={k}]')
+        until(p, f"document.querySelector('dialog[open] #a64title')?.textContent==='{titulo}'")
+        p.evaluate("()=>document.getElementById('a64dlg').close()")
+    check(True, 'por onde começar: cada atalho abre a sua tela')
+    p.click('[data-n115=grava]')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    check(p.evaluate('__calls.join()') == 'pede' and p.locator('#a64perm').is_hidden(), 'permissão: a localização só é pedida ao gravar')
+    p.evaluate("()=>{A64.state().t0-=60000;atlasShell.onGpsPermission(false)}")
+    check(p.locator('#a64perm').is_visible() and 'Sem permissão' in p.inner_text('#a64gps') and not p.evaluate(AUDIT), 'permissão: se negar, explica e deixa pedir de novo')
+    p.click('#a64perm')
+    p.evaluate("()=>{window.__ok=true;atlasShell.onGpsPermission(true)}")
+    check(p.evaluate("__calls.join()==='pede,pede,clear,start'&&Date.now()-A64.state().t0<5000&&!A64.state().err") and p.locator('#a64perm').is_hidden(), 'permissão: ao permitir, começa a gravar e o tempo da espera não conta')
+    p.evaluate("()=>{A64.state();document.querySelector('#a64dlg').close()}")
+    check(p.locator('#ini115').count() == 0 or p.evaluate("(INI115.paint(),!document.getElementById('ini115'))"), 'por onde começar: some durante a gravação')
+    c.close()
+
+    c, p = gravar(b)
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
+    p.click('[data-n115=fim]')
+    p.reload()
+    until(p, "window.INI115")
+    check(p.locator('#ini115').count() == 0, 'por onde começar: Ocultar vale para sempre')
+    p.evaluate("()=>{localStorage.removeItem('atlas.ini115');render()}")
+    check(p.locator('#ini115').count() == 1, 'por onde começar: sem atividades, aparece')
+    p.evaluate("()=>A64.saveAct({...A64.buildAct(Array.from({length:60},(_,i)=>[-29.68+i*1e-4,-51.13,Date.now()-36e5+i*5000,0,5]),{sport:'run',src:'gps'})})")
+    until(p, "!document.getElementById('ini115')")
+    check(True, 'por onde começar: some depois da primeira atividade')
+    c.close()
+
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = goto(c, SAUDE + '#treino=WzEsIlRyZWlubyBkZSB0ZXN0ZSIsMCxbWzQsMCw2MDBdXV0')
+    p.wait_for_selector('#atlas-overlay h1')
+    check('abre logo depois' in p.inner_text('#atlas-overlay'), 'aluno novo: os termos avisam que o treino vem em seguida')
+    begin(p)
+    p.click('[data-t114=salva]')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    check(p.get_attribute('#prof84 [data-sp=run]', 'aria-pressed') == 'true', 'aluno novo: a modalidade do treino já vem marcada')
+    p.click('#prof84 [data-sp=run]')
+    check(p.get_attribute('#prof84 [data-sp=run]', 'aria-pressed') == 'false', 'aluno novo: dá para desmarcar')
+    p.click('#prof84 [data-sp=run]')
+    p.click('#prof84 [data-p84=save]')
+    p.click('[data-n115=meu]')
+    check(p.inner_text('#a64title') == 'Treino de teste', 'aluno novo: o treino recebido é o primeiro atalho')
+    c.close()
+
+
 def locais(b):
     """Onde treinar: a lista vem no app, a localização só é pedida no toque e não sai do aparelho nem fica guardada."""
     sys.path.insert(0, str(ROOT / 'tools/locais'))
@@ -1704,7 +1774,7 @@ def locais(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

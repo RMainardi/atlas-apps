@@ -50,7 +50,7 @@ def transform(src, prod, cfg, site_url):
     n = t.count("<script>")
     assert n >= 1, prod["id"]
     t = t.replace("<script>", '<script type="text/atlas-app">')
-    conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "priority", "sign", "signTypes")},
+    conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "welcome", "priority", "sign", "signTypes")},
             "products": [{k: p[k] for k in ("id", "name", "short", "file")} for p in cfg["products"]],
             "controller": cfg["controller"], "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
             "versionName": prod.get("versionName", cfg["versionName"]), "siteUrl": site_url}
