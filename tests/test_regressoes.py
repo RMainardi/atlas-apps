@@ -332,6 +332,9 @@ def widget(b):
     p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg123').open=true}")
     p.click('#wb123')
     check(p.evaluate('__w.pin') == 1, 'widget: o botão pede ao Android para colocar')
+    p.evaluate("()=>{__w.sent=[];__w.on=true}")  # a pergunta do Android não esconde a página: nenhum evento avisa que o widget entrou
+    until(p, "__w.sent.length>0&&document.getElementById('wb123').hidden")
+    check(p.evaluate('__w.sent.length') == 1, 'widget: assim que ele entra na tela inicial, recebe a semana sem reabrir o app')
     c.close()
     c = b.new_context(viewport={'width': 360, 'height': 740})
     p = begin(goto(c, SAUDE))

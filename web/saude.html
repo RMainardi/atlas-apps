@@ -3166,8 +3166,10 @@ function resumo(){const D={},t=today(),soma=(d,s,m)=>{const x=D[d]||(D[d]={d,s:0
  const p=WO69.planState(state)?.next;return JSON.stringify({dias:Object.values(D).sort((a,b)=>a.d<b.d?-1:1),prox:p?{d:p.date,n:String(p.name).slice(0,60)}:null})}
 let vez=0;function manda(){clearTimeout(vez);vez=setTimeout(()=>{try{if(!document.body.classList.contains('atlas-locked')&&N.active())N.update(resumo())}catch(e){console.error('widget123',e)}cartao()},800)}
 function cartao(){const m=document.querySelector('main');if(!m)return;let c=$('wg123');if(!c){c=document.createElement('details');c.id='wg123';c.className='card';c.innerHTML='<summary>Widget na tela inicial</summary><p>Mostra o tempo de atividade dos últimos 7 dias, o próximo treino do plano e um botão para gravar.</p><p class="muted">Quem pegar o seu celular pode ver isso. Peso, batimentos, objetivo e trajeto nunca aparecem. Se o app pede digital ou PIN para abrir, o widget mostra só o botão.</p><p id="wt123" role="status"></p><button type="button" id="wb123" class="primary">Colocar na tela inicial</button>';
-  c.querySelector('button').onclick=()=>{if(!N.pin())$('wt123').textContent=COMO};m.append(c)}
+  c.querySelector('button').onclick=()=>{if(N.pin())espera(60);else $('wt123').textContent=COMO};m.append(c)}
  const on=N.active(),b=$('wb123'),t=on?'O widget já está na tela inicial.':N.canPin()?'':COMO;b.hidden=on||!N.canPin();if($('wt123').textContent!==t)$('wt123').textContent=t}
+// a pergunta do Android fica por cima sem esconder a página: ao voltar não há visibilitychange, então confere por até 1 minuto se o widget entrou
+let olha=0;function espera(n){clearTimeout(olha);if(N.active())manda();else if(n>0)olha=setTimeout(()=>espera(n-1),1000)}
 const COMO='Segure um espaço vazio da tela inicial, toque em Widgets e procure Saúde.ia.';
 {const r=render;render=function(){r.apply(this,arguments);manda()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)manda()});
