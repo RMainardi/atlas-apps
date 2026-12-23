@@ -17,7 +17,7 @@ const TELAS = [
   ['3-atividade', 'Trajeto, subidas<br>e ritmo por km', p => p.evaluate(() => A64.detail(state.act64.acts.at(-1).id))],
   ['4-planos', 'Planos de treino,<br>de 3 km à maratona', p => p.evaluate(() => { A64.resetNav(); WO69.hub(); })],
   ['5-intervalado', 'A voz avisa<br>cada etapa do treino', intervalado],
-  ['6-provas', 'Provas de rua no RS<br>e grandes maratonas', p => aba(p, 'provas')],
+  ['6-provas', 'Provas de rua no RS<br>e grandes maratonas', provas],
   ['7-evolucao', 'Veja a evolução<br>semana a semana', p => aba(p, 'voce', 'evol')],
   ['8-forca', 'Força para<br>quem corre', p => aba(p, 'treinos', 'forca')],
 ];
@@ -67,6 +67,16 @@ async function correr(p, km, ritmo) {
 async function inicio(p) {
   await p.evaluate(() => { const d = new Date().getDay(); mutate(s => { s.wo69.plan = { id: '10k', start: today(), dow: [d, (d + 2) % 7, (d + 4) % 7].sort(), manual: {}, skip: {} }; }); render(); });
   await aba(p, 'inicio', 'hoje');
+}
+// abre no primeiro mês em que a primeira prova da lista tem valor publicado
+async function provas(p) {
+  await aba(p, 'provas'); await p.waitForSelector('.rc81');
+  const n = await p.locator('.rym81').count();
+  for (let i = 0; i < n; i++) {
+    if (await p.evaluate(() => /R\$/.test(document.querySelector('.rc81 .rcp81')?.textContent || ''))) break;
+    const mes = p.locator('.rym81').nth(i);
+    if (await mes.isEnabled()) await mes.click();
+  }
 }
 async function gravando(p) { await p.evaluate(() => A64.startRec('run', '')); await correr(p, 5.4, 352); }
 async function intervalado(p) { await p.evaluate(() => WO69.startWo(state.wo69.custom[0], '', {})); await correr(p, 2.6, 330); }
