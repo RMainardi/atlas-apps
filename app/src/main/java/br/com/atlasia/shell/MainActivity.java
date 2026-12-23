@@ -767,6 +767,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public int cadence() {
+            return gpsAllowedApp() ? LocationService.cadence() : -1;
+        }
+
+        @JavascriptInterface
         public String gpsPermission() {
             if (!gpsAllowedApp()) return "unavailable";
             return gpsGranted() ? "granted" : "ask";
