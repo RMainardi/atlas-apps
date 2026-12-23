@@ -1504,7 +1504,62 @@ def locais(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa]
+def revisao(b):
+    """Revisão geral da beta.59 na largura do Galaxy A07 (360 px)."""
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    c.add_init_script(GPS + "window.__f=[];Object.assign(window.AtlasNative,{speak:t=>__f.push(['fila',t]),speakFirst:(t,k)=>__f.push([k?'ja':'so',t]),hush:()=>__f.push(['cala']),vibrate:()=>{},keepScreenOn:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const X=A64,out=[];for(let i=0;i<120;i++){const d=new Date();d.setHours(6,0,0,0);d.setDate(d.getDate()-1-i*2);const t=d.getTime(),pts=[];for(let j=0;j<60;j++)pts.push([-29.7+j*3e-4,-53.8,t+j*11000,50]);
+      const iso=new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,19);out.push(i%4===3?{id:'r'+i,sport:'workout',name:'Força '+i,start:iso,src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}:{id:'r'+i,sport:i%4===2?'ride':'run',name:'Treino '+i,start:iso,src:'gps',gear:'',rpe:0,notes:'',...X.summarize(pts,'run'),...X.packPts(pts)})}
+      mutate(s=>{s.prof84={at:'2026-12-22',mods:['run','ride','workout'].map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))};s.act64=X.base64(s);s.act64.acts.push(...out)})}""")
+    until(p, "document.querySelector('.atlas-bk')")
+    vis = {}
+    for aba, partes_ in (('inicio', ('hoje', 'ativ')), ('provas', ('',)), ('treinos', ('treinar', 'ferr')), ('voce', ('perfil', 'evol', 'reg'))):
+        p.click(f'#nav90 [data-t90={aba}]')
+        for s in partes_:
+            if s:
+                p.click(f'.se101 [data-s101="{aba}.{s}"]')
+            vis[aba + s] = p.locator('main>.atlas-bk').is_visible()
+    check([k for k, v in vis.items() if v] == ['iniciohoje', 'voceperfil'], 'revisão: o pedido de cópia de segurança só aparece em Hoje e em Perfil')
+    p.click('#nav90 [data-t90=inicio]')
+    p.click('.se101 [data-s101="inicio.ativ"]')
+    check('Treino 0' in p.locator('#a64recent .a64-item').first.inner_text(), 'revisão: a primeira da lista é a atividade mais recente, mesmo com antigas incluídas depois')
+    p.click('#a64all')
+    n = lambda: p.locator('#a64dlg .a64-item').count()
+    check(n() == 40 and p.locator('.a64-mais').inner_text() == 'Ver mais (80)', 'revisão: a lista abre com 40 atividades')
+    p.click('.a64-mais')
+    check(n() == 80 and p.evaluate("document.activeElement===document.querySelectorAll('#a64dlg .a64-item')[40]"), 'revisão: ver mais soma 40 e o foco vai para a primeira nova')
+    check(p.evaluate("[...document.querySelectorAll('#a64dlg .a64-thumb')].every(e=>e.scrollHeight<=e.clientHeight+1)"), 'revisão: miniatura sem trajeto não corta texto')
+    cor = p.evaluate("[...document.querySelectorAll('#a64dlg .a64-tabs button')].map(e=>getComputedStyle(e).backgroundColor)")
+    check(cor[0] not in cor[1:], 'revisão: a parte aberta aparece marcada')
+    check(not p.evaluate(AUDIT), 'revisão: lista de atividades passa na auditoria')
+    p.click('#a64dlg [data-a64=prog]')
+    check('0,00 km' not in p.inner_text('#a64body') and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), 'revisão: progresso sem recorde de 0 km e sem rolar de lado')
+    p.evaluate("()=>A64.detail('r2')")
+    check(re.search(r'\d,\d km/h', p.locator('.a64-splits').inner_text()), 'revisão: velocidade das parciais com vírgula')
+    # gravação: voz, distância e retomada
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64dlg').close();__f.length=0;A64.startRec('run','',{wo:{name:'T',steps:[{k:'warm',by:'time',v:600},{k:'work',by:'time',v:60},{k:'cool',by:'time',v:60}],i:0}})}")
+    until(p, "__f.some(x=>/Vamos começar/.test(x[1]))")
+    p.locator('#a64wo [data-a69=skip]').click()
+    check(p.evaluate("__f.at(-1)[0]") == 'ja' and p.evaluate("__f.find(x=>/Vamos/.test(x[1]))[0]") == 'fila', 'revisão: a troca de etapa fala na hora, sem esperar outro aviso')
+    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
+    check(p.evaluate("parseFloat(document.getElementById('a64d').style.fontSize)>0"), 'revisão: a distância diminui quando a letra do celular não cabe')
+    p.evaluate("()=>{document.getElementById('g').remove();__f.length=0;A64.state().wo=null}")
+    p.locator('#a64dlg [data-a64=discard]').click()
+    p.locator('#a64dlg [data-a64=discard]').click()
+    check(p.evaluate("__f.some(x=>x[0]==='cala')&&!A64.state()"), 'revisão: ao descartar a gravação, a voz para')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.startRec('run','')}")
+    until(p, "__gps().run")
+    p.evaluate("()=>{const t0=Date.now()-36e5,P=[];A64.state().t0=t0;for(let i=0;i<3600;i++)P.push([-29.7+i*2.5e-5,-53.8,t0+i*1000,50,5]);window.__m=0;const h=()=>{window.__m++};A64.hooks.feed.push(h);__f.length=0;__push(P)}")
+    until(p, "A64.state().pts.length===3600", 20)
+    m, d, falas = p.evaluate("[__m,A64.state().sum.dist,__f.filter(x=>/quilômetro/.test(x[1])).length]")
+    check(m <= 362 and abs(d - 10000) < 120, f'revisão: uma hora de pontos de uma vez é tratada em {m} contas, sem perder distância')
+    p.locator('#a64dlg [data-a64=close]').click()
+    check('voltar' in p.inner_text('#a64rec') and p.evaluate("document.querySelector('.a64-head h2').getBoundingClientRect().height") < 40, 'revisão: título Atividades inteiro durante a gravação')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

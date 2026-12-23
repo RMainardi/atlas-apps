@@ -13,3 +13,12 @@
 
 O teste no emulador (tests/emulator_smoke.py) grava uma corrida, apaga a tela e confere a distância na notificação.
 Teste rápido de um app: rodar o workflow com `so_app=saude`.
+
+## Ordem das vozes
+- Os avisos comuns (quilômetro, água, corrida mais longa, dica da corrida guiada) entram em fila e nunca se sobrepõem.
+- A curva de "voltar ao início", a chegada ao ponto de partida e a troca de etapa do treino falam na hora. O aviso interrompido volta depois, se ainda não passaram 25 segundos desde que foi pedido (`speakFirst` em `MainActivity`).
+- Nos treinos de força, cada passo novo descarta a fala do anterior. Concluir, descartar ou pausar a força cala a voz.
+
+## Gravação longa
+- No Android, o serviço guarda cada ponto em arquivo próprio. O cofre do app é gravado a cada 60 pontos (10 no navegador), para poupar bateria quando há muito histórico.
+- Ao reabrir o app no meio de uma gravação, os pontos acumulados são tratados em lote (uma conta a cada 10 pontos). O trajeto guarda todos.

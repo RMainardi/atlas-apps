@@ -73,7 +73,14 @@ public class MainActivity extends Activity {
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private TextToSpeech tts;
     private android.media.AudioFocusRequest voiceFocus;
-    private final java.util.concurrent.atomic.AtomicInteger voicePending = new java.util.concurrent.atomic.AtomicInteger();
+    /** Falas entregues à voz do Android e ainda não terminadas, na ordem. Só a linha principal mexe aqui. */
+    private final java.util.LinkedHashMap<String, Voice> voices = new java.util.LinkedHashMap<>();
+    private int voiceSeq;
+
+    private static final class Voice {
+        final String text; final boolean first; final long at;
+        Voice(String text, boolean first, long at) { this.text = text; this.first = first; this.at = at; }
+    }
     private boolean ttsReady;
     private final List<String> ttsQueue = new ArrayList<>();
     private static final long RELOCK_MS = 3 * 60 * 1000L;
@@ -281,7 +288,7 @@ public class MainActivity extends Activity {
     }
 
     /** Fala por cima da música: pede ao Android para baixar o volume dela só enquanto a voz toca. */
-    private void utter(String text) {
+    private void utter(Voice v) {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && am != null) {
             if (voiceFocus == null) {
@@ -290,14 +297,41 @@ public class MainActivity extends Activity {
             }
             am.requestAudioFocus(voiceFocus);
         }
-        voicePending.incrementAndGet();
-        if (tts.speak(text, TextToSpeech.QUEUE_ADD, null, "atlas") != TextToSpeech.SUCCESS) voiceDone();
+        String id = "atlas" + (++voiceSeq);
+        voices.put(id, v);
+        if (tts.speak(v.text, TextToSpeech.QUEUE_ADD, null, id) != TextToSpeech.SUCCESS) voiceDone(id);
     }
 
-    private void voiceDone() {
-        if (voicePending.updateAndGet(n -> Math.max(0, n - 1)) > 0) return;
+    private void voiceDone(String id) {
+        if (voices.remove(id) == null || !voices.isEmpty()) return;
+        voiceRelease();
+    }
+
+    private void voiceRelease() {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && am != null && voiceFocus != null) am.abandonAudioFocusRequest(voiceFocus);
+    }
+
+    /**
+     * Fala na frente das outras: a curva ou a troca de etapa não pode esperar um aviso longo terminar.
+     * Com keep, o aviso interrompido e os que esperavam voltam depois, menos os que já passaram da hora.
+     */
+    private void speakFirstNow(String text, boolean keep) {
+        if (!ttsReady) { speakNow(text); return; }
+        List<Voice> old = new ArrayList<>(voices.values());
+        voices.clear(); // antes do stop: o aviso de fala interrompida não pode encontrar nada aqui
+        tts.stop();
+        long now = android.os.SystemClock.elapsedRealtime();
+        utter(new Voice(text, true, now));
+        if (keep) for (Voice v : old) if (!v.first && now - v.at < 25000) utter(v);
+    }
+
+    /** Silêncio imediato: gravação concluída, descartada ou treino pausado. */
+    private void hushNow() {
+        ttsQueue.clear();
+        voices.clear();
+        if (ttsReady) tts.stop();
+        voiceRelease();
     }
 
     private void speakNow(String text) {
@@ -310,16 +344,16 @@ public class MainActivity extends Activity {
                     tts.setAudioAttributes(voiceAttributes());
                     tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
-                        @Override public void onDone(String id) { voiceDone(); }
-                        @Override public void onError(String id) { voiceDone(); }
+                        @Override public void onDone(String id) { runOnUiThread(() -> voiceDone(id)); }
+                        @Override public void onError(String id) { runOnUiThread(() -> voiceDone(id)); }
                     });
-                    for (String q : ttsQueue) utter(q);
+                    for (String q : ttsQueue) utter(new Voice(q, false, android.os.SystemClock.elapsedRealtime()));
                 }
                 ttsQueue.clear();
             });
             return;
         }
-        if (ttsReady) utter(text);
+        if (ttsReady) utter(new Voice(text, false, android.os.SystemClock.elapsedRealtime()));
         else if (ttsQueue.size() < 10) ttsQueue.add(text);
     }
 
@@ -766,6 +800,17 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             if (!gpsAllowedApp() || text == null || text.length() > 300) return;
             runOnUiThread(() -> speakNow(text));
+        }
+
+        @JavascriptInterface
+        public void speakFirst(final String text, final boolean keep) {
+            if (!gpsAllowedApp() || text == null || text.length() > 300) return;
+            runOnUiThread(() -> speakFirstNow(text, keep));
+        }
+
+        @JavascriptInterface
+        public void hush() {
+            runOnUiThread(() -> hushNow());
         }
 
         @JavascriptInterface

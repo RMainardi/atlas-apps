@@ -41,6 +41,8 @@ try:
    kind=p.evaluate('C.kind')
    if kind!='study' and p.evaluate("C.fields.some(f=>f[2]==='date')"):
     hs=p.locator('#rows>.atlas-group').all_inner_texts();check(len(hs)>=2 and all('·' in h for h in hs),f'{i}: R1 lista agrupada por período ({", ".join(h.split(" ·")[0] for h in hs[:4])})')
+   if i=='saude':check(p.locator('#atlas-bk').is_hidden(),f'{i}: R7 o lembrete de cópia não ocupa a parte Registros')  # ele fica em Hoje e em Perfil
+   parte(p,'voce','perfil')
    check(p.locator('#atlas-bk').is_visible(),f'{i}: R7 lembrete de cópia de segurança com 12 registros')
    p.locator('#atlas-bk .atlas-bk-no').click();check(p.locator('#atlas-bk').count()==0,f'{i}: R7 “Depois” esconde o lembrete')
    reload(p);check(p.locator('#atlas-bk').count()==0,f'{i}: R7 lembrete adiado continua escondido')
