@@ -241,7 +241,8 @@ def tap_visible(match, tries=9):
     """Rola a tela até o botão ficar na área visível e toca nele."""
     for _ in range(tries):
         for n in nodes():
-            if n.get('class') == 'android.widget.Button' and match(label(n).strip()):
+            # um botão de ligar e desligar (aria-pressed) chega ao Android como ToggleButton
+            if n.get('class') in ('android.widget.Button', 'android.widget.ToggleButton') and match(label(n).strip()):
                 _, top, _, end = map(int, re.findall(r'\d+', n.get('bounds')))
                 # o botão da barra de baixo é fixo: está sempre visível, mesmo perto da borda
                 if end - top > 40 and top > 250 and (end < 2150 or label(n).strip() == 'Gravar atividade'):
@@ -584,20 +585,25 @@ def widget_after_run():
         ok(f'saude: o widget conta a atividade que acabou de ser gravada ({text.get("tempo")})')
     else:
         bad(f'saude: o widget não mudou depois de gravar ({text})')
-    adb('shell', 'locksettings', 'set-pin', '1234', check=False)
+    print('PIN do emulador:', adb('shell', 'locksettings', 'set-pin', '1234', check=False).strip()[:120], flush=True)
     try:
         adb('shell', 'am', 'force-stop', pkg); launch(pkg)
         menu = wait_for('Menu: convidar', 40)
         if menu is not None:
             tap(menu); time.sleep(2)
         if menu is None or not tap_visible(lambda t: t == 'Exigir digital/PIN do celular ao abrir'):
-            shot('saude-9-sem-bloqueio'); report.append('AVISO saude: widget com PIN não testado (a opção não apareceu)'); print(report[-1], flush=True); return
+            shot('saude-9-sem-bloqueio'); report.append('AVISO saude: widget com PIN não testado (a opção não apareceu)'); print(report[-1], [(n.get('class'), label(n).strip()[:50]) for n in nodes() if label(n).strip()][:30], flush=True); return
         time.sleep(3); adb('shell', 'input', 'text', '1234'); adb('shell', 'input', 'keyevent', '66'); time.sleep(4)
         shot('saude-9-bloqueio-ligado')
-        locked = any('digital/PIN do celular: ligado' in label(n) for n in nodes())
+        seen = [label(n).strip()[:60] for n in nodes() if label(n).strip()]
+        if not any('digital/PIN do celular: ligado' in t for t in seen):  # o menu pode ter fechado ao voltar da confirmação
+            menu = wait_for('Menu: convidar', 10)
+            if menu is not None:
+                tap(menu); time.sleep(2); seen = [label(n).strip()[:60] for n in nodes() if label(n).strip()]
+        locked = any('digital/PIN do celular: ligado' in t for t in seen)
         text, _ = widget_shot('com-pin')
         if not locked:
-            report.append('AVISO saude: widget com PIN não testado (o PIN não foi aceito)'); print(report[-1], flush=True)
+            report.append('AVISO saude: widget com PIN não testado (o PIN não foi aceito)'); print(report[-1], seen[:40], flush=True)
         elif not text.get('tempo') and 'dentro do app' in text.get('linha', ''):
             ok('saude: com PIN no app, o widget esconde a semana')
         else:
