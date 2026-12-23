@@ -78,9 +78,8 @@ def shot_log(name):  # TEMPORÁRIO: a imagem reduzida no próprio log
     import base64, io
     try:
         from PIL import Image
-    except ImportError:
-        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow'], timeout=120)
-        from PIL import Image
+    except ImportError as e:
+        print('sem imagem no log:', e, flush=True); return
     im = Image.open(f'{OUT}/{name}.png').convert('RGB'); im.thumbnail((400, 900)); b = io.BytesIO(); im.save(b, 'JPEG', quality=60)
     s = base64.b64encode(b.getvalue()).decode()
     for i in range(0, len(s), 4000):
@@ -109,15 +108,17 @@ def alive(pkg):
     return adb('shell', 'pidof', pkg, check=False).strip() != ''
 
 
-def accept_consent():
+def accept_consent(pkg=f'{PREFIX}.saude'):
     """Marca as caixas obrigatórias e toca em “Concordo e quero continuar” (com novas tentativas: o emulador às vezes perde toques)."""
     for attempt in range(6):  # o aviso da tela inicial do emulador ("não está respondendo") cobre a janela e consome tentativas
         for _ in range(3):
-            boxes = [n for n in nodes() if n.get('checkable') == 'true' and n.get('checked') == 'false']
+            boxes = [n for n in nodes() if (n.get('checkable') == 'true' or n.get('class') == 'android.widget.CheckBox') and n.get('checked') == 'false']
             if not boxes:
                 break
             for n in boxes:
                 tap(n)
+            if any(n.get('checkable') != 'true' for n in boxes):  # no Android 16 a leitura da tela não diz se a caixa foi marcada: um toque só
+                break
         btn = wait_for(CONSENT, 10)
         if btn is None:
             if wait_for('Começar', 2) is None and attempt >= 3:
@@ -131,9 +132,10 @@ def accept_consent():
             time.sleep(1)
         if wait_for(CONSENT, 4) is None:
             return True
-        print(f'consentimento ainda na tela ({attempt + 1}ª tentativa):', [(n.get('class', '').split('.')[-1], n.get('bounds'), 'checkable=' + str(n.get('checkable')), 'checked=' + str(n.get('checked')), label(n).strip()[:30]) for n in nodes() if n.get('class', '').endswith(('CheckBox', 'Button')) or n.get('checkable') == 'true'], flush=True)
         adb('shell', 'input', 'swipe', '540', '1600', '540', '900', '300', check=False)  # rola para mostrar caixas abaixo da dobra
         time.sleep(1)
+        if any(n.get('class') == 'android.widget.CheckBox' and n.get('checkable') != 'true' for n in nodes()):
+            adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for(CONSENT, 40)  # recomeça com as caixas vazias, para não desmarcar
     return False
 
 
@@ -166,7 +168,7 @@ def smoke(app):
 def retention(app):
     """Aceita o consentimento, atualiza o app por cima (mesma assinatura) e confere que não pede de novo."""
     pkg = f'{PREFIX}.{app}'
-    if not accept_consent():
+    if not accept_consent(pkg):
         shot(f'{app}-2-consentimento'); shot_log(f'{app}-2-consentimento'); bad(f'{app}: não foi possível aceitar o consentimento'); return
     shot(f'{app}-2-depois-do-aceite')
     adb('shell', 'am', 'force-stop', pkg)
@@ -352,7 +354,10 @@ def edges(nav):
         else:
             shot(f'saude-7-voltar-{nav}'); bad(f'saude: Voltar não se comportou como esperado ({nav}: continuou no app: {first}; ficou aberto no segundo: {second})')
     adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(2)
-    open_records()
+    for name in ('Você', 'Registros'):
+        n = next((n for n in nodes() if label(n).strip() == name and n.get('clickable') == 'true'), None)
+        if n is not None:
+            tap(n); time.sleep(2)
     fields = []
     if tap_visible(lambda t: t.lstrip('+ ').startswith('Registrar')):
         fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
