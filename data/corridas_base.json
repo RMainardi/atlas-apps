@@ -745,7 +745,9 @@
    "pais": "BR",
    "uf": "RS",
    "cidade": "Carlos Barbosa",
-   "dist": [],
+   "dist": [
+    6.6
+   ],
    "hora": "08:00",
    "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE",
    "inscricao": {
