@@ -2779,6 +2779,39 @@ def inicio_enxuto(b):
     c.close()
 
 
+def achar(b):
+    """Registros: com lista longa, dá para achar uma atividade antiga por nome, mês ou esporte."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    poe = """n=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=Array.from({length:n},(_,i)=>{const d=new Date(Date.UTC(2026,11,20,12)-i*3*864e5).toISOString().slice(0,10);return {id:'f'+i,sport:i%5?'run':'ride',name:i===300?'Meia de São João':'Treino '+i,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:i===200?'com a Ana <b>':'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}}).reverse()});NAV90.go('voce');document.querySelector('[data-s101="voce.reg"]').click()}"""
+    p.evaluate(poe, 12)
+    check(not p.locator('#fl125').is_visible() and p.locator('#reg109 .rg109').count() == 8, 'achar: com poucas atividades, a tela continua simples')
+    p.evaluate(poe, 400)
+    check(p.locator('#fq125').is_visible() and p.locator('#reg109 .rg109').count() == 8, 'achar: a busca aparece quando a lista é longa')
+    p.locator('#fq125').press_sequentially('sao joao')
+    check(p.locator('#reg109 .rg109').count() == 1 and 'Meia de São João' in p.inner_text('#ls125') and p.evaluate("document.activeElement.id==='fq125'"), 'achar: por nome, sem precisar de acento e sem perder o teclado')
+    check(p.inner_text('#fr125').startswith('1 atividade · 5,00 km'), f"achar: resumo do resultado {p.inner_text('#fr125')!r}")
+    p.locator('#reg109 .rg109').first.click()
+    check(p.inner_text('#a64title') == 'Meia de São João', 'achar: tocar abre a atividade')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('#fx125')
+    p.fill('#fq125', 'ana')
+    check(p.locator('#reg109 .rg109').count() == 1, 'achar: também procura nas anotações')
+    p.click('#fx125')
+    p.select_option('#fm125', '2026-10')
+    n = p.locator('#reg109 .rg109').count()
+    p.select_option('#fs125', 'ride')
+    m = p.locator('#reg109 .rg109').count()
+    check(n in (10, 11) and 0 < m < n and p.locator('#fm125 option').count() > 30, f'achar: por mês e esporte juntos {n} {m}')
+    p.fill('#fq125', 'zzz')
+    check('Nenhuma atividade encontrada' in p.inner_text('#fr125') and p.locator('#fx125').is_visible(), 'achar: sem resultado, oferece limpar')
+    check(p.evaluate("document.documentElement.scrollWidth<=320&&[...document.querySelectorAll('#fl125 input,#fl125 select,#fx125')].every(e=>e.getBoundingClientRect().height>=44)"), 'achar: cabe em 320 px, com alvos de 44 px')
+    check(not p.evaluate(AUDIT), 'achar: auditoria de acessibilidade')
+    p.click('#fx125')
+    check(p.locator('#reg109 .rg109').count() == 8 and p.input_value('#fm125') == '', 'achar: limpar volta à lista inteira')
+    c.close()
+
+
 def enxuto(b):
     """Treinos e Você enxutos: nada repetido nem zerado, e tudo o que saiu da vista continua a um toque quando serve."""
     c = b.new_context(viewport={'width': 384, 'height': 800})
@@ -2815,7 +2848,7 @@ def enxuto(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, widget, inicio_enxuto, enxuto]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
