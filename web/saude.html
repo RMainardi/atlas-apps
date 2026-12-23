@@ -2600,7 +2600,10 @@ function paint(){const o=rec();let b=$('rec108');const h=$('dia94')||$('rit89')|
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-r108]');if(b)DD.put(b.dataset.id,o=>{o.rv=1})});
 {const r=render;render=function(){r();try{paint()}catch(e){console.error('rec108',e)}}}
 // ---------- atalho do ícone do app: #gravar abre a escolha da atividade (não começa sozinho); #provas abre a aba ----------
-function atalho(){const h=location.hash.slice(1);if(h!=='gravar'&&h!=='provas')return;if(document.body.classList.contains('atlas-locked')||!$('nav90'))return setTimeout(atalho,400);history.replaceState(null,'',location.pathname+location.search);if(document.querySelector('dialog[open]'))return;$('ab95')?.remove();if(h==='gravar')$('a64rec')?.click();else document.querySelector('#nav90 [data-t90=provas]')?.click()}
+function atalho(){const h=location.hash.slice(1);if(h!=='gravar'&&h!=='provas')return;if(document.body.classList.contains('atlas-locked')||!$('nav90'))return setTimeout(atalho,400);history.replaceState(null,'',location.pathname+location.search);const D=[...document.querySelectorAll('dialog[open]')];
+ // janela aberta de antes não pode engolir o toque em Gravar; só um texto ainda não salvo segura a pessoa onde ela está
+ if(D.some(d=>[...d.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].some(f=>f.value!==f.defaultValue&&f.checkVisibility())))return;D.forEach(d=>d.close());
+ $('ab95')?.remove();if(h==='gravar')$('a64rec')?.click();else document.querySelector('#nav90 [data-t90=provas]')?.click()}
 window.addEventListener('hashchange',atalho);setTimeout(atalho,300);
 const st=document.createElement('style');st.textContent=`.ag108{border:1px solid var(--mr-line);border-radius:14px;padding:0 12px;margin:10px 0}.ag108 summary{min-height:48px;padding:8px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;cursor:pointer}.ag108 summary span{color:var(--mr-soft);font-size:14px}.ag108 select{width:100%;min-height:46px;margin:0 0 4px}.ag108 p{margin:2px 0 12px}html body.mr88 .rec108{gap:6px;margin:14px 0}html body.mr88 .rec108 h2{margin:0;font-size:22px;line-height:1.15}.rec108 p{margin:6px 0;color:var(--mr-text)}.pb108{height:8px;border-radius:4px;background:var(--mr-tint);margin:8px 0;overflow:hidden}.pb108 i{display:block;height:100%;border-radius:4px;background:var(--accent)}`;document.head.append(st);
 window.AG108={html,nA,nG,lembra,rec,FASE,paint,atalho};window.R89?.relook?.();paint()})();
@@ -3188,4 +3191,21 @@ const V='html body.nav90[data-t=voce]',R=':not(#_):not(#_):not(#_)',st=document.
 #op121{margin:12px 0;border:1px solid var(--mr-line);border-radius:14px;padding:0 12px}#op121>summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:6px 0;list-style:none;cursor:pointer}#op121>summary::-webkit-details-marker{display:none}#op121>summary b{flex:1 1 auto}#op121>summary span{font-size:14px;color:var(--mr-soft)}#op121>summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}#op121[open]>summary::after{transform:rotate(225deg)}#op121[open]{padding-bottom:12px}
 html body.mr88 .rc81 :is(.rca81,.bt107){margin-left:-56px;width:calc(100% + 56px)}html body.mr88 .rc81 .rca81 button{padding-left:6px;padding-right:6px}html body.mr88 .rc81 .rca81{flex-wrap:nowrap}html body.mr88 .rc81 .rca81 .primary{flex:1 1 0;min-width:min-content;white-space:normal}html body.mr88 .rc81 .bt107{min-height:44px;margin-top:4px;padding:8px 10px;font-size:14px}
 .ac121{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ac121 button{flex:1 1 calc(50% - 4px);min-width:min-content;min-height:44px;margin:0}`;document.head.append(st)})();
+// Ciclo 123 — widget da tela inicial do Android. Fica à vista de quem pega o celular: só vão o tempo e a quantidade de atividades
+// dos últimos 7 dias (a mesma conta do Início) e o nome e o dia do próximo treino do plano. Sem widget na tela inicial, nada é calculado nem enviado.
+(function(){const N=window.AtlasWidget;if(!N?.supported?.())return;const $=id=>document.getElementById(id);
+function resumo(){const D={},t=today(),soma=(d,s,m)=>{const x=D[d]||(D[d]={d,s:0,m:0,n:0});x.s+=s;x.m+=m;x.n++};const de=shift(t,-6);
+ for(const r of state.rows)if(r.date>=de&&r.date<=t)soma(r.date,0,+r.minutes||0);
+ for(const a of state.act64?.acts||[]){const d=a.start.slice(0,10);if(d>=de&&d<=t&&MOD84.show(a.sport))soma(d,Math.round(a.moving||0),0)}
+ const p=WO69.planState(state)?.next;return JSON.stringify({dias:Object.values(D).sort((a,b)=>a.d<b.d?-1:1),prox:p?{d:p.date,n:String(p.name).slice(0,60)}:null})}
+let vez=0;function manda(){clearTimeout(vez);vez=setTimeout(()=>{try{if(!document.body.classList.contains('atlas-locked')&&N.active())N.update(resumo())}catch(e){console.error('widget123',e)}cartao()},800)}
+function cartao(){const m=document.querySelector('main');if(!m)return;let c=$('wg123');if(!c){c=document.createElement('details');c.id='wg123';c.className='card';c.innerHTML='<summary>Widget na tela inicial</summary><p>Mostra o tempo de atividade dos últimos 7 dias, o próximo treino do plano e um botão para gravar.</p><p class="muted">Quem pegar o seu celular pode ver isso. Peso, batimentos, objetivo e trajeto nunca aparecem. Se o app pede digital ou PIN para abrir, o widget mostra só o botão.</p><p id="wt123" role="status"></p><button type="button" id="wb123" class="primary">Colocar na tela inicial</button>';
+  c.querySelector('button').onclick=()=>{if(N.pin())espera(60);else $('wt123').textContent=COMO};m.append(c)}
+ const on=N.active(),b=$('wb123'),t=on?'O widget já está na tela inicial.':N.canPin()?'':COMO;b.hidden=on||!N.canPin();if($('wt123').textContent!==t)$('wt123').textContent=t}
+// a pergunta do Android fica por cima sem esconder a página: ao voltar não há visibilitychange, então confere por até 1 minuto se o widget entrou
+let olha=0;function espera(n){clearTimeout(olha);if(N.active())manda();else if(n>0)olha=setTimeout(()=>espera(n-1),1000)}
+const COMO='Segure um espaço vazio da tela inicial, toque em Widgets e procure Saúde.ia.';
+{const r=render;render=function(){r.apply(this,arguments);manda()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)manda()});
+window.WG123={resumo,manda};manda()})();
 </script></body></html>

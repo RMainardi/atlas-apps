@@ -243,7 +243,8 @@ def tap_visible(match, tries=9):
     """Rola a tela até o botão ficar na área visível e toca nele."""
     for _ in range(tries):
         for n in nodes():
-            if n.get('class') == 'android.widget.Button' and match(label(n).strip()):
+            # um botão de ligar e desligar (aria-pressed) chega ao Android como ToggleButton
+            if n.get('class') in ('android.widget.Button', 'android.widget.ToggleButton') and match(label(n).strip()):
                 _, top, _, end = map(int, re.findall(r'\d+', n.get('bounds')))
                 # o botão da barra de baixo é fixo: está sempre visível, mesmo perto da borda
                 if end - top > 40 and top > 250 and (end < 2150 or label(n).strip() == 'Gravar atividade'):
@@ -257,6 +258,7 @@ def shortcut():
     """Atalho do ícone: abre a escolha da atividade sem começar a gravar. Se o emulador não colaborar, avisa e não reprova a versão."""
     pkg = f'{PREFIX}.saude'
     listed = 'id=gravar' in adb('shell', 'dumpsys', 'shortcut', check=False)
+    adb('shell', 'am', 'force-stop', pkg)  # o teste anterior deixa um texto não enviado na tela, que o atalho respeita
     opened = False
     for _ in range(3):
         adb('shell', 'am', 'start', '-n', f'{pkg}/br.com.atlasia.shell.MainActivity', '-a', 'android.intent.action.VIEW', '--es', 'atlas.hash', 'gravar', check=False)
@@ -478,6 +480,141 @@ def version(pkg):
     return m.group(1) if m else ''
 
 
+def widget_text():
+    """O que o widget mostra na tela inicial: textos por nome da parte, e o retângulo dele na tela."""
+    out, box = {}, None
+    for n in nodes():
+        rid = n.get('resource-id') or ''
+        if rid.startswith(f'{PREFIX}.saude:id/w_'):
+            out[rid.split('/w_')[1]] = (n.get('text') or '', n)
+            b = list(map(int, re.findall(r'\d+', n.get('bounds'))))
+            box = b if box is None else [min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3])]
+    return out, box
+
+
+def widget_shot(name):
+    """Vai à tela inicial, guarda a captura e põe no log um recorte do widget em cinza, para conferir sem baixar o relatório."""
+    adb('shell', 'input', 'keyevent', '3'); time.sleep(4)
+    w, box = widget_text()
+    for _ in range(3):  # o Android pode ter posto o widget em outra página, e Início com ela já aberta volta à primeira
+        if box:
+            break
+        adb('shell', 'input', 'swipe', '900', '1200', '150', '1200', '250', check=False); time.sleep(2)
+        w, box = widget_text()
+    shot(f'saude-9-widget-{name}')
+    if not box:
+        print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True)
+    print(f'widget {name}:', {k: v[0] for k, v in w.items()}, box, flush=True)
+    if box:
+        raw = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, timeout=60).stdout
+        W, H = int.from_bytes(raw[:4], 'little'), int.from_bytes(raw[4:8], 'little'); px = raw[len(raw) - W * H * 4:]
+        xs, ys = range(max(0, box[0] - 60), min(W, box[2] + 60), 3), range(max(0, box[1] - 60), min(H, box[3] + 60), 3)
+        print('RECORTE', name, len(xs), len(ys), base64.b64encode(zlib.compress(bytes(px[(y * W + x) * 4 + 1] & 0xF0 for y in ys for x in xs), 9)).decode(), flush=True)
+    return {k: v[0] for k, v in w.items()}, w
+
+
+def open_home_widget_card():
+    """Você › Perfil › Widget na tela inicial."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    if wait_for('Início', 40) is None:
+        return False
+    time.sleep(3)
+    for name in ('Você', 'Perfil'):
+        n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == name), None)
+        if n is not None:
+            tap(n); time.sleep(2)
+    for _ in range(12):
+        n = next((n for n in nodes() if label(n).strip().startswith('Widget na tela inicial')), None)
+        if n is not None:
+            print('cartão do widget:', n.get('class'), n.get('bounds'), flush=True)
+            _, top, _, end = map(int, re.findall(r'\d+', n.get('bounds')))
+            if end - top > 40 and top > 250 and end < 2050:  # fora da área visível, o WebView devolve medidas sem altura
+                tap(n); time.sleep(1.5)
+                if any('Mostra o tempo de atividade' in label(m) for m in nodes()):
+                    return True
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400', check=False); time.sleep(1)
+    return False
+
+
+def widget_place():
+    """Coloca o widget na tela inicial pelo botão do app e confere o texto, o tema escuro, a letra grande e o botão Gravar."""
+    pkg = f'{PREFIX}.saude'
+    if 'WeekWidget' not in adb('shell', 'dumpsys', 'appwidget', check=False):
+        bad('saude: o Android não registrou o widget'); return False
+    if not open_home_widget_card() or not tap_visible(lambda t: t == 'Colocar na tela inicial'):
+        shot('saude-9-sem-cartao'); print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True)
+        bad('saude: não achei "Colocar na tela inicial" no Perfil'); return False
+    time.sleep(3); shot('saude-9-pedido')
+    add = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and re.search('add to home|automatic|adicionar', label(n), re.I)), None)
+    if add is None:
+        print('na tela:', [(n.get('class'), label(n).strip()[:40]) for n in nodes() if label(n).strip()][:30], flush=True)
+        report.append('AVISO saude: a tela inicial do emulador não ofereceu o widget'); print(report[-1], flush=True); return False
+    tap(add); time.sleep(3)
+    launch(pkg); time.sleep(6)  # com o widget na tela inicial, o app aberto manda o resumo
+    text, parts = widget_shot('claro')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou com o widget'); return False
+    if text.get('tempo') is None or not re.search(r'\d+ min', text['tempo']) or text.get('gravar') != 'Gravar':
+        bad(f'saude: o widget não mostrou a semana ({text})'); return False
+    ok(f'saude: o widget entra na tela inicial pelo app e mostra a semana ({text["tempo"]})')
+    adb('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(3); widget_shot('escuro')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.5'); time.sleep(4); big, _ = widget_shot('escuro-letra-grande')
+    adb('shell', 'cmd', 'uimode', 'night', 'no'); adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0'); time.sleep(4)
+    if big.get('gravar') != 'Gravar' or not big.get('tempo'):
+        bad(f'saude: o widget perdeu partes com a letra grande ({big})')
+    _, parts = widget_shot('de-volta')
+    if 'gravar' in parts:
+        tap(parts['gravar'][1])
+    if 'gravar' in parts and wait_for('Nova atividade', 30) is not None:
+        ok('saude: o botão do widget abre a escolha da atividade')
+    else:
+        shot('saude-9-botao'); bad('saude: o botão do widget não abriu a escolha da atividade')
+    return True
+
+
+def widget_after_run():
+    """Conclui a gravação em andamento e confere que o widget passa a contar a atividade. Depois exige PIN no app: o widget esconde a semana."""
+    pkg = f'{PREFIX}.saude'
+    launch(pkg); time.sleep(4)
+    n = wait_for('Concluir gravação', 20)  # o nome para leitor de tela; na tela está escrito “Segure para concluir”
+    if n is not None:
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds'))); x, y = str((a + c) // 2), str((b + d) // 2)
+        adb('shell', 'input', 'swipe', x, y, x, y, '2500'); time.sleep(6); shot('saude-9-concluida')
+    elif not any('"Enviar imagem"' in r and not r.startswith('AVISO') for r in report):  # o teste de compartilhar já conclui a gravação
+        report.append('AVISO saude: widget depois de gravar não testado (o botão de concluir não apareceu)'); print(report[-1], [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True); return
+    text, _ = widget_shot('depois-de-gravar')
+    if '1 atividade' in text.get('linha', '') or re.search('[1-9]', text.get('tempo', '')):
+        ok(f'saude: o widget conta a atividade que acabou de ser gravada ({text.get("tempo")})')
+    else:
+        bad(f'saude: o widget não mudou depois de gravar ({text})')
+    print('PIN do emulador:', adb('shell', 'locksettings', 'set-pin', '1234', check=False).strip()[:120], flush=True)
+    try:
+        adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+        menu = wait_for('Menu: convidar', 40)
+        if menu is not None:
+            tap(menu); time.sleep(2)
+        if menu is None or not tap_visible(lambda t: t == 'Exigir digital/PIN do celular ao abrir'):
+            shot('saude-9-sem-bloqueio'); report.append('AVISO saude: widget com PIN não testado (a opção não apareceu)'); print(report[-1], [(n.get('class'), label(n).strip()[:50]) for n in nodes() if label(n).strip()][:30], flush=True); return
+        time.sleep(3); adb('shell', 'input', 'text', '1234'); adb('shell', 'input', 'keyevent', '66'); time.sleep(4)
+        shot('saude-9-bloqueio-ligado')
+        seen = [label(n).strip()[:60] for n in nodes() if label(n).strip()]
+        if not any('digital/PIN do celular: ligado' in t for t in seen):  # o menu pode ter fechado ao voltar da confirmação
+            menu = wait_for('Menu: convidar', 10)
+            if menu is not None:
+                tap(menu); time.sleep(2); seen = [label(n).strip()[:60] for n in nodes() if label(n).strip()]
+        locked = any('digital/PIN do celular: ligado' in t for t in seen)
+        text, _ = widget_shot('com-pin')
+        if not locked:
+            report.append('AVISO saude: widget com PIN não testado (o PIN não foi aceito)'); print(report[-1], seen[:40], flush=True)
+        elif not text.get('tempo') and 'dentro do app' in text.get('linha', ''):
+            ok('saude: com PIN no app, o widget esconde a semana')
+        else:
+            bad(f'saude: com PIN no app, o widget continua mostrando a semana ({text})')
+    finally:
+        adb('shell', 'locksettings', 'clear', '--old', '1234', check=False)
+
+
 def one_tap_update():
     """Um toque no ícone: o app com número antigo baixa a versão publicada, confere e instala sem abrir a janela do Android."""
     pkg, old = f'{PREFIX}.saude', 'dist-teste/atlas-saude-antigo.apk'
@@ -686,8 +823,11 @@ def main():
                 report_problem()
                 shortcut()
                 workout_link()
+                placed = widget_place()
                 record_screen_off()
                 share_image()
+                if placed:
+                    widget_after_run()
                 one_tap_update()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')
