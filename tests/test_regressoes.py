@@ -1582,6 +1582,53 @@ def passos(b):
     c.close()
 
 
+def esteira(b):
+    """Esteira sem plano e distância corrigida: recalcula ritmo, parciais e recordes, e desfaz sem perder nada."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.DIST116')
+    p.click('#nav90 .rec90')
+    p.click('#a64dlg [data-c116=est]')
+    until(p, "document.querySelector('.est116')")
+    check(p.evaluate("A64.state().indoor===true&&getComputedStyle(document.querySelector('.est116>.a64-big')).display==='none'&&document.querySelector('#a64dlg').scrollWidth<=320"), 'esteira: grava sem GPS e a tela mostra só o tempo')
+    p.evaluate("()=>{A64.state().t0=Date.now()-1800000;A64.detail(A64.finishRec().a.id)}")
+    p.fill('#de116', 'abc')
+    p.click('#a64dlg [data-c116=salva]')
+    check('como 5,05' in p.inner_text('#a64msg'), 'esteira: distância inválida é explicada')
+    p.fill('#de116', '5,2')
+    p.press('#de116', 'Enter')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(a['dist'] == 5200 and a['est'] is True and a['src'] == 'manual' and 'dfix' not in a and p.locator('#de116').count() == 0, f"esteira: distância informada ao concluir entra na atividade {a['dist']}")
+    # GPS mediu 4,93 km numa prova de 5 km
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-9e6,L=[];for(let i=0;i<=600;i++)L.push([-29.68+i*4930/600*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Prova',src:'gps'}))}""")
+    ache = "state.act64.acts.find(a=>a.name==='Prova')"
+    antes = p.evaluate(ache)
+    check(4900 <= antes['dist'] < 5000 and '5k' not in antes['best'] and len(antes['splits']) == 4, f"distância: antes, sem 5 km e sem recorde ({antes['dist']} m)")
+    p.evaluate(f"A64.detail({ache}.id)")
+    p.click('#a64dlg [data-c116=abre]')
+    p.fill('#di116', '9')
+    p.click('#a64dlg [data-c116=salva]')
+    check('25%' in p.inner_text('#a64msg') and p.evaluate(ache) == antes, 'distância: correção grande demais é recusada e nada muda')
+    p.fill('#di116', '5')
+    check('5:00 /km' in p.inner_text('#dp116'), 'distância: o ritmo novo aparece antes de salvar')
+    p.click('#a64dlg [data-c116=salva]')
+    d = p.evaluate(ache)
+    check(d['dist'] == 5000 and len(d['splits']) == 5 and abs(sum(d['splits']) - d['moving']) <= 5 and abs(d['best']['5k'] - 1500) <= 5 and d['moving'] == antes['moving'], f"distância: 5 parciais e recorde de 5 km, com o mesmo tempo {d['splits']} {d['best']}")
+    check(all(abs(d['best'][k] - v * antes['dist'] / 5000) <= 3 for k, v in antes['best'].items()), 'distância: os outros recordes mudam na mesma proporção')
+    check(p.evaluate("()=>{const v=JSON.parse(JSON.stringify(state));validate(v);v.act64.acts.at(-1).dfix={dist:'x'};try{validate(v);return false}catch{return true}}"), 'distância: backup aceita a correção e recusa valor inválido')
+    # cortar depois de corrigir, desfazer o corte e desfazer a correção
+    p.evaluate(f"CUT110.abre({ache}.id)")
+    p.evaluate("()=>{const e=document.getElementById('ct110j');e.value=Math.round(e.max*.8);e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    p.click('[data-c110=save]')
+    k = p.evaluate(ache)
+    check(3900 < k['dist'] < 4100 and 'dfix' not in k and k['cut']['dfix']['dist'] == antes['dist'], f"distância: o corte parte da distância corrigida ({k['dist']} m)")
+    p.click('[data-c110=undo]')
+    check(p.evaluate(ache) == d, 'distância: desfazer o corte devolve a correção')
+    p.click('[data-c116=undo]')
+    check(p.evaluate(ache) == antes, 'distância: desfazer a correção devolve o registro original inteiro')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -2095,7 +2142,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

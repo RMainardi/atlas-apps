@@ -354,7 +354,7 @@ function validate64(s){const b=s?.act64;if(b===undefined)return;const bad=m=>{th
 function merge64(base,inc){if(!inc.act64)return base.act64;const b=A(inc),a=base.act64?A(base):{...A(base),goal:b.goal,prefs:b.prefs||{voice:true}},un=(x,y)=>{const m=new Map(x.map(o=>[o.id,o]));for(const o of y)if(!m.has(o.id))m.set(o.id,o);return [...m.values()]};return {...a,acts:un(a.acts,b.acts).sort((x,y)=>x.start.localeCompare(y.start)),gear:un(a.gear,b.gear),segs:un(a.segs,b.segs)}}
 {const v=validate;validate=function(s){validate64(s);return v(s)}}
 {const m=mergeBackup;mergeBackup=function(base,inc){const r=m(base,inc);validate64(inc);const q=merge64(base,inc);if(q)r.act64=q;return r}}
-function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&[x,x.cut].some(q=>q&&Math.abs(Date.parse(q.start)-t)<120000&&Math.abs(q.dist-a.dist)<=Math.max(30,a.dist*0.03)))}
+function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&[x,x.cut,x.dfix&&{start:x.start,dist:x.dfix.dist}].some(q=>q&&Math.abs(Date.parse(q.start)-t)<120000&&Math.abs(q.dist-a.dist)<=Math.max(30,a.dist*0.03)))}
 function saveAct(a){if(isDup(A(state).acts,a))throw Error('Esta atividade já está registrada (mesmo horário e distância).');let prs=[];mutate(s=>{s.act64=A(s);const before=records(s.act64.acts).rec;s.act64.acts.push(a);if(a.sport==='run')for(const [k] of BESTS)if(a.best[k]&&(!before[k]||a.best[k]<before[k].t))prs.push(k)});return prs}
 // ---------- gravação ----------
 const N=()=>window.AtlasNative&&window.AtlasNative.gpsStart?window.AtlasNative:null;const REC='atlas.rec64';
@@ -2625,7 +2625,7 @@ window.V109={paint,regs,evol};window.R89?.relook?.();paint()})();
 // fica guardado dentro da própria atividade (a.cut) e "Desfazer corte" devolve tudo como estava.
 (function(){const X=window.A64;if(!X)return;const S=X.SPORTS,$=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FIELDS=['start','dist','moving','elapsed','gain','splits','best','ll','t','z','t0'],BM={'400m':400,'1k':1000,'3k':3000,'5k':5000,'10k':10000,'21k':21097,'42k':42195};
+const FIELDS=['start','dist','moving','elapsed','gain','splits','best','ll','t','z','t0','dfix'],BM={'400m':400,'1k':1000,'3k':3000,'5k':5000,'10k':10000,'21k':21097,'42k':42195};
 const get=id=>(state.act64?.acts||[]).find(a=>a.id===id),p2=n=>String(n).padStart(2,'0'),iso=t=>{const d=new Date(t);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`};
 const pace=a=>!a.dist||!a.moving?'—':S[a.sport].pace?X.paceStr(a.moving/(a.dist/1000))+' /km':(a.dist/a.moving*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h';
 // O trajeto salvo tem no máximo 700 pontos; os totais do trecho são ajustados pelos totais medidos na gravação completa.
@@ -2656,7 +2656,7 @@ function mexe(k,v){if(!ed)return;if(k==='i')ed.i=Math.max(0,Math.min(v,ed.j-1));
 document.addEventListener('input',e=>{const m=/^ct110([ij])$/.exec(e.target.id);if(m)mexe(m[1],+e.target.value)});
 document.addEventListener('click',e=>{const q=e.target.closest?.('[data-c110]');if(!q||q.disabled)return;const k=q.dataset.c110,id=q.dataset.id;try{
  if(k==='abre')return abre(id,+q.dataset.j||0);if(k==='-'||k==='+')return mexe(q.dataset.k,ed[q.dataset.k]+(k==='+'?1:-1));
- if(k==='save'){const o=ed.o,x=ed.id;mutate(s=>{const a=s.act64.acts.find(y=>y.id===x);if(!a)throw Error('Atividade não encontrada.');if(!a.cut){a.cut={};for(const f of FIELDS)if(a[f]!==undefined)a.cut[f]=a[f]}Object.assign(a,o);s.act64.acts.sort((p,r)=>p.start.localeCompare(r.start))});ed=null;X.resetNav();X.detail(x);return}
+ if(k==='save'){const o=ed.o,x=ed.id;mutate(s=>{const a=s.act64.acts.find(y=>y.id===x);if(!a)throw Error('Atividade não encontrada.');if(!a.cut){a.cut={};for(const f of FIELDS)if(a[f]!==undefined)a.cut[f]=a[f]}delete a.dfix;Object.assign(a,o);s.act64.acts.sort((p,r)=>p.start.localeCompare(r.start))});ed=null;X.resetNav();X.detail(x);return}
  if(k==='undo'){mutate(s=>{const a=s.act64.acts.find(y=>y.id===id);if(!a?.cut)throw Error('Não há corte para desfazer.');for(const f of FIELDS)delete a[f];Object.assign(a,a.cut);delete a.cut;s.act64.acts.sort((p,r)=>p.start.localeCompare(r.start))});X.resetNav();X.detail(id)}
  }catch(x){X.msg(x.message)}});
 X.hooks.detail.push(a=>{const B=$('a64body'),r=B.querySelector('.a64-route');if(!r||!a.ll)return;const s=sugere(a);
@@ -2721,6 +2721,47 @@ X.hooks.live.push(pinta);
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-v111]');if(!b)return;X.msg('');if(b.dataset.v111==='liga')liga();else para()});
 const st=document.createElement('style');st.textContent=`#vt111{display:grid;grid-template-columns:72px 1fr;gap:4px 14px;align-items:center;text-align:left;margin:0 0 12px;padding:14px;border-radius:18px;background:var(--mr-tint)}#vt111 svg{width:72px;height:72px;fill:var(--mr-link)}#vt111 svg.sem111{opacity:.3}#vt111 small{display:block;font-size:14px;color:var(--mr-soft)}#vt111 b{display:block;font:700 34px/1.1 "Saira MR",system-ui,sans-serif;font-variant-numeric:tabular-nums}#vt111 p{grid-column:1/-1;margin:4px 0;font-size:17px;font-weight:600;line-height:1.35}html body.mr88 #vt111 button{grid-column:1/-1;min-height:46px}html body.mr88 #a64dlg #vb111{margin-bottom:10px}#vb111[hidden]{display:none}`;document.head.append(st);
 window.VT111={trilha,curvas,liga,para,passo,G:()=>G};window.R89?.relook?.()})();
+// Ciclo 116 — esteira sem plano e distância corrigida: o corredor informa o que a esteira ou a prova marcou. O registro
+// original fica em a.dfix {dist, splits, best}, e "Desfazer" devolve tudo. a.est marca atividade gravada na esteira.
+(function(){const X=window.A64,CUT=window.CUT110;if(!X||!CUT)return;const S=X.SPORTS,$=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BM={'400m':400,'1k':1000,'3k':3000,'5k':5000,'10k':10000,'21k':21097,'42k':42195},get=id=>(state.act64?.acts||[]).find(a=>a.id===id);
+const ler=v=>{const t=String(v).trim().replace(',','.');return /^\d{1,4}(\.\d{1,3})?$/.test(t)?Math.round(+t*1000):0};
+const pace=(a,d)=>!d||!a.moving?'—':S[a.sport].swim?X.paceStr(a.moving/(d/100))+' /100 m':S[a.sport].pace?X.paceStr(a.moving/(d/1000))+' /km':(d/a.moving*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h';
+// com trajeto, a correção é proporcional: vale para o erro do GPS, não para tirar ou inventar um trecho
+const orig=a=>a.dfix?.dist??a.dist;
+function erro(a,d){if(!(d>=50&&d<=1e6))return 'Informe a distância em km, como 5,05.';if(a.ll&&(d<orig(a)*.8||d>orig(a)*1.25))return `A correção vai até 25%: de ${X.km(Math.ceil(orig(a)*.08)*10)} a ${X.km(Math.floor(orig(a)*.125)*10)} km. Para tirar um trecho, use “Cortar início ou fim”.`;return ''}
+function calc(a,d){const o={dist:d,splits:[],best:{}},b=a.ll?CUT.base({...a,dist:d}):null;if(!b)return o;const {P,c,m}=b,n=P.length;let q=0,y=1;for(let k=1;k*1000<=d;k++){while(y<n-1&&c[y]<k*1000-.01)y++;const f=c[y]>c[y-1]?Math.min(1,(k*1000-c[y-1])/(c[y]-c[y-1])):1,t=m[y-1]+(m[y]-m[y-1])*f;o.splits.push(Math.max(1,Math.round(t-q)));q=t}
+ // os recordes vêm do trajeto salvo (até 700 pontos), ajustados pela diferença para os medidos na gravação completa
+ const src=a.dfix||a,c0=c.map(x=>x*src.dist/d);for(const k in BM){const v=X.bestEffort(P,c,BM[k]-.01);if(!v)continue;const w=src.best?.[k],u=w?X.bestEffort(P,c0,BM[k]-.01):0;o.best[k]=Math.max(1,Math.round(w&&u?v*w/u:v))}return o}
+function grava(id,d){mutate(s=>{const a=s.act64.acts.find(x=>x.id===id);if(!a)throw Error('Atividade não encontrada.');const e=erro(a,d);if(e)throw Error(e);if(a.dist===d)return;const o=calc(a,d),g=a.dfix||(a.dist?{dist:a.dist,splits:a.splits,best:a.best||{}}:null);if(g&&g.dist===d){Object.assign(a,g);delete a.dfix;return}Object.assign(a,o);if(g)a.dfix=g})}
+function volta(id){X.resetNav();X.detail(id)}
+function tela(id){const a=get(id);if(!a)return;X.show('Corrigir distância',`<p>Use a distância que a esteira, a pista ou a prova oficial marcou.</p><label for="di116">Distância (km)</label><input id="di116" inputmode="decimal" autocomplete="off" maxlength="8" data-id="${esc(id)}" value="${a.dist?(a.dist/1000).toLocaleString('pt-BR',{maximumFractionDigits:3,useGrouping:false}):''}"><p id="dp116" role="status">Ritmo ou velocidade: ${pace(a,a.dist)}</p><p class="muted a64-small">O tempo não muda.${a.ll?' O ritmo, as parciais e os recordes são recalculados.':''} O valor original fica guardado, e você pode desfazer.</p><button type="button" class="primary" data-c116="salva" data-id="${esc(id)}">Salvar distância</button>`)}
+const campo=()=>$('di116')||$('de116');
+document.addEventListener('input',e=>{if(e.target.id!=='di116')return;const a=get(e.target.dataset.id),d=ler(e.target.value);if(a&&$('dp116'))$('dp116').textContent=`Ritmo ou velocidade: ${erro(a,d)?'—':pace(a,d)}`});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&['di116','de116'].includes(e.target.id)){e.preventDefault();document.querySelector('#a64dlg [data-c116=salva]')?.click()}});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-c116]');if(!b)return;const k=b.dataset.c116,id=b.dataset.id;try{
+ if(k==='est'){const g=$('a64gear')?.value||'';X.resetNav();return X.startRec(corre()?'run':'walk',g,{indoor:true})}
+ if(k==='abre')return tela(id);
+ if(k==='salva'){grava(id,ler(campo()?.value||''));return volta(id)}
+ if(k==='undo'){mutate(s=>{const a=s.act64.acts.find(x=>x.id===id);if(!a?.dfix)throw Error('Não há correção para desfazer.');Object.assign(a,a.dfix);delete a.dfix});return volta(id)}
+}catch(x){X.msg(x.message);campo()?.focus()}});
+X.hooks.detail.push(a=>{const B=$('a64body'),st=B.querySelector('.a64-stats');if(!st||S[a.sport].nodist)return;
+ if(a.est&&!a.dist)st.insertAdjacentHTML('beforebegin',`<div class="cx110"><label for="de116"><b>Quanto a esteira marcou?</b></label><div class="de116"><input id="de116" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="5,00" aria-label="Distância da esteira, em km"><span>km</span><button type="button" class="primary" data-c116="salva" data-id="${esc(a.id)}">Salvar</button></div></div>`);
+ else if(a.dfix)st.insertAdjacentHTML('beforebegin',`<div class="cx110"><p>Distância corrigida por você. O registro original tem ${X.km(a.dfix.dist)} km.</p><button type="button" data-c116="undo" data-id="${esc(a.id)}">Desfazer correção</button></div>`);
+ if(a.dist)B.querySelector('.a64-acts [data-a64=edit]')?.insertAdjacentHTML('afterend',`<button type="button" data-c116="abre" data-id="${esc(a.id)}">Corrigir distância</button>`)});
+// ---------- esteira: escolher na tela Gravar e ver só o que ela mede (tempo) ----------
+const corre=()=>window.MOD84?.show('run')??true,anda=()=>window.MOD84?.show('walk')??true;
+X.hooks.pick.push(()=>{const g=document.querySelector('#a64body .a64-sports');if(g&&!g.querySelector('[data-c116]')&&(corre()||anda()))g.insertAdjacentHTML('beforeend','<button type="button" data-c116="est"><span><svg class="i88" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 19h15l3-3"/><path d="M18 19l1-14h-3"/><circle cx="11" cy="5" r="1"/><path d="M6 11l3-3 3 1 1 3h2"/><path d="M11 9l-1 4 2 3"/><path d="M10 13l-3 3"/></svg></span>Esteira</button>')});
+X.hooks.finish.push((r,a)=>{if(r.indoor&&a&&['run','walk'].includes(a.sport))a.est=true});
+X.hooks.live.push(r=>{const l=document.querySelector('#a64body .a64-live');if(!l)return;l.classList.toggle('est116',!!r.indoor&&!r.wo);if(r.indoor&&!r.wo&&!$('en116'))$('a64wo')?.insertAdjacentHTML('beforebegin','<p id="en116" class="en116">Ao concluir, você informa a distância que a esteira marcou.</p>')});
+// ---------- validação ----------
+function check(s){const bad=()=>{throw Error('Atividades inválidas: distância corrigida.')},um=d=>{if(d===undefined)return;const n=v=>Number.isInteger(v)&&v>=0;if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).some(k=>!['dist','splits','best'].includes(k))||!n(d.dist)||d.dist>1e7||!Array.isArray(d.splits)||d.splits.length>2000||!d.splits.every(n)||!d.best||typeof d.best!=='object'||Array.isArray(d.best)||!Object.values(d.best).every(v=>n(v)&&v>0))bad()};
+ for(const a of s?.act64?.acts||[]){if(a?.est!==undefined&&a.est!==true)bad();um(a?.dfix);um(a?.cut?.dfix)}}
+{const v=validate;validate=function(s){check(s);return v(s)}}{const m=mergeBackup;mergeBackup=function(b,i){check(i);return m(b,i)}}
+const st=document.createElement('style');st.textContent=`.de116{display:flex;align-items:center;gap:10px}html body.mr88 .de116 input{flex:1;min-width:0;min-height:48px;margin:0;font-size:20px}html body.mr88 .cx110 .de116 button{min-height:48px;justify-self:auto}.cx110 label{margin:0}#dp116{font-size:18px;font-weight:650;margin:8px 0}.en116{display:none}.est116 .en116{display:block;margin:0 0 14px;text-align:center;font-size:16px;color:var(--mr-soft)}
+.est116>.a64-big,.est116 .a64-grid4>div:not(:first-child),.est116>[data-a64=safety],.est116>.vt113{display:none!important}.est116 .a64-grid4{display:block!important;text-align:center}html body.mr88 #a64dlg:has(#a64d) .est116>.a64-grid4 b{font-size:min(110px,28vw)}`;document.head.append(st);
+window.DIST116={calc,erro,ler,grava}})();
 // Ciclo 112 — onde treinar: ao ar livre (parques, pistas, ciclovias) ou em ambiente fechado (academias), perto da pessoa.
 // As academias vêm em quadrados de 2 graus (tools/locais/academias.py); o app lê só os que ficam em volta do ponto escolhido.
 // A lista vem dentro do app (tools/locais/locais.py, dados do OpenStreetMap). A localização é usada na hora, no aparelho, e não é guardada nem enviada.
