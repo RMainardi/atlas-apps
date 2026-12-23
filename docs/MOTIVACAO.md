@@ -1,7 +1,8 @@
 # Motivação e movimento (Saúde.ia, ciclo 89)
 
 ## O que entrou
-- **Seu ritmo:** pontos do mês, nível, semana em 7 marcas, semanas seguidas, missão do dia, medalhas e a próxima prova perto.
+- **Início (ciclo 124):** a semana em 7 marcas, com a meta e a pista pequena; semanas seguidas; nível, medalhas e a próxima prova perto viram atalhos. Pontos do mês e progresso do nível ficam na tela de medalhas.
+- **Missão do dia:** abre a tela quando não há plano, prova na semana nem recuperação. Com o próximo treino em outro dia ou na recuperação, vira uma linha no cartão da semana. Em dia de treino do plano ou na semana da prova, não aparece.
 - **Movimento:** luz que percorre a pista, volta que avança com a meta, comemoração de medalha e de meta, respostas ao toque.
 - **Aparência:** 8 cores de fundo, tema automático, claro ou escuro, e movimento ligado ou reduzido.
 
