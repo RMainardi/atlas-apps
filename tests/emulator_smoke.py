@@ -96,15 +96,17 @@ def alive(pkg):
     return adb('shell', 'pidof', pkg, check=False).strip() != ''
 
 
-def accept_consent():
+def accept_consent(pkg=f'{PREFIX}.saude'):
     """Marca as caixas obrigatórias e toca em “Concordo e quero continuar” (com novas tentativas: o emulador às vezes perde toques)."""
     for attempt in range(6):  # o aviso da tela inicial do emulador ("não está respondendo") cobre a janela e consome tentativas
         for _ in range(3):
-            boxes = [n for n in nodes() if n.get('checkable') == 'true' and n.get('checked') == 'false']
+            boxes = [n for n in nodes() if (n.get('checkable') == 'true' or n.get('class') == 'android.widget.CheckBox') and n.get('checked') == 'false']
             if not boxes:
                 break
             for n in boxes:
                 tap(n)
+            if any(n.get('checkable') != 'true' for n in boxes):  # no Android 16 a leitura da tela não diz se a caixa foi marcada: um toque só
+                break
         btn = wait_for(CONSENT, 10)
         if btn is None:
             if wait_for('Começar', 2) is None and attempt >= 3:
@@ -120,6 +122,8 @@ def accept_consent():
             return True
         adb('shell', 'input', 'swipe', '540', '1600', '540', '900', '300', check=False)  # rola para mostrar caixas abaixo da dobra
         time.sleep(1)
+        if any(n.get('class') == 'android.widget.CheckBox' and n.get('checkable') != 'true' for n in nodes()):
+            adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for(CONSENT, 40)  # recomeça com as caixas vazias, para não desmarcar
     return False
 
 
@@ -152,7 +156,7 @@ def smoke(app):
 def retention(app):
     """Aceita o consentimento, atualiza o app por cima (mesma assinatura) e confere que não pede de novo."""
     pkg = f'{PREFIX}.{app}'
-    if not accept_consent():
+    if not accept_consent(pkg):
         shot(f'{app}-2-consentimento'); bad(f'{app}: não foi possível aceitar o consentimento'); return
     shot(f'{app}-2-depois-do-aceite')
     adb('shell', 'am', 'force-stop', pkg)
@@ -185,23 +189,27 @@ def open_records():
             tap(n); time.sleep(2)
 
 
+def hide_keyboard():
+    """Voltar fecha só o teclado. A tecla Esc não serve: no Android 16 ela chega à página e fecha a tela que está aberta."""
+    if bars()[2] is not None:
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+
+
 def seed_record(title):
     """Cria um registro fictício pela tela, como um usuário faria. Devolve True se ele aparece na lista."""
     if not accept_consent():
         return False
     open_records()
-    btn = wait_for('Registrar atividade', 15)
-    if btn is None:
-        return False
-    tap(btn); time.sleep(1.5)
+    if not tap_visible(lambda t: 'Registrar atividade' in t):
+        shot('saude-0-sem-botao'); print('sem botão de registrar; na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True); return False
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
-        shot('saude-0-formulario'); return False
+        shot('saude-0-formulario'); print('formulário não abriu:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[0]); adb('shell', 'input', 'text', title); time.sleep(1)
-    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado sem sair do formulário
+    hide_keyboard()
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
-        shot('saude-0-formulario'); return False
+        shot('saude-0-formulario'); print('formulário fechou depois do título; teclado:', bars()[2], '; na tela:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[-1]); adb('shell', 'input', 'text', '35'); time.sleep(.5)
     adb('shell', 'input', 'keyevent', '66'); time.sleep(3)  # Enter envia o formulário
     shot('saude-0-registro-na-publicada')
@@ -282,6 +290,83 @@ def workout_link():
         report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
 
 
+def bars():
+    """Fim da barra de status, começo da barra de navegação e começo do teclado (None se escondido), em pixels."""
+    log = adb('shell', 'dumpsys', 'window', check=False)
+    out = {}
+    for kind, edge in (('statusBars', 3), ('navigationBars', 1), ('ime', 1)):
+        for l in log.splitlines():
+            m = re.search(r'InsetsSource.*?type=' + kind + r'\b.*?frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\].*?visible=(\w+)', l)
+            if m and m.group(5) == 'true' and m.group(4) != '0':
+                out[kind] = int(m.group(edge + 1)); break
+    return out.get('statusBars'), out.get('navigationBars'), out.get('ime')
+
+
+def box(n):
+    return list(map(int, re.findall(r'\d+', n.get('bounds'))))
+
+
+def on_top(pkg):
+    return pkg in adb('shell', 'dumpsys', 'activity', 'activities', check=False).split('topResumedActivity', 1)[-1][:200]
+
+
+def edges(nav):
+    """Tela de ponta a ponta: a página fica entre as barras do Android, o teclado não cobre o campo e o Voltar funciona."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'cmd', 'overlay', 'enable-exclusive', '--category', f'com.android.internal.systemui.navbar.{nav}', check=False)
+    adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)
+    time.sleep(3)
+    page = None
+    for _ in range(3):  # trocar o modo de navegação reinicia parte da tela do Android e pode derrubar a primeira abertura
+        adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(2)
+        page = next((n for n in nodes() if n.get('class') == 'android.webkit.WebView'), None)
+        if page is not None and on_top(pkg):
+            break
+    top, bottom, _ = bars()
+    shot(f'saude-7-bordas-{nav}')
+    if top is None or page is None:
+        print('\n'.join(l.strip()[:200] for l in adb('shell', 'dumpsys', 'window', check=False).splitlines() if 'InsetsSource' in l)[:2500], flush=True)
+        report.append(f'AVISO saude: bordas da tela não medidas ({nav}: {top}, {bottom}, {page is not None})'); print(report[-1], flush=True)
+    elif box(page)[1] < top or (bottom and box(page)[3] > bottom):
+        bad(f'saude: a página passa por baixo das barras do Android ({nav}: página {box(page)}, barras {top} e {bottom})')
+    else:
+        ok(f'saude: página entre as barras do Android ({nav}: página {box(page)}, barras {top} e {bottom})')
+    # Voltar: de outra aba volta ao Início; no Início, sai do app sem fechar
+    tab = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip() == 'Você'), None)
+    if tab is None:
+        report.append(f'AVISO saude: botão Voltar não testado ({nav})'); print(report[-1], flush=True)
+    else:
+        tap(tab); time.sleep(2)
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+        first = on_top(pkg)
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(3)
+        second = on_top(pkg)
+        if first and not second and alive(pkg):
+            ok(f'saude: Voltar retorna ao início e só depois sai do app ({nav})')
+        else:
+            shot(f'saude-7-voltar-{nav}'); bad(f'saude: Voltar não se comportou como esperado ({nav}: continuou no app: {first}; ficou aberto no segundo: {second})')
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(2)
+    open_records()
+    fields = []
+    if tap_visible(lambda t: 'Registrar atividade' in t):
+        fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
+    if fields:
+        tap(fields[-1]); time.sleep(3)
+    else:
+        print('sem campo; na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True)
+    ime = bars()[2]
+    focus = next((n for n in nodes() if n.get('class') == 'android.widget.EditText' and n.get('focused') == 'true'), None)
+    shot(f'saude-7-teclado-{nav}')
+    if ime is None or focus is None:
+        report.append(f'AVISO saude: teclado não testado ({nav}: teclado {ime}, campo {focus is not None})'); print(report[-1], flush=True)
+    elif box(focus)[3] > ime:
+        bad(f'saude: o teclado cobre o campo ({nav}: campo {box(focus)}, teclado em {ime})')
+    else:
+        ok(f'saude: o campo fica visível acima do teclado ({nav}: campo {box(focus)}, teclado em {ime})')
+    if crashed(pkg):
+        diag(pkg); bad(f'saude: travou no teste das bordas ({nav})')
+
+
 def picture(name=''):
     """Cores diferentes no miolo da tela, lidas do print do Android. Tela protegida sai preta (ou o print nem é gerado): 0 ou 1 cor.
     Com nome, põe no log uma miniatura em cinza (largura, altura, zlib em base64), para conferir sem baixar o relatório."""
@@ -357,7 +442,7 @@ def report_problem():
     if field is None:
         shot('saude-8-sem-campo'); bad('saude: a tela de relatar problema não abriu'); return
     tap(field); adb('shell', 'input', 'text', 'teste-do-emulador'); time.sleep(1)
-    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado
+    hide_keyboard()
     text = ' '.join(label(n) for n in nodes())
     want = {k: adb('shell', 'getprop', v).strip() for k, v in (('Android', 'ro.build.version.release'), ('modelo', 'ro.product.model'))}
     missing = [k for k, v in want.items() if not v or v not in text] + [t for t in ('Aparelho:', 'App: Saúde.ia 1.', 'teste-do-emulador') if t not in text]
@@ -563,6 +648,8 @@ def main():
             if app in ('saude', 'financas'):
                 retention(app)
             if app == 'saude':
+                edges('gestural')
+                edges('threebutton')
                 screenshots()
                 report_problem()
                 shortcut()

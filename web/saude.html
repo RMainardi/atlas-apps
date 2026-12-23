@@ -1443,7 +1443,7 @@ X.hooks.live.push(rec=>{const el=$('a64gps');if(!el)return;let b=$('sg86');if(!b
 const st=document.createElement('style');st.textContent='.mt86{margin-top:14px}.mt86 h3{margin:0 0 4px;font-size:16px}.mt86 p{margin:0 0 8px;font-size:14px}.mt86 ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}.mt86 li{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(120,130,145,.08);font-variant-numeric:tabular-nums}.mt86 li small{color:var(--muted,#5a6570)}.mt86 .me86{outline:2px solid var(--accent,#2456d6)}.up86{color:#1c6049;font-weight:600}.dn86{color:#a33a1f;font-weight:600}.mm86{margin:8px 0;border-radius:16px;padding:0 14px;background:rgba(120,130,145,.08)}.mm86>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.mm86b{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:110px;align-items:end;margin:4px 0 8px}.mm86b span{display:grid;grid-template-rows:1fr auto;height:100%;align-items:end;justify-items:center}.mm86b i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:var(--accent,#2456d6)}.mm86b small{font-size:12px;color:var(--muted,#5a6570)}.mm86 p{font-size:14px;margin:0 0 10px}.sg86{margin:6px 0;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--mr-link) 10%,transparent);font-weight:600}@media (prefers-color-scheme:dark){.up86{color:#8fd6b8}.dn86{color:#f4a58f}.mm86b small,.mt86 li small{color:#c3ccd4}}';document.head.append(st);
 window.C86={matched,months,paint,SB:()=>SB};setTimeout(()=>{try{paint()}catch{}},0);})();
 // Ciclo 87 — Clima na atividade (opcional, desligado por padrão). Ao concluir uma atividade com GPS, o app Android
-// pede uma única vez o clima ao MET Norway (localização arredondada, ≈1 km). Nada mais é enviado. Dados: MET Norway (CC BY 4.0).
+// pede uma única vez o clima ao MET Norway (localização arredondada, ≈2 km). Nada mais é enviado. Dados: MET Norway (CC BY 4.0).
 (function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=s=>s?.wx87&&typeof s.wx87==='object'?s.wx87:{on:false,d:{}};
@@ -1467,7 +1467,7 @@ function line(v){const [e,t]=sym(v.c);return `<b>${e} ${v.tp.toLocaleString('pt-
 function boxHtml(a,err){const w=W(state),v=w.d[a.id];
  if(v)return `<div class="wx87" id="wx87"><p>${line(v)}</p><small>Clima no fim da atividade · Dados: MET Norway (CC BY 4.0)</small></div>`;
  if(!a.ll)return '';
- if(!w.on)return `<div class="wx87 off87" id="wx87"><p><b>🌤️ Clima nas atividades</b></p><small>Registra temperatura, vento e umidade ao concluir. Usa a internet: envia só a localização aproximada (cerca de 1 km) ao instituto de meteorologia da Noruega (MET Norway). Desligado até você ativar.</small>${N()?'<button type="button" data-w87="on">Ativar clima</button>':'<small><i>Disponível no app instalado (Android).</i></small>'}</div>`;
+ if(!w.on)return `<div class="wx87 off87" id="wx87"><p><b>🌤️ Clima nas atividades</b></p><small>Registra temperatura, vento e umidade ao concluir. Usa a internet: envia só a localização aproximada (cerca de 2 km) ao instituto de meteorologia da Noruega (MET Norway). Desligado até você ativar.</small>${N()?'<button type="button" data-w87="on">Ativar clima</button>':'<small><i>Disponível no app instalado (Android).</i></small>'}</div>`;
  if(err)return `<div class="wx87" id="wx87"><small>${esc(err)}</small></div>`;
  if(pend.has(a.id))return `<div class="wx87" id="wx87"><small>Buscando o clima…</small></div>`;
  return Date.now()-endT(a)>3*3600e3?'':`<div class="wx87" id="wx87"><small>Clima ainda não registrado.</small></div>`}
@@ -2731,6 +2731,37 @@ X.hooks.live.push(r=>{if(r.esp)zera(r,Date.now());pinta(r)});
 document.addEventListener('click',e=>{if(e.target.id!=='lj118')return;const r=X.state();if(!r?.esp)return;if(r.paused){r.paused=false;r.pauseAt=0}vai(r)});
 const st=document.createElement('style');st.textContent=`.esp118>*:not(#lg118,#a64perm,.a64-safe,.a64-discard){display:none!important}#lg118{display:grid;justify-items:center;align-content:center;gap:10px;min-height:min(52vh,420px);padding:12px 0}#lt118{margin:0;font-size:24px;font-weight:700}#ls118{margin:0;font-size:17px;max-width:30ch;color:var(--mr-soft)}#ln118{display:grid;place-items:center;width:150px;height:150px;border-radius:50%;border:6px solid var(--mr-line);font-size:84px;line-height:1;font-variant-numeric:tabular-nums}#ln118:empty{border-top-color:var(--accent);animation:gira118 1.1s linear infinite}#lg118.ok #ln118{background:var(--accent);border-color:var(--accent);color:#fff}html body.mr88 #lj118{min-height:56px;padding:0 28px;margin-top:8px;font-size:18px}@keyframes gira118{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#ln118:empty{animation:none}}body.still89 #ln118:empty{animation:none}`;document.head.append(st);
 window.LARG118={segura,passo,vai};
+})();
+// Ciclo 122 — fim da atividade: ao concluir, um resumo em palavras no topo, com compartilhar e o próximo passo à mão.
+// Só fatos do próprio histórico, nunca cobrança: se foi mais lenta que o costume, o resumo não comenta.
+(()=>{'use strict';const X=window.A64,W=window.WO69;if(!X)return;let novo='';
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=['run','walk','ride','hike'],NOME={run:'corrida',walk:'caminhada',ride:'pedalada',hike:'trilha'};
+const seg=d=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+6)%7);return t.toISOString().slice(0,10)};
+const falta=m=>m<1000?`${Math.round(m/10)*10} m`:`${X.km(m)} km`;
+// até duas frases, da mais marcante para a mais comum
+function resumo(a,acts){const S=X.SPORTS[a.sport],n=NOME[a.sport]||'atividade',dia=a.start.slice(0,10),L=acts.filter(x=>x.id!==a.id&&x.start<=a.start),M=L.filter(x=>x.sport===a.sport),o=[];
+ const prim=!M.length,com=M.filter(x=>x.dist>0&&x.moving>0);
+ if(prim)o.push('É o seu ponto de partida: as próximas serão comparadas com ela.');
+ if(a.dist>0&&com.length){const mx=Math.max(...com.map(x=>x.dist));if(a.dist>=mx+100)o.push(`Foi a mais longa até agora, com ${falta(a.dist-mx)} a mais.`);
+  const lim=Date.parse(dia)-60*864e5,P=com.filter(x=>Date.parse(x.start.slice(0,10))>=lim&&Math.abs(x.dist/a.dist-1)<=.25);
+  if(P.length>=3&&a.moving>0){const r=a.moving/a.dist,q=P.reduce((t,x)=>t+x.moving/x.dist,0)/P.length,g=Math.round((q-r)*1000),v=(1/r-1/q)*3.6;
+   if(S.pace&&g>=5&&g/q/1000>=.02)o.push(`Ficou ${g} segundos por km mais rápida que a média das suas últimas ${P.length} de distância parecida.`);
+   else if(!S.pace&&v>=.5)o.push(`Ficou ${v.toLocaleString('pt-BR',{maximumFractionDigits:1})} km/h mais rápida que a média das suas últimas ${P.length} de distância parecida.`);
+   else if(Math.abs(r/q-1)<.02)o.push('Você manteve o ritmo de costume.')}}
+ const k=a.splits||[];if(k.length>=3&&k[k.length-1]<k[0]*.98)o.push('Você terminou mais rápido do que começou.');
+ const w=seg(dia),c=L.filter(x=>x.start.slice(0,10)>=w).length+1;if(c>1)o.push(`É a ${c}ª atividade desta semana.`);
+ return {t:prim?`Primeira ${n} registrada`:`${n[0].toUpperCase()+n.slice(1)} salva`,prim,f:o.slice(0,2)}}
+const planos=()=>{try{return W?.planState(state)}catch{return null}};
+X.hooks.finish.push((r,a)=>{novo=a&&F.includes(a.sport)?a.id:''});
+document.addEventListener('close',e=>{if(e.target.id==='a64dlg')novo=''},true);
+X.hooks.detail.push(a=>{if(a.id!==novo||$('fm122'))return;const B=$('a64body'),p=B?.querySelector('p');if(!p)return;const acts=state.act64?.acts||[],r=resumo(a,acts),ps=planos(),nx=ps?.next,poucas=!ps&&a.sport!=='ride'&&a.sport!=='hike'&&acts.length<=3&&W?.hub;
+ // na primeira corrida todo tempo é recorde: a faixa não diz nada
+ if(r.prim)B.querySelector('.a64-pr')?.remove();
+ p.insertAdjacentHTML('afterend',`<section id="fm122" aria-labelledby="ft122"><h3 id="ft122">${r.t}</h3>${r.f.map(x=>`<p>${esc(x)}</p>`).join('')}${nx?`<p>Próximo treino do plano: ${esc(nx.name)}, ${nx.date.slice(8,10)}/${nx.date.slice(5,7)}.</p>`:''}<div><button type="button" class="primary" data-a64="share" data-id="${esc(a.id)}">Compartilhar</button>${poucas?'<button type="button" id="fp122">Ver planos</button>':''}</div></section>`)});
+document.addEventListener('click',e=>{if(e.target.id==='fp122'){X.resetNav();W.hub()}});
+const st=document.createElement('style');st.textContent=`#fm122{margin:4px 0 12px;padding:14px;border-radius:16px;background:var(--mr-tint);color:var(--mr-text)}html body.mr88 #fm122 h3{margin:0 0 4px;font-size:21px}#fm122 p{margin:2px 0;font-size:16px;line-height:1.4}#fm122>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#fm122 button{flex:1 1 130px;min-height:46px}`;document.head.append(st);
+window.FIM122={resumo};
 })();
 // Ciclo 111 — voltar ao início por voz: segue ao contrário o rastro da própria gravação, sem internet e sem mapa. As curvas saem do
 // desenho do rastro ("vire à direita"); nomes de rua não existem aqui. Funciona com a tela apagada, junto com a gravação.
