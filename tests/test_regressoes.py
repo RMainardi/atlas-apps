@@ -2661,7 +2661,35 @@ def so_esta_vez(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez]
+def comparar(b):
+    """Evolução: semana pela metade não é comparada com a anterior inteira, e o ritmo mostra quatro semanas ao lado das quatro anteriores."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 16, 15, 0))  # quarta-feira
+    poe = """L=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=L.map(([d,dist,mov],i)=>({id:'q'+i,sport:'run',name:'C'+i,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:mov,elapsed:mov,gain:0,splits:[],best:{}}))});NAV90.go('voce');document.querySelector('[data-s101="voce.evol"]').click()}"""
+    faixa = "document.getElementById('w73').innerText"
+    p.evaluate(poe, [['2026-12-07', 4000, 1440], ['2026-12-09', 3000, 1080], ['2026-12-12', 10000, 3600], ['2026-12-14', 5000, 1800]])
+    t = p.evaluate(faixa)
+    check('Semana passada, até terça: 4,00 km' in t and '%' not in t, f'evolução: na quarta sem treino, compara até terça {t!r}')
+    p.evaluate(poe, [['2026-12-07', 4000, 1440], ['2026-12-09', 3000, 1080], ['2026-12-12', 10000, 3600], ['2026-12-16', 5000, 1800]])
+    check('Semana passada, até quarta: 7,00 km' in p.evaluate(faixa), 'evolução: com treino hoje, hoje entra na comparação')
+    p.evaluate(poe, [['2026-12-12', 10000, 3600], ['2026-12-14', 5000, 1800]])
+    check('Semana passada inteira: 10,00 km' in p.evaluate(faixa), 'evolução: sem nada até o mesmo dia, diz que é a semana inteira')
+    check(p.locator('.rc124').count() == 0, 'ritmo: com poucas corridas, não compara')
+    base = [[f'2026-{d}', 6000, 2160] for d in ('12-14', '12-08', '12-01')] + [[f'2026-{d}', 4000, 1520] for d in ('11-17', '11-10', '11-03')]
+    p.evaluate(poe, base)
+    t = p.inner_text('#ev109')
+    check('6:00 /km' in t and '6:20 /km' in t and '20 s por km mais rápido' in t and '3 corridas de 6,00 km' in t, f'ritmo: quatro semanas ao lado das quatro anteriores {t!r}')
+    check(p.evaluate("document.documentElement.scrollWidth<=320"), 'ritmo: cabe em 320 px')
+    p.evaluate(poe, [[d, m, s + 300] if d >= '2026-12' else [d, m, s] for d, m, s in base])
+    t = p.inner_text('#ev109')
+    check('6:50 /km' in t and 'mais rápido' not in t and 'lento' not in t, 'ritmo: mais lento aparece só em números, sem comentário')
+    p.evaluate("NAV90.go('inicio')")
+    check(not p.locator('#w73').is_visible() and not p.locator('#ev109').is_visible(), 'evolução: a tela Início não mudou')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
