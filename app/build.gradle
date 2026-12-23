@@ -13,16 +13,15 @@ def loja = project.hasProperty('loja') // gradlew -Ploja bundleRelease: pacote d
 
 android {
     namespace 'br.com.atlasia.shell'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         minSdk 24
-        targetSdk 35
+        targetSdk 36
         versionCode((cfg.baseVersionCode as Integer) + runNumber)
         versionName cfg.versionName
         manifestPlaceholders = [atlasPrefix: cfg.packagePrefix]
-        buildConfigField 'String', 'SITE_URL', "\"${siteUrl}\""
-        buildConfigField 'boolean', 'LOJA', "${loja}"
+        buildConfigField 'String', 'SITE_URL', "\"${loja ? '' : siteUrl}\"" // a página do site oferece APK: a versão da loja não leva a ela
     }
 
     flavorDimensions = ['produto']
@@ -43,6 +42,8 @@ android {
         sourceSets.maybeCreate(p.id).assets.srcDirs = [rootProject.file("build-web/${p.id}")]
     }
 
+    // O atualizador próprio (src/site) não entra no pacote da Play Store, que usa o de src/loja.
+    sourceSets.main.java.srcDir(loja ? 'src/loja/java' : 'src/site/java')
     if (loja) sourceSets.maybeCreate('saudeRelease').manifest.srcFile 'src/loja/AndroidManifest.xml'
 
     signingConfigs {

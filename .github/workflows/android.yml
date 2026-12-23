@@ -99,6 +99,12 @@ jobs:
           # O APK do site instala a própria atualização; o pacote da Play Store não pode ter essa permissão.
           "$BT/aapt2" dump permissions dist/atlas-saude.apk | grep -q REQUEST_INSTALL_PACKAGES
           if "$BT/aapt2" dump permissions dist/atlas-hub.apk | grep -q REQUEST_INSTALL_PACKAGES; then exit 1; fi
+          # Nem a permissão, nem o código que baixa e instala atualização.
+          unzip -p dist/atlas-saude.apk 'classes*.dex' | grep -aq 'releases/latest/download'
+          if unzip -p app/build/outputs/bundle/saudeRelease/*.aab 'base/dex/*.dex' | grep -aqE 'releases/latest/download|PackageInstaller'; then
+            echo "::error::O pacote da Play Store saiu com o código de atualização própria."
+            exit 1
+          fi
           if unzip -p app/build/outputs/bundle/saudeRelease/*.aab base/manifest/AndroidManifest.xml | grep -aqE 'REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION'; then
             echo "::error::O pacote da Play Store saiu com a permissão de instalar aplicativos."
             exit 1
@@ -157,7 +163,11 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36] # Android 14 e Android 16
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -176,7 +186,7 @@ jobs:
       - name: Testar os 10 APKs no Android emulado
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -188,7 +198,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: emulador-relatorio
+          name: emulador-relatorio-${{ matrix.api }}
           path: emulator-out/
           retention-days: 14
 

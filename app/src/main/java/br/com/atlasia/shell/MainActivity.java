@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
             "casa.html", "pessoal.html", "gestao.html", "autonomo.html");
 
     private WebView web;
+    private Edge.Back back;
     private WebViewAssetLoader loader;
     private ValueCallback<Uri[]> fileCallback;
     private byte[] pendingSave;
@@ -113,7 +114,11 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web = new WebView(this);
         if ("saude".equals(BuildConfig.PRODUCT)) web.setBackgroundColor(0xFF0C172C); // sem clarão antes da animação de abertura
-        setContentView(web);
+        setContentView(Edge.wrap(this, web));
+        back = Edge.back(this, () -> {
+            if (web != null && web.canGoBack()) web.goBack();
+            else moveTaskToBack(true);
+        });
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -229,6 +234,11 @@ public class MainActivity extends Activity {
         enablingLock = enabling;
         authPending = true;
         startActivityForResult(i, REQ_AUTH);
+    }
+
+    /** Só na linha principal. */
+    void js(String code) {
+        if (web != null) web.evaluateJavascript(code, null);
     }
 
     private boolean notificationsEnabled() {
@@ -478,6 +488,16 @@ public class MainActivity extends Activity {
             return route(request.getUrl());
         }
 
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            backState();
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            backState();
+        }
+
         /** Sem isto, a queda do renderizador encerra o processo inteiro, inclusive a gravação por GPS. */
         @Override
         public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
@@ -574,57 +594,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private class Bridge {
-        /** Saúde.ia instalado pelo site: pergunta ao GitHub qual é o APK publicado, lendo só o endereço de redirecionamento.
-         *  Nenhum dado do app é enviado. Devolve por atlasShell.onUpdate a versão, "loja" ou null (sem resposta). */
-        @JavascriptInterface
-        public void updateCheck() {
-            if (!"saude".equals(BuildConfig.PRODUCT)) return;
-            new Thread(() -> {
-                String out = null;
-                java.net.HttpURLConnection c = null;
-                try {
-                    if (Updater.fromStore(MainActivity.this)) {
-                        out = "loja";
-                    } else {
-                        c = (java.net.HttpURLConnection) new java.net.URL("https://github.com/RMainardi/atlas-apps/releases/latest/download/atlas-saude.apk").openConnection();
-                        c.setInstanceFollowRedirects(false);
-                        c.setRequestMethod("HEAD");
-                        c.setConnectTimeout(10000);
-                        c.setReadTimeout(15000);
-                        c.getResponseCode();
-                        String to = c.getHeaderField("Location");
-                        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https://github\\.com/RMainardi/atlas-apps/releases/download/v([0-9][0-9A-Za-z.\\-]{1,30})/atlas-saude\\.apk$").matcher(to == null ? "" : to);
-                        if (m.find()) out = m.group(1);
-                    }
-                } catch (Exception ignored) {
-                } finally {
-                    if (c != null) c.disconnect();
-                }
-                final String res = out;
-                runOnUiThread(() -> {
-                    if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdate&&atlasShell.onUpdate(" + (res == null ? "null" : org.json.JSONObject.quote(res)) + ")", null);
-                });
-            }).start();
-        }
-
-        /** Baixa e confere a versão publicada; ao receber "pronto", a página chama updateApply. O andamento volta por atlasShell.onUpdateState(estado, porcentagem). */
-        @JavascriptInterface
-        public void updateInstall(final String version) {
-            if ("saude".equals(BuildConfig.PRODUCT)) Updater.start(MainActivity.this, version);
-        }
-
-        /** Instala o que updateInstall baixou, depois que a página conferiu que não há treino em andamento. */
-        @JavascriptInterface
-        public void updateApply() {
-            if ("saude".equals(BuildConfig.PRODUCT)) Updater.apply(MainActivity.this);
-        }
-
-        /** Abre a tela do Android que libera este app a instalar a própria atualização. */
-        @JavascriptInterface
-        public void updateAllow() {
-            if ("saude".equals(BuildConfig.PRODUCT)) runOnUiThread(() -> Updater.askPermission(MainActivity.this));
-        }
+    private class Bridge extends UpdateBridge {
+        Bridge() { super(MainActivity.this); }
 
         /** Saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
          *  com identificação, coordenadas com 2 casas (≈1 km) e uma única chamada; o resultado volta por atlasShell.onWeather. */
@@ -1155,6 +1126,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        backState();
         if (web != null && !isFinishing() && loaded && !authPending && lockActive() && pausedAt > 0
                 && SystemClock.elapsedRealtime() - pausedAt > RELOCK_MS) {
             protect(true);
@@ -1165,7 +1137,14 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onResume()", null);
     }
 
+    /** Do Android 13 em diante, o app só fica com o gesto de voltar quando há tela anterior; senão, o Android mostra a animação de sair. */
+    private void backState() {
+        if (back != null) back.set(web != null && web.canGoBack());
+    }
+
+    /** Android 12 ou mais antigo. Do 13 em diante quem responde é o Edge.back. */
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();

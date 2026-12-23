@@ -282,6 +282,79 @@ def workout_link():
         report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
 
 
+def bars():
+    """Fim da barra de status, começo da barra de navegação e começo do teclado (None se escondido), em pixels."""
+    log = adb('shell', 'dumpsys', 'window', check=False)
+    out = {}
+    for kind, edge in (('statusBars', 3), ('navigationBars', 1), ('ime', 1)):
+        for l in log.splitlines():
+            m = re.search(r'InsetsSource.*?type=' + kind + r'\b.*?frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\].*?visible=(\w+)', l)
+            if m and m.group(5) == 'true' and m.group(4) != '0':
+                out[kind] = int(m.group(edge + 1)); break
+    return out.get('statusBars'), out.get('navigationBars'), out.get('ime')
+
+
+def box(n):
+    return list(map(int, re.findall(r'\d+', n.get('bounds'))))
+
+
+def on_top(pkg):
+    return pkg in adb('shell', 'dumpsys', 'activity', 'activities', check=False).split('topResumedActivity', 1)[-1][:200]
+
+
+def edges(nav):
+    """Tela de ponta a ponta: a página fica entre as barras do Android, o teclado não cobre o campo e o Voltar funciona."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'cmd', 'overlay', 'enable-exclusive', '--category', f'com.android.internal.systemui.navbar.{nav}', check=False)
+    adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)
+    time.sleep(3)
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 40); time.sleep(2)
+    top, bottom, _ = bars()
+    page = next((n for n in nodes() if n.get('class') == 'android.webkit.WebView'), None)
+    shot(f'saude-7-bordas-{nav}')
+    if top is None or page is None:
+        print('\n'.join(l.strip()[:200] for l in adb('shell', 'dumpsys', 'window', check=False).splitlines() if 'InsetsSource' in l)[:2500], flush=True)
+        report.append(f'AVISO saude: bordas da tela não medidas ({nav}: {top}, {bottom}, {page is not None})'); print(report[-1], flush=True)
+    elif box(page)[1] < top or (bottom and box(page)[3] > bottom):
+        bad(f'saude: a página passa por baixo das barras do Android ({nav}: página {box(page)}, barras {top} e {bottom})')
+    else:
+        ok(f'saude: página entre as barras do Android ({nav}: página {box(page)}, barras {top} e {bottom})')
+    # Voltar: de outra aba volta ao Início; no Início, sai do app sem fechar
+    tab = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip() == 'Você'), None)
+    if tab is None:
+        report.append(f'AVISO saude: botão Voltar não testado ({nav})'); print(report[-1], flush=True)
+    else:
+        tap(tab); time.sleep(2)
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+        first = on_top(pkg)
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(3)
+        second = on_top(pkg)
+        if first and not second and alive(pkg):
+            ok(f'saude: Voltar retorna ao início e só depois sai do app ({nav})')
+        else:
+            shot(f'saude-7-voltar-{nav}'); bad(f'saude: Voltar não se comportou como esperado ({nav}: continuou no app: {first}; ficou aberto no segundo: {second})')
+    launch(pkg); time.sleep(4)
+    open_records()
+    btn = wait_for('Registrar atividade', 15)
+    fields = []
+    if btn is not None:
+        tap(btn); time.sleep(1.5)
+        fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
+    if fields:
+        tap(fields[-1]); time.sleep(3)
+    ime = bars()[2]
+    focus = next((n for n in nodes() if n.get('class') == 'android.widget.EditText' and n.get('focused') == 'true'), None)
+    shot(f'saude-7-teclado-{nav}')
+    if ime is None or focus is None:
+        report.append(f'AVISO saude: teclado não testado ({nav}: teclado {ime}, campo {focus is not None})'); print(report[-1], flush=True)
+    elif box(focus)[3] > ime:
+        bad(f'saude: o teclado cobre o campo ({nav}: campo {box(focus)}, teclado em {ime})')
+    else:
+        ok(f'saude: o campo fica visível acima do teclado ({nav}: campo {box(focus)}, teclado em {ime})')
+    if crashed(pkg):
+        diag(pkg); bad(f'saude: travou no teste das bordas ({nav})')
+
+
 def version(pkg):
     m = re.search(r'versionName=(\S+)', adb('shell', 'dumpsys', 'package', pkg, check=False))
     return m.group(1) if m else ''
@@ -456,6 +529,8 @@ def main():
             if app in ('saude', 'financas'):
                 retention(app)
             if app == 'saude':
+                edges('gestural')
+                edges('threebutton')
                 shortcut()
                 workout_link()
                 record_screen_off()
