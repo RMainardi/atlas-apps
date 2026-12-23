@@ -122,6 +122,21 @@ def km(c):
     return 12742 * math.asin(math.sqrt(x))
 perto = [x for x in base if x.get('uf') == 'RS' and km(C.coords('RS', x['cidade'])) <= 150]
 ok(len(perto) >= 14 and all(x.get('ref', '').startswith('https://') for x in perto), f'{len(perto)} provas a até 150 km de Santa Maria, todas com fonte')
+# valores das inscrições
+H = dt.date(2026, 12, 23)
+vals = json.loads(C.VALORES.read_text(encoding='utf-8'))['valores']
+ok(all(C.ok_url(v['fonte']['url']) and v['fonte']['nome'] and dt.date.fromisoformat(v['visto']) and (v['preco'].get('gratis') is True or v['preco']['de'] > 0) for v in vals), f'valores: {len(vals)} itens, todos com fonte e dia em que foram vistos')
+G = lambda **k: {'id': 'g', 'nome': 'Meia Maratona da Usina do Gasômetro', 'data': '2027-04-25', 'pais': 'BR', 'uf': 'RS', 'cidade': 'Porto Alegre', **k}
+v = [G(), G(cidade='Pelotas'), G(data='2028-04-23'), G(nome='Prova sem valor'), G(preco={'de': 99, 'moeda': 'BRL', 'fonte': 'site oficial'})]
+q = C.valores(v, H)
+ok(q == 2 and v[0]['preco']['de'] == 200 and 'ate' not in v[0]['preco'] and v[0]['preco']['origem']['url'].startswith('https://'), 'valores: a prova recebe o lote do dia e a fonte')
+ok(all('preco' not in x for x in v[1:4]) and v[4]['preco']['de'] == 99, 'valores: outra cidade, outra edição e prova sem valor ficam sem preço; site oficial não é trocado')
+v = [G()]; C.valores(v, dt.date(2027, 1, 11)); a = v[0]['preco']['de']; C.valores(v, dt.date(2027, 4, 20))
+ok(a == 220 and v[0]['preco']['de'] == 260, 'valores: o lote vira na data e, depois do último, fica o último')
+for ruim in ({'de': 10, 'lotes': [{'fim': '2027-01-10', 'de': 'x'}]}, {'de': 10, 'origem': {'nome': 'x', 'url': 'javascript:1'}, 'visto': '2026-12-23'}):
+    try: C.validar(G(preco=ruim)); passou = True
+    except (AssertionError, TypeError): passou = False
+    ok(not passou, 'valores: lote ou fonte com defeito é recusado')
 # percurso das provas
 import percurso as PC
 v = [{'id': 'a', 'nome': 'Corrida Internacional de Sao Silvestre', 'dist': [15]}, {'id': 'b', 'nome': 'Maratona NB42K', 'dist': [42.0, 21.0, 5.0]}, {'id': 'c', 'nome': 'Outra', 'dist': [15]}]
