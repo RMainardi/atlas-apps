@@ -15,7 +15,7 @@
 - Links internos (`scrollIntoView`) abrem a aba da seção de destino.
 
 ## Plano até a prova
-- Em uma prova salva, "Treinar para esta prova" cria um plano de 5 km, 10 km ou meia.
-- O plano termina na semana anterior à prova.
+- Em uma prova salva, "Treinar para esta prova" cria um plano de 3 km a maratona.
+- O plano termina na semana anterior à prova. Na maratona com prova de quinta a domingo, vai até o dia da prova.
 - Se a prova está perto, a pessoa pode entrar no meio do plano, pulando no máximo um terço das semanas. Iniciante não pula semanas.
-- Sem tempo suficiente, o app diz isso e sugere distância menor ou outra prova. Não há plano para maratona.
+- Sem tempo suficiente, o app diz isso e sugere distância menor ou outra prova.

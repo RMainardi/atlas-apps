@@ -38,7 +38,7 @@ Altere os arquivos, envie de novo e aumente `versionName` e envie a nova tag, co
 O prefixo está em `atlas.config.json` (`packagePrefix`: `br.com.atlasia`). **Decida antes da primeira release pública**: se mudar depois, os testadores terão de desinstalar o app antigo e perderão os dados que não estiverem em backup.
 
 ## Aviso de versão nova (a partir da beta.50)
-O Saúde.ia instalado pelo site consulta, no máximo a cada 12 horas, para onde `releases/latest/download/atlas-saude.apk` aponta. Por isso o aviso só aparece depois que o APK foi mesmo publicado. Quem tem beta.49 ou anterior precisa atualizar à mão.
+O Saúde.ia instalado pelo site consulta, toda vez que abre e, ao voltar para ele, no máximo a cada 10 minutos (até a beta.57, a cada 12 horas), para onde `releases/latest/download/atlas-saude.apk` aponta. Por isso o aviso só aparece depois que o APK foi mesmo publicado. Quem tem beta.49 ou anterior precisa atualizar à mão.
 
 **Instalação dentro do app (a partir da beta.51).** Um toque em Atualizar baixa o APK da release, confere nome, versão e assinatura (`Updater.java`) e pede ao Android para instalar. Na primeira vez, o Android pede para liberar “Permitir desta fonte”. O Android sempre abre a janela de confirmação. Em Galaxy com o Bloqueador automático ligado, a Samsung não deixa atualizar apps baixados fora das lojas; o app explica isso quando a instalação é barrada. A beta.50 ainda abre o download no navegador, então a primeira atualização feita por dentro é a da beta.51 para a seguinte. A partir da beta.56, o app diz se a janela do Android foi fechada, se o Android bloqueou a instalação (por exemplo, pelo Play Protect) ou se ele a interrompeu sem dizer o motivo.
 

@@ -65,7 +65,7 @@ try:
   check(p.inner_text('#a64rec').startswith('● Gravando'),'painel mostra que a gravação continua')
   p.evaluate("a=>window.__svcPush(a)",R[240:])
   p.click('#nav90 .rec90');wait_js(p,"A64.state().pts.length>=300")
-  p.locator('#a64dlg [data-a64="finish"]').click()
+  p.locator('#a64dlg [data-a64="finish"]').click(delay=1000)
   a=p.evaluate("state.act64.acts.at(-1)")
   check(abs(a['dist']-(300-1)*2*1000/360)<40,f"distância final correta com app fechado no meio: {a['dist']} m")
   calls=[c[0] for c in p.evaluate('window.__calls')]
