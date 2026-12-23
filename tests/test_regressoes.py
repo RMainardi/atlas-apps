@@ -316,6 +316,37 @@ def calendario(b):
     check(not aceitou, 'coletor: recusa preço que não é número')
 
 
+def valores_inscricao(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    hoje = dt.date.today()
+    d = lambda n: (hoje + dt.timedelta(days=n)).isoformat()
+    dm = lambda n: (hoje + dt.timedelta(days=n)).strftime('%d/%m')
+    base = {'data': d(60), 'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste'}
+    org = {'origem': {'nome': 'Regulamento', 'url': 'https://exemplo.com/r.pdf'}, 'visto': d(-1), 'moeda': 'BRL'}
+    lote = lambda a, z: [{'fim': d(a), 'de': 200}, {'fim': d(z), 'de': 220, 'ate': 300}]
+    provas = {'versao': 1, 'atualizado': d(0), 'corridas': [
+        {**base, 'id': 'v1', 'nome': 'V1', 'preco': {**org, 'de': 200, 'taxa': True, 'lotes': lote(5, 30)}},
+        {**base, 'id': 'v2', 'nome': 'V2', 'preco': {**org, 'de': 200, 'lotes': lote(-5, 30)}},
+        {**base, 'id': 'v3', 'nome': 'V3', 'preco': {**org, 'de': 200, 'lotes': lote(-30, -5)}},
+        {**base, 'id': 'v4', 'nome': 'V4', 'preco': {**org, 'gratis': True}},
+        {**base, 'id': 'v5', 'nome': 'V5'},
+        {**base, 'id': 'v6', 'nome': 'V6', 'preco': {'de': 80, 'moeda': 'BRL', 'lotes': [{'fim': 'x', 'de': 1}], 'origem': {'nome': 'x', 'url': 'javascript:1'}}}]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=provas, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(d=>/Calendário/.test(d.querySelector('summary')?.textContent||''));d.open=true;d.dispatchEvent(new Event('toggle'))}")
+    until(p, "document.querySelectorAll('.rc81').length>=5")
+    p.evaluate("document.querySelector('#rmore81').click()")
+    until(p, "document.querySelectorAll('.rc81').length>=6")
+    t = {k: v.replace('\u00a0', ' ') for k, v in p.evaluate("Object.fromEntries([...document.querySelectorAll('.rc81')].map(x=>[x.dataset.r,x.querySelector('.rcp81').textContent]))").items()}
+    check('Inscrição: R$ 200,00 + taxa do site' in t['v1'] and f'Lote até {dm(5)}. Depois: de R$ 220,00 a R$ 300,00' in t['v1'], 'valores: mostra o lote de hoje, a taxa e o próximo lote')
+    check('de R$ 220,00 a R$ 300,00' in t['v2'] and '200,00' not in t['v2'], 'valores: o lote vira na data, sem baixar arquivo novo')
+    check(t['v3'].startswith('Último valor divulgado') and 'terminou' in t['v3'], 'valores: prazo vencido não aparece como preço atual')
+    check('gratuita' in t['v4'] and 'não encontrado' in t['v5'] and 'R$' not in t['v5'], 'valores: gratuita e sem valor encontrado, sem inventar preço')
+    check('a partir de R$ 80,00' in t['v6'] and p.evaluate("!document.querySelector('.rc81[data-r=v6] .rci81 a')&&document.querySelector('.rc81[data-r=v1] .rci81 a').href==='https://exemplo.com/r.pdf'"), 'valores: fonte com link; lote e link inválidos são descartados')
+    c.close()
+
+
 def distancia(b):
     c = b.new_context(viewport={'width': 320, 'height': 700})
     dia = (dt.date.today() + dt.timedelta(days=9)).isoformat()
@@ -1136,7 +1167,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

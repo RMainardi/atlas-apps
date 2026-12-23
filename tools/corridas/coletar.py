@@ -470,7 +470,11 @@ def validar(r):
         assert isinstance(preco, dict), r
         for k in ('de', 'ate'):
             v = preco.get(k)
-            assert v is None or (isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 100000), r
+            assert v is None or (isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 10_000_000), r
+        for l in preco.get('lotes', []):
+            assert set(l) <= {'fim', 'de', 'ate'} and dt.date.fromisoformat(l['fim']) and l['de'] > 0 and l.get('ate', l['de']) >= l['de'], r
+        if preco.get('origem'):
+            assert preco['origem'].get('nome') and ok_url(preco['origem'].get('url', '')) and dt.date.fromisoformat(preco['visto']), r
         assert preco.get('moeda') is None or re.fullmatch(r'[A-Z]{3}', str(preco['moeda'])), r
     if r.get('verificado'):
         dt.date.fromisoformat(r['verificado'])
@@ -483,6 +487,7 @@ def ok_url(u):
 
 RESULTADOS = ROOT / 'data/resultados.json'
 PERCURSOS = ROOT / 'data/percursos.json'
+VALORES = ROOT / 'data/valores.json'
 JANELA_RES = 60   # dias em que um resultado fica em “Resultados recentes”
 RE_RES = re.compile(r'<a\b[^>]*href=["\'](https://[^"\'#\s]{8,300})["\'][^>]*>(.{0,200}?)</a>', re.I | re.S)
 
@@ -642,6 +647,42 @@ def percursos(corridas):
     return n
 
 
+def lote_do_dia(preco, hoje):
+    """Lote que vale hoje; depois do último, fica o último (o app avisa que o prazo passou)."""
+    lotes = sorted(preco.get('lotes') or [], key=lambda l: l['fim'])
+    return next((l for l in lotes if l['fim'] >= hoje.isoformat()), lotes[-1] if lotes else None)
+
+
+def valores(corridas, hoje=None):
+    """Põe em cada prova o valor da inscrição achado pela MR (data/valores.json), sempre com a fonte e o dia em que foi visto.
+
+    Preço lido no próprio site oficial (JSON-LD) vale mais e não é trocado. Prova sem valor encontrado fica sem preço.
+    """
+    hoje = hoje or dt.date.today()
+    base = json.loads(BASE.read_text(encoding='utf-8'))
+    refs = {(norm(b['nome']), b['data']): b['ref'] for b in base['corridas'] if b.get('preco') and b.get('ref')}
+    itens = json.loads(VALORES.read_text(encoding='utf-8'))['valores'] if VALORES.exists() else []
+    n = 0
+    for r in corridas:
+        if (r.get('preco') or {}).get('fonte') != 'site oficial':
+            dia = dt.date.fromisoformat(r['data'])
+            for v in itens:  # a data pode mudar alguns dias; outra edição ou outra cidade não serve
+                if norm(v['prova']) == norm(r['nome']) and norm(v['cidade']) == norm(r.get('cidade')) and abs((dt.date.fromisoformat(v['data']) - dia).days) <= 45:
+                    r['preco'] = {**v['preco'], 'origem': v['fonte'], 'visto': v['visto']}
+                    l = lote_do_dia(r['preco'], hoje)
+                    if l:  # versões antigas do app leem só de/ate
+                        r['preco'].pop('ate', None)
+                        r['preco'].update({k: l[k] for k in ('de', 'ate') if k in l})
+                    break
+            else:
+                ref = refs.get((norm(r['nome']), r['data']))
+                if r.get('preco') and ref and ok_url(ref):
+                    r['preco'].update(origem={'nome': urllib.parse.urlsplit(ref).netloc.removeprefix('www.'), 'url': ref}, visto=base['revisado'])
+        validar(r)
+        n += bool(r.get('preco'))
+    return n
+
+
 def leva_tempo(antes, corridas):
     """A coleta refaz a lista; a previsão do tempo já buscada (tools/corridas/tempo.py) continua na mesma prova e na mesma data."""
     T = {(r['id'], r['data']): r['tempo'] for r in antes if r.get('tempo')}
@@ -656,7 +697,14 @@ def main():
     ap.add_argument('--offline', action='store_true')
     ap.add_argument('--hoje')
     ap.add_argument('--so-percursos', action='store_true', help='só troca os percursos no calendário atual, sem coletar')
+    ap.add_argument('--so-valores', action='store_true', help='só atualiza os valores das inscrições no calendário atual, sem coletar')
     a = ap.parse_args()
+    hoje = dt.date.fromisoformat(a.hoje) if a.hoje else None
+    if a.so_valores:
+        data = json.loads(OUT.read_text(encoding='utf-8'))
+        print(f"{valores(data['corridas'], hoje)} provas com valor")
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+        return
     if a.so_percursos:
         data = json.loads(OUT.read_text(encoding='utf-8'))
         for r in data['corridas']:
@@ -665,9 +713,10 @@ def main():
         OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
         return
     antes = json.loads(OUT.read_text(encoding='utf-8'))['corridas'] if OUT.exists() else []
-    data, log = coletar(a.offline, dt.date.fromisoformat(a.hoje) if a.hoje else None)
+    data, log = coletar(a.offline, hoje)
     leva_tempo(antes, data['corridas'])
     print(f"{percursos(data['corridas'])} percursos")
+    print(f"{valores(data['corridas'], hoje)} provas com valor")
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"{len(data['corridas'])} corridas · fontes: " + '; '.join(f"{f['nome']}={f['qtd']}{'' if f['ok'] else ' (ERRO)'}" for f in data['fontes']))
     for l in log:
