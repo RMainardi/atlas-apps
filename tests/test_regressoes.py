@@ -259,6 +259,43 @@ def relatar(b):
     c.close()
 
 
+
+def conjunto(b):
+    """Revisão de conjunto: menos coisas ao mesmo tempo na tela, sem tirar nenhuma função."""
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.reg\"]').click()}")
+    check(p.evaluate("!document.getElementById('dash55').checkVisibility()&&document.getElementById('atlas-empty').checkVisibility()&&[...document.querySelectorAll('main button')].filter(e=>e.checkVisibility()&&/Registrar atividade/.test(e.textContent)).length===1"), 'conjunto: Registros vazio mostra um caminho só, sem zeros')
+    p.evaluate("()=>{NAV90.go('inicio');document.querySelector('[data-s101=\"inicio.ativ\"]').click()}")
+    check(p.evaluate("!document.getElementById('a64all').checkVisibility()"), 'conjunto: sem atividades, não oferece Ver tudo')
+    p.evaluate("NAV90.go('provas')")
+    until(p, "[...document.querySelectorAll('.rca81')].some(e=>e.checkVisibility())")
+    r = p.evaluate("[...document.querySelectorAll('.rc81')].filter(e=>e.checkVisibility()).map(e=>[new Set([...e.querySelectorAll('.rca81 button')].map(x=>Math.round(x.getBoundingClientRect().top))).size,e.querySelectorAll('.rcf81').length,Math.max(...[...e.querySelectorAll('.rca81 button,.bt107')].map(x=>x.getBoundingClientRect().right))<=e.getBoundingClientRect().right])")
+    check(r and all(x == [1, 1, True] for x in r), f'conjunto: botões da prova em uma linha só, dentro do cartão, e a fonte continua lá {[x for x in r if x != [1, 1, True]]}')
+    p.click('#nav90 .rec90')
+    check(p.evaluate("['a64voice','av91','vz117','ap93'].every(i=>document.getElementById(i)&&!document.getElementById(i).checkVisibility())&&document.getElementById('vq113').checkVisibility()"), 'conjunto: voz, pausa e água recolhidas; a hora de voltar continua à vista')
+    check(p.inner_text('#oe121') == 'voz a cada km', 'conjunto: o grupo diz como está sem precisar abrir')
+    p.click('#op121>summary')
+    p.check('#ap93')
+    p.select_option('#av91', '500')
+    check(p.inner_text('#oe121') == 'voz a cada 500 m, pausa sozinho', 'conjunto: o resumo acompanha a escolha')
+    p.uncheck('#a64voice')
+    check(p.inner_text('#oe121') == 'sem voz, pausa sozinho', 'conjunto: o resumo avisa quando a voz está desligada')
+    check(not p.evaluate(AUDIT), 'conjunto: Nova atividade passa na auditoria')
+    ordem = "[...document.querySelectorAll('#a64body h3')].map(e=>e.textContent)"
+    antes = p.evaluate("()=>{A64.resetNav();WO69.hub();return " + ordem + "}")
+    depois = p.evaluate("()=>{mutate(s=>{s.wo69={custom:[{...WO69.buildCustom({name:'Tiros',sport:'run',wu:5,rep:4,by:'time',v:60,rest:60,cd:5,pace:'5:00',zone:''}),id:'x'}],plan:null}});A64.resetNav();WO69.hub();return " + ordem + "}")
+    check(antes.index('Treinos prontos') < antes.index('Meus treinos') and depois.index('Meus treinos') < depois.index('Treinos prontos'), 'conjunto: quem montou treinos vê os seus primeiro')
+    check(p.evaluate("['[data-a69=new]','[data-t114=cola]','[data-t114=semana]','[data-a73=pred]','[data-a69=voice]'].every(q=>document.querySelector('#a64body '+q))"), 'conjunto: nenhuma função saiu de Treinos e planos')
+    # a volta na pista usa o processador: roda uma vez por abertura do app
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('inicio');document.querySelector('[data-s101=\"inicio.hoje\"]').click()}")
+    until(p, "document.body.classList.contains('deu121')", 12)
+    p.evaluate("()=>{NAV90.go('voce');NAV90.go('inicio')}")
+    p.wait_for_timeout(200)
+    check(p.evaluate("!document.getAnimations().some(a=>a.animationName==='lap89')"), 'conjunto: a animação da pista não recomeça a cada volta ao Início')
+    c.close()
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -1067,6 +1104,7 @@ def agua(b):
     p = begin(goto(c, SAUDE + '#gravar'))
     until(p, "document.querySelector('dialog[open] #a64title')?.textContent==='Nova atividade'")
     check(p.evaluate("location.hash===''&&!A64.state()"), 'atalho: abre a escolha da atividade depois dos termos e não começa a gravar sozinho')
+    p.click('#op121>summary')
     p.locator('.ag108 summary').click()
     p.select_option('#aga108', '30')
     p.select_option('#agg108', '45')
@@ -1743,6 +1781,7 @@ def voz_escolha(b):
     check(len(antes) == 1 and re.fullmatch(r'1 quilômetro\. Ritmo \d+ minutos e \d+ segundos\.', antes[0]), f'voz: sem escolha, a frase de sempre {antes}')
     p.evaluate("()=>{if(A64.state())A64.finishRec();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
     p.click('#nav90 .rec90')
+    p.click('#op121>summary')
     p.click('#vz117 summary')
     check(p.evaluate("[...document.querySelectorAll('[data-vz117]:checked')].map(x=>x.dataset.vz117).join()") == 'dist,km', 'voz: a tela começa com o que já era falado')
     for k in ('tempo', 'medio', 'fc'):
@@ -2349,7 +2388,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
