@@ -2933,7 +2933,36 @@ def letra_grande(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande]
+def tela_atividade(b):
+    """Tela de uma atividade: compartilhar à mão, só números que existem e convite do clima só quando ele ainda serve."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__w=[];Object.assign(window.AtlasNative,{weather:(id,a,o)=>__w.push(id),speak:()=>{},vibrate:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,L=t=>Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,t+i*2000,50]);
+      A64.saveAct({...A64.buildAct(L(Date.now()-9e8),{sport:'run',name:'Antiga',src:'gps'}),id:'velha'});A64.saveAct({...A64.buildAct(L(Date.now()-9e5),{sport:'run',name:'Agora',src:'gps'}),id:'nova'});
+      A64.saveAct({id:'yoga',sport:'yoga',name:'Yoga',start:'2026-12-01T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:1800,elapsed:1800,gain:0,splits:[],best:{}})}""")
+    cel = "[...document.querySelectorAll('#a64body .a64-stats small')].map(e=>e.textContent)"
+    p.evaluate("A64.detail('velha')")
+    check('Distância' in p.evaluate(cel) and 'Esforço' not in p.evaluate(cel) and p.locator('#wx87').count() == 0, 'atividade: a antiga não convida para o clima nem mostra esforço vazio')
+    check(p.evaluate("""(()=>{const s=document.querySelectorAll('#a64body [data-a64=share]'),y=s[0].getBoundingClientRect();return s.length===1&&y.height>=44&&!!(s[0].compareDocumentPosition(document.querySelector('.a64-splits'))&4)&&document.querySelector('#a64dlg').scrollWidth<=320})()"""), 'atividade: Compartilhar logo depois dos números, uma vez só')
+    p.evaluate("()=>{A64.resetNav();A64.detail('yoga')}")
+    check(p.evaluate(cel) == ['Tempo em movimento', 'Tempo total'], f'atividade: sem distância, só os tempos {p.evaluate(cel)}')
+    p.evaluate("()=>{A64.resetNav();A64.detail('nova')}")
+    p.locator('[data-fe93]').first.click()
+    check(p.evaluate(cel).count('Esforço') == 1, 'atividade: responder "Como foi?" mostra o esforço')
+    check('MET Norway' in p.inner_text('#wx87') and p.evaluate("[...document.querySelectorAll('#wx87 button')].every(e=>e.getBoundingClientRect().height>=44)") and p.evaluate('__w.length') == 0, 'clima: o convite aparece na que acabou de terminar e nada é enviado antes')
+    p.click('[data-w87=nao]')
+    p.evaluate("()=>{A64.resetNav();A64.detail('nova')}")
+    check(p.locator('#wx87').count() == 0 and not p.evaluate('state.wx87?.on'), 'clima: "Agora não" vale para as próximas')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    t = p.locator('#wxp87').text_content()
+    check('MET Norway' in t and 'localização aproximada' in t and p.locator('#wxp87 [data-w87=on]').count() == 1, 'clima: dá para ativar em Dados e backup, com a mesma explicação')
+    p.locator('#wxp87 [data-w87=on]').evaluate('e=>e.click()')
+    check(p.evaluate('state.wx87.on') and p.locator('#wxp87 [data-w87=off]').count() == 1, 'clima: ativar por ali funciona e mostra Desativar')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
