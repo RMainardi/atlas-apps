@@ -69,6 +69,15 @@ O corredor toca em **Ver percurso e subidas** e encontra tudo pronto: desenho co
 - **Privacidade:** o app só lê o mesmo arquivo público do calendário e não consulta serviço de mapa. O Google Maps só abre se a pessoa tocar, e recebe apenas os pontos da prova.
 - **Créditos:** mapa © colaboradores do OpenStreetMap (ODbL); altitude SRTM.
 
+## Valores das inscrições
+O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e quanto passa a custar depois. Em **Valores e como se inscrever** estão os detalhes, a fonte (com link) e o dia em que o valor foi visto.
+- **Onde ficam:** `data/valores.json`, preenchido à mão a partir do regulamento, da página de inscrição ou de quem divulgou o preço. Todo item tem `fonte` e `visto`.
+- **Lotes:** quando a fonte informa as datas, entram em `lotes` (`fim`, `de`, `ate`). O app troca de lote sozinho no dia certo. Depois do último prazo, mostra "Último valor divulgado".
+- **Sem invenção:** prova sem valor encontrado diz "valor não encontrado". Preço de edição anterior não entra como se fosse da próxima.
+- **Campos:** `taxa` (a plataforma cobra taxa à parte), `unico` (preço único, sem "a partir de") e `gratis`.
+- **Levar ao app:** `python tools/corridas/coletar.py --so-valores` junta ao calendário atual. A coleta semanal também junta. Valor novo chega sem APK novo.
+- **Prioridade:** o preço lido pelo coletor no próprio site oficial (JSON-LD) não é trocado pelo da lista.
+
 ## Divulgar uma prova (organizadores, sem login)
 1. No app: Calendário → “Divulgar uma prova”. O organizador preenche os dados e o app prepara um e-mail para atlas.ecossistema@gmail.com com um código `ATLAS-PROVA:…`. O envio é feito pelo próprio organizador.
 2. No computador: `python3 tools/corridas/aprovar.py --ver "<texto do e-mail>"` mostra a prova. Depois de conferir no site ou com o organizador, rode sem `--ver` para gravar em `data/corridas_enviadas.json`. A ferramenta descarta links inválidos e o contato, e recusa município fora da lista do IBGE.
