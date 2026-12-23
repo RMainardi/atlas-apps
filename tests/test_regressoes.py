@@ -296,6 +296,42 @@ def conjunto(b):
     c.close()
 
 
+
+def widget(b):
+    """Widget da tela inicial: só tempo, quantidade e próximo treino saem para o Android, e só quando há um widget."""
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    c.add_init_script("""window.__w={on:false,sent:[],pin:0,clear:0};window.AtlasWidget={supported:()=>true,active:()=>__w.on,canPin:()=>true,
+      pin:()=>{__w.pin++;return true},update:j=>__w.sent.push(j),clear:()=>{__w.clear++}}""")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);
+      const o=A64.buildAct(L,{sport:'run',name:'Corrida secreta',src:'gps'});A64.saveAct(o);const q=JSON.parse(JSON.stringify(o));delete q.ll;
+      const a=(id,n,min)=>({...q,id,src:'manual',start:shift(today(),-n)+'T07:00:00',moving:min*60,elapsed:min*60,hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});
+      mutate(s=>{s.act64.acts=[a('w1',0,30),a('w2',6,31),a('w3',7,50)];
+      s.wo69={custom:[],plan:{id:'5kr',start:today(),dow:[1,3,5],manual:{},skip:{}}}})}""")
+    p.wait_for_timeout(1200)
+    check(p.evaluate('__w.sent.length') == 0, 'widget: sem widget na tela inicial, nada é enviado ao Android')
+    p.evaluate("()=>{__w.on=true;render()}")
+    until(p, '__w.sent.length>0')
+    r = json.loads(p.evaluate('__w.sent.at(-1)'))
+    check(sorted(r) == ['dias', 'prox'] and all(sorted(d) == ['d', 'm', 'n', 's'] for d in r['dias']) and sorted(r['prox']) == ['d', 'n'], f'widget: só os campos combinados saem {r}')
+    check(sum(d['s'] for d in r['dias']) == 61 * 60 and sum(d['n'] for d in r['dias']) == 2, 'widget: soma só os últimos 7 dias, contando hoje')
+    check(p.evaluate("document.querySelector('#summary strong').textContent") == '1 h 1 min', 'widget: a conta é a mesma do Início')
+    check(r['prox']['n'] == p.evaluate('WO69.planState(state).next.name') and not any(t in json.dumps(r) for t in ('secret', '151', '178', '2400', 'peso')), 'widget: próximo treino do plano, sem nome de atividade, batimentos nem distância')
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg122').open=true}")
+    check(p.evaluate("document.getElementById('wb122').hidden&&/já está/.test(document.getElementById('wt122').textContent)"), 'widget: com ele na tela inicial, o Perfil não oferece de novo')
+    p.evaluate("()=>{__w.on=false;WG122.manda()}")
+    until(p, "!document.getElementById('wb122').hidden")
+    check('Quem pegar o seu celular pode ver' in p.inner_text('#wg122') and not p.evaluate(AUDIT), 'widget: o Perfil avisa o que fica à vista e passa na auditoria')
+    p.click('#wb122')
+    check(p.evaluate('__w.pin') == 1, 'widget: o botão pede ao Android para colocar')
+    c.close()
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    p = begin(goto(c, SAUDE))
+    p.wait_for_timeout(1000)
+    check(p.locator('#wg122').count() == 0, 'widget: no navegador, o cartão não aparece')
+    c.close()
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -2388,7 +2424,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, widget]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

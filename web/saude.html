@@ -3123,4 +3123,19 @@ const V='html body.nav90[data-t=voce]',R=':not(#_):not(#_):not(#_)',st=document.
 #op121{margin:12px 0;border:1px solid var(--mr-line);border-radius:14px;padding:0 12px}#op121>summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:6px 0;list-style:none;cursor:pointer}#op121>summary::-webkit-details-marker{display:none}#op121>summary b{flex:1 1 auto}#op121>summary span{font-size:14px;color:var(--mr-soft)}#op121>summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}#op121[open]>summary::after{transform:rotate(225deg)}#op121[open]{padding-bottom:12px}
 html body.mr88 .rc81 :is(.rca81,.bt107){margin-left:-56px;width:calc(100% + 56px)}html body.mr88 .rc81 .rca81 button{padding-left:6px;padding-right:6px}html body.mr88 .rc81 .rca81{flex-wrap:nowrap}html body.mr88 .rc81 .rca81 .primary{flex:1 1 0;min-width:min-content;white-space:normal}html body.mr88 .rc81 .bt107{min-height:44px;margin-top:4px;padding:8px 10px;font-size:14px}
 .ac121{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ac121 button{flex:1 1 calc(50% - 4px);min-width:min-content;min-height:44px;margin:0}`;document.head.append(st)})();
+// Ciclo 122 — widget da tela inicial do Android. Fica à vista de quem pega o celular: só vão o tempo e a quantidade de atividades
+// dos últimos 7 dias (a mesma conta do Início) e o nome e o dia do próximo treino do plano. Sem widget na tela inicial, nada é calculado nem enviado.
+(function(){const N=window.AtlasWidget;if(!N?.supported?.())return;const $=id=>document.getElementById(id);
+function resumo(){const D={},t=today(),soma=(d,s,m)=>{const x=D[d]||(D[d]={d,s:0,m:0,n:0});x.s+=s;x.m+=m;x.n++};const de=shift(t,-6);
+ for(const r of state.rows)if(r.date>=de&&r.date<=t)soma(r.date,0,+r.minutes||0);
+ for(const a of state.act64?.acts||[]){const d=a.start.slice(0,10);if(d>=de&&d<=t&&MOD84.show(a.sport))soma(d,Math.round(a.moving||0),0)}
+ const p=WO69.planState(state)?.next;return JSON.stringify({dias:Object.values(D).sort((a,b)=>a.d<b.d?-1:1),prox:p?{d:p.date,n:String(p.name).slice(0,60)}:null})}
+let vez=0;function manda(){clearTimeout(vez);vez=setTimeout(()=>{try{if(!document.body.classList.contains('atlas-locked')&&N.active())N.update(resumo())}catch(e){console.error('widget122',e)}cartao()},800)}
+function cartao(){const m=document.querySelector('main');if(!m)return;let c=$('wg122');if(!c){c=document.createElement('details');c.id='wg122';c.className='card';c.innerHTML='<summary>Widget na tela inicial</summary><p>Mostra o tempo de atividade dos últimos 7 dias, o próximo treino do plano e um botão para gravar.</p><p class="muted">Quem pegar o seu celular pode ver isso. Peso, batimentos, objetivo e trajeto nunca aparecem. Se o app pede digital ou PIN para abrir, o widget mostra só o botão.</p><p id="wt122" role="status"></p><button type="button" id="wb122" class="primary">Colocar na tela inicial</button>';
+  c.querySelector('button').onclick=()=>{if(!N.pin())$('wt122').textContent=COMO};m.append(c)}
+ const on=N.active(),b=$('wb122'),t=on?'O widget já está na tela inicial.':N.canPin()?'':COMO;b.hidden=on||!N.canPin();if($('wt122').textContent!==t)$('wt122').textContent=t}
+const COMO='Segure um espaço vazio da tela inicial, toque em Widgets e procure Saúde.ia.';
+{const r=render;render=function(){r.apply(this,arguments);manda()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)manda()});
+window.WG122={resumo,manda};manda()})();
 </script></body></html>
