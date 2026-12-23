@@ -1305,6 +1305,43 @@ def corrida_longa(b):
     c.close()
 
 
+def hora_volta(b):
+    """Hora de voltar: chama na hora, repete duas vezes, deixa a mensagem pronta e nada sai sem a pessoa enviar."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "Object.assign(window.AtlasNative,{speak:t=>window.__calls.push('fala:'+t),vibrate:()=>{},keepScreenOn:()=>{},returnAlarm:at=>window.__calls.push('alarme:'+at),shareText:t=>window.__calls.push('msg:'+t)});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.VT113')
+    conta = "k=>window.__calls.filter(x=>x.startsWith(k)).length"
+    p.click('#nav90 .rec90')
+    p.select_option('#vq113', '60')
+    check('190 ou 192' in p.inner_text('#va113') and 'só sai quando você envia' in p.inner_text('#va113'), 'volta: ao marcar, a tela diz que o app não avisa ninguém sozinho')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, 'VT113.v()')
+    falta = p.evaluate('VT113.v().at-Date.now()') / 60000
+    check(59 < falta <= 60 and p.evaluate(conta, 'alarme:') == 1 and p.locator('#vp113').count() == 0, f'volta: alarme marcado para daqui a 1 hora {falta:.1f}')
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 60000, 20))
+    until(p, 'A64.state().pts.length===20')
+    r = p.evaluate("()=>{const o=[],n=()=>window.__calls.filter(x=>x.startsWith('fala:Passou')).length;for(const m of [-1,0,1,5,6,10,15,60]){VT113.v().at=Date.now()-m*60000-(m<0?0:50);VT113.confere();VT113.confere();o.push(n())}return o}")
+    check(r == [0, 1, 1, 2, 2, 3, 3, 3], f'volta: chama na hora e só mais duas vezes {r}')
+    check(p.locator('#vp113').is_visible() and p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('#vp113 button')].every(e=>e.getBoundingClientRect().height>=44)"), 'volta: aviso na tela cabe em 320 px, com alvos de 44 px')
+    check(p.evaluate(conta, 'msg:') == 0, 'volta: nenhuma mensagem sai sozinha')
+    p.evaluate("document.querySelector('[data-v113=msg]').click()")
+    m = p.evaluate("window.__calls.find(x=>x.startsWith('msg:'))")
+    check('maps.google.com/?q=-29.67' in m and 'ainda estou na rua' in m and not re.search('socorro|resgate|polícia', m), f'volta: mensagem com a última localização, sem prometer socorro: {m}')
+    p.evaluate('VT113.v().n=1;localStorage.setItem("atlas.mr.volta113",JSON.stringify(VT113.v()));A64.store();atlasShell.flush()')
+    p.wait_for_timeout(300)
+    p.reload()
+    until(p, 'window.VT113&&window.A64.state()')
+    check(p.evaluate('!!VT113.v()&&VT113.v().t0===A64.state().t0'), 'volta: alarme continua se o app for fechado no meio da corrida')
+    until(p, "document.getElementById('vp113')")
+    p.evaluate("document.querySelector('[data-v113=mais]').click()")
+    check(14 < p.evaluate('VT113.v().at-Date.now()') / 60000 <= 15 and p.locator('#vp113').count() == 0, 'volta: “Mais 15 minutos” adia e tira o aviso')
+    p.evaluate('window.__calls.length=0;A64.finishRec()')
+    until(p, '!VT113.v()&&window.__calls.includes("alarme:0")')
+    check(True, 'volta: concluir a atividade desliga o alarme')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -1504,7 +1541,7 @@ def locais(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

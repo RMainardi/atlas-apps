@@ -690,6 +690,13 @@ public class MainActivity extends Activity {
             ReminderReceiver.schedule(MainActivity.this, json);
         }
 
+        /** Hora de voltar (Saúde.ia): aviso com som mesmo se a página tiver parado. at = 0 cancela. */
+        @JavascriptInterface
+        public void returnAlarm(double at, String title, String body) {
+            if (!gpsAllowedApp()) return;
+            ReminderReceiver.returnAlarm(MainActivity.this, (long) at, title, body);
+        }
+
         @JavascriptInterface
         public void requestNotificationPermission() {
             runOnUiThread(() -> {

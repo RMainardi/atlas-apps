@@ -2453,6 +2453,36 @@ X.hooks.feed.push((r,s)=>{const l=r.lg110;if(!l||l.f||fora(r)||s.dist<l.lim)retu
 X.hooks.live.push(r=>{const l=r.lg110,on=l?.f&&!fora(r),b=$('lg110');if(!on)return b?.remove();if(!b)$('a64wo')?.insertAdjacentHTML('afterend',`<p id="lg110" class="lg110" role="note">${texto(l.max)}</p>`)});
 const st=document.createElement('style');st.textContent=`html body.mr88 .lg110{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--mr-tint);color:var(--mr-text);font-size:16px;line-height:1.4}`;document.head.append(st);
 window.LG110={teto,texto}})();
+// Ciclo 113 — hora de voltar: a pessoa marca quando pretende voltar; se passar, o celular chama e deixa a mensagem pronta.
+// Nada sai sozinho: quem envia é a pessoa, pelo WhatsApp. Não é serviço de socorro, e a tela diz isso.
+(function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id),K='atlas.mr.volta113',MIN=[30,45,60,90,120,180,240],REP=5*6e4;
+const N=()=>window.AtlasNative,hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),dur=m=>m<60?`${m} minutos`:`${Math.floor(m/60)} hora${m>=120?'s':''}${m%60?` e ${m%60}`:''}`;
+// guardado à parte, preso à gravação por t0: {t0, at: hora de voltar, n: quantas vezes já chamou}
+let V=null;try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&isFinite(v.t0)&&isFinite(v.at)&&v.at>0)V={t0:+v.t0,at:+v.at,n:+v.n||0}}catch{}
+const keep=()=>{try{V?localStorage.setItem(K,JSON.stringify(V)):localStorage.removeItem(K)}catch{}};
+const nativo=at=>{try{N()?.returnAlarm?.(at,'Passou da hora de voltar','Toque para avisar alguém, pedir mais tempo ou desligar o alarme.')}catch{}};
+function marca(at){const r=X.state();if(!r)return;V=at?{t0:r.t0,at,n:0}:null;keep();nativo(at||0);if(at)try{N()?.requestNotificationPermission?.()}catch{}pinta()}
+const meu=r=>V&&r&&V.t0===r.t0?V:null;
+function texto(r=X.state()){const f=r?.fix,v=meu(r);return `Eu tinha marcado de voltar da atividade${v?` às ${hm(v.at)}`:''} e ainda estou na rua.${f?` Minha localização às ${hm(f[2])}: https://maps.google.com/?q=${(+f[0]).toFixed(5)},${(+f[1]).toFixed(5)}`:''} Tente falar comigo.`}
+function envia(){const t=texto(),n=N();if(n?.shareText){n.shareText(t,true);return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
+// chama na hora, 5 e 10 minutos depois; em seguida fica só na tela. Quem abre o app pela notificação cai na gravação (uma vez).
+let abriu=0;
+function confere(){const r=X.state();if(!r){if(V){V=null;keep();nativo(0)}return}const v=meu(r);if(!v)return;const d=Date.now()-v.at;if(d<0){abriu=0;return}if(!abriu&&!document.hidden&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('atlas-locked')){abriu=1;$('a64rec')?.click()}const n=Math.min(3,Math.floor(d/REP)+1);if(n<=v.n)return;v.n=n;keep();X.buzz([400,200,400,200,400]);X.say('Passou da hora que você marcou para voltar. Se quiser avisar alguém, a mensagem está pronta na tela.');pinta()}
+const AV='O app não avisa ninguém sozinho: a mensagem só sai quando você envia. Não é serviço de socorro. Em emergência, ligue 190 ou 192.';
+const ops=v=>`<option value="">${v?'Desligar o alarme':'Sem alarme'}</option>${v?`<option value="x" selected>Voltar às ${hm(v.at)}</option>`:''}${MIN.map(m=>`<option value="${m}">Daqui a ${dur(m)}</option>`).join('')}`;
+function pinta(){const r=X.state(),live=$('a64wo'),b=$('vt113'),p=$('vp113');if(!r||!live){return}const v=meu(r),passou=!!v&&Date.now()>=v.at,k=v?v.at:0;
+ if(passou&&!p)live.insertAdjacentHTML('afterend',`<div id="vp113" class="vp113" role="alert"><b>Passou da hora de voltar (${hm(v.at)})</b><p>${AV}</p><button type="button" class="primary" data-v113="msg">Mandar mensagem no WhatsApp</button><div class="a64-row"><button type="button" data-v113="mais">Mais 15 minutos</button><button type="button" data-v113="off">Estou bem, desligar</button></div></div>`);else if(!passou)p?.remove();
+ if(b){if(b.dataset.k!==String(k)){b.dataset.k=k;$('vs113').innerHTML=ops(v)}return}
+ document.querySelector('#a64body [data-a64=safety]')?.insertAdjacentHTML('afterend',`<div id="vt113" class="vt113" data-k="${k}"><label for="vs113">Hora de voltar</label><select id="vs113">${ops(v)}</select></div>`)}
+X.hooks.live.push(pinta);
+X.hooks.pick.push(()=>{if(!$('vq113'))document.querySelector('#a64body .a64-note')?.insertAdjacentHTML('beforebegin',`<div class="vt113"><label for="vq113">Hora de voltar</label><select id="vq113">${ops(null)}</select></div><p id="va113" class="muted a64-small" hidden>Se passar da hora, o celular chama e deixa uma mensagem pronta para você mandar a alguém. ${AV}</p>`)});
+X.hooks.start.push(r=>{if(V&&V.t0!==r.t0){V=null;keep();nativo(0)}const q=$('vq113'),m=q?.closest('dialog')?.open?+q.value:0;if(m)setTimeout(()=>{if(X.state()===r)marca(Date.now()+m*6e4)},0)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='vq113')$('va113').hidden=!t.value;else if(t.id==='vs113'&&t.value!=='x')marca(t.value?Date.now()+t.value*6e4:0)});
+document.addEventListener('click',e=>{const k=e.target.closest?.('[data-v113]')?.dataset.v113;if(!k)return;if(k==='msg')envia();else marca(k==='mais'?Date.now()+15*6e4:0)});
+const sh=window.atlasShell=window.atlasShell||{},tk=sh.onGpsTick;sh.onGpsTick=()=>{tk?.();try{confere()}catch(e){console.error('volta113',e)}};
+setTimeout(()=>setInterval(()=>{try{confere()}catch(e){console.error('volta113',e)}},1000),1000);
+const st=document.createElement('style');st.textContent=`.vt113{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}.vt113 label{margin:0;flex:none}html body.mr88 .vt113 select{flex:1;min-width:0;max-width:240px;min-height:48px;margin:0;background:var(--mr-tint);color:var(--mr-text)}html body.mr88 .vp113{margin:0 0 12px;padding:14px;border-radius:16px;background:var(--mr-tint);color:var(--mr-text);text-align:left;display:grid;gap:10px}.vp113 b{font-size:20px;line-height:1.2}.vp113 p{margin:0;font-size:14.5px;line-height:1.4}html body.mr88 .vp113 button{min-height:52px}`;document.head.append(st);
+window.VT113={texto,confere,marca,v:()=>V}})();
 // Ciclo 108 — água e gel por voz nos treinos longos, recuperação depois da prova e atalho do ícone do app (Android). Tudo no aparelho.
 (function(){const X=window.A64,R=window.RUN81,DD=window.DIA94;if(!X||!R||!DD)return;const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
