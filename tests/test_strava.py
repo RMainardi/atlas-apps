@@ -109,7 +109,6 @@ def abre_app(c):
     for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
         cb.check()
     p.get_by_role('button', name='Concordo e quero continuar').click()
-    p.locator('#atlas-overlay button', has_text='Começar').click()
     until(p, "typeof mutate==='function'&&window.ST113")
     p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'run',obj:'prova',lvl:'ama'},{sp:'ride',obj:'saude',lvl:'ama'}]}})")
     return p

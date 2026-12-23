@@ -63,8 +63,9 @@ def begin(p):
     for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
         cb.check()
     p.get_by_role('button', name='Concordo e quero continuar').click()
-    p.locator('#atlas-overlay button', has_text='Começar').click()
     until(p, "typeof mutate==='function'")
+    if p.locator('#atlas-overlay button', has_text='Começar').is_visible():  # o Saúde.ia não mostra a tela de dicas
+        p.locator('#atlas-overlay button', has_text='Começar').click()
     return p
 
 
@@ -1642,6 +1643,144 @@ def treino_link(b):
     c.close()
 
 
+def semana_link(b):
+    """Semana de treinos em um só link: cabe no WhatsApp, a pessoa vê tudo e escolhe o que salvar."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 700})
+    p.evaluate("""()=>{window.__zap=[];AtlasNative.shareText=(t,w)=>__zap.push([t,w]);mutate(s=>{s.wo69={custom:[{...WO69.buildCustom({name:'Subida <i>forte</i>',sport:'run',wu:15,rep:10,by:'time',v:60,rest:120,cd:10,pace:'4:30',zone:'3'}),id:'sub'}],plan:null}});A64.resetNav();document.querySelector('[data-a69=hub]').click()}""")
+    p.locator('[data-t114=semana]').click()
+    p.locator('[data-t114=confere]').click()
+    check('pelo menos um' in p.inner_text('#a64msg'), 'semana por link: vazia não segue')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'semana por link: montagem acessível e sem rolagem lateral em 320px')
+    p.fill('#ns114', 'Semana 3')
+    p.select_option('#d1141', 'my:sub')
+    p.select_option('#d1143', 'tpl:t800')
+    p.select_option('#d1146', 'tpl:tempo20')
+    p.locator('[data-t114=confere]').click()
+    check(p.locator('.cd114').count() == 3 and 'Terça: Subida <i>forte</i>' in p.inner_text('#a64body') and p.locator('.cd114 i:not(svg *)').count() == 0, 'semana por link: mostra os treinos antes de enviar')
+    p.locator('#a64dlg .a64-back').click()
+    check(p.input_value('#d1141') == 'my:sub' and p.input_value('#ns114') == 'Semana 3', 'semana por link: voltar mantém as escolhas')
+    p.locator('[data-t114=confere]').click()
+    p.locator('[data-t114=whatsem]').click()
+    msg, zap = p.evaluate('__zap[0]')
+    cod = msg.rsplit('#t=', 1)[1]
+    dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    check(zap and '• Terça: Subida' in msg and dados[0] == 2 and dados[1] == 'Semana 3' and [(x[0], x[1], len(x)) for x in dados[2]] == [(1, 'Subida <i>forte</i>', 4), (3, 'Tiros 5 × 800 m', 4), (6, 'Ritmo forte 20 min', 4)], f'semana por link: só nomes, dias, esporte e etapas {dados}')
+    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://rmainardi.github.io/atlas-apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
+    check(tam <= 2000, f'semana por link: sete treinos com nome longo, ritmo e zona cabem no link ({tam} caracteres)')
+    check(p.evaluate("""()=>{const steps=Array.from({length:40},()=>({k:'run',by:'time',v:600,p:[290,310]}));try{TR114.codeSem({name:'x',dias:[0,1,2,3,4,5,6].map(dia=>({dia,name:'x',sport:'run',steps}))});return false}catch(e){return /grande demais/.test(e.message)}}"""), 'semana por link: grande demais é avisada antes de enviar')
+
+    faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+    e, dia = [[4, 0, 600]], lambda n, *r: [n, 'x', 0, [[4, 0, 600]], *r]
+    ruins = [[2, 'x', []], [2, 'x', [dia(1), dia(1)]], [2, 'x', [dia(3), dia(1)]], [2, 'x', [dia(7)]], [2, 'x', [dia(-1)]], [2, 'x', [dia('1')]], [2, 'x', [dia(0, 1)]], [2, 'x', [dia(0), [1, 'x', 0, [[4, 0, 10**9]]]]],
+             [2, '  ', [dia(0)]], [2, 'x', [dia(0)], 1], [2, 'x', {'0': dia(0)}], [2, 'x', [None]], [2, 'x', [[0, 'x', 5, e]]], [2, 'x', [dia(i) for i in range(7)] + [dia(8)]]]
+    r = [p.evaluate('c=>TR114.readSem(c)||TR114.read(c)', faz(x)) for x in ruins]
+    check(not any(r), f'semana por link: recusa {len(ruins)} links adulterados')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([3, 'x', []]) + "'}")
+    until(p, "document.getElementById('a64body').textContent.includes('versão mais nova')")
+    check(True, 'semana por link: link de versão futura pede para atualizar')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+
+    p.evaluate("()=>{location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Semana recebida'")
+    check(p.locator('.cd114 .st69').count() == 3 and p.locator('.av69').count() == 1 and p.evaluate('state.wo69.custom.length===1'), 'semana por link: mostra todas as etapas e não salva nada sozinha')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'semana por link: conferência acessível e sem rolagem lateral em 320px')
+    for x in p.locator('.cd114 input').all():
+        x.uncheck()
+    check(p.locator('[data-t114=salvasem]').is_disabled(), 'semana por link: sem nada marcado, não salva')
+    p.locator('.cd114 input').nth(0).check()
+    p.locator('.cd114 input').nth(2).check()
+    check(p.inner_text('[data-t114=salvasem]') == 'Salvar 2 treinos', 'semana por link: o botão diz quantos serão salvos')
+    p.locator('[data-t114=salvasem]').click()
+    check(p.evaluate("state.wo69.custom.map(x=>x.name)") == ['Subida <i>forte</i>', 'Ter: Subida <i>forte</i>', 'Dom: Ritmo forte 20 min'] and '2 treinos salvos' in p.inner_text('#a64msg'), 'semana por link: salva só os escolhidos, com o dia no nome')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Semana recebida'")
+    check(p.locator('.cd114 input').count() == 1, 'semana por link: abrir de novo não oferece o que já foi salvo')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{while(s.wo69.custom.length<49)s.wo69.custom.push({...s.wo69.custom[0],id:'x'+s.wo69.custom.length})});location.hash='#treino=" + faz([2, 'x', [dia(0), dia(1)]]) + "'}")
+    p.locator('[data-t114=salvasem]').click()
+    check('Só cabe mais 1' in p.inner_text('#a64msg') and p.evaluate('state.wo69.custom.length===49'), 'semana por link: se não couberem todos, avisa e não salva pela metade')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    check(p.inner_text('h1') == 'Semana 3' and p.locator('ol li').count() == 3 and 'Terça: Subida <i>forte</i> (Corrida)' in p.inner_text('ol') and p.locator('#v').is_visible() and cod in p.get_attribute('#a', 'href'), 'página do treino: mostra a semana e abre o app')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página do treino: semana acessível e sem rolagem lateral em 320px')
+    p.evaluate("()=>{location.hash='#t=" + faz(ruins[7]) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(not p.locator('#a').is_visible() and not p.locator('#v').is_visible(), 'página do treino: semana adulterada não abre o app')
+    c.close()
+
+
+def primeiros_minutos(b):
+    """Primeira vez no app: poucas telas até gravar, permissão só ao gravar e um cartão que mostra por onde começar."""
+    pede = GPS.replace("gpsPermission:()=>'granted',gpsRequest:()=>{}", "gpsPermission:()=>window.__ok?'granted':'ask',gpsRequest:()=>{window.__calls.push('pede')},requestNotificationPermission:()=>window.__calls.push('notifica'),hrPermission:()=>'ask',hrRequest:()=>window.__calls.push('cinta')")
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(pede)
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    check('abre logo depois' not in p.inner_text('#atlas-overlay'), 'primeira vez: sem link, os termos não falam de treino recebido')
+    for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
+        cb.check()
+    p.get_by_role('button', name='Concordo e quero continuar').click()
+    until(p, "document.querySelector('#prof84 [data-p84=save]')?.offsetHeight>0")
+    check(p.evaluate("(document.getElementById('atlas-overlay')?.hidden??true)&&!document.querySelector('dialog[open]')"), 'primeira vez: dos termos vai direto para a escolha da modalidade')
+    check(p.locator('#prof84 select:visible').count() == 0 and not p.evaluate(AUDIT), 'primeira vez: nível, objetivo e meta ficam recolhidos')
+    p.click('#prof84 [data-p84=tog][data-sp=run]')
+    p.click('.pf84o summary')
+    p.select_option('#prof84 [data-p84=obj]', 'prova')
+    check(p.locator('#prof84 [data-p84=lvl]').is_visible() and p.input_value('#prof84 [data-p84=lvl]') == 'ini', 'primeira vez: as opções continuam abertas depois de mudar uma, e o nível começa em iniciante')
+    p.click('#prof84 [data-p84=save]')
+    check(p.evaluate("state.prof84.mods[0].obj==='prova'&&state.prof84.mods[0].lvl==='ini'") and p.locator('#ini115').is_visible(), 'primeira vez: o Início mostra por onde começar')
+    check(not p.evaluate(AUDIT) and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#ini115 button')].every(b=>b.offsetHeight>=44)"), 'por onde começar: acessível e cabe em 320px')
+    check(p.locator('#summary').is_hidden() and p.evaluate("()=>{document.querySelector('a.skip').click();return document.activeElement.id}") == 'ini115', 'por onde começar: ocupa o lugar da pista zerada, e o atalho de teclado leva a ele')
+    check(p.evaluate('__calls.length') == 0, 'primeira vez: nenhuma permissão pedida antes da hora')
+    for k, titulo in (('hub', 'Treinos e planos'), ('onde', 'Onde treinar'), ('cola', 'Recebi um treino'), ('hist', 'Importar ou registrar')):
+        p.click(f'[data-n115={k}]')
+        until(p, f"document.querySelector('dialog[open] #a64title')?.textContent==='{titulo}'")
+        p.evaluate("()=>document.getElementById('a64dlg').close()")
+    check(True, 'por onde começar: cada atalho abre a sua tela')
+    p.click('[data-n115=grava]')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    check(p.evaluate('__calls.join()') == 'pede' and p.locator('#a64perm').is_hidden(), 'permissão: a localização só é pedida ao gravar')
+    p.evaluate("()=>{A64.state().t0-=60000;atlasShell.onGpsPermission(false)}")
+    check(p.locator('#a64perm').is_visible() and 'Sem permissão' in p.inner_text('#a64gps') and not p.evaluate(AUDIT), 'permissão: se negar, explica e deixa pedir de novo')
+    p.click('#a64perm')
+    p.evaluate("()=>{window.__ok=true;atlasShell.onGpsPermission(true)}")
+    check(p.evaluate("__calls.join()==='pede,pede,clear,start'&&Date.now()-A64.state().t0<5000&&!A64.state().err") and p.locator('#a64perm').is_hidden(), 'permissão: ao permitir, começa a gravar e o tempo da espera não conta')
+    p.evaluate("()=>{A64.state();document.querySelector('#a64dlg').close()}")
+    check(p.locator('#ini115').count() == 0 or p.evaluate("(INI115.paint(),!document.getElementById('ini115'))"), 'por onde começar: some durante a gravação')
+    c.close()
+
+    c, p = gravar(b)
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
+    p.click('[data-n115=fim]')
+    p.reload()
+    until(p, "window.INI115")
+    check(p.locator('#ini115').count() == 0, 'por onde começar: Ocultar vale para sempre')
+    p.evaluate("()=>{localStorage.removeItem('atlas.ini115');render()}")
+    check(p.locator('#ini115').count() == 1, 'por onde começar: sem atividades, aparece')
+    p.evaluate("()=>A64.saveAct({...A64.buildAct(Array.from({length:60},(_,i)=>[-29.68+i*1e-4,-51.13,Date.now()-36e5+i*5000,0,5]),{sport:'run',src:'gps'})})")
+    until(p, "!document.getElementById('ini115')&&document.getElementById('summary').offsetHeight>0")
+    check(True, 'por onde começar: some depois da primeira atividade')
+    c.close()
+
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = goto(c, SAUDE + '#treino=WzEsIlRyZWlubyBkZSB0ZXN0ZSIsMCxbWzQsMCw2MDBdXV0')
+    p.wait_for_selector('#atlas-overlay h1')
+    check('abre logo depois' in p.inner_text('#atlas-overlay'), 'aluno novo: os termos avisam que o treino vem em seguida')
+    begin(p)
+    p.click('[data-t114=salva]')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    check(p.get_attribute('#prof84 [data-sp=run]', 'aria-pressed') == 'true', 'aluno novo: a modalidade do treino já vem marcada')
+    p.click('#prof84 [data-sp=run]')
+    check(p.get_attribute('#prof84 [data-sp=run]', 'aria-pressed') == 'false', 'aluno novo: dá para desmarcar')
+    p.click('#prof84 [data-sp=run]')
+    p.click('#prof84 [data-p84=save]')
+    p.click('[data-n115=meu]')
+    check(p.inner_text('#a64title') == 'Treino de teste', 'aluno novo: o treino recebido é o primeiro atalho')
+    c.close()
+
+
 def locais(b):
     """Onde treinar: a lista vem no app, a localização só é pedida no toque e não sai do aparelho nem fica guardada."""
     sys.path.insert(0, str(ROOT / 'tools/locais'))
@@ -1685,6 +1824,31 @@ def locais(b):
     check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))&&[...document.querySelectorAll('#lo112 button,#lo112 select')].every(e=>e.offsetHeight>=44)"), 'locais: cabe em 320px, com botões de 44px')
     ruins = p.evaluate(AUDIT)
     check(not ruins, f'locais: auditoria de acessibilidade {ruins}')
+    p.evaluate('()=>{window.__abre=[]}')
+    p.click('#lo112 [data-m=f]')
+    until(p, "/academias encontradas/.test(document.getElementById('lo112').textContent)")
+    t = p.inner_text('#lo112')
+    check('costumam ser pagas' in t and 'Overture Maps' in t and p.locator('#lo112 li').count() == 12 and 'Parque Farroupilha' not in t and p.locator('.ch112').count() == 0, 'academias: lista separada, com aviso de que podem ser pagas e a fonte')
+    check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))&&[...document.querySelectorAll('#lo112 button,#lo112 select')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'academias: cabe em 320px e passa na auditoria de acessibilidade')
+    p.click('#lo112 li:first-child button')
+    p.click('#lo112 [data-l112=busca]')
+    u = p.evaluate('__abre')
+    check(len(u) == 2 and '/dir/?api=1&destination=' in u[0] and u[1].endswith('query=academia') and not any('30.037' in x for x in u), f'academias: rota e busca sem a localização da pessoa {u}')
+    ds = p.evaluate("async()=>{const a=await LOC112.academias({lat:-29.999,lon:-51.99});return LOC112.perto({lat:-29.999,lon:-51.99},50,'',a).length}")
+    A = [x for f in (ROOT / 'data/academias').glob('q*.json') for x in json.loads(f.read_text(encoding='utf-8'))]
+    check(ds == sum(C.km(-29.999, -51.99, *x['p']) <= 50 for x in A) > 20, f'academias: perto da divisa entre arquivos, nenhuma fica de fora ({ds})')
+    c.route('**/academias/q*', lambda r: r.abort())
+    p.evaluate("()=>{window.__onde={latitude:-23.55,longitude:-46.63,accuracy:20}}")
+    p.click('#lo112 [data-l112=muda]')
+    p.click('#lo112 [data-l112=gps]')
+    until(p, "/Não foi possível abrir a lista de academias/.test(document.getElementById('a64msg').textContent)")
+    check(p.locator('#lo112 [data-l112=busca]').is_visible(), 'academias: se a lista falhar, avisa e deixa a busca no mapa')
+    c.unroute('**/academias/q*')
+    p.click('#lo112 [data-m=""]')
+    until(p, "document.querySelector('.ch112')")
+    import academias as G
+    g = lambda n, conf=.9, lic='CDLA-Permissive-2.0': G.item({'names': {'primary': n}, 'taxonomy': {'primary': 'gym'}, 'confidence': conf, 'operating_status': None, 'sources': [{'license': lic}], 'addresses': [{'freeform': 'Rua Um, 10, fundos', 'locality': 'Agudo', 'country': 'BR'}], 'bbox': {'xmin': -53, 'xmax': -53, 'ymin': -29, 'ymax': -29}})
+    check(g('Academia Um') == {'n': 'Academia Um', 'p': [-29, -53], 'e': 'Rua Um, 10', 'c': 'Agudo'} and not any((g('Fulana Silva'), g('Personal Trainer Ana'), g('Academia Um', .5), g('Academia Um', .9, 'outra'))), 'academias: pessoas, registros duvidosos e outras licenças ficam de fora')
     p.click('#lo112 [data-l112=muda]')
     p.select_option('#uf112', 'RS')
     p.select_option('#ci112', 'Santa Maria')
@@ -1755,7 +1919,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, um_toque, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link]
+BLOCOS = [abas, um_toque, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

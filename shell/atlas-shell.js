@@ -59,6 +59,7 @@ function consentScreen(next){
  const err=el('p',{class:'atlas-msg error',role:'alert'});
  overlay('Antes de começar',
   el('p',{text:'Seus dados ficam somente neste aparelho e são guardados de forma cifrada, sem precisar de senha. O '+P.name+' não tem servidor, não envia seus registros pela internet, não exibe anúncios e não usa rastreadores.'}),
+  ...(P.id==='saude'&&/^#treino=/.test(location.hash)?[el('p',{},el('strong',{text:'O treino que você recebeu abre logo depois.'}))]:[]),
   el('p',{text:'Controlador: '+CFG.controller+' · Contato: '+CFG.privacyEmail}),
   el('p',{},el('button',{type:'button',class:'atlas-link',text:'Ler a Política de Privacidade e os Termos de Uso',onclick:()=>privacyView(()=>consentScreen(next))})),
   box,err,
@@ -149,7 +150,7 @@ function tidy(){
 }
 /* ---------- primeiros passos ---------- */
 const WELCOME='atlas.welcome.v1.'+P.id;
-function welcome(force){if(!force&&real.getItem(WELCOME))return;const tips=P.tips||[];if(!tips.length)return;
+function welcome(force){if(!force&&(P.welcome===false||real.getItem(WELCOME)))return;const tips=P.tips||[];if(!tips.length)return;
  overlay('Como começar',el('p',{text:P.short+'.'}),el('ol',{class:'atlas-tips'},...tips.map(t=>el('li',{text:t}))),el('p',{class:'atlas-small',text:'O botão ☰ no canto da tela reúne convites, lembretes, privacidade e seus dados.'}),el('button',{type:'button',class:'atlas-primary',text:'Começar',onclick:()=>{real.setItem(WELCOME,'1');closeOverlay()}}))}
 /* ---------- lembretes ---------- */
 const REM='atlas.reminders.v1.'+P.id, canRemind=!!(native&&native.setReminders)&&P.id!=='hub';

@@ -1,10 +1,10 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.59",
+  "versionName": "1.0.0-beta.60",
   "baseVersionCode": 100,
   "controller": "MR, de Régis Mainardi",
   "privacyEmail": "atlas.ecossistema@gmail.com",
-  "policyVersion": "2026-12-23.6",
+  "policyVersion": "2026-12-23.7",
   "downloadSiteUrl": "",
   "publicProductIds": ["saude"],
   "products": [
@@ -89,10 +89,11 @@
         "atlas.piloto.01.health"
       ],
       "tips": [
-        "Toque em “Registrar atividade” depois de caminhar, correr ou treinar.",
-        "Monte suas fichas e anote cargas e repetições em Recursos › Treino do dia.",
-        "Defina uma meta semanal, sem cobrança, em Recursos › Metas da semana."
+        "Toque em Gravar, na barra de baixo, para registrar uma corrida, caminhada ou pedal por GPS.",
+        "Em Treinos ficam os planos, os treinos prontos e os lugares para treinar perto de você.",
+        "Recebeu um treino? Toque no link, ou cole a mensagem em Treinos e planos › Recebi um treino."
       ],
+      "welcome": false,
       "priority": [
         "Treino do dia",
         "Cronômetro de descanso",
