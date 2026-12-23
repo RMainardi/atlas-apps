@@ -2007,7 +2007,7 @@ def publico(b):
     check(p.evaluate("(()=>{const r=document.getElementById('baixar').getBoundingClientRect();return r.bottom<innerHeight})()"), 'página: o botão de baixar aparece sem rolar, em 320 × 700')
     p.evaluate("()=>document.querySelectorAll('.pg-shots img').forEach(e=>e.loading='eager')")
     until(p, "[...document.querySelectorAll('.pg-shots img')].every(e=>e.complete&&e.naturalWidth===540&&e.alt)")
-    check(p.locator('.pg-shots img').count() == 5, 'página: as cinco telas carregam e têm descrição')
+    check(p.locator('.pg-shots img').count() == 6, 'página: as seis telas carregam e têm descrição')
     check(p.evaluate("(()=>{const a=document.querySelector('.pg-shots');return a.scrollWidth>a.clientWidth&&a.tabIndex===0})()"), 'página: as telas rolam para o lado, também pelo teclado')
     p.evaluate("()=>document.getElementById('baixar').addEventListener('click',e=>e.preventDefault())")
     p.click('#baixar')
