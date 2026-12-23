@@ -404,6 +404,7 @@ def record_screen_off():
             continue
         if tap_visible(lambda t: t.endswith('Corrida'), 4):
             started = wait_for('Gravando', 10) is not None
+            tap_visible(lambda t: t == 'Começar já', 2)  # sem esperar o GPS; se a contagem já terminou, o botão não existe mais
         if started:
             break
         adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)

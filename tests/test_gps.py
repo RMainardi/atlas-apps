@@ -45,7 +45,7 @@ try:
    time.sleep(.1)
   parte(p,'inicio','ativ');check(p.locator('#act64').is_visible(),'Saúde.ia: painel Atividades no app instalado')
   check('Localização (Saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica o uso do GPS')
-  p.click('#nav90 .rec90');p.locator('#a64dlg [data-sport="run"]').click()
+  p.click('#nav90 .rec90');p.locator('#a64dlg [data-sport="run"]').click();p.click('#lj118')
   wait_js(p,"window.__calls.some(c=>c[0]==='gpsStart')")
   calls=[c[0] for c in p.evaluate('window.__calls')]
   check(calls.index('gpsRequest')<calls.index('gpsStart'),'pede a permissão de localização antes de gravar')

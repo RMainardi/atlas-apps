@@ -374,9 +374,9 @@ function recLoad(){try{return JSON.parse(localStorage.getItem(REC)||'null')}catc
 function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{})}));else localStorage.removeItem(REC)}catch{}}
 // muitos pontos de uma vez (app reaberto no meio da gravação): as contas saem a cada 10 pontos, não a cada um
 let pula=false;function lote(L){const k=L.length>120?10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);try{feed(p)}finally{pula=false}})}
-function feed(p){if(!rec)return;if(p[2]>(rec.seen||0))rec.seen=+p[2];if(rec.paused){hook('idle',rec,p);return}const q=rec.pts[rec.pts.length-1];if(q&&p[2]<=q[2])return;rec.pts.push([+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0)]);rec.fix=p;rec.err='';/* no Android o serviço já guarda cada ponto; com muito histórico, gravar o cofre a cada 10 s gastaria bateria */if(rec.pts.length%(N()?60:10)===0)recStore();if(pula)return;
+function feed(p){if(!rec)return;if(p[2]>(rec.seen||0))rec.seen=+p[2];if(rec.esp&&window.LARG118?.segura(rec,p))return;if(rec.paused){hook('idle',rec,p);return}const q=rec.pts[rec.pts.length-1];if(q&&p[2]<=q[2])return;rec.pts.push([+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0)]);rec.fix=p;rec.err='';/* no Android o serviço já guarda cada ponto; com muito histórico, gravar o cofre a cada 10 s gastaria bateria */if(rec.pts.length%(N()?60:10)===0)recStore();if(pula)return;
  const c=clean(rec.pts,rec.sport),s=summarize(c,rec.sport);if(s.splits.length>rec.kmSaid){rec.kmSaid=s.splits.length;const last=s.splits[s.splits.length-1];buzz([80,60,80]);say(window.VOZ117?.frase(rec,{km:s.splits.length,ult:last,dist:s.dist,mov:s.moving})||`${s.splits.length} quilômetro${s.splits.length>1?'s':''}. ${SPORTS[rec.sport].pace?`Ritmo ${Math.floor(last/60)} minutos e ${last%60} segundos`:`Velocidade ${(3600/last).toFixed(1).replace('.',',')} quilômetros por hora`}.`);}if(rec.sum&&s.dist<rec.sum.dist)s.dist=rec.sum.dist;rec.sum=s;hook('feed',rec,s);draw()}
-function startRec(sport,gear,opt){if(rec)return;rec={sport,gear:gear||'',pts:[],paused:false,pausedMs:0,t0:Date.now(),kmSaid:0,sum:null,fix:null,wo:opt?.wo||null,hr:null};rec.indoor=!!opt?.indoor;hook('start',rec);recStore();if(rec.indoor){keepOn(true);tick=setInterval(draw,1000);openRec();return}
+function startRec(sport,gear,opt){if(rec)return;rec={sport,gear:gear||'',pts:[],paused:false,pausedMs:0,t0:Date.now(),kmSaid:0,sum:null,fix:null,wo:opt?.wo||null,hr:null};rec.indoor=!!opt?.indoor;if(opt?.esp&&!rec.indoor)rec.esp={t:Date.now(),ok:0};hook('start',rec);recStore();if(rec.indoor){keepOn(true);tick=setInterval(draw,1000);openRec();return}
  const n=N();if(n){const go=()=>{try{n.gpsClear&&n.gpsClear()}catch{}if(!n.gpsStart(P_NAME())){rec.err='Permita o acesso à localização para gravar.';draw();return}let from=0;const pull=()=>{try{const arr=JSON.parse(n.gpsPoints(from)||'[]');from+=arr.length;lote(arr)}catch{}};window.atlasShell=window.atlasShell||{};window.atlasShell.onGpsFix=pull;poll=setInterval(pull,1500)};const perm=n.gpsPermission?n.gpsPermission():'granted';
   if(perm==='granted')go();else if(perm==='ask'){window.atlasShell=window.atlasShell||{};window.atlasShell.onGpsPermission=ok=>{if(!rec)return;rec.nega=!ok;if(ok){rec.err='';/* o tempo da pergunta não conta */if(!rec.pts.length){rec.t0=Date.now();rec.pausedMs=0;if(rec.wo)Object.assign(rec.wo,{started:false,i:0,laps:[]})}go();draw()}else{rec.err='Sem permissão de localização. Ative em Configurações › Apps › Saúde.ia › Permissões › Local.';draw()}};rec.err='';n.gpsRequest()}else{rec.err='Este aplicativo não grava por GPS.'}}
  else if(navigator.geolocation){watch=navigator.geolocation.watchPosition(g=>feed([g.coords.latitude,g.coords.longitude,g.timestamp||Date.now(),g.coords.altitude||0,g.coords.accuracy||0]),e=>{rec&&(rec.err=e.code===1?'Permita o acesso à localização para gravar.':'Sem sinal de GPS. Vá para um local aberto.');draw()},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
@@ -461,7 +461,7 @@ function onChange(e){const t=e.target;if(t.id==='a64file'&&t.files[0]){t.files[0
  if(t.id==='a64s1'||t.id==='a64s2'){const id=$('a64dlg').querySelector('[data-a64="saveseg"]').dataset.id;segPrev(A(state).acts.find(a=>a.id===id))}if(t.id==='a64voice')mutate(s=>{s.act64=A(s);s.act64.prefs={...s.act64.prefs,voice:t.checked}})}
 function onClick(e){const b=e.target.closest('[data-a64]');if(!b)return;const k=b.dataset.a64,id=b.dataset.id;msg('');try{
  if(k==='close')return $('a64dlg').close();if(k==='back')return back();
- if(k==='start'){const gear=$('a64gear')?.value||'';nav=[];return startRec(b.dataset.sport,gear)}
+ if(k==='start'){const gear=$('a64gear')?.value||'';nav=[];return startRec(b.dataset.sport,gear,{esp:true})}
  if(k==='pause')return pauseRec();
  if(k==='finish'){if(rec&&!rec.indoor&&!b.dataset.sure&&semTrajeto()){b.dataset.sure='1';b.textContent='Sem trajeto. Descartar?';return}const r=finishRec();nav=[];if(!r)return;if(r.error){if(rec){openRec();return msg(r.error)}$('a64dlg').close();panel();return toastA(r.error)}detail(r.a.id);return}
  if(k==='discard'){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Toque de novo para descartar';return}discardRec();$('a64dlg').close();return}
@@ -2703,6 +2703,34 @@ document.addEventListener('click',e=>{if(e.target.id!=='vo117')return;const c=$(
 const st=document.createElement('style');st.textContent=`#vz117{margin:4px 0 8px}#vz117 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}#vz117 fieldset{border:0;margin:0;padding:0;min-width:0}#vz117 label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:500}#vz117 summary::after{content:'';width:8px;height:8px;margin:-4px 0 0 10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}#vz117[open] summary::after{margin-top:4px;transform:rotate(-135deg)}#vz117 input{accent-color:var(--accent);flex:none;width:24px;height:24px;margin:0}#vz117 p{margin:6px 0 10px;color:var(--mr-soft)}#vz117 button{min-height:44px}.sr117{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.append(st);
 window.VOZ117={frase,monta,exemplo,sel};
 })();
+// Ciclo 118 — largada: quem toca em Gravar espera o GPS ficar pronto, ouve 3, 2, 1 e só então o tempo e a distância começam.
+// "Começar já" pula a espera. Treinos, esteira, dia da prova e gravação recuperada não passam por aqui.
+(()=>{'use strict';const X=window.A64;if(!X)return;
+const CONTA=4000,BOM=25,ACEITA=50,PACIENCIA=15000,AVISA=30000;let tk=null;
+const fim=()=>{clearInterval(tk);tk=null};
+// enquanto espera, o cronômetro fica em zero: o tempo de espera entra como pausa
+const zera=(r,n)=>{r.pausedMs=Math.max(0,n-r.t0);if(r.paused)r.pauseAt=n};
+function vai(r){const n=Date.now();zera(r,n);r.esp=null;r.skipTo=r.seen||0;fim();X.store();X.buzz([400]);X.say('Valendo!');X.draw()}
+function passo(r){const e=r?.esp;if(!e){fim();return}const n=Date.now();zera(r,n);if(r.paused){e.ok=0;return pinta(r)}
+ if(e.ok){const f=Math.ceil((e.ok+CONTA-n)/1000);if(f<=0)return vai(r);if(f!==e.f){e.f=f;if(f<=3)X.buzz([60])}}
+ else if(!e.av&&n-e.t>AVISA&&!r.err){e.av=1;X.say('Ainda procurando o GPS. Vá para um local aberto ou toque em Começar já.')}
+ pinta(r)}
+// true: a leitura é da espera e não entra no trajeto
+function segura(r,p){const e=r.esp;if(!e)return false;r.fix=p;r.err='';const a=+p[4]||0,n=Date.now();
+ /* leitura guardada de antes não serve; três seguidas servem mesmo com o relógio do celular adiantado */if(p[2]>(e.u||0)){e.u=p[2];e.n=(e.n||0)+1}
+ if(!e.ok&&!r.paused&&(p[2]>=e.t-5000||e.n>=3)&&(a<=BOM||a<=ACEITA&&n-e.t>PACIENCIA)){e.ok=n;X.say('GPS pronto. Três, dois, um.')}
+ passo(r);return true}
+function pinta(r){const l=document.querySelector('#a64body .a64-live');if(!l)return;const e=r?.esp;l.classList.toggle('esp118',!!e);let b=$('lg118');if(!e){if(b){const f=b.contains(document.activeElement);b.remove();if(f){const h=document.querySelector('#a64dlg h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}return}
+ if(!b){l.insertAdjacentHTML('afterbegin','<div id="lg118"><p id="lt118" role="status"></p><b id="ln118" aria-hidden="true"></b><p id="ls118"></p><button type="button" class="primary" id="lj118">Começar já</button></div>');b=$('lg118')}
+ const f=e.ok?Math.ceil((e.ok+CONTA-Date.now())/1000):0,pr=r.fix?Math.round(r.fix[4]||0):0,w=(id,t)=>{const x=$(id);if(x.textContent!==t)x.textContent=t};
+ b.classList.toggle('ok',!!e.ok);w('lt118',r.paused?'Pausado':e.ok?'GPS pronto':r.err?'Sem GPS':'Procurando sinal de GPS…');w('ln118',e.ok?String(Math.max(1,Math.min(3,f))):'');
+ w('ls118',r.paused?'Toque em Começar já para gravar.':e.ok?'Pode guardar o celular.':r.err||(pr>BOM?`Sinal ainda fraco, com erro de ${pr} m. Fique em um local aberto.`:'Fique em um local aberto. O tempo só começa a contar depois.'))}
+X.hooks.start.push(r=>{fim();if(r.esp)tk=setInterval(()=>passo(X.state()),250)});
+X.hooks.live.push(r=>{if(r.esp)zera(r,Date.now());pinta(r)});
+document.addEventListener('click',e=>{if(e.target.id!=='lj118')return;const r=X.state();if(!r?.esp)return;if(r.paused){r.paused=false;r.pauseAt=0}vai(r)});
+const st=document.createElement('style');st.textContent=`.esp118>*:not(#lg118,#a64perm,.a64-safe,.a64-discard){display:none!important}#lg118{display:grid;justify-items:center;align-content:center;gap:10px;min-height:min(52vh,420px);padding:12px 0}#lt118{margin:0;font-size:24px;font-weight:700}#ls118{margin:0;font-size:17px;max-width:30ch;color:var(--mr-soft)}#ln118{display:grid;place-items:center;width:150px;height:150px;border-radius:50%;border:6px solid var(--mr-line);font-size:84px;line-height:1;font-variant-numeric:tabular-nums}#ln118:empty{border-top-color:var(--accent);animation:gira118 1.1s linear infinite}#lg118.ok #ln118{background:var(--accent);border-color:var(--accent);color:#fff}html body.mr88 #lj118{min-height:56px;padding:0 28px;margin-top:8px;font-size:18px}@keyframes gira118{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#ln118:empty{animation:none}}body.still89 #ln118:empty{animation:none}`;document.head.append(st);
+window.LARG118={segura,passo,vai};
+})();
 // Ciclo 111 — voltar ao início por voz: segue ao contrário o rastro da própria gravação, sem internet e sem mapa. As curvas saem do
 // desenho do rastro ("vire à direita"); nomes de rua não existem aqui. Funciona com a tela apagada, junto com a gravação.
 (function(){const X=window.A64;if(!X||!X.hooks)return;const $=id=>document.getElementById(id),K=Math.PI/180,STEP=10;
@@ -3031,9 +3059,9 @@ const G=[['.a64-big','a64d',()=>'Distância',' km'],['.a64-grid4>div:nth-child(1
 let ult=0,ant=null;function placar(r){const L=document.querySelector('#a64dlg .a64-live');if(!L)return;const ago=Date.now(),novo=!L.dataset.l119,muda=!ant||ant.id!==r.t0||ant.p!==!!r.paused;
  if(novo||muda||ago-ult>5000){ult=ago;L.dataset.l119='1';const pace=X.SPORTS[r.sport]?.pace;for(const [s,id,n,u] of G){const e=L.querySelector(s),v=$(id)?.textContent;if(!e||v==null)continue;e.setAttribute('role','img');e.setAttribute('aria-roledescription','medida');e.setAttribute('aria-label',n()+': '+X.falar(v+(v==='—'?'':u===1?(pace?' /km':' km/h'):u)))}}
  const b=L.querySelector('.a64-finish');if(b){const n=b.dataset.sure?'':/de novo/.test(b.textContent)?'Toque de novo para concluir a gravação':'Concluir gravação';if(n)b.setAttribute('aria-label',n);else b.removeAttribute('aria-label')}
- const gps=r.indoor||r.paused?'':r.err?'x':r.fix&&ago-r.fix[2]<60000?'ok':'',w=r.wo&&X.state()?.wo?r.wo.i:-1;
+ const gps=r.indoor||r.paused?'':r.err?'x':/* na espera da largada, quem avisa é a tela dela */r.esp?'':r.fix&&ago-r.fix[2]<60000?'ok':'',w=r.wo&&X.state()?.wo?r.wo.i:-1;
  if(ant&&ant.id===r.t0){if(ant.p!==!!r.paused&&!r.auto93)diz(r.paused?'Gravação pausada':'Gravação retomada');else if(gps==='ok'&&ant.g!=='ok'&&!ant.v)diz('Sinal de GPS encontrado');else if(gps==='x'&&ant.g!=='x')diz(r.err)}
- ant={id:r.t0,p:!!r.paused,g:gps||ant?.g||'',v:gps==='ok'||ant?.id===r.t0&&ant.v}}
+ ant={id:r.t0,p:!!r.paused,g:gps||ant?.g||'',v:gps==='ok'||!!r.esp?.ok||ant?.id===r.t0&&ant.v}}
 X.hooks.live.push(r=>queueMicrotask(()=>{if(X.state()===r)placar(r)}));
 const st=document.createElement('style');st.textContent='.lt119{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap}html body :is(h2,h3,[role=heading])[tabindex="-1"]:focus{outline:none}';document.head.append(st);
 window.LT119={diz}})();
