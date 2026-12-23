@@ -16,6 +16,7 @@ public class UpdateReceiver extends BroadcastReceiver {
                 ? intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
                 : (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
         Updater.onStatus(context, intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -2),
-                intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE), ask);
+                intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE),
+                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), ask);
     }
 }

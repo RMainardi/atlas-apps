@@ -886,6 +886,7 @@ def instalar(b):
     p.click('[data-u98=allow]')
     p.evaluate("()=>{window.__livre=true;atlasShell.onResume();atlasShell.onUpdateState('baixando',40)}")
     check(p.evaluate("__inst.length===3&&document.querySelector('.bx98 progress').value===40&&!document.querySelector('[data-u98=inst]')"), 'atualizar: depois de liberar continua sozinho e mostra o andamento')
+    check('toque em Atualizar' in p.evaluate(txt) and 'fora da janela' in p.evaluate(txt), 'atualizar: avisa onde tocar antes de a janela do Android abrir')
     p.evaluate("()=>{window.__pr=document.querySelector('.bx98 progress');atlasShell.onUpdateState('baixando',80)}")
     check(p.evaluate("__pr.isConnected&&__pr.value===80"), 'atualizar: o andamento avança sem redesenhar a tela')
     p.evaluate("()=>atlasShell.onUpdateState('instalando',100)")
@@ -893,7 +894,7 @@ def instalar(b):
     p.evaluate("()=>atlasShell.onUpdateState('confirmar',100)")
     check('na tela do Android' in p.evaluate(txt), 'atualizar: explica a confirmação do Android')
     ok = True
-    for s, parte_ in (('cancelado', 'Nada mudou'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
+    for s, parte_ in (('cancelado', 'toque só em Atualizar'), ('interrompido', 'sem dizer o motivo'), ('bloqueado', 'Play Protect'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
         p.evaluate("s=>atlasShell.onUpdateState(s,0)", s)
         ok = ok and parte_ in p.evaluate(txt) and p.evaluate("!!document.querySelector('[data-u98=inst]')&&document.querySelector('.nv98').href.endsWith('/atlas-saude.apk')")
     check(ok, 'atualizar: cada falha é explicada, com nova tentativa e o download pelo navegador')
@@ -919,6 +920,14 @@ def atualizacao(b):
     until(p, "document.getElementById('upd98')&&document.getElementById('up98')")
     check('beta.9999' in p.inner_text('#upd98'), 'atualização: aviso e ícone aparecem quando há versão nova')
     check(p.evaluate("(()=>{const b=document.getElementById('up98').getBoundingClientRect(),m=document.getElementById('atlas-menu-btn').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&b.width>=44&&b.height>=44&&b.left>=0&&m.right<=innerWidth})()"), 'atualização: o ícone cabe no topo em 320px')
+    bate = "[['::before','bat98'],['::after','onda98'],['svg','bat98']].every(([k,n])=>{const e=document.getElementById('up98'),c=k==='svg'?getComputedStyle(e.querySelector('svg')):getComputedStyle(e,k);return c.animationName===(%s?n:'none')&&(!%s||c.animationIterationCount==='infinite')})"
+    check(p.evaluate(bate % ('true', 'true')) and p.evaluate("getComputedStyle(document.getElementById('up98')).animationName") == 'none', 'atualização: o ícone bate como um coração e a área de toque fica parada')
+    p.emulate_media(reduced_motion='reduce')
+    check(p.evaluate(bate % ('false', 'false')), 'atualização: com movimento reduzido no aparelho, o ícone fica parado')
+    p.emulate_media(reduced_motion='no-preference')
+    p.evaluate("()=>document.body.classList.add('still89')")
+    check(p.evaluate(bate % ('false', 'false')), 'atualização: com o movimento desligado em Aparência, o ícone fica parado')
+    p.evaluate("()=>document.body.classList.remove('still89')")
     p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
     vis = "id=>{const e=document.getElementById(id);return !!e&&e.offsetParent!==null}"
     check(p.evaluate(vis, 'upd98') and not p.evaluate(vis, 'fc97'), 'abas: no Início aparece o aviso, e não a força')
