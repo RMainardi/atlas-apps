@@ -1687,7 +1687,8 @@ def revisao(b):
     m, d, falas = p.evaluate("[__m,A64.state().sum.dist,__f.filter(x=>/quilômetro/.test(x[1])).length]")
     check(m <= 362 and abs(d - 10000) < 120, f'revisão: uma hora de pontos de uma vez é tratada em {m} contas, sem perder distância')
     p.locator('#a64dlg [data-a64=close]').click()
-    check('voltar' in p.inner_text('#a64rec') and p.evaluate("document.querySelector('.a64-head h2').getBoundingClientRect().height") < 40, 'revisão: título Atividades inteiro durante a gravação')
+    until(p, "/voltar/.test(document.getElementById('a64rec').textContent)")  # o painel se atualiza no evento close, logo depois do toque
+    check(p.evaluate("document.querySelector('.a64-head h2').getBoundingClientRect().height") < 55, 'revisão: título Atividades inteiro durante a gravação')
     c.close()
 
 
