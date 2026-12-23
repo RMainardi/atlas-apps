@@ -925,9 +925,9 @@ def atualizacao(b):
     p.emulate_media(reduced_motion='reduce')
     check(p.evaluate(bate % ('false', 'false')), 'atualização: com movimento reduzido no aparelho, o ícone fica parado')
     p.emulate_media(reduced_motion='no-preference')
-    p.evaluate("()=>document.body.classList.add('still89')")
+    p.evaluate("()=>{R89.setLook('mov','off');document.getElementById('ap89')?.close()}")
     check(p.evaluate(bate % ('false', 'false')), 'atualização: com o movimento desligado em Aparência, o ícone fica parado')
-    p.evaluate("()=>document.body.classList.remove('still89')")
+    p.evaluate("()=>{R89.setLook('mov','on');document.getElementById('ap89')?.close()}")
     p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
     vis = "id=>{const e=document.getElementById(id);return !!e&&e.offsetParent!==null}"
     check(p.evaluate(vis, 'upd98') and not p.evaluate(vis, 'fc97'), 'abas: no Início aparece o aviso, e não a força')
