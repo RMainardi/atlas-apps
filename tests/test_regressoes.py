@@ -3059,6 +3059,49 @@ def registrar_mao(b):
     c.close()
 
 
+def cronometro_visivel(b):
+    """Cronômetro: começar abre a tela dele, dá para sair e voltar, e o tempo para em Concluir."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{window.__d=0;const r=Date.now.bind(Date);Date.now=()=>r()+__d;mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'yoga',obj:Object.keys(MOD84.objs('yoga'))[0],lvl:'ini'}]}})}")
+    rec = '#nav90 .rec90'
+    p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]')
+    check(p.is_visible('#tm131t') and p.inner_text('#tm131s') == 'Contando', 'cronômetro: começar mostra o tempo na tela')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth&&[...document.querySelectorAll('.tm131 button')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)})()"), 'cronômetro: tempo e botões cabem em 320 px')
+    p.evaluate("()=>{__d+=605e3}")
+    until(p, "document.getElementById('tm131t').textContent.startsWith('10:')")
+    p.click('.tm131 [data-c84=pause]')
+    check(p.inner_text('#tm131s') == 'Pausado' and p.evaluate("document.activeElement.textContent") == 'Continuar', 'cronômetro: pausar avisa e mantém o foco')
+    p.evaluate("()=>{__d+=300e3}")
+    p.click('.tm131 [data-c84=pause]')
+    check(p.inner_text('#tm131t').startswith('10:'), 'cronômetro: o tempo pausado não conta')
+    p.click('#a64dlg [data-a64=close]')
+    check(p.inner_text(rec) == 'Gravando' and 'cronômetro' in p.get_attribute(rec, 'aria-label'), 'cronômetro: fora da tela, o botão do rodapé diz Gravando')
+    p.click(rec)
+    check(p.is_visible('#tm131t'), 'cronômetro: Gravando volta para o tempo')
+    t0 = p.evaluate('C84.T().t0')
+    p.evaluate("()=>C84.tmrStart('swim')")
+    check(p.evaluate('[C84.T().sport,C84.T().t0]') == ['yoga', t0], 'cronômetro: começar outro não apaga o que está contando')
+    p.click('.tm131 [data-c84=end]')
+    p.evaluate("()=>{__d+=1200e3}")
+    p.click('[data-c84=save]')
+    a = p.evaluate('state.act64.acts[0]')
+    check(600 <= a['moving'] <= 620 and 900 <= a['elapsed'] <= 930, f"cronômetro: o tempo para em Concluir ({a['moving']} s de {a['elapsed']} s)")
+    check(p.locator('[data-fe93]').count() == 5, 'cronômetro: o esforço é perguntado depois de salvar')
+    p.click('#a64dlg [data-a64=close]')
+    check(p.inner_text(rec) == 'Gravar', 'cronômetro: depois de salvar, o rodapé volta a Gravar')
+    p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]')
+    p.evaluate("()=>{__d+=4*3600e3}")
+    p.click('.tm131 [data-c84=end]'); p.fill('#tm131m', '0'); p.click('[data-c84=save]')
+    check(p.evaluate('state.act64.acts.length') == 1, 'cronômetro: tempo inválido não é salvo')
+    p.fill('#tm131m', '50'); p.click('[data-c84=save]')
+    check(p.evaluate('(a=>[a.moving,a.elapsed])(state.act64.acts[1])') == [3000, 3000], 'cronômetro: quem esqueceu de parar corrige o tempo')
+    p.click('#a64dlg [data-a64=close]'); p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]'); p.click('.tm131 [data-c84=end]')
+    p.click('[data-c84=discard]'); p.click('[data-c84=discard]')
+    check(p.evaluate('C84.T()') is None and p.inner_text(rec) == 'Gravar', 'cronômetro: descartar limpa o rodapé')
+    c.close()
+
+
 def conta_ao_vivo(b):
     """A conta que acompanha a gravação só refaz o fim do trajeto: tem de dar o mesmo que a conta inteira, e não pesar mais em corrida longa."""
     c = b.new_context(viewport={'width': 390, 'height': 800})
@@ -3077,7 +3120,46 @@ def conta_ao_vivo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo]
+def peso_treino(b):
+    """Peso: aceita outro dia e não pede dado que o app não usa. Treino criado pela pessoa pode ser corrigido."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    toca = "a=>{const e=document.createElement('button');Object.assign(e.dataset,a);document.body.append(e);e.click();e.remove()}"
+    p.evaluate("()=>mutate(s=>{s.body71={prof:{h:170,sex:'f',by:1980},list:[],scale:null}})")
+    p.evaluate(toca, {'b71': 'manual'})
+    p.fill('#mk71', '72,4'); p.click('[data-b71=savem]')
+    p.evaluate(toca, {'b71': 'manual'})
+    check('Último: 72,4' in p.inner_text('#a64body'), 'peso: mostra o último registro')
+    p.fill('#mk71', '7x'); p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.length') == 1 and p.evaluate('document.activeElement.id') == 'mk71', 'peso: valor inválido não entra')
+    p.fill('#mk71', '74'); p.fill('#md132', '2099-01-01'); p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.length') == 1, 'peso: não aceita data no futuro')
+    p.fill('#md132', '2026-01-05'); p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.map(m=>[m.at.slice(0,10)==="2026-01-05",m.g])') == [[True, 74000], [False, 72400]], 'peso: aceita outro dia e mantém a ordem')
+    p.evaluate(toca, {'b71': 'hist'})
+    check(p.locator('#sx71,#by71').count() == 0 and p.locator('[data-b71=limpa]').count() == 1, 'perfil: não pede sexo nem ano de nascimento')
+    p.fill('#h71', '171'); p.locator('[data-b71=prof]').click()
+    check(p.evaluate('state.body71.prof') == {'h': 171, 'sex': 'f', 'by': 1980}, 'perfil: salvar não apaga o que já existia')
+    p.locator('[data-b71=limpa]').click()
+    check(p.evaluate('state.body71.prof') == {'h': 171, 'sex': None, 'by': None} and p.locator('#vp132').count() == 0, 'perfil: a pessoa apaga o que não é usado')
+    cu = 'state.wo69.custom'
+    p.evaluate(toca, {'a69': 'new'})
+    p.fill('#n69', 'Tiros'); p.select_option('#wb69', 'time')
+    check('segundos' in p.inner_text('#wl132'), 'treino: o campo diz a unidade')
+    p.fill('#wv69', '90'); p.fill('#tp70', '5:05'); p.select_option('#hz70', '2'); p.locator('[data-a69=savew]').click()
+    a = p.evaluate(cu)
+    p.locator('[data-a69=editw]').click(); p.locator('[data-a69=savew]').click()
+    check(p.evaluate(cu) == a, 'treino: editar e salvar sem mexer não muda nada')
+    p.locator('[data-a69=editw]').click(); p.fill('#rp69', '8'); p.fill('#rs69', '0'); p.fill('#cd69', '0'); p.locator('[data-a69=savew]').click()
+    n = p.evaluate(cu)
+    check(len(n) == 1 and n[0]['id'] == a[0]['id'] and [x.get('rep') for x in n[0]['steps']] == [None, 8] and len(n[0]['steps'][1]['steps']) == 1, 'treino: a correção troca o mesmo treino')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), 'treino: cabe em 320 px')
+    p.evaluate("()=>{mutate(s=>s.wo69.custom.push({id:'cx',name:'Recebido',sport:'run',steps:[{k:'warm',by:'dist',v:1000},{k:'work',by:'time',v:600}]}));WO69.viewWo('my','cx')}")
+    check(p.locator('[data-a69=editw]').count() == 0 and p.locator('[data-a69=delw]').count() == 1, 'treino: o que não cabe no formulário não abre para edição')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
