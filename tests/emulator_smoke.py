@@ -355,6 +355,12 @@ def one_tap_update():
     if not accept_consent():
         shot('saude-5-consentimento'); report.append('AVISO saude: atualização com um toque não testada (consentimento)'); print(report[-1], flush=True); return
     icon = wait_for('Atualização disponível', 40)
+    if icon is None:  # a consulta ao GitHub pode falhar no emulador: mostra o que há na tela e abre o app de novo, como a pessoa faria
+        print('sem ícone; na tela:', [label(n).strip()[:60] for n in nodes() if label(n).strip()][:15], flush=True)
+        net = adb('shell', 'ping', '-c', '1', '-W', '3', 'github.com', check=False).strip().splitlines()[:2]
+        print('rede do emulador:', net, flush=True)
+        adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+        icon = wait_for('Atualização disponível', 40)
     if icon is None:
         shot('saude-5-sem-icone'); report.append('AVISO saude: atualização com um toque não testada (o ícone não apareceu)'); print(report[-1], flush=True); return
     adb('logcat', '-c', check=False)
