@@ -159,9 +159,9 @@ with sync_playwright() as pw:
  development=[prod for prod in CFG['products'] if prod['id'] not in {'hub','saude'}]
  for path in ('index.html','web/index.html'):
   p=page(c,public+path)
-  check(p.title()=='MR' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
+  check(p.title().startswith('Saúde.ia') and p.locator('h1').inner_text()=='Saúde.ia' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
   check(p.locator('.mr-development article').count()==len(development),f'{path}: status dos demais apps')
-  check(p.locator('main a').count()==2 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de Saúde.ia')
+  check(p.locator('main .actions a').count()==2 and p.locator('main a[href$=".apk"]').count()==1 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de Saúde.ia')
   check(p.locator('.mr-development a, .mr-development button').count()==0,f'{path}: apps em desenvolvimento sem ações')
   p.get_by_role('link',name='Usar no navegador').click()
   p.wait_for_url(B+public+'web/saude.html')
