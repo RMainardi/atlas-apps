@@ -4,7 +4,7 @@
   "baseVersionCode": 100,
   "controller": "MR, de Régis Mainardi",
   "privacyEmail": "atlas.ecossistema@gmail.com",
-  "policyVersion": "2026-12-23.7",
+  "policyVersion": "2026-12-23.8",
   "downloadSiteUrl": "",
   "publicProductIds": ["saude"],
   "products": [

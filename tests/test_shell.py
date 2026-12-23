@@ -103,6 +103,11 @@ with sync_playwright() as pw:
  p.get_by_role('button',name='Fechar').click()
  p.evaluate("(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['{\"teste\":1}'],{type:'application/json'}));a.download='saude-backup.json';a.click()})()");wait_js(p,"window.__calls.some(c=>c[0]==='save')")
  s=p.evaluate("window.__calls.find(c=>c[0]==='save')");check(s[1]=='saude-backup.json' and s[3]=='{"teste":1}','Android: exportação entregue ao seletor de arquivos nativo');c.close()
+ # pacote da Play Store: o convite leva à página da loja, só com este app, e a parte de atualização não aparece
+ c=ctx_new(b,native=True);c.add_init_script("window.AtlasNative.loja=()=>true");p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
+ p.click('#atlas-menu-btn');check(p.get_by_role('button',name='Atualização do app').count()==0,'Play Store: sem atualização própria no menu')
+ p.get_by_role('button',name='Convidar pelo WhatsApp').click();t=p.input_value('#atlas-inv-text')
+ check('https://play.google.com/store/apps/details?id=br.com.atlasia.saude' in t and INFO['siteUrl'] not in t and 'desta fonte' not in t and p.locator('.atlas-checks input').count()==1,'Play Store: convite leva à página da loja');c.close()
  # saúde: primeira ferramenta é o treino do dia; lembretes com dias da semana (ponte nativa simulada)
  c=ctx_new(b,native=True);p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
  check(p.evaluate("document.querySelector('#atlas-tools details>summary').textContent.trim()")=='Treino do dia: séries e cargas','saúde: Treino do dia é o primeiro recurso')

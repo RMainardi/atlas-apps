@@ -42,8 +42,8 @@ android {
         sourceSets.maybeCreate(p.id).assets.srcDirs = [rootProject.file("build-web/${p.id}")]
     }
 
-    // O atualizador próprio (src/site) não entra no pacote da Play Store, que usa o de src/loja.
-    sourceSets.main.java.srcDir(loja ? 'src/loja/java' : 'src/site/java')
+    // O atualizador próprio (src/direto) não entra no pacote da Play Store, que usa o de src/loja.
+    sourceSets.main.java.srcDir(loja ? 'src/loja/java' : 'src/direto/java')
     if (loja) sourceSets.maybeCreate('saudeRelease').manifest.srcFile 'src/loja/AndroidManifest.xml'
 
     signingConfigs {

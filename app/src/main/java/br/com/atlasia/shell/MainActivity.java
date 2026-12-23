@@ -598,11 +598,11 @@ public class MainActivity extends Activity {
         Bridge() { super(MainActivity.this); }
 
         /** Saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
-         *  com identificação, coordenadas com 2 casas (≈1 km) e uma única chamada; o resultado volta por atlasShell.onWeather. */
+         *  com identificação, coordenadas arredondadas de 0,02 em 0,02 grau (≈2 km, localização aproximada para a Play Store) e uma única chamada; o resultado volta por atlasShell.onWeather. */
         @JavascriptInterface
         public void weather(final String reqId, final double lat, final double lon) {
             if (!"saude".equals(BuildConfig.PRODUCT) || reqId == null || reqId.length() > 40 || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
-            final String q = String.format(java.util.Locale.ROOT, "lat=%.2f&lon=%.2f", lat, lon);
+            final String q = String.format(java.util.Locale.ROOT, "lat=%.2f&lon=%.2f", Math.round(lat * 50) / 50.0, Math.round(lon * 50) / 50.0);
             new Thread(() -> {
                 String out = null;
                 java.net.HttpURLConnection c = null;
