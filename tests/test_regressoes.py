@@ -44,6 +44,12 @@ def print_tela(b):
             if g:
                 p.click(f'[data-s101="{g}"]')
             livre(g or t)
+    p.click('[data-s101="voce.reg"]')
+    p.locator('.rt109 svg.a64-route').wait_for()
+    # o trajeto do teste é uma reta: a miniatura inteira ocuparia a altura toda com 401 pontos
+    check(p.evaluate("""()=>{const a=state.act64.acts.find(a=>a.id===__rua),M=1/111320,t=Date.now()-9e6,n=[...document.querySelectorAll('.rt109 polyline')].reduce((s,e)=>s+e.getAttribute('points').split(' ').length,0);
+      const volta=A64.buildAct(Array.from({length:60},(_,i)=>[-29.7+i*3*M,-53.8,t+i*1000,50]),{sport:'run',name:'Curta',src:'gps'});
+      return n===A64.semCasa(A64.unpackPts(a)).length&&n<320&&!document.querySelector('.rt109 circle')&&A64.miniSvg(volta)===''}"""), 'print: miniatura das listas sem o começo e o fim; trajeto curto vira o ícone do esporte')
     p.evaluate("()=>mutate(s=>{s.body71={list:[{id:'p1',at:localDay(new Date())+'T08:00',g:82300,src:'manual'}],prof:{h:178,sex:null,by:1985},goal:null,scale:null}})")
     p.click('[data-s101="voce.perfil"]')
     livre('Perfil, com peso guardado em outra parte')
