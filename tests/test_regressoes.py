@@ -554,7 +554,13 @@ def esportes(b):
     check(p.evaluate("document.querySelectorAll('#prof84 .pf84g:not([hidden]) [data-p84=tog]').length") == 9 and not p.evaluate(vis, 'basket'), 'esportes: a lista começa curta, com nove')
     p.click('[data-p84=mais]')
     check(all(p.evaluate(vis, k) for k in novos) and p.get_attribute('[data-p84=mais]', 'aria-expanded') == 'true', 'esportes: “Mais modalidades” mostra os outros')
-    check(p.evaluate("[...document.querySelectorAll('#prof84 [data-p84=tog]')].every(b=>b.querySelector('svg.i88')&&b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth"), 'esportes: todos têm ícone e cabem em 320px')
+    # os ícones entram no quadro seguinte ao toque: em computador lento é preciso esperar por eles
+    sem = "[...document.querySelectorAll('#prof84 [data-p84=tog]')].filter(b=>!b.querySelector('svg.i88')).map(b=>b.dataset.sp)"
+    until(p, sem + '.length===0')
+    sem = p.evaluate(sem)
+    check(sem == [], f'esportes: todos têm ícone {sem}')
+    largos = p.evaluate("[...[...document.querySelectorAll('#prof84 [data-p84=tog]')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>[b.dataset.sp,b.scrollWidth,b.clientWidth]),...(document.documentElement.scrollWidth>innerWidth?[['página',document.documentElement.scrollWidth,innerWidth]]:[])]")
+    check(largos == [], f'esportes: todos cabem em 320px {largos}')
     p.click('[data-p84=tog][data-sp=basket]')
     p.click('[data-p84=mais]')
     check(p.evaluate(vis, 'basket') and not p.evaluate(vis, 'tennis'), 'esportes: o escolhido continua à vista com a lista recolhida')
