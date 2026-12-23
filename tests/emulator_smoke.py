@@ -200,7 +200,8 @@ def seed_record(title):
     if len(fields) < 2:
         shot('saude-0-formulario'); print('formulário:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[0]); adb('shell', 'input', 'text', title); time.sleep(1)
-    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado sem sair do formulário
+    if bars()[2] is not None:  # com o teclado escondido, a tecla fecharia o formulário
+        adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado sem sair do formulário
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
         shot('saude-0-formulario'); print('formulário:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
