@@ -636,6 +636,8 @@ def percursos(corridas):
     """Junta a cada prova o percurso traçado pela MR (tools/corridas/percurso.py), quando houver."""
     if not PERCURSOS.exists():
         return 0
+    for r in corridas:  # prova mantida da coleta anterior (fonte fora do ar) já traz o percurso: sem isto, ele viria em dobro
+        r.pop('percurso', None)
     n = 0
     for p in json.loads(PERCURSOS.read_text(encoding='utf-8'))['percursos']:
         assert re.fullmatch(r'[\x3f-\x7e]{10,6000}', p['ll']) and 2 <= len(p.get('alt', [0, 0])) <= 200 and p['fonte'] and all(ok_url(f['url']) for f in p['fonte']), p['prova']
@@ -707,8 +709,6 @@ def main():
         return
     if a.so_percursos:
         data = json.loads(OUT.read_text(encoding='utf-8'))
-        for r in data['corridas']:
-            r.pop('percurso', None)
         print(f"{percursos(data['corridas'])} percursos")
         OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
         return
