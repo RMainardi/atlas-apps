@@ -162,6 +162,57 @@ def na_rua(b):
     c.close()
 
 
+
+def leitor_tela(b):
+    """TalkBack: o foco não se perde quando a tela é redesenhada, os números são lidos com a medida e as mudanças são avisadas."""
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    fala = p.evaluate("['4:33 /km','1h20','30:01','1:05:30','6,60 km','28,5 km/h','1:00','4:50–5:10/km','—','2:05 /100 m'].map(A64.falar)")
+    check(fala == ['4 minutos e 33 segundos por quilômetro', '1 hora e 20 minutos', '30 minutos e 1 segundo', '1 hora, 5 minutos e 30 segundos', '6,60 quilômetros', '28,5 quilômetros por hora', '1 minuto', '4 minutos e 50 segundos a 5 minutos e 10 segundos por quilômetro', 'sem dado', '2 minutos e 5 segundos a cada 100 metros'], f'leitor: ritmo e tempo não são lidos como hora do dia {fala}')
+    p.evaluate("()=>{mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}});const P=[],t0=Date.now()-864e5;for(let i=0;i<400;i++)P.push([-10+i*8e-5,-30,t0+i*3000,50,5]);A64.saveAct(A64.buildAct(P,{sport:'run',src:'gps'}));render()}")
+    foco = "(()=>{const a=document.activeElement;return a===document.body?'':(a.getAttribute('aria-label')||a.textContent).trim()})()"
+    toque = "q=>{const e=typeof q==='string'?[...document.querySelectorAll(q)].find(e=>e.checkVisibility()):q;e.focus();e.click()}"
+    # Provas: salvar redesenha a lista inteira
+    p.evaluate("NAV90.go('provas')")
+    until(p, "[...document.querySelectorAll('[data-ra=fav]')].some(e=>e.checkVisibility())")
+    nome = p.evaluate("[...document.querySelectorAll('.rcn81')].find(e=>e.checkVisibility()).textContent")
+    p.evaluate(toque, '[data-ra=fav]')
+    until(p, f"{foco}.startsWith('Salva: ')")
+    check(p.evaluate(foco) == 'Salva: ' + nome and p.evaluate("document.activeElement.getAttribute('aria-pressed')") == 'true', 'leitor: depois de salvar, o foco continua no botão da mesma prova')
+    check(p.evaluate("[...document.querySelectorAll('.rcn81')].every(e=>e.getAttribute('role')==='heading')&&!!document.querySelector('.rmh81 [role=heading]')"), 'leitor: dá para pular de prova em prova pelos títulos')
+    p.evaluate(toque, '[data-mes]')
+    p.wait_for_timeout(500)
+    check(p.evaluate("!!document.activeElement.dataset.mes"), 'leitor: escolher o mês não perde o foco')
+    p.evaluate("NAV90.go('inicio');document.querySelector('[data-s101=\"inicio.ativ\"]').click()")
+    rot = p.evaluate("document.querySelector('.a64-item').getAttribute('aria-label')")
+    check('quilômetros' in rot and 'por quilômetro' in rot and 'Corrida' in rot, f'leitor: atividade da lista ({rot})')
+    # Gravação
+    p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros',sport:'run',wu:5,rep:4,by:'time',v:600,rest:120,cd:10,pace:'5:00',zone:''});WO69.startWo({name:'Tiros',sport:'run',steps:w.steps},'',{});
+      const t0=Date.now()-600e3;A64.state().t0=t0;for(let i=0;i<200;i++)A64.feed([-10+i*8e-5,-30,t0+i*3000,50,5]);if(!document.getElementById('a64dlg').open)document.getElementById('a64rec').click()}""")
+    until(p, "document.querySelector('.a64-big[aria-label]')&&document.querySelector('[data-a69=skip]')")
+    check(p.evaluate("/^Distância: [\\d,]+ quilômetros$/.test(document.querySelector('.a64-big').getAttribute('aria-label'))&&/por quilômetro$/.test(document.querySelector('.a64-grid4>div:nth-child(3)').getAttribute('aria-label'))"), 'leitor: distância e ritmo da gravação lidos inteiros')
+    p.evaluate("()=>{window.__s=document.querySelector('[data-a69=skip]');__s.focus()}")
+    p.wait_for_timeout(2600)
+    check(p.evaluate("__s.isConnected&&document.activeElement===__s"), 'leitor: Pular etapa mantém o foco enquanto o tempo corre')
+    check(p.evaluate("document.querySelector('.a64-finish').getAttribute('aria-label')") == 'Concluir gravação', 'leitor: concluir não pede para segurar')
+    aviso = "(document.querySelector('#a64dlg>.lt119')||{}).textContent"
+    p.evaluate(toque, '#a64pause')
+    until(p, f"{aviso}==='Gravação pausada'")
+    p.evaluate(toque, '#a64pause')
+    until(p, f"{aviso}==='Gravação retomada'")
+    check(True, 'leitor: pausar e continuar são avisados')
+    p.evaluate(toque, '[data-a64=discard]')
+    until(p, f"{aviso}==='Toque de novo para descartar'")
+    check(p.evaluate("!!A64.state()"), 'leitor: o segundo toque para descartar é avisado antes')
+    check(not p.evaluate(AUDIT), 'leitor: gravação passa na auditoria')
+    # Concluir pelo TalkBack chega como clique sem toque na tela
+    p.evaluate("document.querySelector('.a64-finish').click()")
+    until(p, "!A64.state()&&document.querySelector('.a64-stats [role=img]')")
+    check(p.evaluate("document.getElementById('a64dlg').getAttribute('aria-labelledby')==='a64title'&&/^Quilômetro 1: /.test(document.querySelector('.a64-split').getAttribute('aria-label'))"), 'leitor: conclui e lê as parciais por quilômetro')
+    c.close()
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -2142,7 +2193,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, leitor_tela]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
