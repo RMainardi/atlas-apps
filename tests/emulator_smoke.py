@@ -802,10 +802,41 @@ def upgrade_from_release(app):
     adb('uninstall', pkg, check=False)
 
 
+def home_ready():
+    """Espera a tela inicial do emulador ficar 20 s sem o aviso de travamento. Se ela não se acalma, reinicia o emulador, no máximo duas vezes."""
+    for boot in range(3):
+        if boot:
+            print('a tela inicial do emulador continua travada; reiniciando o emulador', flush=True)
+            adb('reboot', check=False)
+            time.sleep(10)
+            adb('wait-for-device', timeout=600)
+            end = time.time() + 300
+            while time.time() < end and adb('shell', 'getprop', 'sys.boot_completed', check=False).strip() != '1':
+                time.sleep(3)
+            time.sleep(10)
+            adb('shell', 'input', 'keyevent', '82', check=False)
+        calm, end = 0, time.time() + 120
+        while time.time() < end:
+            adb('shell', 'input', 'keyevent', 'KEYCODE_HOME', check=False)
+            time.sleep(5)
+            focus = re.search(r'mCurrentFocus=(Window\{.*)', adb('shell', 'dumpsys', 'window', check=False))
+            if focus and 'Not Responding' not in focus[1]:
+                calm += 1
+                if calm == 4:
+                    return True
+            else:
+                calm = 0
+                nodes()  # fecha o aviso
+    return False
+
+
 def main():
     adb('wait-for-device', timeout=600)
     ver = adb('shell', 'getprop', 'ro.build.version.release').strip()
     report.append(f'Android emulado {ver}')
+    if not home_ready():  # nada do que viesse depois diria algo sobre o app
+        shot('emulador-travado'); print('FALHA o emulador não ficou pronto: a tela inicial do Android continuou travada', flush=True)
+        sys.exit(1)
     only = os.environ.get('SMOKE_ONLY', '').strip()  # teste rápido de um app só
     if not only:
         upgrade_from_release('hub')
