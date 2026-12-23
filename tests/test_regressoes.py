@@ -2077,7 +2077,7 @@ def revisao(b):
     until(p, "__f.some(x=>/Vamos começar/.test(x[1]))")
     p.locator('#a64wo [data-a69=skip]').click()
     check(p.evaluate("__f.at(-1)[0]") == 'ja' and p.evaluate("__f.find(x=>/Vamos/.test(x[1]))[0]") == 'fila', 'revisão: a troca de etapa fala na hora, sem esperar outro aviso')
-    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
+    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_):not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
     check(p.evaluate("parseFloat(document.getElementById('a64d').style.fontSize)>0"), 'revisão: a distância diminui quando a letra do celular não cabe')
     p.evaluate("()=>{document.getElementById('g').remove();__f.length=0;A64.state().wo=null}")
     p.locator('#a64dlg [data-a64=discard]').click()
