@@ -315,7 +315,7 @@ def calendario(b):
         p.locator('[data-f90=mais][aria-expanded=false]').click()
         p.select_option('#rfd81', '42')
         reabre()
-        check(p.evaluate(lista) == 0 and 'Mostrar todas as provas' in p.locator('#rl81').inner_text(), 'calendário: filtro guardado sem resultado diz isso e oferece todas as provas')
+        check(p.evaluate(lista) == 0 and 'Mostrar todas as provas' in p.locator('#rl81').inner_text() and not p.locator('#rmore81').is_visible(), 'calendário: filtro guardado sem resultado diz isso e oferece todas as provas')
         p.locator(sair).click()
         until(p, lista + '>=2')
         reabre()
