@@ -920,6 +920,14 @@ def atualizacao(b):
     until(p, "document.getElementById('upd98')&&document.getElementById('up98')")
     check('beta.9999' in p.inner_text('#upd98'), 'atualização: aviso e ícone aparecem quando há versão nova')
     check(p.evaluate("(()=>{const b=document.getElementById('up98').getBoundingClientRect(),m=document.getElementById('atlas-menu-btn').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&b.width>=44&&b.height>=44&&b.left>=0&&m.right<=innerWidth})()"), 'atualização: o ícone cabe no topo em 320px')
+    bate = "[['::before','bat98'],['::after','onda98'],['svg','bat98']].every(([k,n])=>{const e=document.getElementById('up98'),c=k==='svg'?getComputedStyle(e.querySelector('svg')):getComputedStyle(e,k);return c.animationName===(%s?n:'none')&&(!%s||c.animationIterationCount==='infinite')})"
+    check(p.evaluate(bate % ('true', 'true')) and p.evaluate("getComputedStyle(document.getElementById('up98')).animationName") == 'none', 'atualização: o ícone bate como um coração e a área de toque fica parada')
+    p.emulate_media(reduced_motion='reduce')
+    check(p.evaluate(bate % ('false', 'false')), 'atualização: com movimento reduzido no aparelho, o ícone fica parado')
+    p.emulate_media(reduced_motion='no-preference')
+    p.evaluate("()=>document.body.classList.add('still89')")
+    check(p.evaluate(bate % ('false', 'false')), 'atualização: com o movimento desligado em Aparência, o ícone fica parado')
+    p.evaluate("()=>document.body.classList.remove('still89')")
     p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
     vis = "id=>{const e=document.getElementById(id);return !!e&&e.offsetParent!==null}"
     check(p.evaluate(vis, 'upd98') and not p.evaluate(vis, 'fc97'), 'abas: no Início aparece o aviso, e não a força')
