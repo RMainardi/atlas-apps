@@ -3030,6 +3030,53 @@ def tela_estreita(b):
     c.close()
 
 
+def registrar_mao(b):
+    """Registrar à mão: vem primeiro, pede só o que o esporte usa e aceita a hora de início."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
+    p = begin(goto(c, SAUDE))
+    abre = "()=>{A64.resetNav();document.getElementById('a64more').click()}"
+    ult = "(a=>[a.sport,a.dist,a.moving,a.start])(state.act64.acts.at(-1))"
+    p.evaluate(abre)
+    check(p.evaluate("""(()=>{const y=q=>document.querySelector(q).getBoundingClientRect().top,d=document.getElementById('a64dlg');return y('[data-a64=manual]')<y('#hc96')&&y('#hc96')<y('#st113')&&y('#st113')<y('#a64file')&&y('[data-a64=manual]')<700&&d.scrollWidth<=d.clientWidth})()"""), 'à mão: vem antes das importações e cabe na primeira tela em 320 px')
+    n = lambda: p.evaluate('state.act64?.acts?.length||0')
+    p.click('[data-a64=manual]')
+    check(n() == 0 and p.evaluate("document.activeElement.id") == 'a64mdist', 'à mão: sem distância, avisa e leva ao campo')
+    p.fill('#a64mdist', '5,25'); p.fill('#a64mmin', '30'); p.fill('#a64mdate', '2026-01-10'); p.fill('#a64mhr', '06:15'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult) == ['run', 5250, 1800, '2026-01-10T06:15:00'], f'à mão: distância com vírgula e hora de início {p.evaluate(ult)}')
+    p.evaluate(abre)
+    p.select_option('#a64msport', 'yoga')
+    check(not p.is_visible('#a64mdist'), 'à mão: yoga não pede distância')
+    p.fill('#a64mmin', '40'); p.fill('#a64mdate', '2099-01-01'); p.click('[data-a64=manual]')
+    check(n() == 1, 'à mão: não aceita data no futuro')
+    p.fill('#a64mdate', '2026-01-11'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult) == ['yoga', 0, 2400, '2026-01-11T08:00:00'], 'à mão: sem a hora, continua salvando')
+    p.evaluate(abre)
+    check(p.input_value('#a64msport') == 'yoga', 'à mão: começa no esporte da última atividade')
+    p.select_option('#a64msport', 'swim')
+    check('metros' in p.inner_text('#a64mdl'), 'à mão: natação pede metros')
+    p.fill('#a64mdist', '1000'); p.fill('#a64mmin', '25'); p.fill('#a64mdate', '2026-01-12'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult)[:3] == ['swim', 1000, 1500], f'à mão: 1000 metros de natação viram 1 km {p.evaluate(ult)}')
+    c.close()
+
+
+def conta_ao_vivo(b):
+    """A conta que acompanha a gravação só refaz o fim do trajeto: tem de dar o mesmo que a conta inteira, e não pesar mais em corrida longa."""
+    c = b.new_context(viewport={'width': 390, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    # trajetos sorteados (sempre os mesmos): paradas, saltos do GPS, falhas de sinal, leituras ruins, início em lugar errado, pontos espaçados e em lote
+    r = p.evaluate("""()=>{let sem=7;const R=()=>(sem=sem*16807%2147483647)/2147483647;const T={ok:0,n:0,ruim:[]};
+      for(let c=0;c<21;c++){const sp=['run','walk','hike','ride'][c%4],raw=[];let la=-29.68,lo=-51,t=1.8e12,z=50,rumo=0,par=0;const N=150+Math.floor(R()*900),v={run:3,walk:1.4,hike:1,ride:7}[sp],esp=c%7===6?4000:c%5===4?2000:1000;const ref=[];
+       if(c%3===0)for(let i=0;i<3+c%9;i++){t+=1000;raw.push([la+.02+R()*1e-5,lo,t,z,10])}
+       for(let i=0;i<N;i++){t+=R()<.02?20000+R()*4e4:esp*(R()<.1?2:1)+Math.floor(R()*50);if(par>0)par--;else if(R()<.01)par=Math.floor(R()*40);rumo+=(R()-.5)*.3;const d=par?0:v*esp/1000;la+=d*Math.cos(rumo)/111320;lo+=d*Math.sin(rumo)/96000;z+=(R()-.5)*2;const salto=R()<.01?.01:0;raw.push([la+(R()-.5)*4e-5+salto,lo+(R()-.5)*4e-5,t,z,R()<.03?60:5+R()*10])}
+       const viva=[],lote=R()<.3;for(let i=0;i<raw.length;i++){viva.push(raw[i]);if(lote&&i%10&&i<raw.length-1)continue;const a=A64.aoVivo(viva,sp);if(i%3&&i<raw.length-1)continue;const b=A64.summarize(A64.clean(viva,sp),sp);delete a.best;delete b.best;T.n++;if(JSON.stringify(a)===JSON.stringify(b))T.ok++;else if(T.ruim.length<4)T.ruim.push([c,sp,i,JSON.stringify(a),JSON.stringify(b)])}}
+      return T}""")
+    check(r['n'] > 1500 and r['ok'] == r['n'], f"conta ao vivo: igual à conta inteira em {r['n']} momentos {r['ruim'] or ''}")
+    r = p.evaluate("""()=>{const L=[];for(let i=0;i<9000;i++)L.push([-29.68+i*3/111320,-51,1.8e12+i*1000,50,8]);const viva=L.slice(0,-200),t0=performance.now();A64.aoVivo(viva,'run');const t1=performance.now();
+      let s;for(const q of L.slice(-200)){viva.push(q);s=A64.aoVivo(viva,'run')}const cada=(performance.now()-t1)/200,t2=performance.now();const w=A64.summarize(A64.clean(viva,'run'),'run');return {cada,inteira:performance.now()-t2,igual:s.dist===w.dist&&s.splits.length===w.splits.length,km:s.splits.length}}""")
+    check(r['igual'] and r['km'] == 26 and r['cada'] < r['inteira'] / 4, f"conta ao vivo: em corrida de 2h30 cada ponto custa bem menos que refazer tudo {r}")
+    c.close()
+
+
 def leitura(b):
     """Letras miúdas e links: tamanho mínimo nos gráficos e contraste de 4,5 no claro e no escuro."""
     for tema in ('light', 'dark'):
@@ -3054,7 +3101,7 @@ def leitura(b):
         c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, leitura]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, leitura]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
