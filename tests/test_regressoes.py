@@ -459,6 +459,49 @@ def relogio(b):
     c.close()
 
 
+def forca(b):
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    c.add_init_script("window.__fala=[];window.AtlasNative=Object.assign(window.AtlasNative||{},{speak:t=>__fala.push(t),vibrate:()=>{},keepScreenOn:v=>{window.__tela=v}});")
+    p = begin(goto(c, SAUDE))
+    n = "(state.act64?.acts||[]).length"
+    until(p, "document.getElementById('fc97')")
+    check(p.evaluate("Object.values(F97.EX).every(x=>x.how.length===3&&x.no&&x.ez&&x.up&&x.cue&&x.f.length===2&&x.f[0].n.length===x.f[1].n.length&&x.f.every(f=>f.n.concat(f.b||[]).every(l=>l.split(' ').every(q=>q.split(',').every(v=>+v>=0&&+v<=100)))))&&F97.CI.every(c=>c.ex.every(e=>F97.EX[e[0]]&&!!F97.EX[e[0]].side===!!e[2]))"), 'força: todo exercício tem passo a passo, figura completa e lados certos')
+    check(p.evaluate("Object.values(F97.EX).every(x=>x.f[0].n.every((l,i)=>l.split(' ').length===x.f[1].n[i].split(' ').length)&&(x.f[0].b||[]).every((l,i)=>l.split(' ').length===x.f[1].b[i].split(' ').length))"), 'força: as duas posições de cada figura combinam')
+    for k in p.evaluate("Object.keys(F97.EX)"):
+        p.evaluate("k=>{const b=document.createElement('button');b.dataset.f97='ex';b.dataset.id=k;document.body.append(b);b.click();b.remove()}", k)
+        assert p.evaluate("k=>document.getElementById('a64title').textContent===F97.EX[k].n&&document.getElementById('a64dlg').scrollWidth<=innerWidth", k), k
+    check(True, 'força: a explicação de cada exercício abre e cabe em 320px')
+    rel = "window.__d=0;if(!window.__n){window.__n=Date.now;Date.now=()=>__n()+(window.__d||0)}"
+    p.evaluate("()=>{" + rel + "}")
+    p.evaluate("()=>{F97.start(F97.CI[0])}")
+    check(p.evaluate("document.getElementById('pl97').open&&__tela===true&&/Prepare-se/.test(__fala[__fala.length-1])&&/cadeira/.test(__fala[__fala.length-1])"), 'força: começa com preparo, voz e tela acesa')
+    check(p.evaluate("(()=>{const d=document.getElementById('pl97');return d.scrollWidth<=innerWidth&&d.scrollHeight<=innerHeight+1&&[...d.querySelectorAll('button')].every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)})()"), 'força: o treino cabe em 320x640, com botões grandes')
+    p.evaluate("()=>{__d+=10500;F97.tick()}")
+    check(p.evaluate("F97.state().L[F97.state().i].k") == 'work', 'força: passa sozinho do preparo para o exercício')
+    p.evaluate("()=>document.querySelector('#pl97 [data-f97=pause]').click()")
+    i = p.evaluate("F97.state().i")
+    p.evaluate("()=>{__d+=600000;F97.tick()}")
+    p.evaluate("()=>document.querySelector('#pl97 [data-f97=resume]').click()")
+    p.evaluate("F97.tick()")
+    check(p.evaluate("F97.state().i") == i and p.evaluate("F97.state().off>=600000"), 'força: pausado, o tempo não anda')
+    p.evaluate("()=>document.querySelector('#pl97 [data-f97=halt]').click()")
+    check('sem salvar' in p.inner_text('#pl97'), 'força: menos de um minuto avisa que não salva')
+    p.evaluate("()=>document.querySelector('#pl97 [data-f97=end]').click()")
+    check(p.evaluate("!document.getElementById('pl97').open&&__tela===false&&F97.state()===null") and p.evaluate(n) == 0, 'força: encerrar cedo não cria registro e libera a tela')
+    p.evaluate("()=>{F97.start(F97.CI[0]);const b=k=>document.querySelector('#pl97 [data-f97='+k+']').click();b('halt');b('end');F97.start(F97.CI[0])}")
+    p.wait_for_timeout(300)
+    check(p.evaluate("F97.state()!==null&&document.getElementById('pl97').open"), 'força: começar outro treino logo após encerrar funciona')
+    for _ in range(80):
+        if not p.evaluate("()=>{if(!F97.state())return false;__d+=10000;F97.tick();return !!F97.state()}"):
+            break
+    a = p.evaluate("state.act64.acts[0]")
+    prev = p.evaluate("F97.steps(F97.CI[0]).reduce((a,x)=>a+x.s,0)")
+    check(p.evaluate(n) == 1 and a['sport'] == 'workout' and a['name'] == 'Força: Primeira força' and abs(a['moving'] - prev) <= 11, f"força: treino completo entra nas atividades uma vez ({a['moving']} s)")
+    check(p.evaluate("(()=>{try{validate(JSON.parse(JSON.stringify(state)));return true}catch(e){return e.message}})()") is True and 'Falta 1' in p.evaluate("document.getElementById('fc97').textContent"), 'força: backup válido e contagem da semana atualizada')
+    check(p.evaluate("(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.state=()=>({});F97.start(F97.CI[0]);return F97.state()===null})()"), 'força: não começa por cima de uma gravação por GPS')
+    c.close()
+
+
 def backup(b):
     c = b.new_context()
     p = begin(goto(c, SAUDE))
@@ -515,7 +558,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
