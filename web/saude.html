@@ -1294,7 +1294,9 @@ const FK='atlas.prof84.foco';let foco='';try{foco=localStorage.getItem(FK)||''}c
 const chosen=()=>P(state)?.mods.map(m=>m.sp)||null;
 // Ciclo 99 — modalidades arquivadas: saem das listas e das telas, mas os registros continuam guardados e voltam ao desarquivar.
 const ARQ=s=>Array.isArray(s?.arq84)?s.arq84:[],arc=sp=>ARQ(state).includes(sp);
-window.MOD84={unit:UNITDEF,arc,show:sp=>{if(arc(sp))return false;const c=chosen();if(!c)return true;if(foco&&c.includes(foco))return sp===foco;return c.includes(sp)},chosen,prof:()=>P(state),LV,objs};
+// Provas é um lugar do app, não um treino: fica à vista de quem corre, caminha ou faz trilha, mesmo com outra modalidade escolhida no topo
+const provas=()=>{const c=chosen();return c?c.some(k=>['run','walk','hike'].includes(k)):!arc('run')};
+window.MOD84={provas,unit:UNITDEF,arc,show:sp=>{if(arc(sp))return false;const c=chosen();if(!c)return true;if(foco&&c.includes(foco))return sp===foco;return c.includes(sp)},chosen,prof:()=>P(state),LV,objs};
 function checkArq(s){const v=s?.arq84;if(v===undefined)return;if(!Array.isArray(v)||v.length>30||new Set(v).size!==v.length||v.some(k=>typeof k!=='string'||!Object.hasOwn(S,k))||s.prof84?.mods?.some?.(m=>v.includes(m?.sp)))throw Error('Modalidades arquivadas inválidas.')}
 function check(s){checkArq(s);if(s?.prof84===undefined)return;const v=s.prof84,bad=()=>{throw Error('Perfil esportivo inválido.')};if(!v||!Array.isArray(v.mods)||!v.mods.length||v.mods.length>30)bad();const seen=new Set();for(const m of v.mods){if(!m||!S[m.sp]||seen.has(m.sp)||!LV[m.lvl]||!objs(m.sp)[m.obj]||(m.mv!==undefined&&(!Number.isInteger(m.mv)||m.mv<1||m.mv>10000||!['km','min','x'].includes(m.mu)||(m.mp!==undefined&&!['w','m','y'].includes(m.mp)))))bad();seen.add(m.sp)}}
 {const v=validate;validate=function(s){check(s);return v(s)}}
@@ -1326,7 +1328,7 @@ function host(){let h=$('prof84');if(!h){h=document.createElement('section');h.i
 function paint(){const h=host();if(!h)return;const p=P(state);if(!p&&!edit)edit=[];h.classList.toggle('pf84new',!p);h.innerHTML=edit?form():bar();gate()}
 function gate(){const p=P(state),c=chosen(),vis=sp=>!c||MOD84.show(sp);document.body.classList.toggle('pf84pend',!p);
  const find=sel=>sel[0]==='#'?[$(sel.slice(1))].filter(Boolean):[...document.querySelectorAll('main details.card > summary, main details > summary')].filter(x=>x.textContent.trim()===sel.slice(1)).map(x=>x.parentElement);
- for(const [sp,list] of Object.entries(SEC))for(const sel of list)for(const e of find(sel)){const on=!c||(sp==='run'?vis('run'):vis(sp));e.classList.toggle('pf84off',!on)}
+ for(const [sp,list] of Object.entries(SEC))for(const sel of list)for(const e of find(sel)){const on=!c||(sel==='#run81'?provas():vis(sp));e.classList.toggle('pf84off',!on)}
  for(const s of ['@Calculadora de ritmo e velocidade','@Distância e ritmo por atividade'])for(const e of find(s))e.classList.toggle('pf84off',!!c&&!c.some(k=>MOD84.show(k)&&!S[k].nodist));
  const lv=p?(foco?p.mods.find(x=>x.sp===foco):p.mods[0])?.lvl:'';for(const sel of ADV)for(const e of find(sel))e.classList.toggle('pf84lvl',lv==='ini')}
 document.addEventListener('change',e=>{const t=e.target.closest('[data-p84]');if(!t||!edit)return;const m=edit.find(x=>x.sp===t.dataset.sp);if(!m)return;m[t.dataset.p84]=t.value;if(t.dataset.p84!=='mv')paint()});
@@ -1665,19 +1667,19 @@ const DW=['dom','seg','ter','qua','qui','sex','sáb'],dm=d=>`${DW[new Date(d+'T1
 const TABS={inicio:['Início','home'],provas:['Provas','flag'],treinos:['Treinos','run'],voce:['Você','user']};
 const TR=['a69strip','gd91','fc97','pr85h','chal78','loc112'],VC=['w73','mm86h'],TOP=['upd98','atlas-greet','summary','rit89','dia94','rec108','hoje90'];
 let tab='inicio';const pos={};
-const run=()=>MOD84.show('run');
+const run=()=>MOD84.show('run'),pv=()=>MOD84.provas();
 function tabOf(e){const m=document.querySelector('main');if(!m||!m.contains(e)||e===m)return null;const a=e.closest('#act64');if(a){if(e===a)return tab==='provas'?'inicio':tab;let k=e;while(k.parentElement!==a)k=k.parentElement;return TR.includes(k.id)?'treinos':VC.includes(k.id)||k.classList.contains('x84')?'voce':k.id==='cal84'?'provas':'inicio'}
  let k=e;while(k.parentElement!==m)k=k.parentElement;return k.id==='run81'?'provas':k.id==='atlas-tools'?'treinos':TOP.includes(k.id)||k.id==='prof84'&&!MOD84.prof()?'inicio':'voce'}
-function go(t,o={}){if(!TABS[t]||t==='provas'&&!run())t='inicio';const old=tab;if(old!==t)pos[old]=scrollY;tab=t;paint();if(t==='provas'){const c=$('run81');if(c&&!c.open)c.open=true}
+function go(t,o={}){if(!TABS[t]||t==='provas'&&!pv())t='inicio';const old=tab;if(old!==t)pos[old]=scrollY;tab=t;paint();if(t==='provas'){const c=$('run81');if(c&&!c.open)c.open=true}
  if(old!==t){if(!o.pop){try{if(old==='inicio')history.pushState({mr:t},'');else if(t==='inicio'&&history.state?.mr)history.back();else history.replaceState({mr:t},'')}catch{}}if(!o.keep)scrollTo(0,pos[t]||0);const m=document.querySelector('main');m.classList.remove('in90');void m.offsetWidth;m.classList.add('in90')}else if(o.user)scrollTo({top:0,behavior:document.body.classList.contains('still89')?'auto':'smooth'})}
 addEventListener('popstate',()=>{if(tab!=='inicio')go('inicio',{pop:true})});
 // qualquer parte do app que leve a uma seção de outra aba abre essa aba antes
 {const o=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(a){if(document.body.classList.contains('nav90')){const t=tabOf(this);if(t&&t!==tab)go(t,{keep:true})}return o.call(this,a)}}
 function paint(){const on=true,B=document.body,m=document.querySelector('main');if(!m)return;B.classList.toggle('nav90',on);let n=$('nav90'),h=$('tt90');if(!on){n?.remove();h?.remove();delete B.dataset.t;return}
- if(tab==='provas'&&!run())tab='inicio';B.dataset.t=tab;B.classList.toggle('norun90',!run());
+ if(tab==='provas'&&!pv())tab='inicio';B.dataset.t=tab;B.classList.toggle('norun90',!run());
  if(!h){h=document.createElement('h2');h.id='tt90';m.before(h)}h.textContent=tab==='inicio'?'':TABS[tab][0];h.hidden=tab==='inicio';
  if(!n){n=document.createElement('nav');n.id='nav90';n.setAttribute('aria-label','Principal');m.after(n);n.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t90)go(b.dataset.t90,{user:true});else $('a64rec')?.click()})}
- const rec=!!X.state(),key=[run(),rec].join();if(n.dataset.k!==key){n.dataset.k=key;const b=k=>`<button type="button" data-t90="${k}">${svg(TABS[k][1])}<span>${TABS[k][0]}</span></button>`;n.innerHTML=`${b('inicio')}${run()?b('provas'):''}<button type="button" class="rec90${rec?' on':''}" aria-label="${rec?'Voltar à gravação':'Gravar atividade'}"><i>${svg(rec?'live':'rec')}</i><span>${rec?'Gravando':'Gravar'}</span></button>${b('treinos')}${b('voce')}`}
+ const rec=!!X.state(),key=[pv(),rec].join();if(n.dataset.k!==key){n.dataset.k=key;const b=k=>`<button type="button" data-t90="${k}">${svg(TABS[k][1])}<span>${TABS[k][0]}</span></button>`;n.innerHTML=`${b('inicio')}${pv()?b('provas'):''}<button type="button" class="rec90${rec?' on':''}" aria-label="${rec?'Voltar à gravação':'Gravar atividade'}"><i>${svg(rec?'live':'rec')}</i><span>${rec?'Gravando':'Gravar'}</span></button>${b('treinos')}${b('voce')}`}
  for(const b of n.querySelectorAll('[data-t90]'))b.dataset.t90===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');hoje();window.SG101?.paint()}
 {const s=document.querySelector('a.skip');if(s)s.addEventListener('click',e=>{if(!document.body.classList.contains('nav90'))return;e.preventDefault();const h=tab==='inicio'?$('summary'):$('tt90');h.tabIndex=-1;h.focus()})}
 // ---------- aba Provas: atalhos no topo e filtros recolhidos ----------
