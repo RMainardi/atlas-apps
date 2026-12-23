@@ -152,7 +152,10 @@ public class MainActivity extends Activity {
         loaded = true;
         web.setVisibility(View.VISIBLE);
         web.loadUrl(startUrl(getIntent()));
-        if (getIntent() != null) getIntent().removeExtra("atlas.hash"); // atalho usado uma vez só
+        if (getIntent() != null) { // atalho ou link usado uma vez só
+            getIntent().removeExtra("atlas.hash");
+            getIntent().setData(null);
+        }
         shortcuts();
     }
 
@@ -372,20 +375,32 @@ public class MainActivity extends Activity {
     private String startUrl(Intent intent) {
         int i = PRODUCTS.indexOf(BuildConfig.PRODUCT);
         String url = "https://" + HOST + "/assets/www/" + FILES.get(i < 0 ? 0 : i);
-        String hash = intent == null ? null : intent.getStringExtra("atlas.hash");
-        if (hash != null && hash.matches("^[a-z]{1,20}$")) url += "#" + hash;
+        String hash = hash(intent);
+        if (hash != null) url += "#" + hash;
         return url;
+    }
+
+    /** Tela pedida por um atalho ou treino recebido por link (saudeia://treino/código). O código só passa pelo formato aqui; a página confere o conteúdo e pergunta antes de salvar. */
+    private static String hash(Intent intent) {
+        if (intent == null) return null;
+        String hash = intent.getStringExtra("atlas.hash");
+        if (hash != null && hash.matches("^[a-z]{1,20}$")) return hash;
+        Uri u = intent.getData();
+        if (!"saude".equals(BuildConfig.PRODUCT) || u == null || !u.isHierarchical() || !"saudeia".equals(u.getScheme()) || !"treino".equals(u.getHost())
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
+        String code = u.getLastPathSegment();
+        return code != null && code.matches("^[A-Za-z0-9_-]{10,4000}$") ? "treino=" + code : null;
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String hash = intent.getStringExtra("atlas.hash");
-        if (hash != null && hash.matches("^[a-z]{1,20}$")) {
+        if (hash(intent) != null) {
             setIntent(intent);
             if (web == null || !loaded) return; // ainda na tela de bloqueio: loadApp usa este pedido depois do desbloqueio
             web.evaluateJavascript("window.atlasShell&&atlasShell.flush()", null);
             web.loadUrl(startUrl(intent));
+            intent.setData(null); // link usado uma vez só
         }
     }
 

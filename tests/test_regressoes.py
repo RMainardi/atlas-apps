@@ -1,7 +1,7 @@
 # Regressões da rodada 1: cada bloco reproduz um defeito já corrigido, com dados fictícios.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio
 # Um bloco que falha não impede os outros; o resumo lista todas as falhas.
-import datetime as dt, functools, http.server, json, os, re, sys, threading, time, traceback
+import base64, datetime as dt, functools, http.server, json, os, re, sys, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sem_abertura  # noqa: F401
@@ -1484,6 +1484,101 @@ def volta(b):
     c.close()
 
 
+def treino_link(b):
+    """Treino enviado por link: quem recebe confere antes de salvar, e o que vem adulterado não entra."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 700})
+    p.evaluate("""()=>{window.__zap=[];AtlasNative.shareText=(t,w)=>__zap.push([t,w]);A64.resetNav();document.querySelector('[data-a69=hub]').click()}""")
+    p.locator('#a64dlg [data-a69=new]').click()
+    p.fill('#n69', 'Tiros <b>de</b> terça')
+    p.fill('#tp70', '5:00')
+    p.locator('[data-a69=savew]').click()
+    p.locator('[data-t114=envia]').click()
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'treino por link: tela de envio acessível e sem rolagem lateral em 320px')
+    p.fill('#nm114', '  ')
+    p.locator('[data-t114=whats]').click()
+    check(p.evaluate('__zap.length') == 0 and 'nome' in p.inner_text('#a64msg'), 'treino por link: sem nome, não envia')
+    p.fill('#nm114', 'Tiros <b>de</b> terça')
+    p.locator('[data-t114=whats]').click()
+    msg, zap = p.evaluate('__zap[0]')
+    check(zap and '5 × Tiro 400 m' in msg and 'alvo 4:50' in msg and '/treino.html#t=' in msg, f'treino por link: mensagem com as etapas e o link {msg!r}')
+    cod = msg.rsplit('#t=', 1)[1]
+    dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    check(dados == [1, 'Tiros <b>de</b> terça', 0, [[0, 0, 600], [5, [[1, 1, 400, [290, 310], 0], [2, 0, 90]]], [3, 0, 300]]], f'treino por link: só nome, esporte e etapas {dados}')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Treino recebido'")
+    check(p.locator('[data-t114=abre]').count() == 1 and p.locator('[data-t114=salva]').count() == 0, 'treino por link: não duplica um treino que já existe')
+    c.close()
+
+    faz = lambda d: base64.urlsafe_b64encode((d if isinstance(d, str) else json.dumps(d)).encode()).decode().rstrip('=')
+    ok_ = [[4, 0, 600]]
+    ruins = {'versão nova': [2, 'x', 0, ok_], 'sem nome': [1, ' \u202e ', 0, ok_], 'nome que não é texto': [1, {}, 0, ok_], 'esporte': [1, 'x', 3, ok_], 'esporte em texto': [1, 'x', 'length', ok_],
+             'etapa desconhecida': [1, 'x', 0, [[9, 0, 600]]], 'tipo do protótipo': [1, 'x', 0, [['constructor', 0, 600]]], 'valor em texto': [1, 'x', 0, [[4, 0, '<img src=x>']]], 'tempo absurdo': [1, 'x', 0, [[4, 0, 10**9]]],
+             'repetição dentro de repetição': [1, 'x', 0, [[2, [[2, ok_]]]]], 'repetições demais': [1, 'x', 0, [[50, ok_ * 5]]], 'etapas demais': [1, 'x', 0, ok_ * 41], 'ritmo inválido': [1, 'x', 0, [[4, 0, 600, ['<b>', 1], 0]]],
+             'sem etapas': [1, 'x', 0, []], 'campo a mais': [1, 'x', 0, ok_, 1], 'objeto': {'v': 1}, 'não é JSON': 'isto não é um treino'}
+    c, p = gravar(b)
+    nulos = {k: p.evaluate('c=>TR114.read(c)', faz(v)) for k, v in ruins.items()}
+    check(all(v is None for v in nulos.values()), f'treino por link: recusa {[k for k, v in nulos.items() if v] or len(nulos)} links adulterados')
+    check(p.evaluate('c=>TR114.read(c.slice(0,-9))', cod) is None and p.evaluate("()=>TR114.read('A'.repeat(4001))") is None, 'treino por link: recusa link cortado ou grande demais')
+    check(p.evaluate('c=>TR114.read(c)', faz([1, 'Leve\u202e\n' + 'a' * 90, 0, ok_]))['name'] == 'Leve ' + 'a' * 55, 'treino por link: nome limpo e com até 60 letras')
+    check(p.evaluate("""()=>[...WO69.TPL,...Object.values(WO69.PLANS).flatMap(x=>x.weeks.flat()).map(x=>({...x,sport:'run'}))].every(w=>{const r=TR114.read(TR114.code(w));return r&&JSON.stringify(r.steps)===JSON.stringify(w.steps)})"""), 'treino por link: todos os treinos do app vão e voltam iguais')
+    p.evaluate("()=>{location.hash='#treino=" + faz(ruins['tempo absurdo']) + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Treino recebido'")
+    check('Nada foi salvo' in p.inner_text('#a64body') and p.evaluate("!state.wo69?.custom?.length"), 'treino por link: link ruim explica e não salva')
+    p.locator('[data-t114=cola]').click()
+    p.fill('#cl114', 'oi, tudo bem?')
+    p.locator('[data-t114=ver]').click()
+    check('Não encontrei' in p.inner_text('#a64msg'), 'treino por link: texto sem treino é avisado')
+    check(not p.evaluate(AUDIT), 'treino por link: tela de colar acessível')
+    p.fill('#cl114', msg)
+    p.locator('[data-t114=ver]').click()
+    check(p.inner_text('#a64body h3') == 'Tiros <b>de</b> terça' and p.locator('#a64body h3 b').count() == 0 and p.locator('.av69').count() == 1 and not p.evaluate("!!state.wo69?.custom?.length"), 'treino por link: mostra antes de salvar, sem interpretar o nome como código')
+    check(not p.evaluate(AUDIT), 'treino por link: conferência acessível')
+    p.locator('[data-t114=salva]').click()
+    check(p.evaluate("state.wo69.custom.length===1&&!A64.state()&&WO69.stepsOK(state.wo69.custom[0].steps)") and 'salvo' in p.inner_text('#a64msg'), 'treino por link: salva só com o toque e não começa sozinho')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{while(s.wo69.custom.length<50)s.wo69.custom.push({...s.wo69.custom[0],id:'x'+s.wo69.custom.length})});location.hash='#treino=" + faz([1, 'Outro', 0, ok_]) + "'}")
+    p.locator('[data-t114=salva]').click()
+    check('50 treinos' in p.inner_text('#a64msg') and p.evaluate('state.wo69.custom.length===50'), 'treino por link: avisa quando a lista está cheia')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.evaluate("()=>{location.hash='#treino=" + faz([1, 'Outro', 0, ok_]) + "'}")
+    until(p, "document.getElementById('a64msg').textContent.includes('terminar esta gravação')")
+    check(p.evaluate("!!A64.state()") and p.inner_text('#a64title') != 'Treino recebido', 'treino por link: não interrompe uma gravação')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE + '#treino=' + cod))
+    until(p, "document.querySelector('dialog[open] #a64title')?.textContent==='Treino recebido'")
+    check(p.evaluate("location.hash===''"), 'treino por link: no primeiro uso, aparece depois dos termos')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    pedidos = []
+    c.on('request', lambda q: pedidos.append(q.url))
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    check(p.inner_text('h1') == 'Tiros <b>de</b> terça' and p.locator('h1 b').count() == 0 and '5 × Tiro 400 m · alvo 4:50–5:10/km + Recuperação 1 min 30 s' in p.inner_text('ol'), 'página do treino: mostra o nome e as etapas')
+    a = p.get_attribute('#a', 'href')
+    check(a.startswith('intent://treino/' + cod + '#Intent;scheme=saudeia;package=br.com.atlasia.saude;') and p.locator('#a').is_visible() and not p.locator('#f').is_visible(), 'página do treino: abre o Saúde.ia no Android')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página do treino: acessível e sem rolagem lateral em 320px')
+    check(len(pedidos) == 1, f'página do treino: nenhum outro acesso à rede {pedidos}')
+    p.evaluate("()=>{location.hash+='&sem=1'}")
+    until(p, "!document.getElementById('f').hidden")
+    check(True, 'página do treino: sem o app, explica como instalar')
+    p.evaluate("()=>{location.hash='#t=" + faz(ruins['valor em texto']) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(not p.locator('#a').is_visible() and not p.locator('#w').is_visible() and p.locator('img').count() == 0, 'página do treino: link adulterado não abre o app')
+    c.close()
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    check(not p.locator('#a').is_visible(), 'página do treino: fora do Android, só no navegador')
+    p.click('#w')
+    p = begin(p)
+    until(p, "document.querySelector('dialog[open] #a64title')?.textContent==='Treino recebido'")
+    check(True, 'página do treino: abre o treino no app do navegador')
+    c.close()
+
+
 def locais(b):
     """Onde treinar: a lista vem no app, a localização só é pedida no toque e não sai do aparelho nem fica guardada."""
     sys.path.insert(0, str(ROOT / 'tools/locais'))
@@ -1541,7 +1636,7 @@ def locais(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
