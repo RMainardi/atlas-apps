@@ -30,12 +30,19 @@ def bad(msg):
 
 def nodes():
     for _ in range(3):
+        adb('shell', 'rm', '-f', '/sdcard/ui.xml', check=False)  # sem isto, uma leitura que falha devolveria a tela anterior
         adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False, timeout=60)
         raw = adb('exec-out', 'cat', '/sdcard/ui.xml', check=False)
         if '<hierarchy' in raw:
             try:
                 root = ET.fromstring(raw[raw.index('<hierarchy'):])
-                return list(root.iter('node'))
+                found = list(root.iter('node'))
+                wait = next((n for n in found if n.get('resource-id') == 'android:id/aerr_wait'), None)
+                if wait is None:
+                    return found
+                # aviso do próprio Android ("não está respondendo") por cima de tudo, comum quando o emulador liga devagar
+                print('aviso do Android fechado:', [label(n).strip()[:60] for n in found if label(n).strip()][:4], flush=True)
+                tap(wait)
             except ET.ParseError:
                 pass
         time.sleep(1)
@@ -81,6 +88,7 @@ def diag(pkg):
     """Mostra no log do CI o que o Android registrou sobre o app (para diagnosticar falhas)."""
     log = adb('logcat', '-d', '-t', '3000', check=False)
     keep = [l for l in log.splitlines() if pkg in l or 'chromium' in l.lower() or 'WebView' in l][-40:]
+    print('na tela:', [label(n).strip()[:60] for n in nodes() if label(n).strip()][:12], flush=True)
     print(f'--- diagnóstico {pkg} ---'); print('\n'.join(keep)); print('--- fim ---', flush=True)
 
 

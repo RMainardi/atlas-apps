@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <!-- Atualizar o app instalado pelo site, só com o toque da pessoa. O pacote da Play Store sai sem isto (src/loja). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application>
@@ -27,6 +30,9 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name="br.com.atlasia.shell.UpdateReceiver"
+            android:exported="false" />
         <service
             android:name="br.com.atlasia.shell.LocationService"
             android:exported="false"

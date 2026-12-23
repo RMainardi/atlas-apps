@@ -123,6 +123,9 @@ public class MainActivity extends Activity {
             HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
             Scale.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
         }
+        if ("saude".equals(BuildConfig.PRODUCT)) Updater.attach(this, (st, pct) -> {
+            if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdateState&&atlasShell.onUpdateState(" + org.json.JSONObject.quote(st) + "," + pct + ")", null);
+        });
         if (state != null) saveAt = state.getLong("save_at");
         if (lockActive()) {
             web.setVisibility(View.INVISIBLE);
@@ -494,7 +497,7 @@ public class MainActivity extends Activity {
                 String out = null;
                 java.net.HttpURLConnection c = null;
                 try {
-                    if ("com.android.vending".equals(getPackageManager().getInstallerPackageName(getPackageName()))) {
+                    if (Updater.fromStore(MainActivity.this)) {
                         out = "loja";
                     } else {
                         c = (java.net.HttpURLConnection) new java.net.URL("https://github.com/RMainardi/atlas-apps/releases/latest/download/atlas-saude.apk").openConnection();
@@ -516,6 +519,18 @@ public class MainActivity extends Activity {
                     if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdate&&atlasShell.onUpdate(" + (res == null ? "null" : org.json.JSONObject.quote(res)) + ")", null);
                 });
             }).start();
+        }
+
+        /** Baixa, confere e instala a versão publicada. O andamento volta por atlasShell.onUpdateState(estado, porcentagem). */
+        @JavascriptInterface
+        public void updateInstall(final String version) {
+            if ("saude".equals(BuildConfig.PRODUCT)) Updater.start(MainActivity.this, version);
+        }
+
+        /** Abre a tela do Android que libera este app a instalar a própria atualização. */
+        @JavascriptInterface
+        public void updateAllow() {
+            if ("saude".equals(BuildConfig.PRODUCT)) runOnUiThread(() -> Updater.askPermission(MainActivity.this));
         }
 
         /** Saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
@@ -1027,6 +1042,7 @@ public class MainActivity extends Activity {
             Scale.disconnect();
             if (!LocationService.hasTrack(this)) HeartRate.disconnect();
         }
+        Updater.detach(this);
         if (tts != null) { tts.shutdown(); tts = null; }
         if (web != null) {
             web.destroy();

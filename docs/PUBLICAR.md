@@ -38,4 +38,8 @@ Altere os arquivos, envie de novo e aumente `versionName` e envie a nova tag, co
 O prefixo está em `atlas.config.json` (`packagePrefix`: `br.com.atlasia`). **Decida antes da primeira release pública**: se mudar depois, os testadores terão de desinstalar o app antigo e perderão os dados que não estiverem em backup.
 
 ## Aviso de versão nova (a partir da beta.50)
-O Saúde.ia instalado pelo site consulta, no máximo a cada 12 horas, para onde `releases/latest/download/atlas-saude.apk` aponta. Por isso o aviso só aparece depois que o APK foi mesmo publicado. O botão abre o download no navegador. Quem tem beta.49 ou anterior precisa atualizar à mão uma última vez.
+O Saúde.ia instalado pelo site consulta, no máximo a cada 12 horas, para onde `releases/latest/download/atlas-saude.apk` aponta. Por isso o aviso só aparece depois que o APK foi mesmo publicado. Quem tem beta.49 ou anterior precisa atualizar à mão.
+
+**Instalação dentro do app (a partir da beta.51).** Um toque em Atualizar baixa o APK da release, confere nome, versão e assinatura (`Updater.java`) e pede ao Android para instalar. Na primeira vez, o Android pede para liberar “Permitir desta fonte”. No Android 12 ou mais novo, o sistema pode dispensar a confirmação. A beta.50 ainda abre o download no navegador, então a primeira atualização feita por dentro é a da beta.51 para a seguinte.
+
+**Play Store.** A loja proíbe que o app instale a própria atualização. Por isso o AAB é gerado com `-Ploja`, sem a permissão `REQUEST_INSTALL_PACKAGES`, e o workflow falha se ela aparecer no pacote. Nunca envie à loja um AAB gerado sem `-Ploja`.

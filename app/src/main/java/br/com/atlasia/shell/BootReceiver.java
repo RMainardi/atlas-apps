@@ -11,6 +11,7 @@ public class BootReceiver extends BroadcastReceiver {
         String a = intent.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
             ReminderReceiver.reschedule(context);
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a) && "saude".equals(BuildConfig.PRODUCT)) Updater.onReplaced(context);
         }
     }
 }

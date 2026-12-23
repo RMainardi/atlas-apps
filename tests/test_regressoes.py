@@ -540,6 +540,54 @@ def volei(b):
     c.close()
 
 
+
+def instalar(b):
+    """Atualização dentro do app, com o instalador do Android simulado. O arquivo real só é conferido e instalado no aparelho."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(HC + """;window.__inst=[];window.__abriu=0;window.AtlasNative.updateCheck=()=>setTimeout(()=>atlasShell.onUpdate('1.0.0-beta.9999'),30);
+      window.AtlasNative.updateInstall=v=>{window.__inst.push(v);if(!window.__livre)setTimeout(()=>atlasShell.onUpdateState('permissao',0),20)};window.AtlasNative.updateAllow=()=>{window.__abriu++};""")
+    p = begin(goto(c, SAUDE))
+    txt = "document.querySelector('#a64body .bx98')?.textContent||''"
+    until(p, "document.getElementById('upd98')")
+    p.click('#upd98 [data-u98=open]')
+    until(p, "document.querySelector('[data-u98=allow]')")
+    check(p.evaluate("__inst.length===1&&__inst[0]==='1.0.0-beta.9999'&&__abriu===0"), 'atualizar: um toque começa, e explica a permissão antes de abrir o Android')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64body').getBoundingClientRect(),b=document.querySelector('.go98').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&b.right<=innerWidth&&b.left>=0&&b.height>=44&&d.right<=innerWidth})()"), 'atualizar: a explicação cabe em 320px')
+    p.evaluate("()=>atlasShell.onResume()")
+    check(p.evaluate("__inst.length") == 1, 'atualizar: não insiste se a pessoa não tocou em Liberar')
+    p.click('[data-u98=allow]')
+    check(p.evaluate("__abriu") == 1, 'atualizar: Liberar abre a tela do Android')
+    p.evaluate("()=>atlasShell.onResume()")
+    until(p, "__inst.length===2&&document.querySelector('[data-u98=allow]')")
+    p.evaluate("()=>atlasShell.onResume()")
+    check(p.evaluate("__inst.length") == 2, 'atualizar: voltar sem liberar não entra em repetição')
+    p.click('[data-u98=allow]')
+    p.evaluate("()=>{window.__livre=true;atlasShell.onResume();atlasShell.onUpdateState('baixando',40)}")
+    check(p.evaluate("__inst.length===3&&document.querySelector('.bx98 progress').value===40&&!document.querySelector('[data-u98=inst]')"), 'atualizar: depois de liberar continua sozinho e mostra o andamento')
+    p.evaluate("()=>{window.__pr=document.querySelector('.bx98 progress');atlasShell.onUpdateState('baixando',80)}")
+    check(p.evaluate("__pr.isConnected&&__pr.value===80"), 'atualizar: o andamento avança sem redesenhar a tela')
+    p.evaluate("()=>atlasShell.onUpdateState('instalando',100)")
+    check('vai fechar sozinho' in p.evaluate(txt), 'atualizar: avisa que o app vai fechar')
+    p.evaluate("()=>atlasShell.onUpdateState('confirmar',100)")
+    check('na tela do Android' in p.evaluate(txt), 'atualizar: explica a confirmação do Android')
+    ok = True
+    for s, parte_ in (('cancelado', 'Nada mudou'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
+        p.evaluate("s=>atlasShell.onUpdateState(s,0)", s)
+        ok = ok and parte_ in p.evaluate(txt) and p.evaluate("!!document.querySelector('[data-u98=inst]')&&document.querySelector('.nv98').href.endsWith('/atlas-saude.apk')")
+    check(ok, 'atualizar: cada falha é explicada, com nova tentativa e o download pelo navegador')
+    check(p.evaluate("(()=>{const L=e=>{const c=getComputedStyle(e),f=s=>{const v=s.match(/[\\d.]+/g).map(Number);if(v.length>3&&v[3]<1)return null;const k=v.slice(0,3).map(x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*k[0]+.7152*k[1]+.0722*k[2]};const a=f(c.color),b=f(c.backgroundColor);return a===null||b===null?0:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};return L(document.querySelector('[data-u98=inst]'))>=4.5})()"), 'atualizar: o botão tem boa leitura no tema claro')
+    p.evaluate("()=>atlasShell.onUpdateState('<img src=x>',5)")
+    check(p.evaluate("!document.querySelector('.bx98 img')"), 'atualizar: estado desconhecido é ignorado')
+    p.evaluate("()=>{window.__st=A64.state;A64.state=()=>({});document.querySelector('[data-u98=inst]').click()}")
+    check('Termine e salve' in p.evaluate(txt) and p.evaluate("__inst.length") == 3, 'atualizar: não começa com atividade em andamento')
+    p.evaluate("()=>{A64.state=__st;atlasShell.onUpdateState('permissao',0);document.querySelector('[data-u98=allow]').click()}")
+    p.wait_for_timeout(900)
+    p.reload()
+    until(p, "window.__inst&&__inst.length===1&&document.querySelector('#a64body .bx98')")
+    check(True, 'atualizar: se o Android fechar o app ao liberar, a atualização continua ao voltar')
+    c.close()
+
+
 def atualizacao(b):
     c = b.new_context(viewport={'width': 320, 'height': 700})
     c.add_init_script(HC + ";window.__consultas=0;window.__pub='1.0.0-beta.9999';window.AtlasNative.updateCheck=()=>{window.__consultas++;setTimeout(()=>atlasShell.onUpdate(window.__pub),30)};")
@@ -757,7 +805,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, instalar, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

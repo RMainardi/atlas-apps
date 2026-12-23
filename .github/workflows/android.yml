@@ -82,7 +82,8 @@ jobs:
           ATLAS_KEY_PASSWORD: ${{ secrets.ATLAS_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease bundleRelease
+          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon -Ploja bundleRelease
 
       - name: Conferir assinatura e organizar arquivos
         run: |
@@ -94,6 +95,13 @@ jobs:
             cp "$f" "dist/atlas-$id.apk"
           done
           test "$(ls dist/*.apk | wc -l)" -eq 10
+          # O APK do site instala a própria atualização; o pacote da Play Store não pode ter essa permissão.
+          "$BT/aapt2" dump permissions dist/atlas-saude.apk | grep -q REQUEST_INSTALL_PACKAGES
+          if "$BT/aapt2" dump permissions dist/atlas-hub.apk | grep -q REQUEST_INSTALL_PACKAGES; then exit 1; fi
+          if unzip -p app/build/outputs/bundle/saudeRelease/*.aab base/manifest/AndroidManifest.xml | grep -aq REQUEST_INSTALL_PACKAGES; then
+            echo "::error::O pacote da Play Store saiu com a permissão de instalar aplicativos."
+            exit 1
+          fi
           mkdir -p dist-aab
           for f in app/build/outputs/bundle/*Release/*.aab; do
             id=$(basename "$(dirname "$f")"); id=${id%Release}

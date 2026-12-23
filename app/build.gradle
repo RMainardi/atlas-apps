@@ -9,6 +9,7 @@ def info = rootProject.file('build-web/build-info.json')
 def siteUrl = info.exists() ? (new JsonSlurper().parse(info, 'UTF-8').siteUrl ?: '') : ''
 def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as Integer
 def ks = System.getenv('ATLAS_KEYSTORE')
+def loja = project.hasProperty('loja') // gradlew -Ploja bundleRelease: pacote da Play Store, sem instalar atualização por conta própria
 
 android {
     namespace 'br.com.atlasia.shell'
@@ -21,6 +22,7 @@ android {
         versionName cfg.versionName
         manifestPlaceholders = [atlasPrefix: cfg.packagePrefix]
         buildConfigField 'String', 'SITE_URL', "\"${siteUrl}\""
+        buildConfigField 'boolean', 'LOJA', "${loja}"
     }
 
     flavorDimensions = ['produto']
@@ -40,6 +42,8 @@ android {
     cfg.products.each { p ->
         sourceSets.maybeCreate(p.id).assets.srcDirs = [rootProject.file("build-web/${p.id}")]
     }
+
+    if (loja) sourceSets.maybeCreate('saudeRelease').manifest.srcFile 'src/loja/AndroidManifest.xml'
 
     signingConfigs {
         release {
