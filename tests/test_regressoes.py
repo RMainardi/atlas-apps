@@ -303,6 +303,23 @@ def calendario(b):
     check(p.evaluate("!window.__xss&&!document.querySelector('.rc81 img')"), 'calendário: preço com HTML não executa código')
     txt = p.evaluate("[...document.querySelectorAll('.rc81')].map(x=>x.textContent).join(' ')")
     check('90,00' in txt and 'Prova Preço' in txt, 'calendário: prova com campo inválido continua listada e preço válido aparece')
+    # filtro que não acha nada: oferece todas, e "Todas" continua valendo ao reabrir o app
+    lista = "document.querySelectorAll('.rc81').length"
+    def reabre():
+        p.reload()
+        until(p, "document.querySelector('#nav90 [data-t90=provas]')")
+        p.locator('#nav90 [data-t90=provas]').click()
+        until(p, "document.querySelector('#rl81 li')")
+    p.locator('#nav90 [data-t90=provas]').click()
+    for sair in ('[data-f90=todas]', '[data-todas81]'):
+        p.locator('[data-f90=mais][aria-expanded=false]').click()
+        p.select_option('#rfd81', '42')
+        reabre()
+        check(p.evaluate(lista) == 0 and 'Mostrar todas as provas' in p.locator('#rl81').inner_text(), 'calendário: filtro guardado sem resultado diz isso e oferece todas as provas')
+        p.locator(sair).click()
+        until(p, lista + '>=2')
+        reabre()
+        check(p.evaluate(lista) >= 2 and p.locator('[data-f90=todas]').get_attribute('aria-pressed') == 'true', f'calendário: depois de {sair}, as provas continuam lá ao reabrir o app')
     c.close()
     import coletar
     ruim = dict(corridas['corridas'][0])
