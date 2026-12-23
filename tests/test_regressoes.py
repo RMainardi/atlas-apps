@@ -1203,7 +1203,64 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+def locais(b):
+    """Onde treinar: a lista vem no app, a localização só é pedida no toque e não sai do aparelho nem fica guardada."""
+    sys.path.insert(0, str(ROOT / 'tools/locais'))
+    import locais as C
+    q = lambda la, lo, d: C.struct.pack('<BII', 1, 3, 1) + C.struct.pack('<I10d', 5, lo, la, lo + d, la, lo + d, la + d, lo, la + d, lo, la)
+    it = lambda **k: C.area_item({'class': 'park', 'names': {'primary': 'Parque Teste'}, 'source_tags': [('leisure', 'park')], 'geometry': q(-29.7, -53.8, .002), **k})
+    r = it()
+    check(r['t'] == 'p' and 4 < r['a'] < 5 and abs(r['p'][0][0] + 29.699) < 1e-4 and abs(r['p'][0][1] + 53.799) < 1e-4, f'locais: área e centro do parque {r}')
+    pista = lambda *t: it(**{'class': 'track', 'names': None, 'source_tags': [('leisure', 'track'), *t]})
+    check(not any((it(source_tags=[('access', 'private')]), it(names=None), it(names={'primary': 'Condomínio Teste'}), it(geometry=q(-29.7, -53.8, .0002)),
+                   pista(('sport', 'horse_racing')), pista(('sport', 'athletics'), ('athletics', 'long_jump')))) and pista(('sport', 'running'))['t'] == 'c',
+          'locais: privados, sem nome, pequenos e pistas de outro esporte ficam de fora')
+    d = json.loads((ROOT / 'data/locais.json').read_text(encoding='utf-8'))
+    check(len(d['l']) > 5000 and 'ODbL' in d['fonte'], f"locais: {len(d['l'])} no arquivo, com a licença")
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GEO + "window.__abre=[];window.open=u=>{window.__abre.push(u)};window.__nega=true;")
+    fora = []
+    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://127\.0\.0\.1|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/main/data/corridas\.json$)', q.url) else None)
+    p = begin(goto(c, SAUDE))
+    until(p, "window.LOC112&&document.getElementById('loc112')")
+    p.click('#nav90 [data-t90=treinos]')
+    p.click('#loc112 button')
+    p.wait_for_selector('#lo112 [data-l112=gps]')
+    check(p.evaluate('__pedidos') == 0 and p.locator('#lo112 li').count() == 0, 'locais: abrir a tela não pede a localização')
+    p.click('#lo112 [data-l112=gps]')
+    until(p, "/sem permissão/.test(document.getElementById('a64msg').textContent)")
+    check(p.locator('#ci112').is_visible(), 'locais: sem permissão, explica e deixa escolher a cidade')
+    p.evaluate("()=>{window.__nega=false;window.__onde={latitude:-30.0370,longitude:-51.2150,accuracy:20}}")
+    p.click('#lo112 [data-l112=gps]')
+    until(p, "document.querySelectorAll('#lo112 li').length>3")
+    t = p.inner_text('#lo112 ul')
+    check('Parque Farroupilha' in t and 'de você' in p.inner_text('.de112') and 'OpenStreetMap' in p.inner_text('#lo112'), 'locais: em Porto Alegre, mostra o Parque Farroupilha, a distância e a fonte')
+    ds = p.evaluate("()=>LOC112.perto(LOC112.at(),10,'').map(a=>a.d)")
+    check(ds == sorted(ds) and ds[-1] <= 10, 'locais: do mais perto ao mais longe, dentro do alcance')
+    check(p.evaluate("[...Array(localStorage.length).keys()].every(i=>!/30\\.03|51\\.21/.test(localStorage.getItem(localStorage.key(i))||''))&&!localStorage.getItem('atlas.loc112')"), 'locais: a localização não fica guardada')
+    p.click('#lo112 li:first-child button')
+    u = p.evaluate('__abre')
+    check(len(u) == 1 and u[0].startswith('https://www.google.com/maps/dir/?api=1&destination=-30.') and 'origin' not in u[0], f'locais: como chegar leva só o destino {u}')
+    p.click('#lo112 [data-k=c]')
+    check(p.locator('#lo112 [data-k=c]').get_attribute('aria-pressed') == 'true' and all('Pista' in x for x in p.locator('#lo112 li').all_inner_texts()), 'locais: filtro por tipo')
+    check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))&&[...document.querySelectorAll('#lo112 button,#lo112 select')].every(e=>e.offsetHeight>=44)"), 'locais: cabe em 320px, com botões de 44px')
+    ruins = p.evaluate(AUDIT)
+    check(not ruins, f'locais: auditoria de acessibilidade {ruins}')
+    p.click('#lo112 [data-l112=muda]')
+    p.select_option('#uf112', 'RS')
+    p.select_option('#ci112', 'Santa Maria')
+    p.click('#lo112 [data-l112=cid]')
+    until(p, "/do centro de Santa Maria/.test(document.querySelector('.de112')?.textContent)")
+    check('Parque Itaimbé' in p.inner_text('#lo112'), 'locais: por cidade, sem GPS')
+    p.evaluate("()=>document.querySelector('dialog[open]').close()")
+    p.click('#loc112 button')
+    until(p, "/do centro de Santa Maria/.test(document.querySelector('.de112')?.textContent)")
+    check(p.evaluate('__pedidos') == 2, 'locais: a cidade é lembrada e a localização não é pedida de novo')
+    check(fora == [], f'locais: nenhum serviço de mapa é consultado {fora[:2]}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, locais, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
