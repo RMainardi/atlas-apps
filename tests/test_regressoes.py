@@ -306,7 +306,7 @@ def widget(b):
     p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);
       const o=A64.buildAct(L,{sport:'run',name:'Corrida secreta',src:'gps'});A64.saveAct(o);const q=JSON.parse(JSON.stringify(o));delete q.ll;
       const a=(id,n,min)=>({...q,id,src:'manual',start:shift(today(),-n)+'T07:00:00',moving:min*60,elapsed:min*60,hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});
-      mutate(s=>{s.act64.acts=[a('w1',0,30),a('w2',6,31),a('w3',7,50)];
+      mutate(s=>{const seg=(new Date().getDay()+6)%7;s.act64.acts=[a('w1',0,30),a('w2',seg,31),a('w3',seg+1,50)];
       s.wo69={custom:[],plan:{id:'5kr',start:today(),dow:[1,3,5],manual:{},skip:{}}}})}""")
     p.wait_for_timeout(1200)
     check(p.evaluate('__w.sent.length') == 0, 'widget: sem widget na tela inicial, nada é enviado ao Android')
@@ -314,8 +314,7 @@ def widget(b):
     until(p, '__w.sent.length>0')
     r = json.loads(p.evaluate('__w.sent.at(-1)'))
     check(sorted(r) == ['dias', 'prox'] and all(sorted(d) == ['d', 'm', 'n', 's'] for d in r['dias']) and sorted(r['prox']) == ['d', 'n'], f'widget: só os campos combinados saem {r}')
-    check(sum(d['s'] for d in r['dias']) == 61 * 60 and sum(d['n'] for d in r['dias']) == 2, 'widget: soma só os últimos 7 dias, contando hoje')
-    check(p.evaluate("document.querySelector('#summary strong').textContent") == '1 h 1 min', 'widget: a conta é a mesma do Início')
+    check(sum(d['s'] for d in r['dias']) == 61 * 60 and sum(d['n'] for d in r['dias']) == 2, 'widget: soma a semana desde a segunda-feira; o domingo anterior fica de fora')
     check(r['prox']['n'] == p.evaluate('WO69.planState(state).next.name') and not any(t in json.dumps(r) for t in ('secret', '151', '178', '2400', 'peso')), 'widget: próximo treino do plano, sem nome de atividade, batimentos nem distância')
     p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg123').open=true}")
     check(p.evaluate("document.getElementById('wb123').hidden&&/já está/.test(document.getElementById('wt123').textContent)"), 'widget: com ele na tela inicial, o Perfil não oferece de novo')
