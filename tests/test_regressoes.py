@@ -1310,7 +1310,33 @@ def corte(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+def volta(b):
+    c, p = gravar(b)
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    p.evaluate("""()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);let t=Date.now()-14e5;const o=[-29.68,-51.13],ll=(x,y)=>[o[0]+y/111195,o[1]+x/(111195*Math.cos(o[0]*Math.PI/180))];A64.state().t0=t;
+      window.__go=W=>{for(let i=1;i<W.length;i++){const [a,b]=[W[i-1],W[i]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6);for(let k=1;k<=n;k++){t+=2000;A64.feed([...ll(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n),t,20,5])}}}}""")
+    check(not p.locator('#vb111').is_visible(), 'volta ao início: só aparece depois de 100 m')
+    p.evaluate('__go([[0,0],[0,600],[600,600]])')
+    p.locator('#vb111').click()
+    check(p.locator('#vt111').is_visible() and '1,2 quilômetro' in ' '.join(p.evaluate('__said')) and 'Dê meia-volta.' in p.evaluate('__said'), 'volta ao início: diz a distância e manda dar meia-volta')
+    check(not p.evaluate(AUDIT), 'volta ao início: auditoria de acessibilidade')
+    p.evaluate("()=>{__said.length=0;__go([[600,600],[300,600]])}")
+    check(not any('saiu do caminho' in x or 'vire' in x for x in p.evaluate('__said')), 'volta ao início: em linha reta, sem aviso à toa')
+    p.evaluate("__go([[300,600],[300,480]])")
+    check(any('saiu do caminho' in x and 'atrás de você' in x for x in p.evaluate('__said')), 'volta ao início: avisa quem saiu do caminho e para que lado ele está')
+    check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')||'{}').vt111?.t>0"), 'volta ao início: continua valendo se o app for fechado')
+    p.evaluate("()=>{__said.length=0;__go([[300,480],[300,600],[0,600],[0,300]])}")
+    d = p.evaluate('__said')
+    check(any('De volta ao caminho' in x for x in d) and any('vire à esquerda' in x for x in d), 'volta ao início: volta ao caminho e avisa a curva')
+    p.evaluate("()=>{__said.length=0;__go([[0,300],[0,0]])}")
+    check('Você chegou ao ponto de partida.' in p.evaluate('__said') and p.evaluate("!A64.state().vt111") and p.locator('#vt111').count() == 0, 'volta ao início: avisa a chegada e para de guiar')
+    n = p.evaluate("""()=>{const P=[];let t=0;for(let y=0;y<=2000;y+=6)P.push([-29.68+y/111195,-51.13,t+=2000,0,5]);for(let y=2000;y>=1200;y-=6)P.push([-29.68+y/111195,-51.13+6/96600,t+=2000,0,5]);return VT111.trilha(P,'run').tot}""")
+    check(abs(n - 1200) < 40, f'volta ao início: não refaz o trecho de ida e volta ({n:.0f} m)')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
