@@ -126,6 +126,40 @@ def print_tela(b):
     check(java.index('protect(true)') < java.index('new WebView(this)') and java.count('protect(false)') == 1 and '"saude".equals(BuildConfig.PRODUCT)) return;' in java[java.index('void secureScreen'):java.index('protect(false)')], 'print: Android começa bloqueado e só o Saúde.ia libera')
 
 
+def na_rua(b):
+    """Letra grande, tela pequena, uma mão: na gravação os botões ficam à vista; nada sai da tela; o alvo de ritmo é legível."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    # como o Android com letra grande: aumenta o texto e deixa as outras medidas
+    letra = """z=>{const T=[...document.querySelectorAll('body *')].filter(e=>!(e instanceof SVGElement)&&!e.dataset.z0),F=T.map(e=>parseFloat(getComputedStyle(e).fontSize));T.forEach((e,i)=>{e.dataset.z0=1;e.style.setProperty('font-size',F[i]*z+'px','important')})}"""
+    p.evaluate("()=>mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'},{sp:'ride',obj:'cond',lvl:'ini'}]}})")
+    ruim = {}
+    for t, g in (('inicio', 'hoje'), ('inicio', 'ativ'), ('provas', ''), ('treinos', 'treinar'), ('treinos', 'desafios'), ('voce', 'reg')):
+        p.evaluate('t=>NAV90.go(t)', t)
+        if g:
+            p.click(f'[data-s101="{t}.{g}"]')
+        p.evaluate(letra, 1.3)
+        w = p.evaluate("[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('main button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>innerWidth+1&&!e.closest('.fo101')).map(e=>e.textContent.trim().slice(0,20)).slice(0,3)]")
+        if w[0] > 0 or (t, g) == ('treinos', 'desafios') and w[1]:
+            ruim[t + g] = w
+    check(not ruim, f'rua: com letra 30% maior em 320px, nada alarga a tela {ruim}')
+    p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros',sport:'run',wu:15,rep:10,by:'time',v:60,rest:120,cd:10,pace:'4:30',zone:'3'});WO69.startWo({name:'Tiros',sport:'run',steps:w.steps},'',{});
+      const t0=Date.now()-1500e3;A64.state().t0=t0;for(let i=0;i<500;i++)A64.feed([-29.7+i*8e-5,-53.8,t0+i*3000,50,5]);if(!document.getElementById('a64dlg').open)document.getElementById('a64rec').click()}""")
+    until(p, "document.querySelector('#a64wo .pc70')")
+    vista = "(()=>[...document.querySelectorAll('.a64-ctl button')].every(e=>{const r=e.getBoundingClientRect(),q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>0&&r.bottom<=innerHeight&&r.height>=64&&e.contains(q)&&e.scrollWidth<=e.clientWidth+1}))()"
+    check(p.evaluate(vista), 'rua: Pausar e Concluir à vista sem rolar, em tela de 320x640 com treino')
+    lum = "(()=>{const L=s=>{const v=s.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},e=document.querySelector('#a64wo .pc70');return (L(getComputedStyle(e).color)+.05)/(L(getComputedStyle(document.getElementById('a64dlg')).backgroundColor)+.05)})()"
+    r = p.evaluate(lum)
+    check(r >= 7, f'rua: alvo de ritmo com contraste alto na gravação ({r:.1f})')
+    p.evaluate(letra, 1.6)
+    check(p.evaluate(vista), 'rua: os botões continuam inteiros e à vista com letra 60% maior')
+    p.evaluate("()=>{document.getElementById('a64dlg').scrollTop=99999}")
+    check(p.evaluate("(()=>{const e=document.querySelector('#a64body .av69').getBoundingClientRect();return e.bottom<=innerHeight&&e.top>60})()"), 'rua: dá para rolar até o fim, sem os botões por cima do aviso')
+    check(not p.evaluate(AUDIT), 'rua: gravação passa na auditoria')
+    c.close()
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -2027,7 +2061,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, na_rua, um_toque, revisao]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
