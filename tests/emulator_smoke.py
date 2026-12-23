@@ -189,6 +189,12 @@ def open_records():
             tap(n); time.sleep(2)
 
 
+def hide_keyboard():
+    """Voltar fecha só o teclado. A tecla Esc não serve: no Android 16 ela chega à página e fecha a tela que está aberta."""
+    if bars()[2] is not None:
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+
+
 def seed_record(title):
     """Cria um registro fictício pela tela, como um usuário faria. Devolve True se ele aparece na lista."""
     if not accept_consent():
@@ -200,8 +206,7 @@ def seed_record(title):
     if len(fields) < 2:
         shot('saude-0-formulario'); print('formulário não abriu:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[0]); adb('shell', 'input', 'text', title); time.sleep(1)
-    if bars()[2] is not None:  # com o teclado escondido, a tecla fecharia o formulário
-        adb('shell', 'input', 'keyevent', '4'); time.sleep(1)  # Voltar fecha só o teclado; no Android 16, a tecla Esc chega à página e fecha o formulário
+    hide_keyboard()
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
         shot('saude-0-formulario'); print('formulário fechou depois do título; teclado:', bars()[2], '; na tela:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
@@ -437,7 +442,7 @@ def report_problem():
     if field is None:
         shot('saude-8-sem-campo'); bad('saude: a tela de relatar problema não abriu'); return
     tap(field); adb('shell', 'input', 'text', 'teste-do-emulador'); time.sleep(1)
-    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado
+    hide_keyboard()
     text = ' '.join(label(n) for n in nodes())
     want = {k: adb('shell', 'getprop', v).strip() for k, v in (('Android', 'ro.build.version.release'), ('modelo', 'ro.product.model'))}
     missing = [k for k, v in want.items() if not v or v not in text] + [t for t in ('Aparelho:', 'App: Saúde.ia 1.', 'teste-do-emulador') if t not in text]
