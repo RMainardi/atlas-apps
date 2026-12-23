@@ -4,7 +4,7 @@
 - Instale os 10 APKs em pelo menos dois celulares Android diferentes, de preferência um antigo (Android 7 a 9) e um recente.
 - Em cada app: aceite a política, registre algo, feche o app, reabra e confira os dados (o app abre sem senha).
 - Teste exportar e restaurar o backup protegido, convidar pelo WhatsApp e, no Hub, abrir outro app instalado.
-- Confira que o print de tela aparece preto (proteção de tela ativa). No menu ☰, ligue o desbloqueio pela digital/PIN e confira que, após 3 minutos em segundo plano, o app pede a verificação do celular.
+- Confira que o print de tela é recusado ou sai preto (proteção de tela ativa) em todos os apps, menos no Saúde.ia. No Saúde.ia, o print funciona no Início, em Provas e em Treinos, e é recusado nas telas com peso, batimentos, trajeto completo, distância a partir de você ou senha da cópia. Abra os apps recentes em uma dessas telas: a prévia não pode mostrar os dados. No menu ☰, ligue o desbloqueio pela digital/PIN e confira que, após 3 minutos em segundo plano, o app pede a verificação do celular.
 
 ## Quem convidar
 Comece com 5 a 15 pessoas de confiança, por perfil:
@@ -18,7 +18,7 @@ Explique que é uma versão de teste e que convém exportar backups.
 1. Conseguiram instalar sozinhos? Em que passo travaram (fontes desconhecidas, Play Protect)?
 2. Entenderam o aviso de privacidade? Alguém ligou o desbloqueio pela digital?
 3. Qual tarefa principal fizeram em cada app e quanto tempo levou?
-4. Algo confuso, lento ou com erro? Peça print, quando possível. A proteção de tela bloqueia prints dentro do app; peça para descreverem ou fotografarem com outro aparelho.
+4. Algo confuso, lento ou com erro? Peça print, quando possível. No Saúde.ia, o print só é recusado nas telas com dados de saúde, senha ou localização; nos outros apps, em todas. Nesses casos, peça para descreverem ou fotografarem com outro aparelho.
 5. Usariam de novo? Indicariam a alguém?
 
 Receba os retornos pelo e-mail atlas.ecossistema@gmail.com ou pelo WhatsApp. Não peça aos testadores que enviem backups ou dados registrados.

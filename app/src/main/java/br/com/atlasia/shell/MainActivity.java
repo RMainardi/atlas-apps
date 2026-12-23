@@ -58,7 +58,8 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * Casca Android do ATLAS: abre o aplicativo web empacotado em assets/www por uma origem https local
- * (WebViewAssetLoader), bloqueia qualquer acesso à rede, impede capturas de tela e oferece ao app
+ * (WebViewAssetLoader), bloqueia qualquer acesso à rede, impede capturas de tela (no Saúde.ia, só nas
+ * telas com dados de saúde, senha ou localização; ver secureScreen) e oferece ao app
  * salvar arquivos, abrir arquivos, imprimir e compartilhar convites.
  */
 public class MainActivity extends Activity {
@@ -107,7 +108,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        protect(true); // toda tela começa protegida; só o Saúde.ia libera, pela página já aberta
+        recentsPreview();
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web = new WebView(this);
         if ("saude".equals(BuildConfig.PRODUCT)) web.setBackgroundColor(0xFF0C172C); // sem clarão antes da animação de abertura
@@ -153,6 +155,17 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putBoolean("auth_pending", authPending && !enablingLock);
         out.putLong("save_at", saveAt);
+    }
+
+    /** FLAG_SECURE: sem print, sem gravação de tela e sem prévia nos apps recentes. */
+    private void protect(boolean on) {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    /** Quem exige digital ou PIN para abrir não tem prévia nos apps recentes em tela nenhuma (Android 13 ou mais novo). */
+    private void recentsPreview() {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!lockActive());
     }
 
     private void loadApp() {
@@ -825,6 +838,16 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Print de tela: a página avisa quando a tela à mostra tem (true) ou não tem (false) dado sensível. Só no Saúde.ia. */
+        @JavascriptInterface
+        public void secureScreen(final boolean on) {
+            if (!"saude".equals(BuildConfig.PRODUCT)) return;
+            runOnUiThread(() -> {
+                if (on) protect(true);
+                else if (loaded && !authPending && web != null && web.getVisibility() == View.VISIBLE) protect(false);
+            });
+        }
+
         @JavascriptInterface
         public void speak(final String text) {
             if (!gpsAllowedApp() || text == null || text.length() > 300) return;
@@ -1047,6 +1070,7 @@ public class MainActivity extends Activity {
                 if (ok) {
                     pausedAt = 0; // acabou de confirmar: não pede de novo no onResume
                     prefs().edit().putBoolean("device_lock", true).apply();
+                    recentsPreview();
                 }
                 notifyLock();
             } else if (ok) {
@@ -1119,6 +1143,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onPause()", null);
         pausedAt = SystemClock.elapsedRealtime();
+        if (lockActive()) protect(true); // a página libera de novo no onResume, depois da digital ou do PIN
         super.onPause();
     }
 
@@ -1127,6 +1152,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null && !isFinishing() && loaded && !authPending && lockActive() && pausedAt > 0
                 && SystemClock.elapsedRealtime() - pausedAt > RELOCK_MS) {
+            protect(true);
             web.setVisibility(View.INVISIBLE);
             requestAuth(false);
             return;

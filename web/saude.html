@@ -2745,7 +2745,7 @@ function draw(foco){const pede=!o||escolhe,uf=o?.uf||salva()?.uf||'RS',de=o?.cid
   ${F?`<p class="muted a64-small">A lista vem de cadastros públicos e pode ter erros, faltas ou lugares que fecharam. Estar na lista não é recomendação do app. “Como chegar” abre o Google Maps com o local escolhido.</p>
   <p class="muted a64-small">Dados: <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>, com registros da Meta, Microsoft e outros (<a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener noreferrer">CDLA Permissive 2.0</a>)${/^\d{4}-\d\d/.test(IA?.versao||'')?`, versão de ${IA.versao.slice(5,7)}/${IA.versao.slice(0,4)}`:''}.</p>`:`<p class="muted a64-small">O mapa é feito por voluntários e pode ter erros ou faltas. O app não avalia a segurança dos locais. “Como chegar” abre o Google Maps com o local escolhido.</p>
   <p class="muted a64-small">Dados © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> (ODbL), via Overture Maps${V?`, versão de ${V}`:''}.</p>`}`}
- X.show('Onde treinar',`<div id="lo112">${h}</div>`,false);X.msg(aviso);if(foco)document.querySelector(`#lo112 ${foco}`)?.focus()}
+ X.show('Onde treinar',`<div id="lo112"${!pede&&!o.cid?' data-priv':''}>${h}</div>`,false);X.msg(aviso);if(foco)document.querySelector(`#lo112 ${foco}`)?.focus()}
 const muns=u=>(MUN?.[u]||[]).map(([n])=>`<option${n===(o?.cid||salva()?.cid)?' selected':''}>${esc(n)}</option>`).join('');
 // sem nada por perto, abre o alcance até achar
 async function abre(foco='[data-l112=muda]'){const n=++vez,F=modo==='f';max=12;tipo='';escolhe=false;aviso='';if(F){let l;try{l=await academias(o)}catch{l=[];aviso='Não foi possível abrir a lista de academias. Tente de novo ou use a busca no Google Maps.'}if(n!==vez||F!==(modo==='f'))return;AC=l}
@@ -2878,4 +2878,25 @@ document.addEventListener('click',e=>{const k=e.target.closest?.('[data-n115]')?
 {const r=render;render=function(){r();try{paint()}catch(e){console.error('ini115',e)}}}
 const st=document.createElement('style');st.textContent=`body.nav90[data-t=inicio] main>#ini115{display:grid!important}html body.nav90.novo115[data-t=inicio] main>#summary{display:none!important}body.nav90:not([data-t=inicio]) main>#ini115{display:none!important}.ini115{gap:10px}html body.mr88 .ini115 h2{margin:0;font-size:22px}.li115{display:grid;gap:8px}html body.mr88 .li115 button.primary{border:0}.li115 button.primary small{color:inherit}html body.mr88 .li115 button:not(.primary){border:1px solid var(--mr-line);background:var(--mr-paper);color:var(--mr-text)}html body.mr88 .li115 button{display:grid;gap:2px;justify-items:start;text-align:left;width:100%;min-height:56px;padding:10px 14px;border-radius:14px}.li115 button:not(.primary) small{color:var(--mr-soft)}.li115 small{font-size:14px;font-weight:400}#a64perm[hidden]{display:none!important}.pf84new .pf84g{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}.pf84o>summary{min-height:44px;box-sizing:border-box;padding:11px 0;font-size:14px}.ini115>.lnk81{justify-self:start;min-height:44px}`;document.head.append(st);
 window.INI115={novo,paint};window.R89?.relook?.();paint()})();
+// Ciclo 116 — print de tela liberado no app Android, menos onde aparecem dados de saúde (peso, corpo, batimentos, como a pessoa se sente),
+// senha da cópia de segurança e localização (trajeto completo, distâncias a partir de onde a pessoa está). O Android começa com tudo bloqueado e
+// só libera quando esta parte confirma; em caso de erro, continua bloqueado. Tela nova com dado sensível: basta pôr data-priv nela.
+(function(){const N=window.AtlasNative,X=window.A64;if(!N||typeof N.secureScreen!=='function'||!X)return;const $=id=>document.getElementById(id);
+const SEL='[data-priv],input[type=password],#body71 .bn71,#a69hr .hr69,.hrd69,.zt69,.zb69,#cp110,#a64segprev,#hm84c,#a64body>.a64-route';
+const TIT=/^(Pesar|Registrar peso|Peso e perfil|Balança configurada|Configurar balança|Explorar conexão|Cinta cardíaca)$/;
+const vis=e=>!!e&&(e.checkVisibility?e.checkVisibility():e.getClientRects().length>0);
+// na foto: calorias (vêm do peso), batimentos ou o percurso sem esconder o começo e o fim
+function foto(){const F=window.FOTO92,E=F?.state();if(!E)return false;const f=F.prefs(),v=k=>f.f.includes(k)&&E.pe.some(p=>p.v[k]);return v('cal')||v('fc')||f.map&&!E.casa&&E.pe.some(p=>p.todo)}
+// objetivo de emagrecer, no cartão ou no formulário do perfil
+const peso=()=>[...document.querySelectorAll('#prof84 .pf84b small')].some(e=>e.textContent.startsWith('Emagrecer')&&vis(e))||[...document.querySelectorAll('#prof84 [data-p84=obj]')].some(e=>e.value==='peso'&&vis(e));
+const sente=()=>{const e=$('coachFeel12');return !!e&&e.value!=='unknown'&&vis(e)};
+function sensivel(){return !!$('a64dlg')?.open&&TIT.test($('a64title').textContent)||!!$('atlas4Dialog')?.open||[...document.querySelectorAll(SEL)].some(vis)||peso()||sente()||foto()}
+// bloqueia na hora; libera um instante depois, quando a tela anterior já saiu
+let on=true,t=0;const diz=v=>{on=v;try{N.secureScreen(v)}catch{}};
+function ver(){let s=true;try{s=sensivel()}catch(e){console.error('print116',e)}if(s){clearTimeout(t);t=0;if(!on)diz(true)}else if(on&&!t)t=setTimeout(()=>{t=0;let q=true;try{q=sensivel()}catch{}if(!q)diz(false)},400)}
+new MutationObserver(ver).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','type','data-t','data-g','data-priv']});
+document.addEventListener('change',ver);document.addEventListener('click',()=>setTimeout(ver,0));
+// voltando ao app, o Android pode ter bloqueado de novo
+const S=window.atlasShell=window.atlasShell||{},r=S.onResume;S.onResume=()=>{r?.();on=true;ver()};
+ver();window.PRT116={sensivel,ver,on:()=>on}})();
 </script></body></html>

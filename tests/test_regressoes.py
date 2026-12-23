@@ -18,6 +18,108 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def print_tela(b):
+    """Print de tela liberado, menos onde há dado de saúde, senha ou localização. O Android começa bloqueado."""
+    c = b.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': -30.03, 'longitude': -51.2}, permissions=['geolocation'])
+    c.add_init_script(GPS + ";window.__p=[];window.AtlasNative.secureScreen=v=>__p.push(v);")
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    check(p.evaluate('!__p.includes(false)'), 'print: nada é liberado antes de o app abrir')
+    begin(p)
+    livre = lambda rotulo: (until(p, '__p.at(-1)===false&&!PRT116.sensivel()'), check(True, 'print: liberado em ' + rotulo))
+    def preso(rotulo):
+        p.evaluate('()=>new Promise(r=>setTimeout(r,0))')
+        check(p.evaluate('__p.at(-1)===true'), 'print: bloqueado em ' + rotulo)
+        p.wait_for_timeout(500)
+        check(p.evaluate('__p.at(-1)===true'), f'print: {rotulo} continua bloqueado')
+    fecha = "()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())"
+    livre('Início, sem nenhum dado')
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);
+      const a=A64.buildAct(L,{sport:'run',name:'Rua',src:'gps'});A64.saveAct(a);
+      const q=JSON.parse(JSON.stringify(a));delete q.ll;Object.assign(q,{id:'hr1',name:'Relógio',src:'manual',start:'2026-01-05T07:00:00',hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});
+      mutate(s=>{s.act64.acts.push(q);s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}});window.__rua=a.id;render()}""")
+    for t in ('inicio', 'provas', 'treinos', 'voce'):
+        p.evaluate('t=>NAV90.go(t)', t)
+        for g in p.evaluate("[...document.querySelectorAll('#sg101 [data-s101]')].map(b=>b.dataset.s101)") or ['']:
+            if g:
+                p.click(f'[data-s101="{g}"]')
+            livre(g or t)
+    p.evaluate("()=>mutate(s=>{s.body71={list:[{id:'p1',at:localDay(new Date())+'T08:00',g:82300,src:'manual'}],prof:{h:178,sex:null,by:1985},goal:null,scale:null}})")
+    p.click('[data-s101="voce.perfil"]')
+    livre('Perfil, com peso guardado em outra parte')
+    p.click('[data-s101="voce.evol"]')
+    preso('Evolução, com o peso à mostra')
+    p.click('[data-b71=hist]')
+    preso('Peso e perfil')
+    p.evaluate(fecha)
+    p.evaluate("()=>NAV90.go('treinos')")
+    livre('Treinos, ao sair do peso')
+    p.evaluate("()=>document.querySelector('#a64more').click()")
+    livre('Conectar relógio, importar ou registrar')
+    p.evaluate(fecha)
+    p.evaluate("()=>A64.detail('hr1')")
+    preso('atividade com batimentos')
+    p.evaluate(fecha)
+    p.evaluate('()=>A64.detail(__rua)')
+    preso('atividade com o trajeto completo')
+    p.evaluate(fecha)
+    livre('lista, ao fechar a atividade')
+    for k, nome in (("document.querySelector('[data-c84=heat]').click()", 'mapa de calor'), ("document.getElementById('atlas4Export').click()", 'senha da cópia de segurança'), ("atlas4Show('import')", 'senha ao restaurar a cópia')):
+        p.evaluate('()=>{' + k + '}')
+        preso(nome)
+        p.evaluate(fecha)
+        livre(f'app, depois de {nome}')
+    p.evaluate('()=>{LOC112.open()}')
+    p.locator('#lo112 [data-l112=gps]').wait_for()
+    livre('Onde treinar, antes de usar a localização')
+    p.click('#lo112 [data-l112=gps]')
+    until(p, "/em linha reta de você/.test(document.querySelector('.de112')?.textContent)")
+    preso('Onde treinar, com distâncias a partir da pessoa')
+    p.evaluate(fecha)
+    p.evaluate("()=>{const e=document.createElement('button');e.dataset.a70='open';document.body.append(e);e.click();e.remove()}")
+    preso('cinta cardíaca e zonas')
+    p.evaluate(fecha)
+    p.evaluate("()=>mutate(s=>{s.prof84.mods[0].obj='peso'})")
+    p.evaluate("()=>NAV90.go('voce')")
+    p.click('[data-s101="voce.perfil"]')
+    p.click('#prof84 [data-p84=cancel]')
+    preso('perfil com objetivo de emagrecer')
+    p.click('#prof84 [data-p84=edit]')
+    p.select_option('#prof84 [data-p84=obj]', 'cond')
+    livre('formulário do perfil com outro objetivo')
+    p.select_option('#prof84 [data-p84=obj]', 'peso')
+    preso('formulário do perfil com objetivo de emagrecer')
+    p.click('#prof84 [data-p84=cancel]')
+    p.evaluate("()=>{mutate(s=>{s.prof84.mods[0].obj='cond'});NAV90.go('treinos')}")
+    livre('Treinos de novo')
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    livre('gravação sem cinta')
+    p.evaluate('()=>HR69.onHr(148)')
+    until(p, "document.querySelector('#a69hr .hr69')")
+    preso('gravação com batimentos')
+    p.evaluate("()=>{document.getElementById('a64dlg').close()}")
+    livre('app, com a gravação ao fundo')
+    p.evaluate('()=>{__p.length=0;atlasShell.onResume()}')
+    until(p, '__p.at(-1)===false')
+    check(True, 'print: ao voltar ao app, o Android recebe o estado de novo')
+    p.evaluate('()=>{__p.length=0;atlas4Show("import");atlasShell.onResume()}')
+    p.wait_for_timeout(500)
+    check(p.evaluate('!__p.includes(false)'), 'print: voltar ao app em uma tela protegida não libera')
+    check(p.evaluate("""()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const o=document.querySelectorAll;document.querySelectorAll=()=>{throw Error('teste')};PRT116.ver();document.querySelectorAll=o;return PRT116.on()}"""), 'print: erro na verificação mantém o bloqueio')
+    ms = p.evaluate('()=>{const t=performance.now();for(let i=0;i<200;i++)PRT116.sensivel();return (performance.now()-t)/200}')
+    check(ms < 2, f'print: verificação leve ({ms:.2f} ms)')
+    c.close()
+
+    c = b.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': -30.03, 'longitude': -51.2}, permissions=['geolocation'])
+    c.add_init_script("window.__p=[];")
+    p = begin(goto(c, SAUDE))
+    check(p.evaluate('!window.PRT116'), 'print: no navegador e em APK antigo, nada muda')
+    c.close()
+    java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
+    check(java.index('protect(true)') < java.index('new WebView(this)') and java.count('protect(false)') == 1 and '"saude".equals(BuildConfig.PRODUCT)) return;' in java[java.index('void secureScreen'):java.index('protect(false)')], 'print: Android começa bloqueado e só o Saúde.ia libera')
+
+
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 B = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -1919,7 +2021,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, um_toque, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
