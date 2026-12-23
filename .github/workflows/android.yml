@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 45
     outputs:
       hub_release_tag: ${{ steps.web.outputs.hub_release_tag }}
-      public_apks: ${{ steps.web.outputs.public_apks }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -46,7 +45,6 @@ jobs:
           fi
           python3 tools/build_web.py --repo "$GITHUB_REPOSITORY"
           jq -r '"hub_release_tag=" + (if (.publicApks | index("atlas-hub.apk")) then .hubReleaseTag else "" end)' build-web/build-info.json >> "$GITHUB_OUTPUT"
-          jq -r '"public_apks=" + (.publicApks | tojson)' build-web/build-info.json >> "$GITHUB_OUTPUT"
 
       - name: Testar cofre, LGPD e convite (Chromium)
         run: |
@@ -167,18 +165,19 @@ jobs:
       group: atlas-release-publica
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: atlas-apks
           path: dist/
       - name: Selecionar APKs para distribuição
-        env:
-          PUBLIC_APKS: ${{ needs.build.outputs.public_apks }}
         run: |
+          # Lê a lista do repositório: como saída de outro job, o GitHub a descarta, porque o nome do APK contém texto de um segredo.
           mkdir dist-public
-          mapfile -t apks < <(jq -r '.[]' <<< "$PUBLIC_APKS")
-          for apk in "${apks[@]}"; do
-            cp "dist/$apk" dist-public/
+          ids=$(python3 -c "import json; print(*json.load(open('atlas.config.json', encoding='utf-8'))['publicProductIds'])")
+          test -n "$ids"
+          for id in $ids; do
+            cp "dist/atlas-$id.apk" dist-public/
           done
           (cd dist-public && sha256sum *.apk > SHA256SUMS.txt)
       - name: Conferir que o saúde.ia atualiza a versão publicada
