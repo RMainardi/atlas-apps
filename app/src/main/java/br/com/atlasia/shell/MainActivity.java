@@ -8,6 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.app.NotificationManager;
 import android.os.Build;
 import android.net.Uri;
@@ -149,6 +152,27 @@ public class MainActivity extends Activity {
         loaded = true;
         web.setVisibility(View.VISIBLE);
         web.loadUrl(startUrl(getIntent()));
+        if (getIntent() != null) getIntent().removeExtra("atlas.hash"); // atalho usado uma vez só
+        shortcuts();
+    }
+
+    /** Atalhos ao segurar o ícone do app (Android 7.1 ou mais novo), só no Saúde.ia. Abrem a tela; nada começa a gravar sozinho. */
+    private void shortcuts() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1 || !"saude".equals(BuildConfig.PRODUCT)) return;
+        try {
+            ShortcutManager sm = getSystemService(ShortcutManager.class);
+            if (sm != null) sm.setDynamicShortcuts(Arrays.asList(
+                    shortcut("gravar", "Gravar", "Gravar atividade", 0), shortcut("provas", "Provas", "Calendário de provas", 1)));
+        } catch (RuntimeException ignored) {
+            // alguns celulares limitam atalhos; o app funciona igual sem eles
+        }
+    }
+
+    @android.annotation.TargetApi(Build.VERSION_CODES.N_MR1)
+    private ShortcutInfo shortcut(String hash, String name, String longName, int rank) {
+        return new ShortcutInfo.Builder(this, hash).setShortLabel(name).setLongLabel(longName).setRank(rank)
+                .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).putExtra("atlas.hash", hash)).build();
     }
 
     private SharedPreferences prefs() {
@@ -359,7 +383,7 @@ public class MainActivity extends Activity {
         String hash = intent.getStringExtra("atlas.hash");
         if (hash != null && hash.matches("^[a-z]{1,20}$")) {
             setIntent(intent);
-            if (web == null) return;
+            if (web == null || !loaded) return; // ainda na tela de bloqueio: loadApp usa este pedido depois do desbloqueio
             web.evaluateJavascript("window.atlasShell&&atlasShell.flush()", null);
             web.loadUrl(startUrl(intent));
         }

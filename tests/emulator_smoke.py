@@ -243,6 +243,25 @@ def tap_visible(match, tries=9):
     return False
 
 
+def shortcut():
+    """Atalho do ícone: abre a escolha da atividade sem começar a gravar. Se o emulador não colaborar, avisa e não reprova a versão."""
+    pkg = f'{PREFIX}.saude'
+    listed = 'id=gravar' in adb('shell', 'dumpsys', 'shortcut', check=False)
+    opened = False
+    for _ in range(3):
+        adb('shell', 'am', 'start', '-n', f'{pkg}/br.com.atlasia.shell.MainActivity', '-a', 'android.intent.action.VIEW', '--es', 'atlas.hash', 'gravar', check=False)
+        opened = wait_for('Nova atividade', 15) is not None
+        if opened:
+            break
+    shot('saude-4-atalho')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao abrir pelo atalho'); return
+    if listed and opened:
+        ok('saude: atalho do ícone abre a escolha da atividade')
+    else:
+        report.append(f'AVISO saude: atalho não confirmado (registrado: {listed}; abriu: {opened})'); print(report[-1], flush=True)
+
+
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
     pkg = f'{PREFIX}.saude'
@@ -367,6 +386,7 @@ def main():
             if app in ('saude', 'financas'):
                 retention(app)
             if app == 'saude':
+                shortcut()
                 record_screen_off()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')

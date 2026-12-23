@@ -641,6 +641,134 @@ def maratona(b):
 
 
 
+def subidas(b):
+    """Ritmo da prova com as subidas: fecha no tempo pedido, segura na subida, pode ser desligado e avisa a maior subida uma vez."""
+    cal = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
+    c = b.new_context(viewport={'width': 320, 'height': 700}, permissions=['geolocation'], geolocation={'latitude': -23.5, 'longitude': -46.6})
+    p = begin(goto(c, SAUDE))
+    until(p, "window.DIA94&&window.PC106&&window.AG108")
+    p.evaluate("d=>{const q=d.corridas.filter(r=>r.percurso);window.__p=q;RUN81.races=()=>q}", cal)
+    f = p.evaluate("()=>{const L=[];for(let g=-15;g<=15;g++)L.push(DIA94.fator(g));return L}")
+    check(f[15] == 1 and min(f) == f[6] and abs(f[6] - .88) < 1e-9 and all(f[i] < f[i + 1] for i in range(6, 30)) and f[0] < 1, 'subidas: subir custa mais, descer ajuda até um limite')
+    r = p.evaluate("()=>window.__p.flatMap(r=>PC106.of(r).filter(q=>q.alt).map(q=>{const h=DIA94.relevo(q),t=Math.round(q.km*330),z=['','igual'].map(st=>{const T=DIA94.table({km:q.km,t,st,hl:h.hl});return [Math.abs(T[T.length-1].c-t)<.01,T.every((x,i)=>x.p>0&&(!i||x.c>T[i-1].c))]});return [r.nome,h.hl.length,h.f>1&&h.f<1.1,z.flat().every(Boolean)]}))")
+    check(len(r) >= 5 and all(x[2] and x[3] for x in r), f'subidas: em todas as provas com altitude o tempo fecha exato {[x[0][:20] for x in r]}')
+    x = p.evaluate("()=>{const q=PC106.of(window.__p.find(r=>r.nome.includes('Silvestre')))[0],h=DIA94.relevo(q),T=DIA94.table({km:15,t:4950,st:'igual',hl:h.hl});return T.map(x=>Math.round(x.p))}")
+    check(len(x) == 15 and max(x) == x[13] and x[13] > 360 and min(x) == x[1] and x[1] < 310, f'subidas: São Silvestre segura na Brigadeiro (km 14) e solta na descida do começo {x}')
+    abre = "(n=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());DIA94.openPlan(window.__p.find(r=>r.nome.includes(n)).id)})"
+    p.evaluate(abre, 'Silvestre')
+    p.fill('#t94', '1:22:30')
+    tela = "document.querySelector('dialog[open]').textContent"
+    t = p.evaluate(tela)
+    check('Ritmo ajustado pelas subidas' in t and 'Estimativa' in t and 'sobe 35 m' in t and 'Esforço constante' in t, 'subidas: a tela explica o ajuste, mostra quanto sobe e diz que é estimativa')
+    check(p.locator('#aga108').is_visible() is False and p.locator('.ag108 summary').is_visible(), 'subidas: prova de mais de 1 hora oferece água e gel')
+    p.fill('#t94', '55:00')
+    check(p.locator('.ag108 summary').is_hidden(), 'subidas: prova curta não oferece água e gel')
+    p.fill('#t94', '1:22:30')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))"), 'subidas: a tela cabe em 320px')
+    p.uncheck('#pl94')
+    t = p.evaluate(tela)
+    check('Ritmo ajustado' not in t and 'sobe 35 m' not in t and 'Ritmo constante' in t and p.input_value('#t94') == '1:22:30', 'subidas: dá para desligar e o tempo digitado continua')
+    p.locator('[data-d94=save]').click()
+    i = p.evaluate("window.__p.find(r=>r.nome.includes('Silvestre')).id")
+    check(p.evaluate("i=>{const s=JSON.parse(JSON.stringify(state));validate(s);return s.dia94[i].pl===1}", i), 'subidas: a escolha fica guardada e o backup é válido')
+    p.evaluate(abre, 'Silvestre')
+    check(p.locator('#pl94').is_checked() is False, 'subidas: ao reabrir, continua desligado')
+    p.fill('#t94', '1:22:30')
+    p.check('#pl94')
+    p.locator('[data-d94=save]').click()
+    check(p.evaluate("i=>state.dia94?.[i]?.pl===undefined", i), 'subidas: ao ligar de novo, volta ao normal')
+    p.evaluate(abre, 'Tokyo')
+    p.fill('#t94', '3:50:00')
+    t = p.evaluate(tela)
+    check('Ainda não temos as subidas desta prova' in t and 'Ritmo ajustado' not in t and p.locator('#pl94').count() == 0, 'subidas: sem altitude confiável, a tabela é a de prova plana e a tela diz isso')
+    p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    r = p.evaluate("()=>[1,'x',null].map(v=>{const s=JSON.parse(JSON.stringify(state));s.dia94={a:{pl:v}};try{validate(s);return true}catch{return false}})")
+    check(r == [True, False, False], 'subidas: backup com escolha inválida é recusado')
+    # durante a prova: aviso da maior subida, uma vez só, e meta de cada km já ajustada
+    falas = "window.__f=[];window.SpeechSynthesisUtterance=function(t){this.t=t};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:u=>window.__f.push(u.t),cancel(){},getVoices:()=>[]}})"
+    p.evaluate(falas)
+    p.evaluate("i=>{const r=window.__p.find(x=>x.id===i);RUN81.setMy(i,()=>({id:i,nome:r.nome,data:r.data,cidade:r.cidade,uf:r.uf||'',dist:r.dist,meta:{km:15,t:4950}}));DIA94.start(i)}", i)
+    r = p.evaluate("()=>{const g=A64.state(),d=(k,s)=>{g.t0=Date.now()-s*1000;g.sum={dist:k*1000,moving:s,gain:0,splits:[]};A64.hooks.feed.forEach(f=>f(g,g.sum))},n=()=>window.__f.filter(x=>/maior subida/.test(x)).length,o=[!!g.dia94.hl,g.dia94.up];d(12,3960);o.push(n());d(12.6,4158);o.push(n());d(13,4290);d(13.4,4430);o.push(n());o.push(window.__f.find(x=>/maior subida/.test(x)));o.push(JSON.parse(localStorage.getItem('atlas.rec64')).dia94.us);return o}")
+    check(r[0] and r[2:5] == [0, 1, 1] and 'cerca de 66 metros em 2,1 quil' in r[5] and 'caminhe' in r[5] and r[6] == 1, f'subidas: a voz avisa a maior subida uma vez, pouco antes {r[1:]}')
+    c.close()
+
+
+def agua(b):
+    """Água e gel por voz: automático só em treino longo, conforme a sede, sem repetir, e gel só para quem liga."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    until(p, "window.AG108&&window.G91")
+    x = p.evaluate("()=>[[0,39.9,40,59.9,60,80,120].map(m=>AG108.nA(m)),[14,15,45].map(m=>AG108.nA(m,'15')),AG108.nA(300,'n'),[39,40,80].map(m=>AG108.nG(m,'40')),AG108.nG(300)]")
+    check(x == [[0, 0, 1, 1, 2, 3, 5], [0, 1, 3], 0, [0, 1, 2], 0], f'água: conta certa dos lembretes {x}')
+    p.evaluate("window.__f=[];window.SpeechSynthesisUtterance=function(t){this.t=t};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:u=>window.__f.push(u.t),cancel(){},getVoices:()=>[]}})")
+    p.evaluate("()=>A64.startRec('run','')")
+    vai = "m=>{const g=A64.state();g.t0=Date.now()-m*60000;AG108.lembra(g);AG108.lembra(g);return window.__f.filter(x=>/sede|gel/.test(x)).length}"
+    r = [p.evaluate(vai, m) for m in (10, 39, 41, 59, 61)]
+    check('dor no peito' in p.evaluate("document.querySelector('dialog[open]').textContent"), 'gravação: o aviso de quando parar fica na tela')
+    check(r == [0, 0, 1, 1, 2] and 'Está com sede?' in p.evaluate("window.__f.find(x=>/sede/.test(x))"), f'água: no automático, avisa aos 40 minutos e depois a cada 20, sem repetir {r}')
+    check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).ag108.a") == 2, 'água: os avisos já dados ficam guardados com a gravação')
+    p.reload()
+    until(p, "window.A64?.state()&&window.AG108")
+    check(p.evaluate("A64.state().ag108?.a") == 2, 'água: gravação retomada não repete avisos já dados')
+    p.evaluate("window.__f=[];window.SpeechSynthesisUtterance=function(t){this.t=t};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:u=>window.__f.push(u.t),cancel(){},getVoices:()=>[]}})")
+    p.evaluate("()=>mutate(s=>{s.ag108={g:'40'}})")
+    r = p.evaluate("()=>{const g=A64.state();window.__f=[];g.ag108={a:2,g:0};g.t0=Date.now()-81*60000;AG108.lembra(g);return window.__f}")
+    check(len(r) == 1 and 'gel' in r[0] and 'água' in r[0], f'água: gel e água no mesmo minuto viram uma fala só {r}')
+    r = p.evaluate("()=>{const g=A64.state();window.__f=[];g.paused=true;g.pauseAt=Date.now();g.t0=Date.now()-200*60000;AG108.lembra(g);return window.__f.length}")
+    check(r == 0, 'água: em pausa, não fala')
+    p.evaluate("()=>{A64.state().paused=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    r = p.evaluate("()=>[{a:'15'},{g:'45',a:'n'},{},{a:'x'},{a:''},[],'x',{g:30}].map(v=>{const s=JSON.parse(JSON.stringify(state));s.ag108=v;try{validate(s);return true}catch{return false}})")
+    check(r == [True, True, True, False, False, False, False, False], f'água: ajuste inválido no backup é recusado {r}')
+    check(p.evaluate("()=>!/mesmo sem sede/.test(JSON.stringify(G91.G))"), 'água: nenhuma corrida guiada manda beber sem sede')
+    c.close()
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE + '#gravar'))
+    until(p, "document.querySelector('dialog[open] #a64title')?.textContent==='Nova atividade'")
+    check(p.evaluate("location.hash===''&&!A64.state()"), 'atalho: abre a escolha da atividade depois dos termos e não começa a gravar sozinho')
+    p.locator('.ag108 summary').click()
+    p.select_option('#aga108', '30')
+    p.select_option('#agg108', '45')
+    check(p.evaluate("state.ag108.a==='30'&&state.ag108.g==='45'") and 'água a cada 30 min, gel a cada 45 min' in p.locator('#agr108').inner_text(), 'água: a escolha fica guardada e aparece no resumo')
+    check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))"), 'água: a tela cabe em 320px')
+    p.select_option('#aga108', '')
+    p.select_option('#agg108', '')
+    check(p.evaluate("state.ag108===undefined"), 'água: voltar ao padrão não deixa resto')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#provas'}")
+    until(p, "document.body.dataset.t==='provas'&&location.hash===''")
+    p.evaluate("()=>{location.hash='#qualquer'}")
+    p.wait_for_timeout(300)
+    check(p.evaluate("!document.querySelector('dialog[open]')"), 'atalho: abre a aba Provas e ignora endereço desconhecido')
+    c.close()
+
+
+def recupera_prova(b):
+    """Depois da prova: descanso e fase leve conforme a distância, só para quem correu, e a pessoa pode ocultar."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    until(p, "window.AG108&&window.MOD84")
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'run',obj:'prova',lvl:'ama'}]}})")
+    check(p.evaluate("()=>[5,10,15,21.1,42.2,100].map(k=>AG108.FASE(k))") == [[1, 3], [2, 6], [3, 10], [3, 10], [7, 21], [7, 21]], 'recuperação: quanto maior a prova, mais dias')
+    poe = """([n,km,correu])=>{const z=x=>String(x).padStart(2,'0'),d=new Date();d.setDate(d.getDate()-n);const i=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+     mutate(s=>{delete s.dia94;delete s.my82;if(s.act64)s.act64.acts=[]});RUN81.setMy('fic',()=>({id:'fic',nome:'Prova <b>Fictícia</b>',data:i,cidade:'Cidade',uf:'RS',dist:[km]}));
+     if(correu)A64.saveAct({id:'a'+n+'k'+km,sport:'run',name:'Prova',start:i+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:Math.round(km*1000),moving:Math.round(km*330),elapsed:Math.round(km*330),gain:0,splits:[],best:{}});document.querySelectorAll('dialog[open]').forEach(d=>d.close());AG108.paint();return document.getElementById('rec108')?.textContent||''}"""
+    a = p.evaluate(poe, [1, 10, True])
+    p.evaluate('render()')
+    check('Dias de descanso depois da prova' in p.evaluate("document.getElementById('rit89').textContent"), 'recuperação: a missão do dia não manda treinar nos dias de descanso')
+    l = p.evaluate(poe, [4, 10, True])
+    check('Dia 1 de 6: descanso' in a and 'nada de corrida' in a and 'dor no peito' in a, 'recuperação: nos primeiros dias, descanso e aviso de saúde')
+    check('Dia 4 de 6: só leve' in l and 'daqui a 3 dias' in l and 'são o mínimo' in l and 'procure atendimento' in l and p.locator('#rec108 [data-id=solta]').is_visible(), 'recuperação: depois, só leve, com corrida guiada para soltar')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'recuperação: cabe em 320px')
+    v = [p.evaluate(poe, q) for q in ([7, 10, True], [0, 10, True], [3, 10, False], [21, 42.2, True], [22, 42.2, True])]
+    check([bool(x) for x in v] == [False, False, False, True, False] and 'a partir de amanhã' in v[3], 'recuperação: some no fim do prazo e não aparece no dia da prova nem para quem não correu')
+    p.evaluate(poe, [2, 21.1, True])
+    p.locator('#rec108 [data-r108=x]').click()
+    check(p.locator('#rec108').count() == 0 and p.evaluate("(()=>{validate(JSON.parse(JSON.stringify(state)));return state.dia94.fic.rv===1})()"), 'recuperação: a pessoa pode ocultar e o backup continua válido')
+    p.evaluate("()=>{const z=x=>String(x).padStart(2,'0'),d=new Date();const i=n=>{const e=new Date(d);e.setDate(e.getDate()+n);return `${e.getFullYear()}-${z(e.getMonth()+1)}-${z(e.getDate())}`};mutate(s=>{delete s.dia94});mutate(s=>{s.wo69={custom:[],...(s.wo69||{}),plan:{id:'10k',start:i(0),dow:[0,1,2,3,4,5,6].map(k=>(d.getDay()+k)%7).slice(1,6).filter((_,k)=>k%2===0),manual:{}}}});AG108.paint()}")
+    t = p.evaluate("document.getElementById('rec108')?.textContent||''")
+    check('Seu plano marca' in t and p.locator('#rec108 [data-g91=adj]').count() == 1, f'recuperação: se o plano marca treino nesses dias, avisa e oferece ajustar {t[:200]}')
+    c.close()
+
+
 def percurso(b):
     """Percurso da prova: tudo pronto, com aviso de não oficial, sem consultar mapa nenhum e tolerante a dado estragado."""
     cal = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
@@ -699,6 +827,12 @@ def tempo(b):
     until(p, "window.TP107&&window.RUN81")
     p.wait_for_timeout(3200)
     check(pedidos == [], 'tempo: sem prova salva por perto, nada é baixado ao abrir o app')
+    p.evaluate("d=>RUN81.setMy('perto',()=>({id:'perto',nome:'Prova Perto',data:d,cidade:'X',uf:'RS',dist:[5]}))", dia(3))
+    p.evaluate("TP107.auto()")
+    until(p, "RUN81.races().length===4")
+    check(len(pedidos) == 1 and p.evaluate("document.getElementById('atlas-overlay').hidden"), 'tempo: com prova salva por perto, a previsão chega sozinha, também para quem passou pela tela de termos ou de senha')
+    p.evaluate("RUN81.setMy('perto',()=>null)")
+    pedidos.clear()
     p.evaluate("RUN81.load(true)")
     until(p, "RUN81.races().length===4")
     x = p.evaluate("()=>{const o=TP107.calc(RUN81.races().find(r=>r.id==='perto'));return [o.t0,o.t1,Math.round(o.mm*10)/10,o.de,o.ate,o.hora]}")
@@ -993,7 +1127,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, tempo, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
