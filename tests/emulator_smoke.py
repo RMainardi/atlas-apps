@@ -343,6 +343,45 @@ def screenshots():
         bad('saude: print de tela fora do esperado (' + info + ')')
 
 
+def report_problem():
+    """Relatar problema: a prévia traz a versão, o Android e o modelo reais, e o envio só abre a lista de aplicativos do Android."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    n = wait_for('Menu: convidar', 40)
+    if n is None:
+        shot('saude-8-sem-menu'); bad('saude: o menu não apareceu para relatar problema'); return
+    tap(n); time.sleep(2)
+    if not tap_visible(lambda t: t == 'Relatar problema ou sugestão'):
+        shot('saude-8-sem-relatar'); bad('saude: "Relatar problema ou sugestão" não apareceu no menu'); return
+    field = next((n for n in nodes() if n.get('class') == 'android.widget.EditText'), None)
+    if field is None:
+        shot('saude-8-sem-campo'); bad('saude: a tela de relatar problema não abriu'); return
+    tap(field); adb('shell', 'input', 'text', 'teste-do-emulador'); time.sleep(1)
+    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado
+    text = ' '.join(label(n) for n in nodes())
+    want = {k: adb('shell', 'getprop', v).strip() for k, v in (('Android', 'ro.build.version.release'), ('modelo', 'ro.product.model'))}
+    missing = [k for k, v in want.items() if not v or v not in text] + [t for t in ('Aparelho:', 'App: Saúde.ia 1.', 'teste-do-emulador') if t not in text]
+    shot('saude-8-relatar'); print('prévia do relato:', re.findall(r'(?:App|Android|Aparelho|Aba aberta): [^\n]{1,60}', text)[:5], want, flush=True)
+    if missing:
+        bad(f'saude: prévia do relato incompleta, falta {missing}'); return
+    if not tap_visible(lambda t: t == 'Enviar por outro aplicativo'):
+        shot('saude-8-sem-enviar'); bad('saude: não deu para tocar em "Enviar por outro aplicativo"'); return
+    top = ''
+    for _ in range(5):
+        time.sleep(2)
+        top = next((l.strip() for l in adb('shell', 'dumpsys', 'activity', 'activities', check=False).splitlines() if 'ResumedActivity' in l), '')
+        if re.search('chooser|resolver', top, re.I):
+            break
+    sheet = ' '.join(label(n) for n in nodes()); shot('saude-8-lista-de-apps')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao relatar problema'); return
+    if re.search('chooser|resolver', top, re.I):
+        ok('saude: relatar problema mostra versão, Android e modelo e abre a lista de aplicativos' + (' com a mensagem' if 'teste-do-emulador' in sheet else ''))
+    else:
+        bad(f'saude: a lista de aplicativos não abriu ({top[:160]})')
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+
+
 def version(pkg):
     m = re.search(r'versionName=(\S+)', adb('shell', 'dumpsys', 'package', pkg, check=False))
     return m.group(1) if m else ''
@@ -521,6 +560,7 @@ def main():
                 retention(app)
             if app == 'saude':
                 screenshots()
+                report_problem()
                 shortcut()
                 workout_link()
                 record_screen_off()
