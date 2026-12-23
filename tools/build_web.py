@@ -103,9 +103,22 @@ TRACK = ('<svg class="mr-track" viewBox="0 0 350 230" aria-hidden="true" focusab
          '<g stroke="#3a5486" stroke-width="1.2"><path d="M175 220H235A105 105 0 0 0 235 10H115A105 105 0 0 0 115 220Z"/><path d="M175 210H235A95 95 0 0 0 235 20H115A95 95 0 0 0 115 210Z"/><path d="M175 200H235A85 85 0 0 0 235 30H115A85 85 0 0 0 115 200Z"/><path d="M175 190H235A75 75 0 0 0 235 40H115A75 75 0 0 0 115 190Z"/></g><path stroke="#f4f7fc" stroke-width="2.4" d="M175 190V220"/>'
          '<path class="mr-lap" pathLength="100" stroke="#7cf3e3" stroke-width="7" stroke-linecap="round" d="M175 205H235A90 90 0 0 0 235 25H128"/></g>'
          '<circle cx="128" cy="25" r="7" fill="#fff" stroke="#7cf3e3" stroke-width="4"/></svg>')
-DESCRIPTION = "Saúde.ia: treinos, provas e recordes. Grátis, em beta."
+PAGE_TITLE = "Saúde.ia: corrida, treinos e provas"
+DESCRIPTION = "Grava sua corrida, avisa por voz e traz planos e provas de rua. Grátis, sem cadastro e sem anúncios. Em teste (beta)."
 FEATURES = {"saude": ["Grava corrida, pedal e trilha por GPS, com ou sem internet", "Calendário de provas, com filtro pela distância de você",
                       "Metas, recordes, segmentos e mapa de calor, sem pagar"]}
+
+INTRO = '''<section class="hub-intro" aria-labelledby="hub-title">
+  <span class="hub-orbits" aria-hidden="true"></span>
+  <h1 id="hub-title">Seus aplicativos</h1>
+</section>
+'''
+INSTALL = '''<details class="mr-help">
+  <summary>Como instalar</summary>
+  <p>No Android, baixe o APK e abra o arquivo. Se solicitado, autorize a instalação para o navegador usado no download.</p>
+  <p>No iPhone, abra o app no Safari. Use Compartilhar e depois Adicionar à Tela de Início.</p>
+</details>
+'''
 
 
 def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, root_prefix):
@@ -115,18 +128,25 @@ def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, r
     assert start and end
     e = html.escape
     before = before.replace('src="mainardi-hub.mp3"', f'src="{web_prefix}mainardi-hub.mp3"')
-    meta = (f'<title>MR</title><meta name="description" content="{e(DESCRIPTION)}"><meta name="theme-color" content="#0c172c">'
+    meta = (f'<title>{e(PAGE_TITLE)}</title><meta name="description" content="{e(DESCRIPTION)}"><meta name="theme-color" content="#0c172c">'
             f'<link rel="icon" type="image/svg+xml" href="{web_prefix}mr.svg">'
             f'<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">'
-            f'<meta property="og:title" content="MR"><meta property="og:description" content="{e(DESCRIPTION)}">')
+            f'<meta property="og:title" content="{e(PAGE_TITLE)}"><meta property="og:description" content="{e(DESCRIPTION)}">')
     if site_url:
-        meta += f'<meta property="og:url" content="{e(site_url)}"><meta property="og:image" content="{e(site_url)}web/mr-convite.png">'
+        meta += f'<meta property="og:url" content="{e(site_url)}"><meta property="og:image" content="{e(site_url)}web/pagina/convite.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">'
     assert before.count("<title>MR</title>") == 1
     before = before.replace("<title>MR</title>", meta)
     active, development = [], []
     for p in cfg["products"]:
         app_id, name, short = e(p["id"]), e(p["name"]), e(p["short"])
-        if p["id"] in products:
+        if p["id"] == "saude" and p["id"] in products and apk_base:
+            page = (ROOT / "shell/pagina-saude.html").read_text(encoding="utf-8")
+            for k, v in {"{{TRACK}}": TRACK, "{{APK}}": e(f"{apk_base}atlas-saude.apk"), "{{WEB}}": web_prefix,
+                         "{{ROOT}}": root_prefix, "{{EMAIL}}": e(cfg["privacyEmail"])}.items():
+                page = page.replace(k, v)
+            assert "{{" not in page
+            active.append(page)
+        elif p["id"] in products:
             url = hub_apk_url if p["id"] == "hub" and hub_apk_url else f"{apk_base}atlas-{app_id}.apk"
             download = f'<a class="btn" href="{e(url)}">Baixar para Android</a>' if apk_base else ""
             app_page = p["file"] if p["id"] != "hub" else "index.html"
@@ -143,18 +163,13 @@ def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, r
 </article>''')
     stages = (f'<section class="mr-development" aria-labelledby="mr-stages"><h2 id="mr-stages">Em desenvolvimento</h2>'
               f'<div class="grid">{"".join(development)}</div></section>') if development else ""
+    if apk_base and "saude" in products:  # página de quem chega por um convite: o app vem primeiro
+        more = f'<details class="pg-more"><summary>Outros aplicativos em desenvolvimento</summary>{stages}</details>' if stages else ""
+        body = "\n".join(active) + more
+    else:
+        body = INTRO + "\n".join(active) + stages + INSTALL
     return before + f'''<main>
-<section class="hub-intro" aria-labelledby="hub-title">
-  <span class="hub-orbits" aria-hidden="true"></span>
-  <h1 id="hub-title">Seus aplicativos</h1>
-</section>
-{"".join(active)}
-{stages}
-<details class="mr-help">
-  <summary>Como instalar</summary>
-  <p>No Android, baixe o APK e abra o arquivo. Se solicitado, autorize a instalação para o navegador usado no download.</p>
-  <p>No iPhone, abra o app no Safari. Use Compartilhar e depois Adicionar à Tela de Início.</p>
-</details>
+{body}
 </main>
 <footer><a href="{root_prefix}privacidade.html">Privacidade e termos</a></footer>
 ''' + after
@@ -184,6 +199,7 @@ def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, pub
         shutil.copytree(site / "web/academias", web / "academias")
     for name in ("mr.svg", "mr-convite.png"):
         shutil.copy(ROOT / "web" / name, web)
+    shutil.copytree(ROOT / "web/pagina", web / "pagina")
     shutil.copy(ROOT / "docs/icone-saude-512.png", web / "saude.png")
     (out / "index.html").write_text(public_catalog(cfg, public_ids, site_url, apk_base, hub_apk_url, "web/", ""), encoding="utf-8")
     (web / "index.html").write_text(public_catalog(cfg, public_ids, site_url, apk_base, hub_apk_url, "", "../"), encoding="utf-8")

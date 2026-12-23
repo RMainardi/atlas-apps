@@ -1,0 +1,90 @@
+<style>
+.pg-hero .mr-stage h1{color:#fff;font-size:44px;line-height:1;margin:0 0 6px}
+.mainardi-hub .pg-hero .mr-stage p{max-width:19ch}
+.pg-hero .actions{padding:20px 20px 0;flex-direction:column}
+.pg-hero .actions .btn{flex:none;width:100%;min-height:54px;font-size:17px}
+.pg-iphone .pg-hero .actions{flex-direction:column-reverse}
+.pg-note{margin:0;padding:12px 20px 20px;text-align:center;font-size:15px}
+.mainardi-hub main>section{margin-top:32px}
+.mainardi-hub main>section>h2{font-size:25px;line-height:1.15;margin:0 0 12px}
+.pg-shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0;padding:4px 4px 12px;list-style:none}
+.pg-shots li{flex:0 0 min(62vw,230px);scroll-snap-align:start}
+.pg-shots img{display:block;width:100%;height:auto;border-radius:16px}
+.pg-list{margin:0;padding-left:22px}.pg-list li{margin:0 0 10px}
+.pg-steps{margin:0;padding:0;list-style:none;counter-reset:p}
+.pg-steps li{counter-increment:p;position:relative;padding:3px 0 16px 46px}
+.pg-steps li::before{content:counter(p);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2456d6;color:#fff;font-weight:700}
+.pg-help details,.pg-more{border-top:1px solid #cfd8e6}.pg-help details:last-of-type{border-bottom:1px solid #cfd8e6}
+.pg-help summary,.pg-more summary{cursor:pointer;min-height:48px;padding:12px 0;font-weight:650}
+.pg-help details p{margin:0 0 12px}
+.pg-more{margin-top:32px;border-top:0}.mainardi-hub .pg-more .mr-development{margin-top:0}
+@media(min-width:700px){.pg-hero .actions{flex-direction:row}.pg-iphone .pg-hero .actions{flex-direction:row-reverse}.pg-hero .actions .btn{flex:1;width:auto}}
+.mainardi-hub main p a,.mainardi-hub .pg-list a{color:inherit;font-weight:600}
+@media(prefers-color-scheme:dark){.pg-help details,.pg-more,.pg-help details:last-of-type{border-color:#2a3a58}}
+</style>
+<article class="card mr-featured pg-hero" id="saude">
+  <div class="mr-stage">{{TRACK}}<h1>Saúde.ia</h1><p>Corrida, treinos e provas, no seu ritmo</p><small class="mr-available">Disponível em beta</small></div>
+  <div class="actions"><a class="btn primary" id="baixar" href="{{APK}}">Baixar para Android</a><a class="btn" href="{{WEB}}saude.html">Usar no navegador</a></div>
+  <p class="pg-note">Grátis, sem cadastro e sem anúncios.<br>Android 7 ou mais novo.</p>
+</article>
+
+<section aria-labelledby="pg-telas">
+  <h2 id="pg-telas">Veja por dentro</h2>
+  <ul class="pg-shots" tabindex="0" aria-labelledby="pg-telas">
+    <li><img src="{{WEB}}pagina/gravando.webp" width="540" height="960" alt="Gravação de corrida com distância, tempo, ritmo e botão Pausar"></li>
+    <li><img src="{{WEB}}pagina/treino.webp" width="540" height="960" loading="lazy" alt="Treino de tiros com a etapa atual, o tempo restante e o ritmo alvo"></li>
+    <li><img src="{{WEB}}pagina/provas.webp" width="540" height="960" loading="lazy" alt="Calendário de corridas de rua por mês"></li>
+    <li><img src="{{WEB}}pagina/atividade.webp" width="540" height="960" loading="lazy" alt="Corrida concluída com trajeto, subidas e parciais por quilômetro"></li>
+    <li><img src="{{WEB}}pagina/evolucao.webp" width="540" height="960" loading="lazy" alt="Gráfico de quilômetros por semana"></li>
+  </ul>
+</section>
+
+<section aria-labelledby="pg-faz">
+  <h2 id="pg-faz">O que ele faz</h2>
+  <ul class="pg-list">
+    <li><strong>Grava pelo GPS</strong> corrida, caminhada, pedal e trilha, mesmo sem internet e com a tela apagada.</li>
+    <li><strong>Avisa por voz</strong> a cada quilômetro e em cada etapa do treino.</li>
+    <li><strong>Traz planos</strong> dos primeiros 3 km à maratona, e você também monta os seus.</li>
+    <li><strong>Recebe treino por link:</strong> quem treina você manda pelo WhatsApp, e você confere antes de salvar.</li>
+    <li><strong>Mostra provas de rua,</strong> a maioria no Rio Grande do Sul, e algumas maratonas de fora.</li>
+    <li><strong>Guarda seus dados no celular.</strong> Não há conta nem servidor nosso. <a href="{{ROOT}}privacidade.html">Veja a política de privacidade</a>.</li>
+  </ul>
+</section>
+
+<section id="instalar" aria-labelledby="pg-inst" tabindex="-1">
+  <h2 id="pg-inst">Como instalar no Android</h2>
+  <p>O app ainda não está na Play Store. Por isso, o Android pede algumas confirmações a mais.</p>
+  <ol class="pg-steps">
+    <li>Toque em <strong>Baixar para Android</strong>. Se o navegador avisar que o arquivo pode ser perigoso, confirme que quer baixar.</li>
+    <li>Abra o arquivo <strong>atlas-saude.apk</strong> pela notificação ou em Downloads.</li>
+    <li>Se o Android pedir, ligue <strong>Permitir desta fonte</strong> e volte.</li>
+    <li>Toque em <strong>Instalar</strong> e depois em <strong>Abrir</strong>.</li>
+    <li>Aceite os termos e toque em <strong>Gravar</strong> para a primeira atividade. A localização só é pedida nessa hora.</li>
+  </ol>
+</section>
+
+<section class="pg-help" aria-labelledby="pg-barrou">
+  <h2 id="pg-barrou">Se o Android barrar</h2>
+  <details>
+    <summary>Samsung: “Bloqueador automático”</summary>
+    <p>Alguns Galaxy vêm com um bloqueio para apps de fora das lojas. Para instalar, abra <strong>Configurações › Segurança e privacidade › Bloqueador automático</strong>, desligue, instale o app e ligue de novo. As próximas atualizações podem pedir o mesmo.</p>
+    <p>Se preferir não mexer nisso, use o app no navegador ou espere a versão da Play Store.</p>
+  </details>
+  <details>
+    <summary>Aviso do Play Protect</summary>
+    <p>O Google pode dizer que ainda não conhece o app. Toque em <strong>Verificar app</strong>, se essa opção aparecer, e siga se nada for encontrado. Não desligue o Play Protect. Se ele disser que o app é nocivo, não instale e <a href="mailto:{{EMAIL}}">avise a gente</a>.</p>
+  </details>
+  <details>
+    <summary>“App não instalado”</summary>
+    <p>Veja se há espaço livre e baixe o arquivo outra vez. Se você já tem o Saúde.ia, não desinstale para tentar de novo: isso apaga seus registros. Antes, faça a cópia de segurança em Você › Perfil.</p>
+  </details>
+  <details>
+    <summary>Tenho iPhone</summary>
+    <p>Ainda não há app para iPhone. Abra o Saúde.ia no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Para gravar no navegador, a tela precisa ficar ligada.</p>
+  </details>
+</section>
+<script>
+if(/iPhone|iPad/.test(navigator.userAgent))document.body.classList.add('pg-iphone');
+// O download não troca de página: leva a pessoa ao passo seguinte.
+document.getElementById('baixar').addEventListener('click',()=>setTimeout(()=>{const s=document.getElementById('instalar');s.scrollIntoView();s.focus({preventScroll:true})},600));
+</script>
