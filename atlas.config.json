@@ -89,10 +89,11 @@
         "atlas.piloto.01.health"
       ],
       "tips": [
-        "Toque em “Registrar atividade” depois de caminhar, correr ou treinar.",
-        "Monte suas fichas e anote cargas e repetições em Recursos › Treino do dia.",
-        "Defina uma meta semanal, sem cobrança, em Recursos › Metas da semana."
+        "Toque em Gravar, na barra de baixo, para registrar uma corrida, caminhada ou pedal por GPS.",
+        "Em Treinos ficam os planos, os treinos prontos e os lugares para treinar perto de você.",
+        "Recebeu um treino? Toque no link, ou cole a mensagem em Treinos e planos › Recebi um treino."
       ],
+      "welcome": false,
       "priority": [
         "Treino do dia",
         "Cronômetro de descanso",

@@ -52,7 +52,7 @@ with sync_playwright() as pw:
   c=ctx_new(b);path='site/web/'+prod['file'];p=page(c,path)
   check(p.evaluate("typeof mutate==='undefined'"),f"{prod['id']}: app não executa antes do consentimento")
   consent(p);wait_js(p,"typeof mutate==='function'")
-  check(begin(p),f"{prod['id']}: primeiros passos exibidos na primeira abertura")
+  check(begin(p)==(prod.get('welcome')is not False),f"{prod['id']}: dicas na primeira abertura só onde fazem falta")
   check(p.locator('#atlas-pass').count()==0 and p.locator('#atlas-menu-btn').is_visible(),f"{prod['id']}: abre direto após o consentimento, sem senha")
   sums=p.evaluate("[...document.querySelectorAll('details>summary')].filter(s=>s.offsetParent).map(s=>s.textContent.trim())")
   check(not any(re.search(r'\((piloto|simulação)\)|fictíci|Visão complementar',s) for s in sums),f"{prod['id']}: sem rótulos de laboratório nas seções")
