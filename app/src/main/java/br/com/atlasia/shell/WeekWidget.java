@@ -25,7 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Widget do Saúde.ia na tela inicial: tempo de atividade dos últimos 7 dias, próximo treino do plano e botão Gravar.
+ * Widget do Saúde.ia na tela inicial: tempo de atividade da semana, de segunda a domingo como no Início, próximo treino do plano e botão Gravar.
  * Fica à vista de quem pega o celular: a página só manda tempo, quantidade e o nome do treino, e quem pede digital ou PIN
  * para abrir o app não vê nem isso. Não consulta nada sozinho: muda quando o app salva algo e na virada do dia, sem acordar o celular.
  */
@@ -131,7 +131,7 @@ public class WeekWidget extends AppWidgetProvider {
         v.setViewVisibility(R.id.w_rotulo, title ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.w_tempo, time ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.w_tempo, data ? t.big : "");
-        v.setContentDescription(R.id.w_tempo, data ? "Últimos 7 dias: " + t.spoken : "");
+        v.setContentDescription(R.id.w_tempo, data ? "Nesta semana: " + t.spoken : "");
         v.setViewVisibility(R.id.w_linha, line ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.w_linha, !data ? t.note : title && t.next != null ? t.next : t.count);
         v.setInt(R.id.w_linha, "setMaxLines", (data ? room >= 82 : room >= 34) ? 2 : 1);
@@ -164,7 +164,8 @@ public class WeekWidget extends AppWidgetProvider {
         try {
             JSONObject o = new JSONObject(raw);
             JSONArray days = o.getJSONArray("dias");
-            String from = day(-6), to = day(0);
+            int monday = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7; // dias desde a segunda
+            String from = day(-monday), to = day(0);
             long sec = 0;
             int min = 0, n = 0;
             for (int i = 0; i < days.length(); i++) {

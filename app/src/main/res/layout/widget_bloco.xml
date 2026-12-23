@@ -5,7 +5,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center_vertical" android:orientation="vertical">
         <TextView android:id="@+id/w_rotulo" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Últimos 7 dias" android:textColor="@color/w_suave" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+            android:text="Nesta semana" android:textColor="@color/w_suave" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
         <TextView android:id="@+id/w_tempo" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"
             android:text="0 min" android:textColor="@color/w_texto" android:textSize="26sp" android:ellipsize="end" />
         <TextView android:id="@+id/w_linha" android:layout_width="match_parent" android:layout_height="wrap_content"

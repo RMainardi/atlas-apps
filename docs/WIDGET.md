@@ -1,6 +1,6 @@
 # Widget do Saúde.ia na tela inicial (ciclo 123)
 
-Mostra o tempo de atividade dos últimos 7 dias, a quantidade ou o próximo treino do plano e o botão **Gravar**, que abre a escolha da atividade sem começar sozinho. A pessoa coloca em Você › Perfil › Widget na tela inicial, ou segurando a tela inicial do celular.
+Mostra o tempo de atividade da semana, de segunda a domingo como no Início, a quantidade ou o próximo treino do plano e o botão **Gravar**, que abre a escolha da atividade sem começar sozinho. A pessoa coloca em Você › Perfil › Widget na tela inicial, ou segurando a tela inicial do celular.
 
 ## O que fica à vista
 O widget aparece para quem pega o celular. A página manda ao Android só isto: por dia, segundos, minutos e quantidade; do plano, o nome e a data do próximo treino. Peso, batimentos, objetivo, distância, trajeto e nomes de atividades não saem da base do app.
