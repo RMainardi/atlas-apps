@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
                 java.net.HttpURLConnection c = null;
                 try {
                     c = (java.net.HttpURLConnection) new java.net.URL("https://api.met.no/weatherapi/locationforecast/2.0/compact?" + q).openConnection();
-                    c.setRequestProperty("User-Agent", "saude.ia/" + BuildConfig.VERSION_NAME + " github.com/RMainardi/atlas-apps atlas.ecossistema@gmail.com");
+                    c.setRequestProperty("User-Agent", "saude.ia/" + BuildConfig.VERSION_NAME + " github.com/RMainardi/atlas-apps " + BuildConfig.EMAIL);
                     c.setRequestProperty("Accept-Encoding", "gzip");
                     c.setConnectTimeout(10000);
                     c.setReadTimeout(15000);

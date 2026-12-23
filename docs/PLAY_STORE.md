@@ -7,7 +7,7 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 - **Nome (até 30):** Saúde.ia: corrida e treinos
 - **Descrição breve (até 80):** Grave corridas por GPS, siga planos com avisos por voz e veja sua evolução.
 - **Categoria:** Saúde e fitness. **Tipo:** app, gratuito.
-- **E-mail de contato:** atlas.ecossistema@gmail.com
+- **E-mail de contato:** atlas.ecossistema@gmail.com (**vai mudar**, ver abaixo)
 - **Site:** https://rmainardi.github.io/atlas-apps/
 - **Política de privacidade:** https://rmainardi.github.io/atlas-apps/privacidade.html
 
@@ -51,6 +51,14 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 | 6-provas | Calendário de corridas de rua por mês |
 | 7-evolucao | Gráfico de quilômetros por semana |
 | 8-forca | Treinos de força para quem corre, sem equipamento |
+
+**Troca do e-mail do projeto.** O Régis vai mudar o endereço. Fazer antes do envio, só quando o novo já existir e receber mensagens:
+1. `privacyEmail` em `atlas.config.json`. Vale para a política de privacidade, o menu do app, o site, "Divulgar uma prova" e a identificação enviada ao serviço de clima.
+2. `policyVersion` no mesmo arquivo, porque a política muda e o app precisa pedir novo aceite.
+3. E-mail de contato na página da loja e, na conta de desenvolvedor, o e-mail público do desenvolvedor.
+4. Fora do app: `tools/corridas/coletar.py`, `docs/ROTEIRO_TESTE.md`, `docs/CALENDARIO_CORRIDAS.md`, `web/estudo.html`, `tests/test_shell.py` e a autoria em `.github/workflows/corridas.yml` e `tempo.yml`.
+
+Manter o endereço antigo ativo por um tempo, porque versões já instaladas continuam mostrando ele.
 
 ## 2. Conteúdo do app
 
