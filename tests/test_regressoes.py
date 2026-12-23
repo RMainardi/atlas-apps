@@ -946,7 +946,7 @@ def instalar(b):
     """Atualização dentro do app, com o instalador do Android simulado. O arquivo real só é conferido e instalado no aparelho."""
     c = b.new_context(viewport={'width': 320, 'height': 700})
     c.add_init_script(HC + """;window.__inst=[];window.__abriu=0;window.AtlasNative.updateCheck=()=>setTimeout(()=>atlasShell.onUpdate('1.0.0-beta.9999'),30);
-      window.AtlasNative.updateInstall=v=>{window.__inst.push(v);if(!window.__livre)setTimeout(()=>atlasShell.onUpdateState('permissao',0),20)};window.AtlasNative.updateAllow=()=>{window.__abriu++};""")
+      window.AtlasNative.updateInstall=v=>{window.__inst.push(v);if(!window.__livre)setTimeout(()=>atlasShell.onUpdateState('permissao',0),20)};window.AtlasNative.updateAllow=()=>{window.__abriu++};window.__apl=0;window.AtlasNative.updateApply=()=>{window.__apl++};""")
     p = begin(goto(c, SAUDE))
     txt = "document.querySelector('#a64body .bx98')?.textContent||''"
     until(p, "document.getElementById('upd98')")
@@ -965,13 +965,12 @@ def instalar(b):
     p.click('[data-u98=allow]')
     p.evaluate("()=>{window.__livre=true;atlasShell.onResume();atlasShell.onUpdateState('baixando',40)}")
     check(p.evaluate("__inst.length===3&&document.querySelector('.bx98 progress').value===40&&!document.querySelector('[data-u98=inst]')"), 'atualizar: depois de liberar continua sozinho e mostra o andamento')
-    check('toque em Atualizar' in p.evaluate(txt) and 'fora dela' in p.evaluate(txt), 'atualizar: avisa onde tocar antes de a janela do Android abrir')
     p.evaluate("()=>{window.__pr=document.querySelector('.bx98 progress');atlasShell.onUpdateState('baixando',80)}")
     check(p.evaluate("__pr.isConnected&&__pr.value===80"), 'atualizar: o andamento avança sem redesenhar a tela')
     p.evaluate("()=>atlasShell.onUpdateState('instalando',100)")
     check('vai fechar sozinho' in p.evaluate(txt), 'atualizar: avisa que o app vai fechar')
     p.evaluate("()=>atlasShell.onUpdateState('confirmar',100)")
-    check('na tela do Android' in p.evaluate(txt), 'atualizar: explica a confirmação do Android')
+    check('na tela do Android' in p.evaluate(txt) and 'fora dela' in p.evaluate(txt), 'atualizar: se o Android abrir a janela, explica onde tocar')
     ok = True
     for s, parte_ in (('cancelado', 'toque só em Atualizar'), ('interrompido', 'sem dizer o motivo'), ('bloqueado', 'Play Protect'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
         p.evaluate("s=>atlasShell.onUpdateState(s,0)", s)
@@ -988,6 +987,42 @@ def instalar(b):
     p.reload()
     until(p, "window.__inst&&__inst.length===1&&document.querySelector('#a64body .bx98')")
     check(True, 'atualizar: se o Android fechar o app ao liberar, a atualização continua ao voltar')
+    c.close()
+
+
+def um_toque(b):
+    """Um toque no ícone baixa e instala sem abrir outra tela do app; a tela só aparece quando a pessoa precisa fazer algo."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(HC + """;window.__inst=[];window.__apl=0;window.AtlasNative.updateCheck=()=>setTimeout(()=>atlasShell.onUpdate('1.0.0-beta.9999'),30);
+      window.AtlasNative.updateInstall=v=>{window.__inst.push(v)};window.AtlasNative.updateApply=()=>{window.__apl++};""")
+    p = begin(goto(c, SAUDE))
+    until(p, "document.getElementById('up98')")
+    est = "([s,n])=>atlasShell.onUpdateState(s,n)"
+    aberto = "!!document.querySelector('dialog[open]')"
+    p.click('#up98')
+    check(p.evaluate("__inst.join()==='1.0.0-beta.9999'&&!!document.getElementById('ub98')") and not p.evaluate(aberto), 'um toque: o ícone já começa a baixar, sem abrir outra tela')
+    p.evaluate(est, ['baixando', 40])
+    r = p.evaluate("(()=>{const e=document.getElementById('ub98'),b=e.getBoundingClientRect(),n=document.getElementById('nav90').getBoundingClientRect();return {t:e.textContent,v:e.querySelector('progress').value,cabe:b.right<=innerWidth&&b.left>=0&&b.bottom<=n.top+1&&b.bottom>n.top-12}})()")
+    check('40%' in r['t'] and r['v'] == 40 and r['cabe'], f'um toque: a faixa mostra o andamento acima da barra de baixo {r}')
+    p.click('#up98')
+    check(p.evaluate("__inst.length") == 1, 'um toque: tocar de novo não começa outro download')
+    ruins = p.evaluate(AUDIT)
+    check(not ruins, f'um toque: auditoria de acessibilidade {ruins}')
+    p.evaluate(est, ['conferindo', 100])
+    check(p.evaluate("__apl") == 0, 'um toque: não instala antes de conferir o arquivo')
+    p.evaluate(est, ['pronto', 100])
+    check(p.evaluate("__apl") == 1 and not p.evaluate(aberto), 'um toque: conferido, instala sozinho')
+    p.evaluate(est, ['instalando', 100])
+    check('fechar sozinho' in p.inner_text('#ub98') and not p.evaluate(aberto), 'um toque: avisa que o app vai fechar')
+    p.evaluate(est, ['bloqueado', 0])
+    check(p.evaluate(aberto) and p.locator('#ub98').count() == 0 and 'bloqueou' in p.inner_text('.bx98'), 'um toque: se o Android barrar, abre a explicação')
+    # começou um treino durante o download: não instala
+    p.evaluate("()=>{document.querySelector('dialog[open]').close()}")
+    p.click('#up98')
+    p.evaluate("()=>{window.__st=A64.state;A64.state=()=>({})}")
+    p.evaluate(est, ['pronto', 100])
+    p.evaluate("()=>{A64.state=window.__st}")
+    check(p.evaluate("__inst.length===2&&__apl===1") and 'Termine e salve' in p.inner_text('.bx98'), 'um toque: treino iniciado durante o download não é interrompido')
     c.close()
 
 
@@ -1692,7 +1727,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link]
+BLOCOS = [abas, um_toque, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

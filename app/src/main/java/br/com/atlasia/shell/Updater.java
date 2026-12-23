@@ -31,7 +31,8 @@ import java.util.regex.Pattern;
 
 /**
  * Atualização do Saúde.ia instalado pelo site: baixa o APK publicado, confere e pede ao Android para instalar.
- * Só começa com o toque da pessoa. O endereço é fixo, e o Android só aceita a mesma assinatura do app instalado.
+ * Só começa com o toque da pessoa. Do Android 12 em diante pede para instalar sem outra janela; se o Android ou o celular não aceitarem,
+ * abre a janela do sistema, que mostra o motivo. O endereço é fixo, e o Android só aceita a mesma assinatura do app instalado.
  * A versão da Play Store (BuildConfig.LOJA) não tem a permissão de instalar e nunca usa esta classe.
  */
 final class Updater {
@@ -90,7 +91,8 @@ final class Updater {
         if (!allowed(c)) { tell("permissao", 0); return; }
         if (!BUSY.compareAndSet(false, true)) return;
         new Thread(() -> {
-            File dir = new File(c.getCacheDir(), "atualizacao"), f = new File(dir, "atlas-saude.apk");
+            File f = file(c), dir = f.getParentFile();
+            boolean ready = false;
             try {
                 if (LocationService.hasTrack(c)) throw new Fail("ocupado");
                 tell("baixando", 0);
@@ -98,9 +100,8 @@ final class Updater {
                 download(BASE + version + "/atlas-saude.apk", f);
                 tell("conferindo", 100);
                 verify(c, f, version);
-                if (LocationService.hasTrack(c)) throw new Fail("ocupado");
-                tell("instalando", 100);
-                install(c, f, version); // o resultado chega em UpdateReceiver
+                prefs(c).edit().clear().putString("ready", version).commit();
+                ready = true;
             } catch (Fail e) {
                 tell(e.getMessage(), 0);
             } catch (IOException e) {
@@ -108,10 +109,48 @@ final class Updater {
             } catch (Exception e) {
                 tell("erro", 0);
             } finally {
-                f.delete();
+                if (!ready) f.delete();
+                BUSY.set(false);
+            }
+            // A página confere se não há treino em andamento, salva o que falta e só então chama apply.
+            if (ready) tell("pronto", 100);
+        }).start();
+    }
+
+    private static File file(Context c) { return new File(new File(c.getCacheDir(), "atualizacao"), "atlas-saude.apk"); }
+
+    /** Instala o arquivo já baixado e conferido por start. */
+    static void apply(Context context) {
+        Context c = context.getApplicationContext();
+        String version = prefs(c).getString("ready", null);
+        if (fromStore(c) || version == null) { tell("erro", 0); return; }
+        commit(c, version, Build.VERSION.SDK_INT >= 31);
+    }
+
+    private static void commit(Context c, String version, boolean quiet) {
+        if (!BUSY.compareAndSet(false, true)) return;
+        new Thread(() -> {
+            boolean sent = false;
+            try {
+                if (LocationService.hasTrack(c)) throw new Fail("ocupado");
+                verify(c, file(c), version);
+                tell("instalando", 100);
+                install(c, file(c), version, quiet); // o resultado chega em UpdateReceiver
+                sent = true;
+            } catch (Fail e) {
+                tell(e.getMessage(), 0);
+            } catch (Exception e) {
+                tell(c.getCacheDir().getUsableSpace() < 20L * 1024 * 1024 ? "espaco" : "erro", 0);
+            } finally {
+                if (!sent) clear(c);
                 BUSY.set(false);
             }
         }).start();
+    }
+
+    private static void clear(Context c) {
+        file(c).delete();
+        prefs(c).edit().clear().apply();
     }
 
     private static boolean trusted(URL u) {
@@ -172,7 +211,7 @@ final class Updater {
                 && !new HashSet<>(Arrays.asList(a)).equals(new HashSet<>(Arrays.asList(b)))) throw new Fail("arquivo");
     }
 
-    private static void install(Context c, File f, String version) throws IOException {
+    private static void install(Context c, File f, String version, boolean quiet) throws IOException {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         prefs(c).edit().remove("session").apply();
         for (PackageInstaller.SessionInfo s : pi.getMySessions()) {
@@ -182,8 +221,8 @@ final class Updater {
         p.setAppPackageName(c.getPackageName());
         p.setSize(f.length());
         if (Build.VERSION.SDK_INT >= 26) p.setInstallReason(PackageManager.INSTALL_REASON_USER);
-        // Sempre com a janela do Android: sem ela, alguns celulares recusam a instalação calados e a pessoa não vê o motivo.
-        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
+        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(quiet
+                ? PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED : PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
         int id = pi.createSession(p);
         boolean sent = false;
         try (PackageInstaller.Session s = pi.openSession(id)) {
@@ -193,7 +232,7 @@ final class Updater {
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 s.fsync(out);
             }
-            prefs(c).edit().putInt("session", id).putString("version", version).commit();
+            prefs(c).edit().putInt("session", id).putString("version", version).putBoolean("quiet", quiet).commit();
             Intent i = new Intent(c, UpdateReceiver.class).setAction(ACTION);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             s.commit(PendingIntent.getBroadcast(c, id, i, flags).getIntentSender());
@@ -217,24 +256,37 @@ final class Updater {
         if (session != prefs(c).getInt("session", -1)) return; // pedido antigo, já trocado por outro
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Activity a = host.get();
+            prefs(c).edit().putBoolean("quiet", false).apply(); // a pessoa vai ver a janela: o que ela decidir vale
             if (ask == null || a == null || a.isFinishing()) { tell("interrompido", 0); return; }
             tell("confirmar", 100);
             try { a.startActivity(ask); } catch (Exception e) { tell("erro", 0); }
             return;
         }
         if (status == PackageInstaller.STATUS_SUCCESS) { tell("feito", 100); return; }
-        prefs(c).edit().clear().apply();
+        // Recusada sem mostrar nada: tenta uma vez com a janela do Android, que explica o motivo (ex.: Bloqueador automático).
+        SharedPreferences p = prefs(c);
+        String version = p.getString("version", null);
+        if (p.getBoolean("quiet", false) && version != null && status != PackageInstaller.STATUS_FAILURE_STORAGE) {
+            MAIN.postDelayed(() -> commit(c, version, false), 800); // dá tempo de o pedido anterior terminar
+            return;
+        }
+        clear(c);
         tell(status == PackageInstaller.STATUS_FAILURE_ABORTED ? aborted(detail)
                 : status == PackageInstaller.STATUS_FAILURE_STORAGE ? "espaco"
                 : status == PackageInstaller.STATUS_FAILURE_BLOCKED ? "bloqueado" : "erro", 0);
     }
 
-    /** Depois de atualizar o Android fecha o app. Se foi a pessoa que pediu por aqui, avisa que pode abrir de novo. */
+    /**
+     * Depois de atualizar, o Android fecha o app. Se foi a pessoa que pediu por aqui, tenta abrir de novo. Do Android 10 em diante o
+     * sistema costuma não deixar um app abrir sozinho; por isso fica também um aviso, que some quando o app abre.
+     */
     static void onReplaced(Context c) {
         String v = prefs(c).getString("version", null);
         if (v == null) return;
-        prefs(c).edit().clear().apply();
-        if (v.equals(BuildConfig.VERSION_NAME))
-            ReminderReceiver.show(c, 900, "Saúde.ia atualizado", "Toque para abrir a versão nova. Seus dados continuam no aparelho.");
+        clear(c);
+        if (!v.equals(BuildConfig.VERSION_NAME)) return;
+        ReminderReceiver.updated(c);
+        Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (open != null) try { c.startActivity(open); } catch (Exception ignored) { }
     }
 }

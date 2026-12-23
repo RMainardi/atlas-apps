@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
             HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
             Scale.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
         }
+        if ("saude".equals(BuildConfig.PRODUCT)) ReminderReceiver.clearUpdated(this);
         if ("saude".equals(BuildConfig.PRODUCT)) Updater.attach(this, (st, pct) -> {
             if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdateState&&atlasShell.onUpdateState(" + org.json.JSONObject.quote(st) + "," + pct + ")", null);
         });
@@ -594,10 +595,16 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        /** Baixa, confere e instala a versão publicada. O andamento volta por atlasShell.onUpdateState(estado, porcentagem). */
+        /** Baixa e confere a versão publicada; ao receber "pronto", a página chama updateApply. O andamento volta por atlasShell.onUpdateState(estado, porcentagem). */
         @JavascriptInterface
         public void updateInstall(final String version) {
             if ("saude".equals(BuildConfig.PRODUCT)) Updater.start(MainActivity.this, version);
+        }
+
+        /** Instala o que updateInstall baixou, depois que a página conferiu que não há treino em andamento. */
+        @JavascriptInterface
+        public void updateApply() {
+            if ("saude".equals(BuildConfig.PRODUCT)) Updater.apply(MainActivity.this);
         }
 
         /** Abre a tela do Android que libera este app a instalar a própria atualização. */

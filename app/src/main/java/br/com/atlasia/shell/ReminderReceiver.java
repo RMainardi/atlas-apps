@@ -26,6 +26,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     private static final String ACTION_RETURN = "br.com.atlasia.shell.RETURN";
     private static final String CHANNEL_RETURN = "atlas_volta";
     private static final int RETURN_ID = 950;
+    private static final String CHANNEL_UPDATE = "atlas_atualizacao";
+    private static final int UPDATE_ID = 900;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -77,13 +79,29 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
     }
 
-    static void show(Context context, int id, String title, String body) {
-        show(context, CHANNEL, id, title, body);
+    /** Aviso de atualização concluída: aparece no alto da tela, porque o app acabou de fechar. */
+    static void updated(Context context) {
+        show(context, CHANNEL_UPDATE, UPDATE_ID, "Saúde.ia atualizado", "Toque para abrir a versão nova. Seus dados continuam no aparelho.");
+    }
+
+    static void clearUpdated(Context context) {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(1000 + UPDATE_ID);
+    }
+
+    private static void ensureUpdateChannel(Context context) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || nm.getNotificationChannel(CHANNEL_UPDATE) != null) return;
+        NotificationChannel ch = new NotificationChannel(CHANNEL_UPDATE, "Atualização do app", NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Avisa quando a versão nova terminou de instalar");
+        nm.createNotificationChannel(ch);
     }
 
     @SuppressWarnings("deprecation")
     private static void show(Context context, String channel, int id, String title, String body) {
         if (CHANNEL_RETURN.equals(channel)) ensureReturnChannel(context);
+        else if (CHANNEL_UPDATE.equals(channel)) ensureUpdateChannel(context);
         else ensureChannel(context);
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
