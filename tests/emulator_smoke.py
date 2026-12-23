@@ -74,6 +74,19 @@ def shot(name):
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 
 
+def shot_log(name):  # TEMPORÁRIO: a imagem reduzida no próprio log
+    import base64, io
+    try:
+        from PIL import Image
+    except ImportError:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow'], timeout=120)
+        from PIL import Image
+    im = Image.open(f'{OUT}/{name}.png').convert('RGB'); im.thumbnail((400, 900)); b = io.BytesIO(); im.save(b, 'JPEG', quality=60)
+    s = base64.b64encode(b.getvalue()).decode()
+    for i in range(0, len(s), 4000):
+        print(f'IMG {name} {s[i:i+4000]}', flush=True)
+
+
 def launch(pkg):
     adb('logcat', '-c', check=False)
     adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1', check=False)
@@ -118,6 +131,7 @@ def accept_consent():
             time.sleep(1)
         if wait_for(CONSENT, 4) is None:
             return True
+        print(f'consentimento ainda na tela ({attempt + 1}ª tentativa):', [(n.get('class', '').split('.')[-1], n.get('bounds'), 'checkable=' + str(n.get('checkable')), 'checked=' + str(n.get('checked')), label(n).strip()[:30]) for n in nodes() if n.get('class', '').endswith(('CheckBox', 'Button')) or n.get('checkable') == 'true'], flush=True)
         adb('shell', 'input', 'swipe', '540', '1600', '540', '900', '300', check=False)  # rola para mostrar caixas abaixo da dobra
         time.sleep(1)
     return False
@@ -153,7 +167,7 @@ def retention(app):
     """Aceita o consentimento, atualiza o app por cima (mesma assinatura) e confere que não pede de novo."""
     pkg = f'{PREFIX}.{app}'
     if not accept_consent():
-        shot(f'{app}-2-consentimento'); bad(f'{app}: não foi possível aceitar o consentimento'); return
+        shot(f'{app}-2-consentimento'); shot_log(f'{app}-2-consentimento'); bad(f'{app}: não foi possível aceitar o consentimento'); return
     shot(f'{app}-2-depois-do-aceite')
     adb('shell', 'am', 'force-stop', pkg)
     adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
@@ -349,6 +363,7 @@ def edges(nav):
     ime = bars()[2]
     focus = next((n for n in nodes() if n.get('class') == 'android.widget.EditText' and n.get('focused') == 'true'), None)
     shot(f'saude-7-teclado-{nav}')
+    shot_log(f'saude-7-teclado-{nav}'); shot_log(f'saude-7-bordas-{nav}')
     if ime is None or focus is None:
         report.append(f'AVISO saude: teclado não testado ({nav}: teclado {ime}, campo {focus is not None})'); print(report[-1], flush=True)
     elif box(focus)[3] > ime:
