@@ -86,3 +86,11 @@ Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (And
 - **Nada sai sozinho.** A mensagem, com a última localização, só vai se a própria pessoa enviar. A tela diz que não é serviço de socorro e lembra do 190 e do 192.
 - No Android, uma notificação com som reforça o aviso mesmo se a página parar. Ela usa alarme inexato (sem permissão nova) e pode atrasar alguns minutos.
 - Concluir ou descartar a gravação desliga o alarme. Desligar o celular também: o alarme não volta depois de reiniciar.
+
+## O que a voz fala
+
+- Em Gravar, "O que a voz fala" deixa escolher distância, ritmo do último km, tempo de atividade, ritmo médio e batimentos (com cinta). Vale para o aviso de cada km e para os de 500 m e 5 minutos.
+- Sem escolha, as frases são as de sempre. Voltar à seleção inicial (distância e ritmo do último km) apaga a escolha guardada.
+- Entre quilômetros não existe "último km": quem marcou só esse item ouve o ritmo médio. Sem leitura recente da cinta, os batimentos não são falados; se não sobrar nada, a voz diz a distância.
+- Avisos de treino, prova, água e hora de voltar não mudam.
+- Guardado em `state.voz117`, vai no backup. O dado não sai do aparelho.
