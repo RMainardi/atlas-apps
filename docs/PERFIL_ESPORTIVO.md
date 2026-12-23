@@ -49,6 +49,13 @@ O nível é declarado pela própria pessoa. O app não verifica contratos nem re
 - **Entrada tardia na maratona:** no máximo 3 semanas de atraso; em provas com várias distâncias, a maratona nunca vem marcada.
 - **Guiadas novas:** Seus 5 km, Longão de 1 hora, Dia de subida e Soltar depois da prova. São 12 no total; o teste confere se cada fala cabe na etapa.
 
+## Segurança nos treinos (beta.53)
+- **Aviso de parada único** (`WO69.AVISO`): dor no peito, tontura, falta de ar fora do normal ou dor que piora → parar e procurar atendimento. Aparece antes de começar um plano, no cartão do plano, nas corridas guiadas e na força, e a voz fala no primeiro minuto de toda corrida guiada. Texto novo de treino não escreve o seu próprio aviso: usa este.
+- **Nenhuma fala manda continuar com dor.** O teste confere.
+- **Véspera:** se o último treino do plano cair a até 2 dias da prova, são só 12 minutos leves, em qualquer distância.
+- As guiadas de 5 km, 1 hora e subida dizem para quem são. A maratona pede também um longo de cerca de 14 km no último mês.
+- Falta a revisão de um profissional de educação física: base mínima para a maratona e teto de tempo no longo.
+
 ## Telas, cores e abertura (beta.50)
 - **Barra de baixo** desde a primeira abertura. Início, Treinos e Você se dividem em partes com ícone (`SG101`); um atalho que leva a um bloco abre a aba e a parte certas.
 - **Só o que é da modalidade:** `MOD84.show(sp)` decide provas, força, desafios, medalhas, calculadora, mapa de calor e ferramentas. Com mais de uma modalidade, há um seletor no topo. Cada esporte tem um cartão em Treinos › Treinar.
