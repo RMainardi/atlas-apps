@@ -3016,16 +3016,21 @@ let at=0;function diz(t){const d=[...document.querySelectorAll('dialog[open]')].
 // ---------- foco depois do toque ----------
 const nome=e=>(e.getAttribute('aria-label')||e.textContent||'').replace(/\s+/g,' ').trim(),dados=e=>JSON.stringify(Object.entries(e.dataset).filter(([k])=>!/^(sure|ok109|t109|z0|k|h)$/.test(k)).sort());
 const vis=e=>e.checkVisibility?e.checkVisibility():e.getClientRects().length>0,perdido=()=>{const a=document.activeElement;return !a||a===document.body||a.tagName==='DIALOG'};
-function volta(q){if(!perdido())return;const raiz=[...document.querySelectorAll('dialog[open]')].pop()||document;let e=null;
+function volta(q){const raiz=[...document.querySelectorAll('dialog[open]')].pop()||document;let e=null;
  if(raiz===q.raiz){e=q.id&&$(q.id);if(!e||!vis(e)){const dono=q.dono&&raiz.querySelector(q.dono)||raiz,L=[...dono.querySelectorAll(q.tag)].filter(vis);e=q.dados!=='[]'&&L.find(x=>dados(x)===q.dados)||L.find(x=>nome(x)===q.nome)}
   // o botão sumiu de vez: vai para o título da parte em que ele estava
   if(!e&&q.sec?.isConnected&&vis(q.sec))e=q.sec.querySelector('h2,h3,[role=heading]')}
  if(!e||!vis(e))e=raiz===document?[...document.querySelectorAll('#tt90,main h2,main h3')].find(vis):raiz.querySelector('h2');
  if(!e)return;if(!/^(BUTTON|A|SELECT|INPUT|SUMMARY)$/.test(e.tagName)&&!e.hasAttribute('tabindex'))e.tabIndex=-1;e.focus({preventScroll:true})}
-document.addEventListener('click',ev=>{const b=ev.target.closest?.('button,summary,select,input[type=checkbox],input[type=radio]');if(!b||b!==document.activeElement)return;
- const li=b.closest('[data-r]'),q={raiz:b.closest('dialog')||document,tag:b.tagName.toLowerCase(),id:b.id,dados:dados(b),nome:nome(b),dono:li?`[data-r="${CSS.escape(li.dataset.r)}"]`:'',sec:b.closest('section,details,li,main>div')};
- setTimeout(()=>{if(b.isConnected&&b===document.activeElement){const n=nome(b);if(n!==q.nome&&n&&!b.matches('#a64pause'))diz(n)}},60);
- for(const t of [80,400])setTimeout(()=>volta(q),t)},true);
+// só o último controle com foco conta: a tela pode ser redesenhada mais de uma vez, ou bem depois do toque, quando chega dado novo
+let u=null,vez=0;const CTL='button,summary,select,input[type=checkbox],input[type=radio]';
+function guarda(b){const li=b.closest('[data-r]');return {el:b,raiz:b.closest('dialog')||document,tag:b.tagName.toLowerCase(),id:b.id,dados:dados(b),nome:nome(b),dono:li?`[data-r="${CSS.escape(li.dataset.r)}"]`:'',sec:b.closest('section,details,li,main>div'),t:u?.el===b?u.t:0}}
+function confere(){vez=0;if(u&&perdido()&&(!u.el.isConnected||Date.now()-u.t<1500&&!vis(u.el))){const q=u;u=null;volta(q)}}
+document.addEventListener('focusin',e=>{u=e.target.matches?.(CTL)?guarda(e.target):null});
+new MutationObserver(()=>{if(u&&!vez)vez=setTimeout(confere,40)}).observe(document.body,{subtree:true,childList:true});
+document.addEventListener('click',ev=>{const b=ev.target.closest?.(CTL);if(!b||b!==document.activeElement)return;u=guarda(b);u.t=Date.now();const antes=u.nome;
+ setTimeout(()=>{if(b.isConnected&&b===document.activeElement){const n=nome(b);if(n!==antes&&n&&!b.matches('#a64pause'))diz(n)}},60);
+ for(const t of [80,400])setTimeout(confere,t)},true);
 // ---------- gravação ----------
 const G=[['.a64-big','a64d',()=>'Distância',' km'],['.a64-grid4>div:nth-child(1)','a64t',()=>'Tempo',''],['.a64-grid4>div:nth-child(2)','a64c',()=>$('a64cl').textContent,1],['.a64-grid4>div:nth-child(3)','a64p',()=>$('a64pl').textContent,1],['.a64-grid4>div:nth-child(4)','a64g',()=>'Subida','']];
 let ult=0,ant=null;function placar(r){const L=document.querySelector('#a64dlg .a64-live');if(!L)return;const ago=Date.now(),novo=!L.dataset.l119,muda=!ant||ant.id!==r.t0||ant.p!==!!r.paused;
