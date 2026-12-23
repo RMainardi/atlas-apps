@@ -20,6 +20,15 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application>
+        <!-- Treino recebido por link: a página treino.html do site abre o app com saudeia://treino/código. Nada é salvo sem a pessoa conferir. -->
+        <activity android:name="br.com.atlasia.shell.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="saudeia" android:host="treino" />
+            </intent-filter>
+        </activity>
         <activity
             android:name="br.com.atlasia.shell.PrivacyActivity"
             android:exported="true"

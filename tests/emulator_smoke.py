@@ -262,6 +262,26 @@ def shortcut():
         report.append(f'AVISO saude: atalho não confirmado (registrado: {listed}; abriu: {opened})'); print(report[-1], flush=True)
 
 
+def workout_link():
+    """Treino recebido por link (saudeia://treino/código): mostra para conferir, sem salvar. Se o emulador não colaborar, avisa e não reprova a versão."""
+    pkg = f'{PREFIX}.saude'
+    code = 'WzEsIlRyZWlubyBkZSB0ZXN0ZSIsMCxbWzQsMCw2MDBdXV0'  # [1,"Treino de teste",0,[[4,0,600]]]
+    adb('shell', 'am', 'force-stop', pkg)
+    opened = False
+    for _ in range(2):
+        adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-c', 'android.intent.category.BROWSABLE', '-d', f'saudeia://treino/{code}', '-p', pkg, check=False)
+        opened = wait_for('Salvar em Meus treinos', 30) is not None
+        if opened:
+            break
+    shot('saude-4-treino-por-link')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao abrir um treino por link'); return
+    if opened:
+        ok('saude: link de treino abre o app e mostra o treino para conferir')
+    else:
+        report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
+
+
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
     pkg = f'{PREFIX}.saude'
@@ -387,6 +407,7 @@ def main():
                 retention(app)
             if app == 'saude':
                 shortcut()
+                workout_link()
                 record_screen_off()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')

@@ -503,7 +503,7 @@ dialog.a64-dlg{width:min(720px,100vw);max-width:100vw;height:100dvh;max-height:1
 .a64-segsel{fill:none;stroke:#ffb703;stroke-width:7;stroke-linecap:round}
 .a64-empty{color:#6b7680;text-align:center;padding:20px}
 @media (prefers-color-scheme:dark){.a64-pr{background:#3a2f10;color:#ffe08a}.a64-wk small,.a64-wk span,.a64-itxt small,.a64-big small,.a64-big span,.a64-grid4 small,.a64-stats small,.a64-gps,.a64-empty{color:#9aa6b0}.a64-discard{color:#ff9c8f!important}}`;document.head.append(st)}
-window.A64={base64:A,saveAct,autoName,routeSvg,isDup,curPace,hav,encInts,decInts,packPts,unpackPts,clean,summarize,bestEffort,cum,segMatch,gpxParse,gpxExport,semCasa,shareImg,fitness,weeks,records,bestOf,buildAct,paceStr,feed:p=>feed(p),startRec,finishRec,pauseRec,state:()=>rec,validate64,merge64,hooks:HOOKS,show,msg,detail,say,buzz,SPORTS,durStr,km,store:()=>recStore(),draw:()=>draw(),panel:()=>panel(),resetNav:()=>{nav=[]},curPace:r=>curPace(r)};
+window.A64={sendWhats,base64:A,saveAct,autoName,routeSvg,isDup,curPace,hav,encInts,decInts,packPts,unpackPts,clean,summarize,bestEffort,cum,segMatch,gpxParse,gpxExport,semCasa,shareImg,fitness,weeks,records,bestOf,buildAct,paceStr,feed:p=>feed(p),startRec,finishRec,pauseRec,state:()=>rec,validate64,merge64,hooks:HOOKS,show,msg,detail,say,buzz,SPORTS,durStr,km,store:()=>recStore(),draw:()=>draw(),panel:()=>panel(),resetNav:()=>{nav=[]},curPace:r=>curPace(r)};
 // só depois de todos os módulos: a pausa automática e os treinos também precisam tratar os pontos recuperados
 setTimeout(()=>{try{resume()}catch(e){console.error('resume64',e)}panel()},0);
 document.addEventListener('atlas-vault-lost',()=>{if(!rec)return;recStore();stopTracking();rec=null});
@@ -609,11 +609,11 @@ function startWo(def,planKey,opt={}){if(X.state())return X.show('Gravando','<p>J
 // ---------- telas ----------
 const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 function fmtD(d){const t=new Date(d+'T12:00:00');return DOW[t.getDay()].toLowerCase()+', '+d.slice(8,10)+'/'+d.slice(5,7)}
-function stepList(steps){return `<ol class="st69">${steps.map(s=>s.rep?`<li><b>${s.rep} ×</b> ${s.steps.map(x=>`${KIND[x.k]} ${amount(x)}${tgt(x)}`).join(' + ')}</li>`:`<li>${KIND[s.k]} ${amount(s)} <small>${HOW[s.k]}</small></li>`).join('')}</ol>`}
+function stepList(steps){return `<ol class="st69">${steps.map(s=>s.rep?`<li><b>${s.rep} ×</b> ${s.steps.map(x=>`${KIND[x.k]} ${amount(x)}${tgt(x)}`).join(' + ')}</li>`:`<li>${KIND[s.k]} ${amount(s)}${tgt(s)} <small>${HOW[s.k]}</small></li>`).join('')}</ol>`}
 function hub(){const st=state,ps=planState(st),c=B(st).custom;
  X.show('Treinos e planos',`${ps?planCard(ps):`<div class="pl69"><h3>Planos de treino</h3>${Object.entries(PLANS).map(([k,P])=>`<button type="button" class="pc69" data-a69="pick" data-id="${k}"><b>${esc(P.name)}</b><small>${P.weeks.length} semanas · 3 treinos por semana · ${esc(P.who)}</small></button>`).join('')}</div>`}
  <h3>Treinos prontos</h3>${TPL.map(t=>woRow(t,'tpl')).join('')}
- <h3>Meus treinos</h3>${c.length?c.map(t=>woRow(t,'my')).join(''):'<p class="muted">Monte um treino com aquecimento, repetições e descanso.</p>'}<button type="button" data-a69="new">Criar treino</button>
+ <h3>Meus treinos</h3>${c.length?c.map(t=>woRow(t,'my')).join(''):'<p class="muted">Monte um treino com aquecimento, repetições e descanso.</p>'}<button type="button" data-a69="new">Criar treino</button><button type="button" data-t114="cola">Recebi um treino</button>
  <button type="button" data-a73="pred">📈 Previsões de prova e ritmos</button><button type="button" data-a69="voice">🔊 Testar voz</button><p class="muted note69">Os avisos de voz usam o volume de mídia. Planos são genéricos: se tiver alguma condição de saúde, converse com um profissional antes de começar.</p>`)}
 function woRow(t,src){return `<div class="wr69"><button type="button" class="wb69" data-a69="view" data-src="${src}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><small>${X.SPORTS[t.sport].e} ${totalStr(t.steps)}</small></button></div>`}
 function planCard(ps){const {p,P,next,n,all}=ps,wk=next?next.w:P.weeks.length-1;return `<div class="pl69 on69"><div class="ph69"><div><small>Plano</small><h3>${esc(P.name)}</h3><small>Semana ${wk+1} de ${P.weeks.length} · ${n} de ${ps.tot} treinos feitos</small></div></div><div class="bar69"><i style="width:${Math.round(n/(ps.tot||1)*100)}%"></i></div>
@@ -621,7 +621,7 @@ function planCard(ps){const {p,P,next,n,all}=ps,wk=next?next.w:P.weeks.length-1;
  <details><summary>Ver todas as semanas</summary>${P.weeks.map((w,i)=>`<p class="wk69"><b>Semana ${i+1}</b>${w.map((x,j)=>{const it=all.find(y=>y.w===i&&y.j===j);return `<span class="${it.done?'ok69':it.skip?'sk69':''}">${it.done?'✓ ':''}${esc(it.name)}${it.skip?' (pulado)':''}</span>`}).join('')}</p>`).join('')}</details>
  <p class="muted note69 av69">${AVISO}</p><button type="button" data-g91="adj">Ajustar plano</button><button type="button" class="dg69" data-a69="quit">Encerrar plano</button></div>`}
 function pickPlan(id){const P=PLANS[id];if(id==='42k'&&window.MOD84?.prof()?.mods.find(m=>m.sp==='run')?.lvl==='ini'){X.show(P.name,'<h3>Primeiro, a meia maratona</h3><p>Seu nível está como iniciante. A maratona pede mais de 1 ano de treino e uma meia completa. Treine para os 21 km agora e volte a este plano depois.</p><button type="button" class="primary" data-a69="pick" data-id="21k">Ver o plano de meia maratona</button>');return}X.show(P.name,`<p>${esc(P.who)} ${P.weeks.length} semanas, 3 treinos por semana. Se perder um dia, o plano espera, e dá para reorganizar em Ajustar plano.</p><fieldset class="dw69"><legend>Escolha 3 dias da semana</legend>${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" ${[2,4,6].includes(d)?'checked':''}> ${DOW[d]}</label>`).join('')}</fieldset><label for="ps69">Começar em</label><input type="date" id="ps69" value="${today()}">${id==='42k'?`<label class="a64-chk"><input type="checkbox" id="b69"${BASE42(state)?' checked':''}> Corri cerca de 14 km ou mais, de uma vez, no último mês</label><p class="muted note69">O plano já começa com 16 km. Se ainda não chegou lá, faça antes o plano de meia maratona.</p>`:''}<p class="note69 av69">${AVISO}</p><button type="button" class="primary" data-a69="startplan" data-id="${id}">Começar plano</button>`)}
-function viewWo(src,id){const t=src==='tpl'?TPL.find(x=>x.id===id):B(state).custom.find(x=>x.id===id);if(!t)return;X.show(t.name,`<p class="muted">${X.SPORTS[t.sport].e} ${X.SPORTS[t.sport].n} · ${totalStr(t.steps)}</p>${stepList(t.steps)}<p class="muted note69">A cada etapa, o app avisa por voz e vibração. Dá para pular uma etapa durante o treino.</p><p class="note69 av69">${AVISO}</p><button type="button" class="primary" data-a69="gow" data-src="${src}" data-id="${esc(id)}">Começar treino</button>${t.sport!=='ride'?`<button type="button" data-a69="gow" data-indoor="1" data-src="${src}" data-id="${esc(id)}">Na esteira (sem GPS)</button>`:''}${src==='my'?`<button type="button" class="dg69" data-a69="delw" data-id="${esc(id)}">Excluir treino</button>`:''}`)}
+function viewWo(src,id){const t=src==='tpl'?TPL.find(x=>x.id===id):B(state).custom.find(x=>x.id===id);if(!t)return;X.show(t.name,`<p class="muted">${X.SPORTS[t.sport].e} ${X.SPORTS[t.sport].n} · ${totalStr(t.steps)}</p>${stepList(t.steps)}<p class="muted note69">A cada etapa, o app avisa por voz e vibração. Dá para pular uma etapa durante o treino.</p><p class="note69 av69">${AVISO}</p><button type="button" class="primary" data-a69="gow" data-src="${src}" data-id="${esc(id)}">Começar treino</button>${t.sport!=='ride'?`<button type="button" data-a69="gow" data-indoor="1" data-src="${src}" data-id="${esc(id)}">Na esteira (sem GPS)</button>`:''}<button type="button" data-t114="envia" data-src="${src}" data-id="${esc(id)}">Enviar para alguém</button>${src==='my'?`<button type="button" class="dg69" data-a69="delw" data-id="${esc(id)}">Excluir treino</button>`:''}`)}
 function newWo(){X.show('Criar treino',`<label for="n69">Nome</label><input id="n69" maxlength="60" placeholder="Ex.: Tiros de terça">
  <label for="sp69">Esporte</label><select id="sp69"><option value="run">Corrida</option><option value="walk">Caminhada</option><option value="ride">Pedal</option></select>
  <div class="a64-row"><div><label for="wu69">Aquecimento (min)</label><input id="wu69" type="number" min="0" max="60" value="10" inputmode="numeric"></div><div><label for="rp69">Repetições</label><input id="rp69" type="number" min="1" max="50" value="5" inputmode="numeric"></div></div>
@@ -655,7 +655,7 @@ X.hooks.pick.push(()=>{const b=$('a64pick');if(b)b.innerHTML=`<button type="butt
 .pc70{margin:6px 0 0;font-size:14px;font-weight:600}.slow69{color:#b23b3b}.fast69{color:#1d5fa8}.ok69{color:#17784e}.id70{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:10px}.laps69{display:grid;gap:6px}.laps69 div{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 10px;border-radius:12px;background:rgba(120,130,145,.08)}.laps69 small{grid-column:1/-1;font-size:13px;color:#5d6873}
 @media (prefers-color-scheme:dark){.slow69{color:#ff9c8f}.fast69{color:#8fc1ff}.sx69 small,.wh69 small,.wf69 small,.pc69 small,.wb69 small,.ph69 small,.nx69 small,.st69 small,.laps69 small{color:#b5c0ca}.ok69{color:#8fe0b8}.dg69{color:#ff9c8f}}`;document.head.append(st)}
 function dayText(d,isToday){const ps=planState(state);if(!ps||!ps.next)return '';const it=ps.all.find(x=>!x.done&&!x.skip&&x.date===d)||(isToday&&ps.next.date<=d?ps.next:null);return it?`Treino do plano: ${it.name}.`:''}
-window.WO69={AVISO,BASE42,amount,dayText,TPL,PLANS,expand,totals,advance,skip,planState,planDate,buildCustom,stepsOK,validate69,startWo,pkey};
+window.WO69={hub,viewWo,stepList,totalStr,get:(src,id)=>(src==='tpl'?TPL:B(state).custom).find(x=>x.id===id),AVISO,BASE42,amount,dayText,TPL,PLANS,expand,totals,advance,skip,planState,planDate,buildCustom,stepsOK,validate69,startWo,pkey};
 strip();
 })();
 // Ciclo 69 — Saúde.ia: frequência cardíaca por cinta Bluetooth (perfil padrão Heart Rate) e zonas de esforço.
@@ -1547,7 +1547,7 @@ function track(){const h=$('summary');if(!h||!h.querySelector('strong'))return;l
  s=tmp.content.firstChild;h.prepend(s);const g=s.querySelector('.go')||s.querySelector('.bed'),q=g.getPointAtLength(g.getTotalLength()*p),dt=s.querySelector('.dot');dt.setAttribute('cx',q.x);dt.setAttribute('cy',q.y);
  if(p>0){s.getBoundingClientRect();s.querySelector('.go').style.strokeDashoffset=o.L*(1-p)}last=p}
 // ---------- ícones no lugar dos emojis (só na interface; textos compartilhados não mudam) ----------
-const SEL='.pf84g button span,.a64-sports button span,.tmr84e,.atlas-tico,.atlas-empty-ico,.cal84>span:first-child,#act64 summary,#act64 .a64-row>button,.a64-itxt>b,.pf84b b,.pf84c button,.pf84m legend,.wk85r>small,#act64 summary>span,#rresh81,#rdv81,.rgm82,#rgeo81,main .card button.primary,.a64-row>button,#chal78 button,#a64body>.muted:first-child,.a64-pr,#wxp87';
+const SEL='.pf84g button span,.a64-sports button span,.tmr84e,.atlas-tico,.atlas-empty-ico,.cal84>span:first-child,#act64 summary,#act64 .a64-row>button,.a64-itxt>b,.pf84b b,.pf84c button,.pf84m legend,.wk85r>small,#act64 summary>span,#rresh81,#rdv81,.rgm82,#rgeo81,main .card button.primary,.a64-row>button,#chal78 button,#a64body>.muted:first-child,.tr114>.muted,.a64-pr,#wxp87';
 function icons(){for(const e of document.querySelectorAll(SEL)){const t=e.firstChild;if(!t||t.nodeType!==3)continue;const v=t.nodeValue.replace(/^\s+/,''),k=KEYS.find(x=>v.startsWith(x));if(!k)continue;t.nodeValue=v.slice(k.length).replace(/^[\uFE0F\s]+/,'');e.insertAdjacentHTML('afterbegin',svg(k))}}
 function flags(){const n=(state.act64?.acts||[]).length,b=document.body.classList;b.toggle('has88',!!window.MOD84?.prof());b.toggle('gps88',n>0&&!(state.rows||[]).length);document.querySelectorAll('main .atlas-dash').forEach(d=>d.classList.add('zero88'));$('act64')?.classList.toggle('one88',window.M85?.goals().length===1)}
 let q=0;function all(){q=0;try{flags();track();icons()}catch(e){console.error('mr88',e)}}
@@ -2614,4 +2614,56 @@ const st=document.createElement('style');st.textContent=`#loc112{margin:18px 0 6
 .ch112{display:flex;flex-wrap:wrap;gap:8px}html body.mr88 .ch112 button{min-height:44px;border-radius:14px;border:1px solid var(--mr-line);background:var(--mr-paper);color:var(--mr-text)}html body.mr88 .ch112 button[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent);color:#fff!important}.ra112{display:flex;align-items:center;gap:8px}.ra112 select{width:auto;min-height:44px}
 .li112{list-style:none;padding:0;display:grid}.li112 li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--mr-line)}.li112 li>div{min-width:0;overflow-wrap:anywhere}.li112 small{display:block;font-size:13.5px;color:var(--mr-soft)}.li112 button{flex:0 0 auto;min-height:44px;font-size:14px}`;document.head.append(st);
 window.LOC112={open,perto,rota,busca,lista,card,at:()=>o};window.R89?.relook?.();card()})();
+// Ciclo 114 — treino enviado por link: quem monta escolhe o contato no WhatsApp; quem recebe confere e decide se salva. Sem login e sem servidor.
+// O link leva só nome do treino, esporte e etapas, depois do # (essa parte não vai para o site). O que chega é conteúdo de fora: só passa o que stepsOK aceita, e nada é salvo sem toque.
+(function(){const X=window.A64,W=window.WO69;if(!X||!W?.stepsOK)return;const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SP=['run','walk','ride'],KD=['warm','work','rest','cool','easy','walk','run'],BY=['time','dist'],MAX=4000;
+const site=()=>{try{return JSON.parse($('atlas-config').textContent).siteUrl||''}catch{return ''}};
+// nome em uma linha, sem caracteres invisíveis ou que invertem o texto
+const nome=t=>String(t).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu,' ').trim().slice(0,60).replace(/[\uD800-\uDBFF]$/,'').trim();
+// ---------- código: base64url de [1, nome, esporte, etapas]; etapa = [tipo, medida, valor, ritmo|0, zona|0]; repetição = [vezes, [etapas]] ----------
+const sai=s=>s.rep?[s.rep,s.steps.map(sai)]:[KD.indexOf(s.k),BY.indexOf(s.by),s.v,...(s.p||s.z?[s.p||0,s.z||0]:[])];
+function entra(a,d=0){if(!Array.isArray(a))throw 0;if(Array.isArray(a[1])){if(d||a.length!==2||a[1].length>40)throw 0;return {rep:a[0],steps:a[1].map(x=>entra(x,1))}}
+ if(a.length!==3&&a.length!==5)throw 0;const [k,b,v,p,z]=a;return {k:KD[k],by:BY[b],v,...(p?{p}:{}),...(z?{z}:{})}}
+function code(w){const c=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([1,nome(w.name),SP.indexOf(w.sport),w.steps.map(s=>sai(s))])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');if(c.length>MAX)throw Error('Este treino tem etapas demais para caber em um link.');return c}
+function read(c){try{if(typeof c!=='string'||c.length>MAX||!/^[\w-]{10,}$/.test(c))return null;const a=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(c.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));
+ if(!Array.isArray(a)||a.length!==4||a[0]!==1||typeof a[1]!=='string'||!Number.isInteger(a[2])||!SP[a[2]]||!Array.isArray(a[3])||a[3].length>40)return null;const w={name:nome(a[1]),sport:SP[a[2]],steps:a[3].map(x=>entra(x))};return w.name&&W.stepsOK(w.steps)?w:null}catch{return null}}
+// aceita o link, a mensagem inteira ou só o código
+const acha=t=>{t=String(t||'').slice(0,12000).trim();return (/#(?:t|treino)=([\w-]{10,})/.exec(t)||/^([\w-]{10,})$/.exec(t)||[])[1]||''};
+const link=w=>site()?`${site()}treino.html#t=${code(w)}`:'';
+function texto(w){const e=document.createElement('div');e.innerHTML=W.stepList(w.steps);const u=link(w);
+ return [`Treino: ${nome(w.name)} (${X.SPORTS[w.sport].n})`,...[...e.querySelectorAll('li')].map(x=>'• '+x.textContent.trim()),'',u?`Abra no Saúde.ia: ${u}`:`Código para colar no Saúde.ia, em Treinos e planos: ${code(w)}`].join('\n')}
+// ---------- enviar ----------
+let vai=null;
+function envia(src,id){const t=W.get(src,id);if(!t)return;vai={name:t.name,sport:t.sport,steps:t.steps};
+ X.show('Enviar treino',`<div class="tr114"><label for="nm114">Nome que vai aparecer</label><input id="nm114" maxlength="60" value="${esc(nome(t.name))}"><p class="muted">${X.SPORTS[t.sport].e} ${X.SPORTS[t.sport].n} · ${W.totalStr(t.steps)}</p>${W.stepList(t.steps)}
+ <p class="note69">O link leva só o nome, o esporte e as etapas acima. Não coloque no nome dados pessoais ou de saúde de quem vai receber.</p>
+ <button type="button" class="primary" data-t114="whats">Enviar pelo WhatsApp</button><button type="button" data-t114="copia">Copiar link</button><p class="muted note69">Você escolhe o contato no WhatsApp. Quem recebe confere o treino antes de salvar.</p></div>`)}
+function pronto(){const n=nome($('nm114').value);if(!n){$('nm114').focus();throw Error('Dê um nome ao treino.')}return {...vai,name:n}}
+// ---------- receber ----------
+let veio=null;
+const igual=w=>{const k=x=>JSON.stringify([nome(x.name),x.sport,x.steps.map(s=>sai(s))]);return (state.wo69?.custom||[]).find(x=>k(x)===k(w))};
+function recebe(c){const w=read(c);veio=w;X.resetNav();if(!w)return X.show('Treino recebido','<p>Este link está incompleto ou não é de um treino do Saúde.ia. Nada foi salvo.</p><p>Peça para enviarem de novo, ou copie a mensagem inteira e cole aqui.</p><button type="button" data-t114="cola">Colar o link</button>');
+ const ja=igual(w);X.show('Treino recebido',`<div class="tr114"><h3>${esc(w.name)}</h3><p class="muted">${X.SPORTS[w.sport].e} ${X.SPORTS[w.sport].n} · ${W.totalStr(w.steps)}</p>${W.stepList(w.steps)}
+ <p class="note69">O app não sabe quem montou este treino. Salve só se você conhece quem enviou e se ele combina com o seu preparo.</p><p class="note69 av69">${W.AVISO}</p>
+ ${ja?`<p><b>Este treino já está em Meus treinos.</b></p><button type="button" class="primary" data-t114="abre" data-id="${esc(ja.id)}">Abrir treino</button>`:'<button type="button" class="primary" data-t114="salva">Salvar em Meus treinos</button><button type="button" data-t114="nao">Agora não</button>'}</div>`)}
+function cola(){X.show('Recebi um treino','<div class="tr114"><label for="cl114">Cole aqui o link ou a mensagem que você recebeu</label><textarea id="cl114" rows="4" maxlength="12000" autocomplete="off" spellcheck="false"></textarea><button type="button" class="primary" data-t114="ver">Ver treino</button><p class="muted note69">Você confere as etapas antes de salvar.</p></div>')}
+function abre(id){X.resetNav();W.hub();W.viewWo('my',id)}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-t114]');if(!b)return;const k=b.dataset.t114;try{
+ if(k==='envia')envia(b.dataset.src,b.dataset.id);else if(k==='whats'){X.sendWhats(texto(pronto()))}
+ else if(k==='copia'){const w=pronto();navigator.clipboard.writeText(link(w)||code(w)).then(()=>X.msg('Link copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
+ else if(k==='cola')cola();else if(k==='ver'){const c=acha($('cl114').value);if(!read(c)){$('cl114').focus();throw Error('Não encontrei um treino nesse texto. Copie a mensagem inteira e cole de novo.')}recebe(c)}
+ else if(k==='nao'){veio=null;$('a64dlg').close()}else if(k==='abre')abre(b.dataset.id)
+ else if(k==='salva'&&veio){const w={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...veio};mutate(s=>{s.wo69=s.wo69||{custom:[],plan:null};if(s.wo69.custom.length>=50)throw Error('Você já tem 50 treinos. Exclua um para salvar este.');s.wo69.custom.push(w)});veio=null;abre(w.id);X.msg('Treino salvo em Meus treinos.')}
+}catch(x){X.msg(x.message||'Não foi possível concluir.')}});
+// ---------- link aberto: #treino=código. Espera os termos, o desbloqueio, outra janela aberta e o fim de uma gravação ----------
+let pend='',avisou=false,timer=0;
+function chega(){clearTimeout(timer);const m=/^#treino=(.*)$/.exec(location.hash);if(m){pend=m[1].slice(0,MAX+1);avisou=false;history.replaceState(null,'',location.pathname+location.search)}if(!pend)return;
+ const rec=X.state();if(rec&&!avisou&&$('a64dlg')?.open){avisou=true;X.msg('Treino recebido. Ele aparece quando você terminar esta gravação.')}
+ if(rec||document.body.classList.contains('atlas-locked')||!$('nav90')||document.querySelector('dialog[open]')){timer=setTimeout(chega,700);return}
+ const c=pend;pend='';$('ab95')?.remove();recebe(c)}
+window.addEventListener('hashchange',chega);setTimeout(chega,300);
+const st=document.createElement('style');st.textContent=`.tr114{display:grid;gap:10px;min-width:0}.tr114>*{margin:0;min-width:0;overflow-wrap:anywhere}.tr114 input,.tr114 textarea{width:100%;box-sizing:border-box}.tr114 .st69{padding-left:22px}#a64body>[data-a69=gow],#a64body>[data-t114=envia]{margin-right:10px}`;document.head.append(st);
+window.TR114={code,read,acha,texto,link,nome};window.R89?.relook?.()})();
 </script></body></html>
