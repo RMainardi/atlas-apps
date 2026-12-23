@@ -100,6 +100,7 @@ def print_tela(b):
     livre('Treinos de novo')
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     livre('gravação sem cinta')
     p.evaluate('()=>HR69.onHr(148)')
     until(p, "document.querySelector('#a69hr .hr69')")
@@ -214,6 +215,39 @@ def leitor_tela(b):
     p.evaluate("document.querySelector('.a64-finish').click()")
     until(p, "!A64.state()&&document.querySelector('.a64-stats [role=img]')")
     check(p.evaluate("document.getElementById('a64dlg').getAttribute('aria-labelledby')==='a64title'&&/^Quilômetro 1: /.test(document.querySelector('.a64-split').getAttribute('aria-label'))"), 'leitor: conclui e lê as parciais por quilômetro')
+    c.close()
+
+
+
+def relatar(b):
+    """Problema ou sugestão: a mensagem aparece inteira antes, só leva versão, Android, modelo e aba, e a pessoa escolhe por onde enviar."""
+    c = b.new_context(viewport={'width': 360, 'height': 740})
+    c.add_init_script(GPS + """;window.__env=[];Object.assign(window.AtlasNative,{shareText:(t,w)=>__env.push([t,w]),deviceInfo:()=>JSON.stringify({maker:'samsung',model:'SM-A075M\\nX',android:'14'})});""")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{const P=[],t0=Date.now()-864e5;for(let i=0;i<400;i++)P.push([-10.1234+i*8e-5,-30.4321,t0+i*3000,50,5]);const a=A64.buildAct(P,{sport:'run',src:'gps'});a.name='Corrida secreta';A64.saveAct(a);render();NAV90.go('provas')}")
+    p.click('.ft120')
+    p.click('[data-r120=envia]')
+    check(p.evaluate("__env.length===0&&document.activeElement.id==='tx120'&&document.getElementById('a64msg').textContent!==''"), 'relatar: mensagem vazia não é enviada')
+    p.click('[data-r120=ideia]')
+    p.fill('#tx120', 'Queria <b>mais</b> cor')
+    v = p.evaluate("document.getElementById('pv120').textContent")
+    ver = p.evaluate("JSON.parse(document.getElementById('atlas-config').textContent).versionName")
+    check(v == f'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor\n\nApp: Saúde.ia {ver}\nAndroid: 14\nAparelho: Samsung SM-A075M X\nAba aberta: Provas', f'relatar: a prévia mostra tudo, sem atividade nem lugar {v!r}')
+    check(p.evaluate("getComputedStyle(document.querySelector('[data-r120=ideia]')).backgroundColor!==getComputedStyle(document.querySelector('[data-r120=duvida]')).backgroundColor"), 'relatar: o tipo escolhido fica marcado')
+    check(not p.evaluate(AUDIT), 'relatar: passa na auditoria')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'relatar: cabe em 360px')
+    p.click('[data-r120=envia]')
+    check(p.evaluate("__env") == [[v, False]], 'relatar: envia só o que foi mostrado, e a pessoa escolhe o aplicativo')
+    p.uncheck('#ap120')
+    p.click('[data-r120=envia]')
+    check(p.evaluate("__env[1][0]") == 'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor', 'relatar: dá para enviar sem os dados do aparelho')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('#atlas-menu-btn')
+    p.locator('.atlas-menu-item', has_text='Relatar problema ou sugestão').click()
+    check(p.input_value('#tx120') == 'Queria <b>mais</b> cor', 'relatar: abre também pelo menu e mantém o que foi escrito')
+    # aplicativo anterior, sem deviceInfo, e navegador que esconde o modelo
+    r = p.evaluate("""()=>{delete AtlasNative.deviceInfo;const f=u=>{Object.defineProperty(navigator,'userAgent',{value:u,configurable:true});return RL120.aparelho()};return [f('Mozilla/5.0 (Linux; Android 14; SM-A075M Build/UP1A; wv) Chrome/140'),f('Mozilla/5.0 (Linux; Android 10; K) Chrome/140')]}""")
+    check(r[0] == {'and': '14', 'mod': 'SM-A075M'} and r[1]['mod'] == '', f'relatar: modelo lido também no app anterior {r}')
     c.close()
 
 
@@ -375,6 +409,7 @@ def gps_pausa(b):
     c, p = gravar(b)
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     agora = int(time.time() * 1000)
     p.evaluate('a=>__push(a)', pontos(agora - 500000, 200))
     until(p, 'A64.state().pts.length===200')
@@ -407,6 +442,7 @@ def gps_recupera(b):
     c, p = gravar(b)
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 300000, 100))
     until(p, 'A64.state().pts.length===100')
     p.evaluate('__kill()')
@@ -425,6 +461,7 @@ def gps_pausa_automatica(b):
     p.evaluate("mutate(s=>{s.rua93={ap:true}})")
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     t0 = int(time.time() * 1000) - 900000
     ida = pontos(t0, 60)
     parado = [[ida[-1][0], -53.8, ida[-1][2] + 2000 * (i + 1), 80, 4] for i in range(10)]
@@ -451,6 +488,7 @@ def gps_avisos(b):
     c, p = gravar(b)
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 60000, 5))
     until(p, 'A64.state().pts.length===5')
     fim = "document.querySelector('#a64dlg [data-a64=finish]')"
@@ -1579,6 +1617,7 @@ def hora_volta(b):
     p.select_option('#vq113', '60')
     check('190 ou 192' in p.inner_text('#va113') and 'só sai quando você envia' in p.inner_text('#va113'), 'volta: ao marcar, a tela diz que o app não avisa ninguém sozinho')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     until(p, 'VT113.v()')
     falta = p.evaluate('VT113.v().at-Date.now()') / 60000
     check(59 < falta <= 60 and p.evaluate(conta, 'alarme:') == 1 and p.locator('#vp113').count() == 0, f'volta: alarme marcado para daqui a 1 hora {falta:.1f}')
@@ -1727,6 +1766,65 @@ def voz_escolha(b):
     c.close()
 
 
+def largada(b):
+    """Largada: espera o GPS, conta 3, 2, 1 e só então o tempo e a distância começam."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__fala=[];Object.assign(window.AtlasNative,{speak:t=>__fala.push(t),vibrate:()=>{},keepScreenOn:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.LARG118')
+    inicio = lambda: (p.click('#nav90 .rec90'), p.locator('#a64dlg [data-sport="run"]').click())
+    ponto = lambda erro, atras=0, x=0: p.evaluate('([a,d,x])=>__push([[-29.68+x/111320,-53.8,Date.now()-d,20,a]])', [erro, atras, x])
+    descarta = lambda: p.evaluate("()=>{A64.openRec?.();const b=document.querySelector('#a64dlg [data-a64=discard]');b.click();b.click()}")
+    inicio()
+    p.wait_for_timeout(1300)
+    check('Procurando sinal' in p.inner_text('#lt118') and p.evaluate("document.querySelector('#a64t').textContent") == '0:00' and not p.locator('.a64-ctl').is_visible(), 'largada: sem sinal, o cronômetro fica em zero')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg'),b=document.querySelector('#lj118').getBoundingClientRect();return d.scrollWidth<=320&&b.height>=44&&b.bottom<=innerHeight})()"), 'largada: cabe em 320 px, com Começar já à vista')
+    p.evaluate("()=>{window.__diz=[];new MutationObserver(()=>{const t=document.querySelector('#a64dlg>.lt119')?.textContent;if(t)__diz.push(t)}).observe(document.querySelector('#a64dlg'),{childList:true,subtree:true,characterData:true})}")
+    ponto(5, 60000)
+    ponto(80)
+    until(p, "document.querySelector('#ls118').textContent.includes('80 m')")
+    check(p.evaluate('!A64.state().esp.ok&&!__fala.length'), 'largada: leitura antiga ou fraca não dispara a contagem')
+    p.focus('#lj118')
+    ponto(8)
+    until(p, 'A64.state().esp?.ok')
+    check(p.evaluate('__fala.join()') == 'GPS pronto. Três, dois, um.' and p.evaluate('A64.state().pts.length') == 0, 'largada: com bom sinal, a voz avisa e a contagem começa')
+    until(p, '!A64.state().esp')
+    check(p.evaluate("__fala.at(-1)==='Valendo!'") and p.locator('#lg118').count() == 0 and p.locator('.a64-ctl').is_visible(), 'largada: no fim da contagem, a gravação abre sozinha')
+    check(p.evaluate("document.querySelector('#a64t').textContent") in ('0:00', '0:01'), 'largada: o tempo de espera não entra')
+    ponto(8, 0, 10)
+    until(p, 'A64.state().pts.length===1')
+    p.wait_for_timeout(1300)
+    check(p.evaluate("!__diz.some(t=>/GPS encontrado/.test(t))&&document.querySelector('#a64dlg').contains(document.activeElement)&&document.activeElement.tagName!=='DIALOG'"), 'largada: o leitor de tela não ouve o aviso de GPS duas vezes, e o foco fica na gravação')
+    check(p.evaluate('A64.state().pts.every(q=>q[2]>=A64.state().skipTo)'), 'largada: só leituras depois da largada entram no trajeto')
+    descarta()
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());__fala=[]}")
+    inicio()
+    p.evaluate("()=>{A64.state().esp.t-=31000}")
+    until(p, '__fala.length')
+    p.wait_for_timeout(700)
+    check(p.evaluate('__fala.length===1&&/Ainda procurando/.test(__fala[0])'), 'largada: depois de 30 s sem sinal, avisa uma vez')
+    ponto(40)
+    until(p, 'A64.state().esp?.ok')
+    check(True, 'largada: depois de esperar, aceita um sinal razoável')
+    p.evaluate("()=>document.querySelector('#a64dlg').close()")
+    until(p, '!A64.state().esp')
+    check(True, 'largada: com a tela de gravação fechada, a contagem termina do mesmo jeito')
+    descarta()
+    inicio()
+    for q in (600000, 599000, 598000):
+        ponto(5, q)
+    until(p, 'A64.state().esp?.ok')
+    check(True, 'largada: relógio do celular adiantado não prende a pessoa na espera')
+    descarta()
+    inicio()
+    p.click('#lj118')
+    check(p.evaluate('!A64.state().esp') and p.locator('.a64-ctl').is_visible(), 'largada: Começar já não espera')
+    descarta()
+    p.evaluate("()=>{A64.startRec('run','',{indoor:true,esp:true})}")
+    check(p.evaluate('!A64.state().esp') and p.locator('#lg118').count() == 0, 'largada: na esteira não há espera por GPS')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -1774,6 +1872,7 @@ def visual(b):
     c, p = gravar(b)
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 200000, 60))
     until(p, 'A64.state().pts.length===60')
     fim = p.locator('#a64dlg .a64-finish')
@@ -1847,6 +1946,7 @@ def volta(b):
     c, p = gravar(b)
     p.click('#nav90 .rec90')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     p.evaluate("""()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);let t=Date.now()-14e5;const o=[-29.68,-51.13],ll=(x,y)=>[o[0]+y/111195,o[1]+x/(111195*Math.cos(o[0]*Math.PI/180))];A64.state().t0=t;
       window.__go=W=>{for(let i=1;i<W.length;i++){const [a,b]=[W[i-1],W[i]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6);for(let k=1;k<=n;k++){t+=2000;A64.feed([...ll(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n),t,20,5])}}}}""")
     check(not p.locator('#vb111').is_visible(), 'volta ao início: só aparece depois de 100 m')
@@ -2062,6 +2162,7 @@ def primeiros_minutos(b):
     check(True, 'por onde começar: cada atalho abre a sua tela')
     p.click('[data-n115=grava]')
     p.locator('#a64dlg [data-sport="run"]').click()
+    p.click('#lj118')
     check(p.evaluate('__calls.join()') == 'pede' and p.locator('#a64perm').is_hidden(), 'permissão: a localização só é pedida ao gravar')
     p.evaluate("()=>{A64.state().t0-=60000;atlasShell.onGpsPermission(false)}")
     check(p.locator('#a64perm').is_visible() and 'Sem permissão' in p.inner_text('#a64gps') and not p.evaluate(AUDIT), 'permissão: se negar, explica e deixa pedir de novo')
@@ -2240,7 +2341,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

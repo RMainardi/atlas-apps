@@ -1,5 +1,6 @@
 # Gravação na rua (Saúde.ia, ciclo 93)
 
+- **Largada (ciclo 118):** depois de tocar em Gravar, o app espera uma leitura com erro de até 25 m (até 50 m depois de 15 s), avisa "GPS pronto", conta 3, 2, 1 por voz e vibração e começa sozinho. O tempo de espera não entra, nem as leituras feitas nele. Aos 30 s sem sinal, a voz avisa uma vez. "Começar já" pula a espera. Não vale para treinos, esteira, dia da prova nem gravação recuperada. O [Strava](https://support.strava.com/hc/en-us/articles/216917247-Troubleshooting-GPS-issues) recomenda esperar o sinal antes de começar.
 - **Primeira posição errada:** se o GPS começava em um ponto distante, o app descartava todas as leituras seguintes e a distância ficava em 0,00. Agora 5 leituras coerentes seguidas substituem o início errado.
 - **Distância:** posição suavizada em janelas de ±3 s, e nada é somado com a pessoa parada. Em simulação com ruído de GPS, o maior erro médio caiu de 19% para 2,4%. Trajetos com pontos espaçados (relógio, GPX) não mudam.
 - **Atividades já salvas não são recalculadas.**
