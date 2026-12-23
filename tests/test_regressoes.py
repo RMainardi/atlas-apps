@@ -2633,7 +2633,35 @@ def copia_grande(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande]
+def so_esta_vez(b):
+    """Permissão "Apenas esta vez": se o Android fecha o app no meio da corrida, dá para permitir de novo e continuar a mesma gravação."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + ";const LP=window.localStorage;window.__p=LP.getItem('__perm')||'granted';Object.assign(AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},gpsOn:()=>true,gpsPermission:()=>__p,gpsRequest:()=>__calls.push('pede'),openSettings:w=>__calls.push('config:'+w)});window.__revoga=()=>LP.setItem('__perm','ask');")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>A64.startRec('run','')")
+    until(p, '__gps().run')
+    t = int(time.time() * 1000)
+    p.evaluate('a=>__push(a)', pontos(t - 60000, 20))
+    until(p, 'A64.state().pts.length===20')
+    p.evaluate("()=>{A64.store();__revoga();__kill();atlasShell.flush()}")
+    p.wait_for_timeout(400)
+    p.reload()
+    until(p, 'window.A64&&A64.state()')
+    p.evaluate("()=>{__calls.length=0;A64.panel()}")
+    p.locator('#a64rec').evaluate('e=>e.click()')
+    until(p, "document.getElementById('a64perm')&&!document.getElementById('a64perm').hidden")
+    check('já foi gravado está guardado' in p.inner_text('#a64dlg') and p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320"), 'só esta vez: a tela explica por que parou')
+    p.click('#a64perm')
+    check(p.evaluate("__calls.includes('pede')&&!__calls.includes('start')"), 'só esta vez: o botão pede a permissão de novo')
+    p.evaluate("()=>{__p='granted';atlasShell.onGpsPermission(true,false)}")
+    until(p, "__calls.includes('start')")
+    p.evaluate('a=>__push(a)', pontos(t + 5000, 20))
+    until(p, 'A64.state().pts.length===40')
+    check(p.locator('#a64perm').is_hidden() and not p.evaluate('A64.state().err'), 'só esta vez: a mesma corrida continua, com os pontos de antes e de depois')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
