@@ -149,6 +149,8 @@ def na_rua(b):
     until(p, "document.querySelector('#a64wo .pc70')")
     vista = "(()=>[...document.querySelectorAll('.a64-ctl button')].every(e=>{const r=e.getBoundingClientRect(),q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>0&&r.bottom<=innerHeight&&r.height>=64&&e.contains(q)&&e.scrollWidth<=e.clientWidth+1}))()"
     check(p.evaluate(vista), 'rua: Pausar e Concluir à vista sem rolar, em tela de 320x640 com treino')
+    acima = "['.wh69 b','.wh69 span','.pc70'].every(q=>document.querySelector('#a64wo '+q).getBoundingClientRect().bottom<=document.querySelector('.a64-ctl').getBoundingClientRect().top)"
+    check(p.evaluate(acima), 'rua: etapa, tempo que falta e alvo aparecem acima dos botões')
     lum = "(()=>{const L=s=>{const v=s.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},e=document.querySelector('#a64wo .pc70');return (L(getComputedStyle(e).color)+.05)/(L(getComputedStyle(document.getElementById('a64dlg')).backgroundColor)+.05)})()"
     r = p.evaluate(lum)
     check(r >= 7, f'rua: alvo de ritmo com contraste alto na gravação ({r:.1f})')
