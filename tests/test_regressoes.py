@@ -2683,7 +2683,11 @@ def inicio_enxuto(b):
     check('Meta da semana batida' in p.inner_text('#rit89') and '125%' in p.inner_text('#rit89'), 'início: meta batida aparece com a porcentagem real')
     p.evaluate("()=>mutate(s=>{s.wo69=__plano(0)})")
     check(p.evaluate(ordem) == 'hoje90,rit89,mais122' and 'Treino de hoje' in p.inner_text('#hoje90') and 'Missão' not in p.inner_text('main'), 'início: com treino do plano hoje, ele abre a tela e a missão não compete')
-    check(p.evaluate("document.getElementById('mais122').getBoundingClientRect().bottom<=document.getElementById('nav90').getBoundingClientRect().top"), 'início: em 384 x 800, tudo aparece sem rolar')
+    # os treinos de antes de hoje saem do plano: sem o aviso de atraso, é o dia comum que precisa caber
+    p.evaluate("()=>mutate(s=>{const w=new Date().getDay(),q={custom:[],plan:{id:'5k',start:__d(0),dow:[w,(w+1)%7,(w+2)%7],manual:{},skip:{}}};s.wo69=q;for(const x of WO69.planState(s).all)if(x.date<__d(0))q.plan.skip[x.key]=true})")
+    check(p.locator('#hoje90 .bk91').count() == 0 and 'Treino de hoje' in p.inner_text('#hoje90'), 'início: treino marcado para hoje, sem atraso')
+    alt = p.evaluate("[document.getElementById('mais122').getBoundingClientRect().bottom,document.getElementById('nav90').getBoundingClientRect().top,...[...document.querySelectorAll('main>section')].filter(e=>e.offsetHeight).map(e=>e.offsetHeight)]")
+    check(alt[0] <= alt[1], f'início: em 384 x 800, tudo aparece sem rolar {alt}')
     check(p.evaluate("()=>{document.querySelector('a.skip').click();return document.activeElement.id}") == 'hoje90', 'início: o atalho de teclado leva ao primeiro cartão')
     p.click('#hoje90 [data-a69=hub]')
     check(p.locator('#a64dlg [data-g91=adj]').is_visible(), 'início: Ajustar plano continua a um toque, em Ver plano')
