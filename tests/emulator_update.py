@@ -1,7 +1,7 @@
 """Atualização de verdade pelo botão do Saúde.ia, em Android emulado: instala uma versão publicada, toca em Atualizar
 e espera a versão mais recente do GitHub ser instalada. Registra o que apareceu na tela e o que o Android respondeu.
 Uso: DE=v1.0.0-beta.55 python3 tests/emulator_update.py"""
-import json, os, re, sys, time, urllib.request
+import os, re, sys, time, urllib.request
 from emulator_smoke import CONSENT, OUT, REPO, accept_consent, adb, alive, label, launch, nodes, shot, tap, wait_for
 
 PKG = 'br.com.atlasia.saude'
@@ -23,8 +23,9 @@ def acha(*nomes):
 
 
 def main():
-    with urllib.request.urlopen(f'https://api.github.com/repos/{REPO}/releases/latest', timeout=30) as r:
-        nova = json.load(r)['tag_name'][1:]
+    # como o app faz: segue o endereço da versão mais recente, sem a API, que limita pedidos sem conta
+    with urllib.request.urlopen(f'https://github.com/{REPO}/releases/latest', timeout=30) as r:
+        nova = r.url.rsplit('/tag/v', 1)[1]
     assert nova != ANTES, 'a versão de partida já é a mais recente'
     adb('wait-for-device', timeout=600)
     print('Android', adb('shell', 'getprop', 'ro.build.version.release').strip(), '|', ANTES, '->', nova, flush=True)
