@@ -732,6 +732,17 @@ public class MainActivity extends Activity {
             return Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
         }
 
+        /** Fabricante, modelo e versão do Android, para a pessoa conferir e enviar ao relatar um problema. Sem número de série nem identificador. */
+        @JavascriptInterface
+        public String deviceInfo() {
+            try {
+                return new org.json.JSONObject().put("maker", Build.MANUFACTURER).put("model", Build.MODEL)
+                        .put("android", Build.VERSION.RELEASE).toString();
+            } catch (org.json.JSONException e) {
+                return "{}";
+            }
+        }
+
         @JavascriptInterface
         public boolean deviceLockAvailable() {
             return deviceSecure();
@@ -1058,7 +1069,7 @@ public class MainActivity extends Activity {
             toast("WhatsApp não encontrado. Escolha outro aplicativo.");
         }
         try {
-            startActivity(Intent.createChooser(send, "Enviar convite"));
+            startActivity(Intent.createChooser(send, "Enviar por"));
         } catch (ActivityNotFoundException e) {
             toast("Nenhum aplicativo para compartilhar.");
         }
