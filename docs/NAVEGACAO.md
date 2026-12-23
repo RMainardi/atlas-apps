@@ -3,7 +3,7 @@
 ## Abas
 | Aba | O que mostra |
 |---|---|
-| Início | pista da semana, Seu ritmo, próximo treino, atividades recentes |
+| Início | o que fazer hoje (prova da semana, recuperação, treino do plano ou missão), a semana com a pista pequena, próxima prova e nível; atividades recentes na segunda parte |
 | Provas | calendário com atalhos Perto, Salvas e Todas; filtros recolhidos; 20 provas por vez |
 | Gravar | botão central; pulsa durante a gravação |
 | Treinos | planos, previsão de tempos, desafios e ferramentas |
