@@ -65,6 +65,13 @@ Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (And
 - Aparece no Início a partir de 10 atividades ou registros, se não houver cópia nos últimos 30 dias e houver pelo menos 5 novidades desde a última. "Depois" silencia por 30 dias.
 - "Fazer agora" abre direto a senha. A data só é marcada quando o Android confirma que o arquivo foi salvo.
 
+## Passos por minuto
+
+- No Android, em corrida, caminhada e trilha, a gravação mostra os passos por minuto e a atividade guarda a média (`a.cad`). Menos de 1 minuto medido não vira média.
+- Usa o acelerômetro só durante a gravação, sem permissão nova. As leituras ficam 6 segundos na memória e não são gravadas nem enviadas.
+- `CadenceMeter.java` procura o intervalo que mais se repete. Os testes usam sinais simulados; falta comparar com contagem real e com o celular no bolso, no braço e na mão.
+- É uma estimativa. O app não sugere um número ideal nem promete prevenir lesão.
+
 ## Hora de voltar
 
 - Ao começar ou durante a gravação, a pessoa escolhe daqui a quanto tempo pretende voltar. Vem desligado.

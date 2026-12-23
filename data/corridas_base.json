@@ -984,7 +984,10 @@
    "pais": "BR",
    "uf": "RS",
    "cidade": "Santo Ângelo",
-   "dist": [],
+   "dist": [
+    5,
+    2
+   ],
    "hora": "07:00",
    "site": "https://corridasderuars.com.br/evento/2a-corrida-do-fogo-3/",
    "inscricao": {
@@ -998,7 +1001,10 @@
    "pais": "BR",
    "uf": "RS",
    "cidade": "Bozano",
-   "dist": [],
+   "dist": [
+    5,
+    3
+   ],
    "hora": "08:00",
    "site": "https://corridasderuars.com.br/evento/1a-corrida-de-cross-country-granja-e-cantina-vieira/",
    "inscricao": {
@@ -1056,7 +1062,10 @@
    "pais": "BR",
    "uf": "RS",
    "cidade": "Santa Cruz do Sul",
-   "dist": [],
+   "dist": [
+    11.6,
+    5.8
+   ],
    "hora": "19:00",
    "site": "https://corridasderuars.com.br/evento/night-run-lago-dourado/",
    "inscricao": {
@@ -1071,7 +1080,9 @@
    "uf": "RS",
    "cidade": "Vera Cruz",
    "dist": [
-    21.1
+    21.1,
+    7,
+    2
    ],
    "hora": "07:00",
    "site": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/",
@@ -1086,7 +1097,10 @@
    "pais": "BR",
    "uf": "RS",
    "cidade": "Colorado",
-   "dist": [],
+   "dist": [
+    5,
+    3
+   ],
    "hora": "18:00",
    "site": "https://corridasderuars.com.br/evento/2a-rustica-cidade-de-colorado-rs/",
    "inscricao": {
@@ -1110,6 +1124,245 @@
     "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
    },
    "ref": "https://corridasderuars.com.br/evento/5a-ultramaratona-lago-dourado-umld/"
+  },
+  {
+   "nome": "Night Run Go Training – 2ª Rústica de Aniversário",
+   "data": "2027-01-16",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Rosa",
+   "dist": [
+    5,
+    2
+   ],
+   "hora": "19:00",
+   "site": "https://eventos.m1running.com.br/evento/night-run-go-training-1900",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "Inscrições até 11/01 às 18h ou 350 atletas."
+   },
+   "ref": "https://eventos.m1running.com.br/evento/night-run-go-training-1900"
+  },
+  {
+   "nome": "21ª TTT – Travessia Torres-Tramandaí",
+   "data": "2027-01-16",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Torres",
+   "dist": [
+    84.4,
+    42.2,
+    21.1,
+    8.3
+   ],
+   "hora": "06:00",
+   "site": "https://www.esportif.com.br/evento/ttt",
+   "inscricao": {
+    "status": "esgotadas",
+    "obs": "Inscrições esgotadas, segundo a imprensa. A largada dos 84 km é em Torres; as outras distâncias saem de pontos ao longo da costa."
+   },
+   "ref": "https://www.adventuremag.com.br/ttt-2027-esgota-inscricoes-antecipadamente-e-vai-reunir-5-mil-atletas"
+  },
+  {
+   "nome": "Igarapé Run – 2ª Edição",
+   "data": "2027-02-14",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Entre-Ijuís",
+   "dist": [
+    6,
+    2
+   ],
+   "hora": "07:30",
+   "site": "https://www.ucrsm.com.br/igaraperun2edicao.html",
+   "inscricao": {
+    "url": "https://forms.gle/KT6xovxotEAW9Jsr8",
+    "obs": "Também tem 500 m e revezamento. Na Quinta do Igarapé, BR-285, km 502."
+   },
+   "ref": "https://www.ucrsm.com.br/igaraperun2edicao.html"
+  },
+  {
+   "nome": "IX Desafio 10K Giruá (Expogiruá)",
+   "data": "2027-03-07",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Giruá",
+   "dist": [
+    10,
+    2
+   ],
+   "hora": "07:00",
+   "site": "https://eventos.m1running.com.br/evento/ix-desafio-10k-girua-expogirua-4994",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "Também tem revezamento de 10 km e corrida infantil. Inscrições até 01/03 ou 400 atletas."
+   },
+   "ref": "https://eventos.m1running.com.br/evento/ix-desafio-10k-girua-expogirua-4994"
+  },
+  {
+   "nome": "10ª Rústica 15 Milhas",
+   "data": "2027-03-07",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Rosa",
+   "dist": [
+    5,
+    2
+   ],
+   "hora": "08:00",
+   "site": "https://www.ucrsm.com.br/10rustica15milhas/",
+   "inscricao": {
+    "url": "https://forms.gle/E4uKPsU97tHX4cCC9",
+    "obs": "Inscrição pelo formulário do organizador."
+   },
+   "ref": "https://www.ucrsm.com.br/10rustica15milhas/"
+  },
+  {
+   "nome": "3ª Maratona Internacional de Torres",
+   "data": "2027-03-13",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Torres",
+   "dist": [
+    42.2
+   ],
+   "fim": "2027-03-14",
+   "site": "https://app.sprinta.com.br/event/3-maratona-internacional-de-torres_2059",
+   "inscricao": {
+    "obs": "Dias 13 e 14 de março. Confira na página do organizador as outras distâncias e o dia de cada uma."
+   },
+   "ref": "https://app.sprinta.com.br/event/3-maratona-internacional-de-torres_2059"
+  },
+  {
+   "nome": "3ª Rústica Ultramaratonista Joice Piceti",
+   "data": "2027-03-14",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Tuparendi",
+   "dist": [
+    10
+   ],
+   "site": "https://www.ucrsm.com.br/calendariodecorridasdaucrsm/",
+   "inscricao": {
+    "obs": "Data conforme o cartaz publicado pela União de Corredores de Rua de Santa Maria (UCRSM). Inclui o Desafio 10 km. Mais informações em breve."
+   },
+   "ref": "https://www.ucrsm.com.br/14032027tuparendi.jpeg"
+  },
+  {
+   "nome": "32ª Supermaratona Cidade do Rio Grande",
+   "data": "2027-03-21",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rio Grande",
+   "dist": [
+    50,
+    25,
+    5,
+    3
+   ],
+   "hora": "06:00",
+   "site": "https://mi.minhasinscricoes.com.br/Evento/32SuperMaratona50kmCidadedoRioGrande",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "No Balneário Cassino. Largadas: 50 km às 6h, 25 km às 7h, 5 e 3 km às 7h15. Inscrições até 05/03."
+   },
+   "ref": "https://mi.minhasinscricoes.com.br/Evento/32SuperMaratona50kmCidadedoRioGrande"
+  },
+  {
+   "nome": "Reforma em Movimento – Cross Country",
+   "data": "2027-03-28",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Boa Vista do Cadeado",
+   "dist": [],
+   "site": "https://www.ucrsm.com.br/calendariodecorridasdaucrsm/",
+   "inscricao": {
+    "obs": "Data conforme o cartaz publicado pela União de Corredores de Rua de Santa Maria (UCRSM). Na Linha São Paulo."
+   },
+   "ref": "https://www.ucrsm.com.br/28032027bvcadeado.jpeg"
+  },
+  {
+   "nome": "XIII Desafio de Corrida de Rua de Unistalda",
+   "data": "2027-04-04",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Unistalda",
+   "dist": [],
+   "site": "https://www.ucrsm.com.br/calendariodecorridasdaucrsm/",
+   "inscricao": {
+    "obs": "Data conforme o cartaz publicado pela União de Corredores de Rua de Santa Maria (UCRSM)."
+   },
+   "ref": "https://www.ucrsm.com.br/04042027unistalda.jpeg"
+  },
+  {
+   "nome": "VIII Meia Maratona de Igrejinha",
+   "data": "2027-04-11",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Igrejinha",
+   "dist": [
+    21.1,
+    10,
+    5
+   ],
+   "hora": "06:30",
+   "site": "https://www.ticketsports.com.br/e/viii-meia-maratona-de-igrejinha-88053",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "Também tem caminhada e corrida infantil. Medalha para quem concluir. Inscrições até 28/03 ou 1.500 atletas."
+   },
+   "ref": "https://www.ticketsports.com.br/e/viii-meia-maratona-de-igrejinha-88053"
+  },
+  {
+   "nome": "21K Lajeado",
+   "data": "2027-04-25",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Lajeado",
+   "dist": [
+    21.1,
+    10,
+    5,
+    3
+   ],
+   "hora": "06:30",
+   "site": "https://www.ticketsports.com.br/e/21k-lajeado-2027-88564",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "21 km às 6h30; 10, 5 e 3 km e caminhada às 7h. Medalha de participação. Inscrições até 19/04."
+   },
+   "ref": "https://www.ticketsports.com.br/e/21k-lajeado-2027-88564"
+  },
+  {
+   "nome": "5ª Rústica e 2ª Meia Maratona Sicredi",
+   "data": "2027-05-02",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Três de Maio",
+   "dist": [
+    21.1,
+    10,
+    5
+   ],
+   "site": "https://www.youmovin.com.br/rusticasicredi",
+   "inscricao": {
+    "status": "abertas",
+    "obs": "Também tem caminhada e corrida infantil. Inscrições até 16/04."
+   },
+   "ref": "https://www.sicredi.com.br/coop/confianca/noticias/noticias/sicredi-confianca-lanca-inscricoes-para-a-5-rustica-e-2-meia-maratona-em-tres-de-maio/"
+  },
+  {
+   "nome": "VII Corrida da Independência (Bieg Niepodległości)",
+   "data": "2027-11-07",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Guarani das Missões",
+   "dist": [],
+   "site": "https://www.ucrsm.com.br/calendariodecorridasdaucrsm/",
+   "inscricao": {
+    "obs": "Data conforme o cartaz publicado pela União de Corredores de Rua de Santa Maria (UCRSM)."
+   },
+   "ref": "https://www.ucrsm.com.br/07112027sm.jpeg"
   }
  ]
 }

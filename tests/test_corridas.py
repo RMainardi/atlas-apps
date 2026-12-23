@@ -156,6 +156,10 @@ try: PC.com_desvio([(-30, -51), (-30.01, -51)], [(-30.5, -51), (-30.6, -51)]); p
 except ValueError: passou = False
 ok(not passou, 'percurso: desvio longe do traçado é recusado')
 tr = {(p['prova'], p['km']) for p in json.loads((C.ROOT / 'data/percursos.json').read_text(encoding='utf-8'))['percursos']}
+rep = [{'nome': r['nome'], 'dist': r.get('dist'), 'percurso': list(r['percurso'])} for r in json.loads((C.ROOT / 'data/corridas.json').read_text(encoding='utf-8'))['corridas'] if r.get('percurso')]
+qtd = [len(r['percurso']) for r in rep]
+C.percursos(rep)
+ok(rep and qtd == [len(r['percurso']) for r in rep], 'percurso: prova mantida da coleta anterior não fica com o percurso em dobro')
 cal_p = {r['nome'] for r in json.loads((C.ROOT / 'data/corridas.json').read_text(encoding='utf-8'))['corridas'] if r.get('percurso')}
 ok(all((n, p['km']) in tr and n in cal_p for p in base_p if 'gpx' not in p for n in p.get('provas') or [p['prova']]), 'percurso: tudo o que está na base foi traçado e chegou ao calendário, em todas as etapas')
 # tempo no dia da prova (sem internet: a resposta do serviço é inventada)
