@@ -308,9 +308,13 @@ def edges(nav):
     adb('shell', 'cmd', 'overlay', 'enable-exclusive', '--category', f'com.android.internal.systemui.navbar.{nav}', check=False)
     adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)
     time.sleep(3)
-    adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 40); time.sleep(2)
+    page = None
+    for _ in range(3):  # trocar o modo de navegação reinicia parte da tela do Android e pode derrubar a primeira abertura
+        adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(2)
+        page = next((n for n in nodes() if n.get('class') == 'android.webkit.WebView'), None)
+        if page is not None and on_top(pkg):
+            break
     top, bottom, _ = bars()
-    page = next((n for n in nodes() if n.get('class') == 'android.webkit.WebView'), None)
     shot(f'saude-7-bordas-{nav}')
     if top is None or page is None:
         print('\n'.join(l.strip()[:200] for l in adb('shell', 'dumpsys', 'window', check=False).splitlines() if 'InsetsSource' in l)[:2500], flush=True)
@@ -333,15 +337,15 @@ def edges(nav):
             ok(f'saude: Voltar retorna ao início e só depois sai do app ({nav})')
         else:
             shot(f'saude-7-voltar-{nav}'); bad(f'saude: Voltar não se comportou como esperado ({nav}: continuou no app: {first}; ficou aberto no segundo: {second})')
-    launch(pkg); time.sleep(4)
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(2)
     open_records()
-    btn = wait_for('Registrar atividade', 15)
     fields = []
-    if btn is not None:
-        tap(btn); time.sleep(1.5)
+    if tap_visible(lambda t: t.lstrip('+ ').startswith('Registrar')):
         fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if fields:
         tap(fields[-1]); time.sleep(3)
+    else:
+        print('sem campo; na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True)
     ime = bars()[2]
     focus = next((n for n in nodes() if n.get('class') == 'android.widget.EditText' and n.get('focused') == 'true'), None)
     shot(f'saude-7-teclado-{nav}')

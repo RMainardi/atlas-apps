@@ -5,7 +5,7 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 ## 1. Página da loja
 
 - **Nome (até 30):** Saúde.ia: corrida e treinos
-- **Descrição breve (até 80):** Grave corridas por GPS, siga planos com voz e encontre provas de rua.
+- **Descrição breve (até 80):** Grave corridas por GPS, siga planos com avisos por voz e veja sua evolução.
 - **Categoria:** Saúde e fitness. **Tipo:** app, gratuito.
 - **E-mail de contato:** atlas.ecossistema@gmail.com
 - **Site:** https://rmainardi.github.io/atlas-apps/
@@ -22,7 +22,7 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 > Treinos intervalados, corridas guiadas e planos de 3 km à maratona. Há também exercícios de força para quem corre.
 >
 > ENCONTRE PROVAS
-> Calendário de corridas de rua, com datas, distâncias e link para a página do organizador.
+> Calendário de corridas de rua com datas, distâncias e link para a página do organizador. A maioria das provas é do Rio Grande do Sul, com grandes maratonas do Brasil e de fora.
 >
 > VEJA SUA EVOLUÇÃO
 > Trajeto, subidas, parciais por quilômetro, recordes e total por semana. Registre o peso à mão ou com uma balança Bluetooth compatível.
@@ -38,18 +38,19 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 >
 > O Saúde.ia não é um dispositivo médico. Ele não diagnostica, trata, cura nem previne doenças. As estimativas são informativas e não substituem a orientação de um profissional de saúde ou de educação física. Procure um médico antes de começar a treinar se tiver alguma condição de saúde.
 
-**Imagens** (pasta `saude-ia/play-store` dos arquivos do projeto): ícone 512×512, destaque 1024×500 e 7 telas 1080×1920. As telas são do próprio app, com dados fictícios.
+**Imagens** (pasta `saude-ia/play-store/final` dos arquivos do projeto): ícone 512×512, destaque 1024×500 e 8 telas 1080×1920. As telas são do próprio app, com dados fictícios. Para gerar de novo: `python3 tools/build_web.py --repo RMainardi/atlas-apps && node tools/play_imagens.js`. Refazer antes da produção, porque o topo ainda diz "versão beta".
 
 | Arquivo | Texto alternativo |
 |---|---|
 | destaque-1024x500 | Saúde.ia: corrida, treinos e provas, no seu ritmo |
-| 1-gravando | Tela de gravação com distância, tempo, ritmo e subida |
-| 2-inicio-hoje | Resumo da semana com tempo de atividade e meta |
-| 3-detalhe | Corrida concluída com trajeto, subidas e parciais |
-| 4-treinos-treinar | Lista de planos de treino e corridas guiadas |
-| 5-provas-tudo | Calendário de corridas de rua por mês |
-| 6-voce-evol | Gráfico de quilômetros por semana |
-| 7-treinos-forca | Treinos de força para quem corre |
+| 1-gravando | Gravação de corrida com distância, tempo, ritmo e botão Pausar |
+| 2-inicio | Resumo da semana com tempo de atividade e dias ativos |
+| 3-atividade | Corrida concluída com trajeto, subidas e parciais por km |
+| 4-planos | Lista de planos de treino, de 3 km à maratona |
+| 5-intervalado | Treino de tiros com a etapa atual, o tempo restante e o ritmo alvo |
+| 6-provas | Calendário de corridas de rua por mês |
+| 7-evolucao | Gráfico de quilômetros por semana |
+| 8-forca | Treinos de força para quem corre, sem equipamento |
 
 ## 2. Conteúdo do app
 
