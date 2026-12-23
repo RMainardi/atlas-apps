@@ -1872,6 +1872,34 @@ def largada(b):
     c.close()
 
 
+def fim_atividade(b):
+    """Fim da atividade: resumo em palavras só ao concluir, com fatos do histórico e sem cobrança."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.FIM122')
+    corre = """atras=>{A64.startRec('run','');const r=A64.state(),t=Date.now()-1300000-atras;r.t0=t;r.pausedMs=atras;
+      for(let i=0;i<=1200;i++)A64.feed([-29.68+i*3/111320,-53.8,t+i*1000,20,5]);document.querySelector('#a64dlg [data-a64=finish]').click()}"""
+    p.evaluate(corre, 7200000)
+    until(p, "!A64.state()&&document.querySelector('#fm122')")
+    tx = p.inner_text('#fm122')
+    check('Primeira corrida registrada' in tx and 'ponto de partida' in tx and p.locator('.a64-pr').count() == 0, f'fim: a primeira corrida tem resumo próprio, sem faixa de recorde {tx!r}')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('#fm122 button')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'fim: cabe em 320 px, com alvos de 44 px')
+    p.click('#fp122')
+    check(p.locator('#fm122').count() == 0 and p.locator('#a64dlg').is_visible(), 'fim: Ver planos abre os treinos')
+    p.evaluate("()=>{document.querySelector('#a64dlg').close()}")
+    p.wait_for_timeout(300)
+    p.evaluate('A64.detail(state.act64.acts[0].id)')
+    check(p.locator('#fm122').count() == 0, 'fim: ao rever a atividade depois, o resumo não aparece')
+    r = p.evaluate("""()=>{const m=(id,d,dist,pace,x={})=>({id,sport:'run',start:d+'T07:00:00',dist,moving:Math.round(dist/1000*pace),splits:[],...x}),R=FIM122.resumo,
+      H=[m('a','2026-05-04',5000,360),m('b','2026-05-06',5100,360),m('c','2026-05-08',4900,360)],n=(...a)=>R(m('n',...a),H);
+      return [n('2026-05-20',5000,340).f,n('2026-05-20',5000,400).f,n('2026-05-20',5000,361).f,n('2026-05-09',7300,400).f,n('2026-05-20',3000,400,{splits:[400,400,380]}).f,R({...m('n','2026-05-20',9000,200),sport:'ride'},H).t,n('2026-05-01',5000,340).t,R({...m('n','2026-05-09',0,0),moving:900},H).f]}""")
+    check(r[0] == ['Ficou 20 segundos por km mais rápida que a média das suas últimas 3 de distância parecida.'] and r[1] == [] and r[2] == ['Você manteve o ritmo de costume.'], f'fim: compara com distâncias parecidas, e a mais lenta não recebe comentário {r[:3]}')
+    check(r[3] == ['Foi a mais longa até agora, com 2,20 km a mais.', 'É a 4ª atividade desta semana.'] and r[4] == ['Você terminou mais rápido do que começou.'], f'fim: mais longa, semana e final forte {r[3:5]}')
+    check(r[5] == 'Primeira pedalada registrada' and r[6] == 'Primeira corrida registrada' and r[7] == ['É a 4ª atividade desta semana.'], f'fim: outra modalidade, histórico posterior e atividade sem distância {r[5:]}')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -2408,7 +2436,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
