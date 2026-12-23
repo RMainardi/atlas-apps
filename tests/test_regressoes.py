@@ -309,7 +309,7 @@ def calendario(b):
         p.reload()
         until(p, "document.querySelector('#nav90 [data-t90=provas]')")
         p.locator('#nav90 [data-t90=provas]').click()
-        until(p, "document.querySelector('#rl81 li')")
+        until(p, "document.querySelector('#rl81 .rc81,#rl81 [data-todas81]')")  # o calendário já carregou
     p.locator('#nav90 [data-t90=provas]').click()
     for sair in ('[data-f90=todas]', '[data-todas81]'):
         p.locator('[data-f90=mais][aria-expanded=false]').click()
