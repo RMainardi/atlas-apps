@@ -2933,7 +2933,151 @@ def letra_grande(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande]
+def tela_atividade(b):
+    """Tela de uma atividade: compartilhar à mão, só números que existem e convite do clima só quando ele ainda serve."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__w=[];Object.assign(window.AtlasNative,{weather:(id,a,o)=>__w.push(id),speak:()=>{},vibrate:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,L=t=>Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,t+i*2000,50]);
+      A64.saveAct({...A64.buildAct(L(Date.now()-9e8),{sport:'run',name:'Antiga',src:'gps'}),id:'velha'});A64.saveAct({...A64.buildAct(L(Date.now()-9e5),{sport:'run',name:'Agora',src:'gps'}),id:'nova'});
+      A64.saveAct({id:'yoga',sport:'yoga',name:'Yoga',start:'2026-12-01T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:1800,elapsed:1800,gain:0,splits:[],best:{}})}""")
+    cel = "[...document.querySelectorAll('#a64body .a64-stats small')].map(e=>e.textContent)"
+    p.evaluate("A64.detail('velha')")
+    check('Distância' in p.evaluate(cel) and 'Esforço' not in p.evaluate(cel) and p.locator('#wx87').count() == 0, 'atividade: a antiga não convida para o clima nem mostra esforço vazio')
+    check(p.evaluate("""(()=>{const s=document.querySelectorAll('#a64body [data-a64=share]'),y=s[0].getBoundingClientRect();return s.length===1&&y.height>=44&&!!(s[0].compareDocumentPosition(document.querySelector('.a64-splits'))&4)&&document.querySelector('#a64dlg').scrollWidth<=320})()"""), 'atividade: Compartilhar logo depois dos números, uma vez só')
+    p.evaluate("()=>{A64.resetNav();A64.detail('yoga')}")
+    check(p.evaluate(cel) == ['Tempo em movimento', 'Tempo total'], f'atividade: sem distância, só os tempos {p.evaluate(cel)}')
+    p.evaluate("()=>{A64.resetNav();A64.detail('nova')}")
+    p.locator('[data-fe93]').first.click()
+    check(p.evaluate(cel).count('Esforço') == 1, 'atividade: responder "Como foi?" mostra o esforço')
+    check('MET Norway' in p.inner_text('#wx87') and p.evaluate("[...document.querySelectorAll('#wx87 button')].every(e=>e.getBoundingClientRect().height>=44)") and p.evaluate('__w.length') == 0, 'clima: o convite aparece na que acabou de terminar e nada é enviado antes')
+    p.click('[data-w87=nao]')
+    p.evaluate("()=>{A64.resetNav();A64.detail('nova')}")
+    check(p.locator('#wx87').count() == 0 and not p.evaluate('state.wx87?.on'), 'clima: "Agora não" vale para as próximas')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    t = p.locator('#wxp87').text_content()
+    check('MET Norway' in t and 'localização aproximada' in t and p.locator('#wxp87 [data-w87=on]').count() == 1, 'clima: dá para ativar em Dados e backup, com a mesma explicação')
+    p.locator('#wxp87 [data-w87=on]').evaluate('e=>e.click()')
+    check(p.evaluate('state.wx87.on') and p.locator('#wxp87 [data-w87=off]').count() == 1, 'clima: ativar por ali funciona e mostra Desativar')
+    c.close()
+
+
+def editar_progresso(b):
+    """Editar corrige data, hora e tempo do que foi digitado, mostra o esforço; Progresso e Segmentos sem campos vazios."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const y=(id,start,x={})=>A64.saveAct({id,sport:'yoga',name:id,start,src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:10830,elapsed:10900,gain:0,splits:[],best:{},...x});
+      y('a','2026-01-10T07:00:20');y('b','2026-01-12T07:00:00');y('rel','2026-01-14T07:00:00',{hc:'Garmin'});A64.detail('a')}""")
+    ed = lambda i: (p.evaluate(f"()=>{{A64.resetNav();A64.detail('{i}')}}"), p.click('#a64dlg [data-a64=edit]'))
+    ato = lambda i: p.evaluate(f"(({{start,moving,elapsed,rpe}})=>[start,moving,elapsed,rpe])(state.act64.acts.find(a=>a.id==='{i}'))")
+    ed('a')
+    check(p.inner_text('#a64erpet') == 'não informado' and p.input_value('#a64emin') == '181', 'editar: esforço sem valor diz "não informado"')
+    p.click('[data-a64=saveedit]')
+    check(ato('a') == ['2026-01-10T07:00:20', 10830, 10900, 0], f'editar: salvar sem mexer não muda nada {ato("a")}')
+    ed('a')
+    p.locator('#a64erpe').evaluate("e=>{e.value=6;e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    check(p.inner_text('#a64erpet') == '6 de 10 (moderado)' and p.get_attribute('#a64erpe', 'aria-valuetext') == '6 de 10 (moderado)', 'editar: o esforço escolhido aparece escrito')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth&&['a64edt','a64ehr','a64emin'].every(i=>document.getElementById(i).getBoundingClientRect().height>=44)})()"), 'editar: os campos cabem em 320 px')
+    p.fill('#a64edt', '2026-01-12'); p.fill('#a64ehr', '07:01'); p.click('[data-a64=saveedit]')
+    check(ato('a')[0] == '2026-01-10T07:00:20' and p.locator('#a64edt').count() == 1, 'editar: não deixa repetir outra atividade')
+    p.fill('#a64edt', '2099-01-01'); p.click('[data-a64=saveedit]')
+    check(ato('a')[0] == '2026-01-10T07:00:20', 'editar: não aceita data no futuro')
+    p.fill('#a64edt', '2026-01-11'); p.fill('#a64ehr', '18:30'); p.fill('#a64emin', '60'); p.click('[data-a64=saveedit]')
+    check(ato('a') == ['2026-01-11T18:30:00', 3600, 3600, 6] and '11/01/2026' in p.inner_text('#a64body'), f'editar: corrige data, hora e tempo {ato("a")}')
+    ed('rel')
+    check(p.locator('#a64edt').count() == 0, 'editar: o que veio do relógio mantém data e tempo')
+    p.evaluate("()=>{A64.resetNav();A64.feed?.();document.getElementById('a64all').click()}")
+    p.click('#a64dlg [data-a64=prog]')
+    t = p.inner_text('#a64body')
+    check('5 atividades' in t and '—' not in t and p.locator('.a64-fit').count() == 0 and 'Recordes' not in t and 'Mais longas' not in t, 'progresso: sem dados, sem gráfico vazio nem traços')
+    p.click('#a64dlg [data-a64=segs]')
+    check(p.locator('#a64body [data-a64=mkseg]').count() == 0, 'segmentos: sem mapa não oferece criar')
+    p.evaluate("""()=>{const M=1/111320;for(const d of [30,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
+    p.click('#a64dlg [data-a64=prog]')
+    check(p.locator('.a64-fit').count() == 1 and p.locator('.a64-recs div').count() == 3 and '—' not in p.inner_text('#a64body'), f'progresso: com dados, gráfico e só os recordes que existem')
+    p.click('#a64dlg [data-a64=segs]'); p.click('#a64body [data-a64=mkseg]'); p.fill('#a64sname', 'Subida'); p.click('[data-a64=saveseg]')
+    check(p.evaluate('state.act64.segs.length') == 1, 'segmentos: cria direto da atividade mais recente')
+    ed('r1')
+    check(p.locator('#a64edt').count() == 0, 'editar: a gravada com GPS mantém data e tempo')
+    c.close()
+
+
+def tela_estreita(b):
+    """Celular de 320 px com texto Maior: títulos inteiros, botões com espaço e começar com outra gravação aberta leva até ela."""
+    c = b.new_context(viewport={'width': 320, 'height': 640}, has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}));
+      mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()}});document.documentElement.classList.add('atlas-fs2')}""")
+    until(p, "document.documentElement.classList.contains('est127')")
+    check(p.evaluate("()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('body>header .brand'));return g.getBoundingClientRect().right}") <= min(p.evaluate("[...document.querySelectorAll('body>header button')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().left)")) + 1, 'estreita: o nome do app não fica embaixo dos botões do topo')
+    telas = {'criar treino': ("()=>WO69.hub()", 'Criar treino'), 'recebi': ("()=>WO69.hub()", 'Recebi um treino'), 'treino pronto': ("()=>WO69.hub()", 'Ritmo forte 20 min'),
+             'previsões': ("()=>WO69.hub()", 'Previsões de prova'), 'corrigir': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Corrigir distância'), 'gpx': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Exportar GPX'), 'relatar': ("()=>RL120.abre()", None)}
+    ruim = []
+    for nome, (abre, toque) in telas.items():
+        p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.resetNav()}")
+        p.evaluate(abre)
+        if toque:
+            p.evaluate("t=>[...document.querySelectorAll('#a64dlg button')].find(b=>b.textContent.trim().startsWith(t)).click()", toque)
+        p.wait_for_timeout(300)
+        ruim += p.evaluate("""n=>{const d=document.getElementById('a64dlg'),h=document.getElementById('a64title'),o=[],B=[...document.querySelectorAll('#a64body>button')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect());
+          if(d.scrollWidth>d.clientWidth+1)o.push(n+': rola para o lado');if(h.scrollHeight>h.clientHeight+parseFloat(getComputedStyle(h).fontSize)*.6||h.scrollWidth>h.clientWidth+1)o.push(n+': título cortado');
+          if(B.some((r,i)=>i&&r.top<B[i-1].bottom+6&&r.left<B[i-1].right+6))o.push(n+': botões colados');return o}""", nome)
+    check(not ruim, f'estreita: títulos inteiros, sem rolagem lateral e botões separados {ruim or ""}')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.startRec('run','');document.getElementById('a64dlg').close();WO69.startWo(WO69.TPL[0],null,{})}")
+    p.wait_for_timeout(300)
+    check(p.locator('#a64dlg [data-a64=finish]').is_visible() and 'Já existe uma gravação' in p.inner_text('#a64msg') and not p.evaluate("A64.state().wo"), 'estreita: começar com outra gravação aberta mostra a gravação, sem trocar o treino dela')
+    c.close()
+
+
+def registrar_mao(b):
+    """Registrar à mão: vem primeiro, pede só o que o esporte usa e aceita a hora de início."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
+    p = begin(goto(c, SAUDE))
+    abre = "()=>{A64.resetNav();document.getElementById('a64more').click()}"
+    ult = "(a=>[a.sport,a.dist,a.moving,a.start])(state.act64.acts.at(-1))"
+    p.evaluate(abre)
+    check(p.evaluate("""(()=>{const y=q=>document.querySelector(q).getBoundingClientRect().top,d=document.getElementById('a64dlg');return y('[data-a64=manual]')<y('#hc96')&&y('#hc96')<y('#st113')&&y('#st113')<y('#a64file')&&y('[data-a64=manual]')<700&&d.scrollWidth<=d.clientWidth})()"""), 'à mão: vem antes das importações e cabe na primeira tela em 320 px')
+    n = lambda: p.evaluate('state.act64?.acts?.length||0')
+    p.click('[data-a64=manual]')
+    check(n() == 0 and p.evaluate("document.activeElement.id") == 'a64mdist', 'à mão: sem distância, avisa e leva ao campo')
+    p.fill('#a64mdist', '5,25'); p.fill('#a64mmin', '30'); p.fill('#a64mdate', '2026-01-10'); p.fill('#a64mhr', '06:15'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult) == ['run', 5250, 1800, '2026-01-10T06:15:00'], f'à mão: distância com vírgula e hora de início {p.evaluate(ult)}')
+    p.evaluate(abre)
+    p.select_option('#a64msport', 'yoga')
+    check(not p.is_visible('#a64mdist'), 'à mão: yoga não pede distância')
+    p.fill('#a64mmin', '40'); p.fill('#a64mdate', '2099-01-01'); p.click('[data-a64=manual]')
+    check(n() == 1, 'à mão: não aceita data no futuro')
+    p.fill('#a64mdate', '2026-01-11'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult) == ['yoga', 0, 2400, '2026-01-11T08:00:00'], 'à mão: sem a hora, continua salvando')
+    p.evaluate(abre)
+    check(p.input_value('#a64msport') == 'yoga', 'à mão: começa no esporte da última atividade')
+    p.select_option('#a64msport', 'swim')
+    check('metros' in p.inner_text('#a64mdl'), 'à mão: natação pede metros')
+    p.fill('#a64mdist', '1000'); p.fill('#a64mmin', '25'); p.fill('#a64mdate', '2026-01-12'); p.click('[data-a64=manual]')
+    check(p.evaluate(ult)[:3] == ['swim', 1000, 1500], f'à mão: 1000 metros de natação viram 1 km {p.evaluate(ult)}')
+    c.close()
+
+
+def conta_ao_vivo(b):
+    """A conta que acompanha a gravação só refaz o fim do trajeto: tem de dar o mesmo que a conta inteira, e não pesar mais em corrida longa."""
+    c = b.new_context(viewport={'width': 390, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    # trajetos sorteados (sempre os mesmos): paradas, saltos do GPS, falhas de sinal, leituras ruins, início em lugar errado, pontos espaçados e em lote
+    r = p.evaluate("""()=>{let sem=7;const R=()=>(sem=sem*16807%2147483647)/2147483647;const T={ok:0,n:0,ruim:[]};
+      for(let c=0;c<21;c++){const sp=['run','walk','hike','ride'][c%4],raw=[];let la=-29.68,lo=-51,t=1.8e12,z=50,rumo=0,par=0;const N=150+Math.floor(R()*900),v={run:3,walk:1.4,hike:1,ride:7}[sp],esp=c%7===6?4000:c%5===4?2000:1000;const ref=[];
+       if(c%3===0)for(let i=0;i<3+c%9;i++){t+=1000;raw.push([la+.02+R()*1e-5,lo,t,z,10])}
+       for(let i=0;i<N;i++){t+=R()<.02?20000+R()*4e4:esp*(R()<.1?2:1)+Math.floor(R()*50);if(par>0)par--;else if(R()<.01)par=Math.floor(R()*40);rumo+=(R()-.5)*.3;const d=par?0:v*esp/1000;la+=d*Math.cos(rumo)/111320;lo+=d*Math.sin(rumo)/96000;z+=(R()-.5)*2;const salto=R()<.01?.01:0;raw.push([la+(R()-.5)*4e-5+salto,lo+(R()-.5)*4e-5,t,z,R()<.03?60:5+R()*10])}
+       const viva=[],lote=R()<.3;for(let i=0;i<raw.length;i++){viva.push(raw[i]);if(lote&&i%10&&i<raw.length-1)continue;const a=A64.aoVivo(viva,sp);if(i%3&&i<raw.length-1)continue;const b=A64.summarize(A64.clean(viva,sp),sp);delete a.best;delete b.best;T.n++;if(JSON.stringify(a)===JSON.stringify(b))T.ok++;else if(T.ruim.length<4)T.ruim.push([c,sp,i,JSON.stringify(a),JSON.stringify(b)])}}
+      return T}""")
+    check(r['n'] > 1500 and r['ok'] == r['n'], f"conta ao vivo: igual à conta inteira em {r['n']} momentos {r['ruim'] or ''}")
+    r = p.evaluate("""()=>{const L=[];for(let i=0;i<9000;i++)L.push([-29.68+i*3/111320,-51,1.8e12+i*1000,50,8]);const viva=L.slice(0,-200),t0=performance.now();A64.aoVivo(viva,'run');const t1=performance.now();
+      let s;for(const q of L.slice(-200)){viva.push(q);s=A64.aoVivo(viva,'run')}const cada=(performance.now()-t1)/200,t2=performance.now();const w=A64.summarize(A64.clean(viva,'run'),'run');return {cada,inteira:performance.now()-t2,igual:s.dist===w.dist&&s.splits.length===w.splits.length,km:s.splits.length}}""")
+    check(r['igual'] and r['km'] == 26 and r['cada'] < r['inteira'] / 4, f"conta ao vivo: em corrida de 2h30 cada ponto custa bem menos que refazer tudo {r}")
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
