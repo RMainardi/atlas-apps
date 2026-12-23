@@ -1,7 +1,7 @@
 # Regressões da rodada 1: cada bloco reproduz um defeito já corrigido, com dados fictícios.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio
 # Um bloco que falha não impede os outros; o resumo lista todas as falhas.
-import base64, datetime as dt, functools, http.server, json, os, re, sys, threading, time, traceback
+import base64, datetime as dt, functools, http.server, json, os, re, subprocess, sys, tempfile, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sem_abertura  # noqa: F401
@@ -16,6 +16,150 @@ ok, falhas = 0, []
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+
+def print_tela(b):
+    """Print de tela liberado, menos onde há dado de saúde, senha ou localização. O Android começa bloqueado."""
+    c = b.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': -30.03, 'longitude': -51.2}, permissions=['geolocation'])
+    c.add_init_script(GPS + ";window.__p=[];window.AtlasNative.secureScreen=v=>__p.push(v);")
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    check(p.evaluate('!__p.includes(false)'), 'print: nada é liberado antes de o app abrir')
+    begin(p)
+    livre = lambda rotulo: (until(p, '__p.at(-1)===false&&!PRT116.sensivel()'), check(True, 'print: liberado em ' + rotulo))
+    def preso(rotulo):
+        p.evaluate('()=>new Promise(r=>setTimeout(r,0))')
+        check(p.evaluate('__p.at(-1)===true'), 'print: bloqueado em ' + rotulo)
+        p.wait_for_timeout(500)
+        check(p.evaluate('__p.at(-1)===true'), f'print: {rotulo} continua bloqueado')
+    fecha = "()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())"
+    livre('Início, sem nenhum dado')
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);
+      const a=A64.buildAct(L,{sport:'run',name:'Rua',src:'gps'});A64.saveAct(a);
+      const q=JSON.parse(JSON.stringify(a));delete q.ll;Object.assign(q,{id:'hr1',name:'Relógio',src:'manual',start:'2026-01-05T07:00:00',hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});
+      mutate(s=>{s.act64.acts.push(q);s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}});window.__rua=a.id;render()}""")
+    for t in ('inicio', 'provas', 'treinos', 'voce'):
+        p.evaluate('t=>NAV90.go(t)', t)
+        for g in p.evaluate("[...document.querySelectorAll('#sg101 [data-s101]')].map(b=>b.dataset.s101)") or ['']:
+            if g:
+                p.click(f'[data-s101="{g}"]')
+            livre(g or t)
+    p.click('[data-s101="voce.reg"]')
+    p.locator('.rt109 svg.a64-route').wait_for()
+    # o trajeto do teste é uma reta: a miniatura inteira ocuparia a altura toda com 401 pontos
+    check(p.evaluate("""()=>{const a=state.act64.acts.find(a=>a.id===__rua),M=1/111320,t=Date.now()-9e6,n=[...document.querySelectorAll('.rt109 polyline')].reduce((s,e)=>s+e.getAttribute('points').split(' ').length,0);
+      const volta=A64.buildAct(Array.from({length:60},(_,i)=>[-29.7+i*3*M,-53.8,t+i*1000,50]),{sport:'run',name:'Curta',src:'gps'});
+      return n===A64.semCasa(A64.unpackPts(a)).length&&n<320&&!document.querySelector('.rt109 circle')&&A64.miniSvg(volta)===''}"""), 'print: miniatura das listas sem o começo e o fim; trajeto curto vira o ícone do esporte')
+    p.evaluate("()=>mutate(s=>{s.body71={list:[{id:'p1',at:localDay(new Date())+'T08:00',g:82300,src:'manual'}],prof:{h:178,sex:null,by:1985},goal:null,scale:null}})")
+    p.click('[data-s101="voce.perfil"]')
+    livre('Perfil, com peso guardado em outra parte')
+    p.click('[data-s101="voce.evol"]')
+    preso('Evolução, com o peso à mostra')
+    p.click('[data-b71=hist]')
+    preso('Peso e perfil')
+    p.evaluate(fecha)
+    p.evaluate("()=>NAV90.go('treinos')")
+    livre('Treinos, ao sair do peso')
+    p.evaluate("()=>document.querySelector('#a64more').click()")
+    livre('Conectar relógio, importar ou registrar')
+    p.evaluate(fecha)
+    p.evaluate("()=>A64.detail('hr1')")
+    preso('atividade com batimentos')
+    p.evaluate(fecha)
+    p.evaluate('()=>A64.detail(__rua)')
+    preso('atividade com o trajeto completo')
+    p.evaluate(fecha)
+    livre('lista, ao fechar a atividade')
+    for k, nome in (("document.querySelector('[data-c84=heat]').click()", 'mapa de calor'), ("document.getElementById('atlas4Export').click()", 'senha da cópia de segurança'), ("atlas4Show('import')", 'senha ao restaurar a cópia')):
+        p.evaluate('()=>{' + k + '}')
+        preso(nome)
+        p.evaluate(fecha)
+        livre(f'app, depois de {nome}')
+    p.evaluate('()=>{LOC112.open()}')
+    p.locator('#lo112 [data-l112=gps]').wait_for()
+    livre('Onde treinar, antes de usar a localização')
+    p.click('#lo112 [data-l112=gps]')
+    until(p, "/em linha reta de você/.test(document.querySelector('.de112')?.textContent)")
+    preso('Onde treinar, com distâncias a partir da pessoa')
+    p.evaluate(fecha)
+    p.evaluate("()=>{const e=document.createElement('button');e.dataset.a70='open';document.body.append(e);e.click();e.remove()}")
+    preso('cinta cardíaca e zonas')
+    p.evaluate(fecha)
+    p.evaluate("()=>mutate(s=>{s.prof84.mods[0].obj='peso'})")
+    p.evaluate("()=>NAV90.go('voce')")
+    p.click('[data-s101="voce.perfil"]')
+    p.click('#prof84 [data-p84=cancel]')
+    preso('perfil com objetivo de emagrecer')
+    p.click('#prof84 [data-p84=edit]')
+    p.select_option('#prof84 [data-p84=obj]', 'cond')
+    livre('formulário do perfil com outro objetivo')
+    p.select_option('#prof84 [data-p84=obj]', 'peso')
+    preso('formulário do perfil com objetivo de emagrecer')
+    p.click('#prof84 [data-p84=cancel]')
+    p.evaluate("()=>{mutate(s=>{s.prof84.mods[0].obj='cond'});NAV90.go('treinos')}")
+    livre('Treinos de novo')
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    livre('gravação sem cinta')
+    p.evaluate('()=>HR69.onHr(148)')
+    until(p, "document.querySelector('#a69hr .hr69')")
+    preso('gravação com batimentos')
+    p.evaluate("()=>{document.getElementById('a64dlg').close()}")
+    livre('app, com a gravação ao fundo')
+    p.evaluate('()=>{__p.length=0;atlasShell.onResume()}')
+    until(p, '__p.at(-1)===false')
+    check(True, 'print: ao voltar ao app, o Android recebe o estado de novo')
+    p.evaluate('()=>{__p.length=0;atlas4Show("import");atlasShell.onResume()}')
+    p.wait_for_timeout(500)
+    check(p.evaluate('!__p.includes(false)'), 'print: voltar ao app em uma tela protegida não libera')
+    check(p.evaluate("""()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const o=document.querySelectorAll;document.querySelectorAll=()=>{throw Error('teste')};PRT116.ver();document.querySelectorAll=o;return PRT116.on()}"""), 'print: erro na verificação mantém o bloqueio')
+    ms = p.evaluate('()=>{const t=performance.now();for(let i=0;i<200;i++)PRT116.sensivel();return (performance.now()-t)/200}')
+    check(ms < 2, f'print: verificação leve ({ms:.2f} ms)')
+    c.close()
+
+    c = b.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': -30.03, 'longitude': -51.2}, permissions=['geolocation'])
+    c.add_init_script("window.__p=[];")
+    p = begin(goto(c, SAUDE))
+    check(p.evaluate('!window.PRT116'), 'print: no navegador e em APK antigo, nada muda')
+    c.close()
+    java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
+    check(java.index('protect(true)') < java.index('new WebView(this)') and java.count('protect(false)') == 1 and '"saude".equals(BuildConfig.PRODUCT)) return;' in java[java.index('void secureScreen'):java.index('protect(false)')], 'print: Android começa bloqueado e só o Saúde.ia libera')
+
+
+def na_rua(b):
+    """Letra grande, tela pequena, uma mão: na gravação os botões ficam à vista; nada sai da tela; o alvo de ritmo é legível."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    c.add_init_script(GPS)
+    p = begin(goto(c, SAUDE))
+    # como o Android com letra grande: aumenta o texto e deixa as outras medidas
+    letra = """z=>{const T=[...document.querySelectorAll('body *')].filter(e=>!(e instanceof SVGElement)&&!e.dataset.z0),F=T.map(e=>parseFloat(getComputedStyle(e).fontSize));T.forEach((e,i)=>{e.dataset.z0=1;e.style.setProperty('font-size',F[i]*z+'px','important')})}"""
+    p.evaluate("()=>mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'},{sp:'ride',obj:'cond',lvl:'ini'}]}})")
+    ruim = {}
+    for t, g in (('inicio', 'hoje'), ('inicio', 'ativ'), ('provas', ''), ('treinos', 'treinar'), ('treinos', 'desafios'), ('voce', 'reg')):
+        p.evaluate('t=>NAV90.go(t)', t)
+        if g:
+            p.click(f'[data-s101="{t}.{g}"]')
+        p.evaluate(letra, 1.3)
+        w = p.evaluate("[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('main button')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().right>innerWidth+1&&!e.closest('.fo101')).map(e=>e.textContent.trim().slice(0,20)).slice(0,3)]")
+        if w[0] > 0 or (t, g) == ('treinos', 'desafios') and w[1]:
+            ruim[t + g] = w
+    check(not ruim, f'rua: com letra 30% maior em 320px, nada alarga a tela {ruim}')
+    p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros',sport:'run',wu:15,rep:10,by:'time',v:60,rest:120,cd:10,pace:'4:30',zone:'3'});WO69.startWo({name:'Tiros',sport:'run',steps:w.steps},'',{});
+      const t0=Date.now()-1500e3;A64.state().t0=t0;for(let i=0;i<500;i++)A64.feed([-29.7+i*8e-5,-53.8,t0+i*3000,50,5]);if(!document.getElementById('a64dlg').open)document.getElementById('a64rec').click()}""")
+    until(p, "document.querySelector('#a64wo .pc70')")
+    vista = "(()=>[...document.querySelectorAll('.a64-ctl button')].every(e=>{const r=e.getBoundingClientRect(),q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>0&&r.bottom<=innerHeight&&r.height>=64&&e.contains(q)&&e.scrollWidth<=e.clientWidth+1}))()"
+    check(p.evaluate(vista), 'rua: Pausar e Concluir à vista sem rolar, em tela de 320x640 com treino')
+    acima = "['.wh69 b','.wh69 span','.pc70'].every(q=>document.querySelector('#a64wo '+q).getBoundingClientRect().bottom<=document.querySelector('.a64-ctl').getBoundingClientRect().top)"
+    check(p.evaluate(acima), 'rua: etapa, tempo que falta e alvo aparecem acima dos botões')
+    lum = "(()=>{const L=s=>{const v=s.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},e=document.querySelector('#a64wo .pc70');return (L(getComputedStyle(e).color)+.05)/(L(getComputedStyle(document.getElementById('a64dlg')).backgroundColor)+.05)})()"
+    r = p.evaluate(lum)
+    check(r >= 7, f'rua: alvo de ritmo com contraste alto na gravação ({r:.1f})')
+    p.evaluate(letra, 1.6)
+    check(p.evaluate(vista), 'rua: os botões continuam inteiros e à vista com letra 60% maior')
+    p.evaluate("()=>{document.getElementById('a64dlg').scrollTop=99999}")
+    check(p.evaluate("(()=>{const e=document.querySelector('#a64body .av69').getBoundingClientRect();return e.bottom<=innerHeight&&e.top>60})()"), 'rua: dá para rolar até o fim, sem os botões por cima do aviso')
+    check(not p.evaluate(AUDIT), 'rua: gravação passa na auditoria')
+    c.close()
 
 
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -63,8 +207,9 @@ def begin(p):
     for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
         cb.check()
     p.get_by_role('button', name='Concordo e quero continuar').click()
-    p.locator('#atlas-overlay button', has_text='Começar').click()
     until(p, "typeof mutate==='function'")
+    if p.locator('#atlas-overlay button', has_text='Começar').is_visible():  # o Saúde.ia não mostra a tela de dicas
+        p.locator('#atlas-overlay button', has_text='Começar').click()
     return p
 
 
@@ -1405,6 +1550,85 @@ def hora_volta(b):
     c.close()
 
 
+def passos(b):
+    """Passos por minuto: o cálculo acerta sinais simulados, a tela mostra, a atividade guarda a média e nada aparece sem leitura."""
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['javac', '-encoding', 'UTF-8', '-d', d, str(ROOT / 'app/src/main/java/br/com/atlasia/shell/CadenceMeter.java'), str(ROOT / 'tests/CadenceMeterTest.java')], check=True, capture_output=True)
+        saida = subprocess.run(['java', '-cp', d, 'br.com.atlasia.shell.CadenceMeterTest'], check=True, capture_output=True, text=True).stdout
+    linhas = [x.split() for x in saida.splitlines()]
+    ruins = [x for x in linhas if abs(int(x[1]) - int(x[2])) > 2]
+    check(len(linhas) == 31 and not ruins, f'passos: {len(linhas)} sinais simulados com erro de até 2 passos por minuto {ruins}')
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__cad=0;Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},cadence:()=>window.__cad});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.CAD115')
+    p.evaluate("()=>A64.startRec('run','')")
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 420000, 200))
+    until(p, 'A64.state().pts.length===200')
+    le = "([v,n])=>{window.__cad=v;for(let i=0;i<n;i++){CAD115.zera();CAD115.le()}A64.draw();return document.getElementById('cad115')?.textContent||''}"
+    check(p.evaluate(le, [0, 3]) == '' and p.evaluate(le, [-1, 3]) == '' and p.evaluate('CAD115.v()') is None, 'passos: parado ou sem sensor, nada aparece')
+    check(p.evaluate(le, [170, 10]) == '170 passos por minuto' and p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320"), 'passos: número aparece na gravação e cabe em 320 px')
+    r = p.evaluate("()=>{const g=A64.curPace,r=A64.state(),t=Date.now();return [CAD115.certo(85,{pts:[],sport:'run'}),CAD115.certo(85,{sport:'run',pts:Array.from({length:40},(_,i)=>[-29.68+i*3/111320,-53.8,t-(40-i)*1000,80,4])}),CAD115.certo(105,{sport:'walk',pts:Array.from({length:40},(_,i)=>[-29.68+i*1.4/111320,-53.8,t-(40-i)*1000,80,4])})]}")
+    check(r == [85, 170, 105], f'passos: um pé só vira dois quando a pessoa está correndo, e a caminhada fica como está {r}')
+    p.evaluate("()=>{A64.pauseRec();window.__n=CAD115.v().n}")
+    p.evaluate(le, [100, 5])
+    check(p.evaluate('CAD115.v().n===window.__n'), 'passos: a pausa não entra na média')
+    p.evaluate('A64.pauseRec()')
+    p.evaluate(le, [180, 10])
+    a = p.evaluate("()=>{const v=CAD115.v(),m=Math.round(v.s/v.n),a=A64.finishRec().a;A64.detail(a.id);return [a.cad,m]}")
+    check(a[0] == a[1] and 170 < a[0] < 180 and str(a[0]) in p.inner_text('#cd115'), f'passos: a atividade guarda e mostra a média {a}')
+    check(p.evaluate("(()=>{try{validate({...state,act64:{...state.act64,acts:[{...state.act64.acts[0],cad:'x'}]}});return false}catch{return true}})()"), 'passos: valor inválido é recusado ao importar')
+    until(p, 'CAD115.v()===null')
+    c.close()
+
+
+def esteira(b):
+    """Esteira sem plano e distância corrigida: recalcula ritmo, parciais e recordes, e desfaz sem perder nada."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.DIST116')
+    p.click('#nav90 .rec90')
+    p.click('#a64dlg [data-c116=est]')
+    until(p, "document.querySelector('.est116')")
+    check(p.evaluate("A64.state().indoor===true&&getComputedStyle(document.querySelector('.est116>.a64-big')).display==='none'&&document.querySelector('#a64dlg').scrollWidth<=320"), 'esteira: grava sem GPS e a tela mostra só o tempo')
+    p.evaluate("()=>{A64.state().t0=Date.now()-1800000;A64.detail(A64.finishRec().a.id)}")
+    p.fill('#de116', 'abc')
+    p.click('#a64dlg [data-c116=salva]')
+    check('como 5,05' in p.inner_text('#a64msg'), 'esteira: distância inválida é explicada')
+    p.fill('#de116', '5,2')
+    p.press('#de116', 'Enter')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(a['dist'] == 5200 and a['est'] is True and a['src'] == 'manual' and 'dfix' not in a and p.locator('#de116').count() == 0, f"esteira: distância informada ao concluir entra na atividade {a['dist']}")
+    # GPS mediu 4,93 km numa prova de 5 km
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-9e6,L=[];for(let i=0;i<=600;i++)L.push([-29.68+i*4930/600*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Prova',src:'gps'}))}""")
+    ache = "state.act64.acts.find(a=>a.name==='Prova')"
+    antes = p.evaluate(ache)
+    check(4900 <= antes['dist'] < 5000 and '5k' not in antes['best'] and len(antes['splits']) == 4, f"distância: antes, sem 5 km e sem recorde ({antes['dist']} m)")
+    p.evaluate(f"A64.detail({ache}.id)")
+    p.click('#a64dlg [data-c116=abre]')
+    p.fill('#di116', '9')
+    p.click('#a64dlg [data-c116=salva]')
+    check('25%' in p.inner_text('#a64msg') and p.evaluate(ache) == antes, 'distância: correção grande demais é recusada e nada muda')
+    p.fill('#di116', '5')
+    check('5:00 /km' in p.inner_text('#dp116'), 'distância: o ritmo novo aparece antes de salvar')
+    p.click('#a64dlg [data-c116=salva]')
+    d = p.evaluate(ache)
+    check(d['dist'] == 5000 and len(d['splits']) == 5 and abs(sum(d['splits']) - d['moving']) <= 5 and abs(d['best']['5k'] - 1500) <= 5 and d['moving'] == antes['moving'], f"distância: 5 parciais e recorde de 5 km, com o mesmo tempo {d['splits']} {d['best']}")
+    check(all(abs(d['best'][k] - v * antes['dist'] / 5000) <= 3 for k, v in antes['best'].items()), 'distância: os outros recordes mudam na mesma proporção')
+    check(p.evaluate("()=>{const v=JSON.parse(JSON.stringify(state));validate(v);v.act64.acts.at(-1).dfix={dist:'x'};try{validate(v);return false}catch{return true}}"), 'distância: backup aceita a correção e recusa valor inválido')
+    # cortar depois de corrigir, desfazer o corte e desfazer a correção
+    p.evaluate(f"CUT110.abre({ache}.id)")
+    p.evaluate("()=>{const e=document.getElementById('ct110j');e.value=Math.round(e.max*.8);e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    p.click('[data-c110=save]')
+    k = p.evaluate(ache)
+    check(3900 < k['dist'] < 4100 and 'dfix' not in k and k['cut']['dfix']['dist'] == antes['dist'], f"distância: o corte parte da distância corrigida ({k['dist']} m)")
+    p.click('[data-c110=undo]')
+    check(p.evaluate(ache) == d, 'distância: desfazer o corte devolve a correção')
+    p.click('[data-c116=undo]')
+    check(p.evaluate(ache) == antes, 'distância: desfazer a correção devolve o registro original inteiro')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -1642,6 +1866,144 @@ def treino_link(b):
     c.close()
 
 
+def semana_link(b):
+    """Semana de treinos em um só link: cabe no WhatsApp, a pessoa vê tudo e escolhe o que salvar."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 700})
+    p.evaluate("""()=>{window.__zap=[];AtlasNative.shareText=(t,w)=>__zap.push([t,w]);mutate(s=>{s.wo69={custom:[{...WO69.buildCustom({name:'Subida <i>forte</i>',sport:'run',wu:15,rep:10,by:'time',v:60,rest:120,cd:10,pace:'4:30',zone:'3'}),id:'sub'}],plan:null}});A64.resetNav();document.querySelector('[data-a69=hub]').click()}""")
+    p.locator('[data-t114=semana]').click()
+    p.locator('[data-t114=confere]').click()
+    check('pelo menos um' in p.inner_text('#a64msg'), 'semana por link: vazia não segue')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'semana por link: montagem acessível e sem rolagem lateral em 320px')
+    p.fill('#ns114', 'Semana 3')
+    p.select_option('#d1141', 'my:sub')
+    p.select_option('#d1143', 'tpl:t800')
+    p.select_option('#d1146', 'tpl:tempo20')
+    p.locator('[data-t114=confere]').click()
+    check(p.locator('.cd114').count() == 3 and 'Terça: Subida <i>forte</i>' in p.inner_text('#a64body') and p.locator('.cd114 i:not(svg *)').count() == 0, 'semana por link: mostra os treinos antes de enviar')
+    p.locator('#a64dlg .a64-back').click()
+    check(p.input_value('#d1141') == 'my:sub' and p.input_value('#ns114') == 'Semana 3', 'semana por link: voltar mantém as escolhas')
+    p.locator('[data-t114=confere]').click()
+    p.locator('[data-t114=whatsem]').click()
+    msg, zap = p.evaluate('__zap[0]')
+    cod = msg.rsplit('#t=', 1)[1]
+    dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    check(zap and '• Terça: Subida' in msg and dados[0] == 2 and dados[1] == 'Semana 3' and [(x[0], x[1], len(x)) for x in dados[2]] == [(1, 'Subida <i>forte</i>', 4), (3, 'Tiros 5 × 800 m', 4), (6, 'Ritmo forte 20 min', 4)], f'semana por link: só nomes, dias, esporte e etapas {dados}')
+    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://rmainardi.github.io/atlas-apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
+    check(tam <= 2000, f'semana por link: sete treinos com nome longo, ritmo e zona cabem no link ({tam} caracteres)')
+    check(p.evaluate("""()=>{const steps=Array.from({length:40},()=>({k:'run',by:'time',v:600,p:[290,310]}));try{TR114.codeSem({name:'x',dias:[0,1,2,3,4,5,6].map(dia=>({dia,name:'x',sport:'run',steps}))});return false}catch(e){return /grande demais/.test(e.message)}}"""), 'semana por link: grande demais é avisada antes de enviar')
+
+    faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+    e, dia = [[4, 0, 600]], lambda n, *r: [n, 'x', 0, [[4, 0, 600]], *r]
+    ruins = [[2, 'x', []], [2, 'x', [dia(1), dia(1)]], [2, 'x', [dia(3), dia(1)]], [2, 'x', [dia(7)]], [2, 'x', [dia(-1)]], [2, 'x', [dia('1')]], [2, 'x', [dia(0, 1)]], [2, 'x', [dia(0), [1, 'x', 0, [[4, 0, 10**9]]]]],
+             [2, '  ', [dia(0)]], [2, 'x', [dia(0)], 1], [2, 'x', {'0': dia(0)}], [2, 'x', [None]], [2, 'x', [[0, 'x', 5, e]]], [2, 'x', [dia(i) for i in range(7)] + [dia(8)]]]
+    r = [p.evaluate('c=>TR114.readSem(c)||TR114.read(c)', faz(x)) for x in ruins]
+    check(not any(r), f'semana por link: recusa {len(ruins)} links adulterados')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([3, 'x', []]) + "'}")
+    until(p, "document.getElementById('a64body').textContent.includes('versão mais nova')")
+    check(True, 'semana por link: link de versão futura pede para atualizar')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+
+    p.evaluate("()=>{location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Semana recebida'")
+    check(p.locator('.cd114 .st69').count() == 3 and p.locator('.av69').count() == 1 and p.evaluate('state.wo69.custom.length===1'), 'semana por link: mostra todas as etapas e não salva nada sozinha')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"), 'semana por link: conferência acessível e sem rolagem lateral em 320px')
+    for x in p.locator('.cd114 input').all():
+        x.uncheck()
+    check(p.locator('[data-t114=salvasem]').is_disabled(), 'semana por link: sem nada marcado, não salva')
+    p.locator('.cd114 input').nth(0).check()
+    p.locator('.cd114 input').nth(2).check()
+    check(p.inner_text('[data-t114=salvasem]') == 'Salvar 2 treinos', 'semana por link: o botão diz quantos serão salvos')
+    p.locator('[data-t114=salvasem]').click()
+    check(p.evaluate("state.wo69.custom.map(x=>x.name)") == ['Subida <i>forte</i>', 'Ter: Subida <i>forte</i>', 'Dom: Ritmo forte 20 min'] and '2 treinos salvos' in p.inner_text('#a64msg'), 'semana por link: salva só os escolhidos, com o dia no nome')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Semana recebida'")
+    check(p.locator('.cd114 input').count() == 1, 'semana por link: abrir de novo não oferece o que já foi salvo')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{while(s.wo69.custom.length<49)s.wo69.custom.push({...s.wo69.custom[0],id:'x'+s.wo69.custom.length})});location.hash='#treino=" + faz([2, 'x', [dia(0), dia(1)]]) + "'}")
+    p.locator('[data-t114=salvasem]').click()
+    check('Só cabe mais 1' in p.inner_text('#a64msg') and p.evaluate('state.wo69.custom.length===49'), 'semana por link: se não couberem todos, avisa e não salva pela metade')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    check(p.inner_text('h1') == 'Semana 3' and p.locator('ol li').count() == 3 and 'Terça: Subida <i>forte</i> (Corrida)' in p.inner_text('ol') and p.locator('#v').is_visible() and cod in p.get_attribute('#a', 'href'), 'página do treino: mostra a semana e abre o app')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página do treino: semana acessível e sem rolagem lateral em 320px')
+    p.evaluate("()=>{location.hash='#t=" + faz(ruins[7]) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(not p.locator('#a').is_visible() and not p.locator('#v').is_visible(), 'página do treino: semana adulterada não abre o app')
+    c.close()
+
+
+def primeiros_minutos(b):
+    """Primeira vez no app: poucas telas até gravar, permissão só ao gravar e um cartão que mostra por onde começar."""
+    pede = GPS.replace("gpsPermission:()=>'granted',gpsRequest:()=>{}", "gpsPermission:()=>window.__ok?'granted':'ask',gpsRequest:()=>{window.__calls.push('pede')},requestNotificationPermission:()=>window.__calls.push('notifica'),hrPermission:()=>'ask',hrRequest:()=>window.__calls.push('cinta')")
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(pede)
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    check('abre logo depois' not in p.inner_text('#atlas-overlay'), 'primeira vez: sem link, os termos não falam de treino recebido')
+    for cb in p.locator('#atlas-overlay input[type=checkbox]').all():
+        cb.check()
+    p.get_by_role('button', name='Concordo e quero continuar').click()
+    until(p, "document.querySelector('#prof84 [data-p84=save]')?.offsetHeight>0")
+    check(p.evaluate("(document.getElementById('atlas-overlay')?.hidden??true)&&!document.querySelector('dialog[open]')"), 'primeira vez: dos termos vai direto para a escolha da modalidade')
+    check(p.locator('#prof84 select:visible').count() == 0 and not p.evaluate(AUDIT), 'primeira vez: nível, objetivo e meta ficam recolhidos')
+    p.click('#prof84 [data-p84=tog][data-sp=run]')
+    p.click('.pf84o summary')
+    p.select_option('#prof84 [data-p84=obj]', 'prova')
+    check(p.locator('#prof84 [data-p84=lvl]').is_visible() and p.input_value('#prof84 [data-p84=lvl]') == 'ini', 'primeira vez: as opções continuam abertas depois de mudar uma, e o nível começa em iniciante')
+    p.click('#prof84 [data-p84=save]')
+    check(p.evaluate("state.prof84.mods[0].obj==='prova'&&state.prof84.mods[0].lvl==='ini'") and p.locator('#ini115').is_visible(), 'primeira vez: o Início mostra por onde começar')
+    check(not p.evaluate(AUDIT) and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#ini115 button')].every(b=>b.offsetHeight>=44)"), 'por onde começar: acessível e cabe em 320px')
+    check(p.locator('#summary').is_hidden() and p.evaluate("()=>{document.querySelector('a.skip').click();return document.activeElement.id}") == 'ini115', 'por onde começar: ocupa o lugar da pista zerada, e o atalho de teclado leva a ele')
+    check(p.evaluate('__calls.length') == 0, 'primeira vez: nenhuma permissão pedida antes da hora')
+    for k, titulo in (('hub', 'Treinos e planos'), ('onde', 'Onde treinar'), ('cola', 'Recebi um treino'), ('hist', 'Importar ou registrar')):
+        p.click(f'[data-n115={k}]')
+        until(p, f"document.querySelector('dialog[open] #a64title')?.textContent==='{titulo}'")
+        p.evaluate("()=>document.getElementById('a64dlg').close()")
+    check(True, 'por onde começar: cada atalho abre a sua tela')
+    p.click('[data-n115=grava]')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    check(p.evaluate('__calls.join()') == 'pede' and p.locator('#a64perm').is_hidden(), 'permissão: a localização só é pedida ao gravar')
+    p.evaluate("()=>{A64.state().t0-=60000;atlasShell.onGpsPermission(false)}")
+    check(p.locator('#a64perm').is_visible() and 'Sem permissão' in p.inner_text('#a64gps') and not p.evaluate(AUDIT), 'permissão: se negar, explica e deixa pedir de novo')
+    p.click('#a64perm')
+    p.evaluate("()=>{window.__ok=true;atlasShell.onGpsPermission(true)}")
+    check(p.evaluate("__calls.join()==='pede,pede,clear,start'&&Date.now()-A64.state().t0<5000&&!A64.state().err") and p.locator('#a64perm').is_hidden(), 'permissão: ao permitir, começa a gravar e o tempo da espera não conta')
+    p.evaluate("()=>{A64.state();document.querySelector('#a64dlg').close()}")
+    check(p.locator('#ini115').count() == 0 or p.evaluate("(INI115.paint(),!document.getElementById('ini115'))"), 'por onde começar: some durante a gravação')
+    c.close()
+
+    c, p = gravar(b)
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'run',obj:'saude',lvl:'ini'}]}})")
+    p.click('[data-n115=fim]')
+    p.reload()
+    until(p, "window.INI115")
+    check(p.locator('#ini115').count() == 0, 'por onde começar: Ocultar vale para sempre')
+    p.evaluate("()=>{localStorage.removeItem('atlas.ini115');render()}")
+    check(p.locator('#ini115').count() == 1, 'por onde começar: sem atividades, aparece')
+    p.evaluate("()=>A64.saveAct({...A64.buildAct(Array.from({length:60},(_,i)=>[-29.68+i*1e-4,-51.13,Date.now()-36e5+i*5000,0,5]),{sport:'run',src:'gps'})})")
+    until(p, "!document.getElementById('ini115')&&document.getElementById('summary').offsetHeight>0")
+    check(True, 'por onde começar: some depois da primeira atividade')
+    c.close()
+
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = goto(c, SAUDE + '#treino=WzEsIlRyZWlubyBkZSB0ZXN0ZSIsMCxbWzQsMCw2MDBdXV0')
+    p.wait_for_selector('#atlas-overlay h1')
+    check('abre logo depois' in p.inner_text('#atlas-overlay'), 'aluno novo: os termos avisam que o treino vem em seguida')
+    begin(p)
+    p.click('[data-t114=salva]')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    check(p.get_attribute('#prof84 [data-sp=run]', 'aria-pressed') == 'true', 'aluno novo: a modalidade do treino já vem marcada')
+    p.click('#prof84 [data-sp=run]')
+    check(p.get_attribute('#prof84 [data-sp=run]', 'aria-pressed') == 'false', 'aluno novo: dá para desmarcar')
+    p.click('#prof84 [data-sp=run]')
+    p.click('#prof84 [data-p84=save]')
+    p.click('[data-n115=meu]')
+    check(p.inner_text('#a64title') == 'Treino de teste', 'aluno novo: o treino recebido é o primeiro atalho')
+    c.close()
+
+
 def locais(b):
     """Onde treinar: a lista vem no app, a localização só é pedida no toque e não sai do aparelho nem fica guardada."""
     sys.path.insert(0, str(ROOT / 'tools/locais'))
@@ -1685,6 +2047,31 @@ def locais(b):
     check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))&&[...document.querySelectorAll('#lo112 button,#lo112 select')].every(e=>e.offsetHeight>=44)"), 'locais: cabe em 320px, com botões de 44px')
     ruins = p.evaluate(AUDIT)
     check(not ruins, f'locais: auditoria de acessibilidade {ruins}')
+    p.evaluate('()=>{window.__abre=[]}')
+    p.click('#lo112 [data-m=f]')
+    until(p, "/academias encontradas/.test(document.getElementById('lo112').textContent)")
+    t = p.inner_text('#lo112')
+    check('costumam ser pagas' in t and 'Overture Maps' in t and p.locator('#lo112 li').count() == 12 and 'Parque Farroupilha' not in t and p.locator('.ch112').count() == 0, 'academias: lista separada, com aviso de que podem ser pagas e a fonte')
+    check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))&&[...document.querySelectorAll('#lo112 button,#lo112 select')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'academias: cabe em 320px e passa na auditoria de acessibilidade')
+    p.click('#lo112 li:first-child button')
+    p.click('#lo112 [data-l112=busca]')
+    u = p.evaluate('__abre')
+    check(len(u) == 2 and '/dir/?api=1&destination=' in u[0] and u[1].endswith('query=academia') and not any('30.037' in x for x in u), f'academias: rota e busca sem a localização da pessoa {u}')
+    ds = p.evaluate("async()=>{const a=await LOC112.academias({lat:-29.999,lon:-51.99});return LOC112.perto({lat:-29.999,lon:-51.99},50,'',a).length}")
+    A = [x for f in (ROOT / 'data/academias').glob('q*.json') for x in json.loads(f.read_text(encoding='utf-8'))]
+    check(ds == sum(C.km(-29.999, -51.99, *x['p']) <= 50 for x in A) > 20, f'academias: perto da divisa entre arquivos, nenhuma fica de fora ({ds})')
+    c.route('**/academias/q*', lambda r: r.abort())
+    p.evaluate("()=>{window.__onde={latitude:-23.55,longitude:-46.63,accuracy:20}}")
+    p.click('#lo112 [data-l112=muda]')
+    p.click('#lo112 [data-l112=gps]')
+    until(p, "/Não foi possível abrir a lista de academias/.test(document.getElementById('a64msg').textContent)")
+    check(p.locator('#lo112 [data-l112=busca]').is_visible(), 'academias: se a lista falhar, avisa e deixa a busca no mapa')
+    c.unroute('**/academias/q*')
+    p.click('#lo112 [data-m=""]')
+    until(p, "document.querySelector('.ch112')")
+    import academias as G
+    g = lambda n, conf=.9, lic='CDLA-Permissive-2.0': G.item({'names': {'primary': n}, 'taxonomy': {'primary': 'gym'}, 'confidence': conf, 'operating_status': None, 'sources': [{'license': lic}], 'addresses': [{'freeform': 'Rua Um, 10, fundos', 'locality': 'Agudo', 'country': 'BR'}], 'bbox': {'xmin': -53, 'xmax': -53, 'ymin': -29, 'ymax': -29}})
+    check(g('Academia Um') == {'n': 'Academia Um', 'p': [-29, -53], 'e': 'Rua Um, 10', 'c': 'Agudo'} and not any((g('Fulana Silva'), g('Personal Trainer Ana'), g('Academia Um', .5), g('Academia Um', .9, 'outra'))), 'academias: pessoas, registros duvidosos e outras licenças ficam de fora')
     p.click('#lo112 [data-l112=muda]')
     p.select_option('#uf112', 'RS')
     p.select_option('#ci112', 'Santa Maria')
@@ -1737,7 +2124,7 @@ def revisao(b):
     until(p, "__f.some(x=>/Vamos começar/.test(x[1]))")
     p.locator('#a64wo [data-a69=skip]').click()
     check(p.evaluate("__f.at(-1)[0]") == 'ja' and p.evaluate("__f.find(x=>/Vamos/.test(x[1]))[0]") == 'fila', 'revisão: a troca de etapa fala na hora, sem esperar outro aviso')
-    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
+    p.evaluate("()=>{const s=document.createElement('style');s.id='g';s.textContent='html body.mr88 .a64-big b:not(#_):not(#_):not(#_):not(#_){font-size:60vw}';document.head.append(s);const e=document.getElementById('a64d');delete e.dataset.n;A64.draw()}")
     check(p.evaluate("parseFloat(document.getElementById('a64d').style.fontSize)>0"), 'revisão: a distância diminui quando a letra do celular não cabe')
     p.evaluate("()=>{document.getElementById('g').remove();__f.length=0;A64.state().wo=null}")
     p.locator('#a64dlg [data-a64=discard]').click()
@@ -1755,7 +2142,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, um_toque, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, revisao, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

@@ -201,18 +201,21 @@ def ultima():
     return max(re.findall(r'<Prefix>release/(\d{4}-\d{2}-\d{2}\.\d+)/</Prefix>', x))
 
 
-def baixar(versao):
+def tabela(versao, tema, tipo, cols, filtro):
+    """Lê do conjunto público só as colunas pedidas, no retângulo do Brasil."""
     import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs
     s3 = fs.S3FileSystem(anonymous=True, region='us-west-2', proxy_options=os.environ.get('HTTPS_PROXY') or None)
     F = pc.field
     caixa = (F('bbox', 'xmin') > BR[0]) & (F('bbox', 'xmax') < BR[2]) & (F('bbox', 'ymin') > BR[1]) & (F('bbox', 'ymax') < BR[3])
+    d = ds.dataset(f'{BUCKET}/release/{versao}/theme={tema}/type={tipo}/', filesystem=s3, format='parquet')
+    return d.to_table(columns=cols, filter=caixa & filtro).to_pylist()
 
-    def tabela(tema, tipo, cols, f):
-        d = ds.dataset(f'{BUCKET}/release/{versao}/theme={tema}/type={tipo}/', filesystem=s3, format='parquet')
-        return d.to_table(columns=cols, filter=caixa & f).to_pylist()
-    a = tabela('base', 'land_use', ['class', 'names', 'source_tags', 'geometry'],
-               F('class').isin(['park', 'track', 'recreation_ground', 'national_park', 'state_park', 'nature_reserve', 'protected']))
-    b = tabela('transportation', 'segment', ['names', 'geometry'], F('class') == 'cycleway')
+
+def baixar(versao):
+    import pyarrow.compute as pc
+    a = tabela(versao, 'base', 'land_use', ['class', 'names', 'source_tags', 'geometry'],
+               pc.field('class').isin(['park', 'track', 'recreation_ground', 'national_park', 'state_park', 'nature_reserve', 'protected']))
+    b = tabela(versao, 'transportation', 'segment', ['names', 'geometry'], pc.field('class') == 'cycleway')
     return a, b
 
 

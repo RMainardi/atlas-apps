@@ -10,7 +10,13 @@ Quem recebe: toca no link › página `treino.html` › **Abrir no Saúde.ia** �
 - etapa: `[tipo, 0 tempo | 1 distância, valor]` ou, com alvo, `[tipo, medida, valor, [ritmo mín, máx] | 0, [zona mín, máx] | 0]`
 - repetição: `[vezes, [etapas]]`, sem repetição dentro de repetição
 
-O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 2 e mantenha a leitura da 1. Não mude a ordem dos tipos.
+## Semana inteira
+
+Treinos e planos › **Montar uma semana para enviar**: um treino por dia, dos prontos ou de Meus treinos. Código: `[2, nome da semana, [[dia, nome, esporte, etapas], ...]]`, com dia de 0 (segunda) a 6 (domingo), em ordem e sem repetir. Quem recebe vê todos os treinos com as etapas e desmarca o que não quer. Ao salvar, o dia entra no nome ("Ter: Tiros"). Um treino inválido recusa o link inteiro.
+
+O link inteiro da semana tem no máximo 2.000 caracteres. Não achei um limite publicado pelo WhatsApp; 2.000 é uma margem de cautela. Sete treinos comuns ficam bem abaixo disso (o teste mede). A beta.59 não conhece a semana e diz que o link está incompleto; a página avisa para atualizar.
+
+O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 3 e mantenha a leitura da 1 e da 2. Não mude a ordem dos tipos.
 
 ## O que chega é conteúdo de fora
 

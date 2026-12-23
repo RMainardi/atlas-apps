@@ -1,7 +1,7 @@
 """Teste em Android emulado (GitHub Actions): instala cada APK, abre, confere que a tela de consentimento aparece,
 que não há travamento, que os dados ficam guardados depois de uma atualização e que a versão publicada atualiza para a nova.
 Roda dentro do android-emulator-runner. Gera capturas e relatório em emulator-out/."""
-import json, os, re, subprocess, sys, time, urllib.request
+import base64, json, os, re, subprocess, sys, time, urllib.request, zlib
 import xml.etree.ElementTree as ET
 
 OUT = 'emulator-out'
@@ -282,6 +282,67 @@ def workout_link():
         report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
 
 
+def picture(name=''):
+    """Cores diferentes no miolo da tela, lidas do print do Android. Tela protegida sai preta (ou o print nem é gerado): 0 ou 1 cor.
+    Com nome, põe no log uma miniatura em cinza (largura, altura, zlib em base64), para conferir sem baixar o relatório."""
+    raw = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, timeout=60).stdout
+    if len(raw) < 16:
+        return 0
+    w, h = int.from_bytes(raw[:4], 'little'), int.from_bytes(raw[4:8], 'little')
+    px = raw[len(raw) - w * h * 4:]
+    if name:
+        small = bytes(px[(y * w + x) * 4 + 1] & 0xF0 for y in range(0, h, 10) for x in range(0, w, 10))
+        print('MINIATURA', name, len(range(0, w, 10)), len(range(0, h, 10)), base64.b64encode(zlib.compress(small, 9)).decode(), flush=True)
+    return len({px[(y * w + x) * 4:(y * w + x) * 4 + 3] for y in range(h // 4, h * 3 // 4, 9) for x in range(w // 4, w * 3 // 4, 9)})
+
+
+def screenshots():
+    """Print liberado no Início e em Evolução; recusado na tela de peso, que também não aparece na prévia dos apps recentes."""
+    pkg = f'{PREFIX}.saude'
+
+    def button(name, tries=3):
+        for _ in range(tries):
+            n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == name), None)  # aria-pressed vira ToggleButton
+            if n is not None:
+                tap(n); time.sleep(2); return True
+            time.sleep(1)
+        print(f'botão {name!r} não encontrado:', [(n.get('class'), label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True)
+        return False
+
+    def recents(name):
+        adb('shell', 'input', 'keyevent', '187'); time.sleep(4)
+        shot(name); c = picture(name)
+        listed = pkg in adb('shell', 'dumpsys', 'activity', 'recents', check=False)
+        launch(pkg); time.sleep(4)
+        return c, listed
+
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    if wait_for('Início', 40) is None:
+        # mostra o motivo antes de abrir de novo: app travado, aviso por cima ou emulador lento
+        print('Início não apareceu em 40 s; app vivo:', alive(pkg), flush=True); shot('saude-7-primeira-abertura')
+        if crashed(pkg):
+            diag(pkg); bad('saude: travou ao abrir o Início'); return
+        diag(pkg); adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    if wait_for('Início', 40) is None:
+        shot('saude-7-sem-inicio'); report.append('AVISO saude: print de tela não testado (o Início não abriu)'); print(report[-1], flush=True); return
+    time.sleep(3)
+    shot('saude-7-print-inicio'); home = picture('inicio'); home_recents, listed = recents('saude-7-recentes-inicio')
+    if not (button('Você') and button('Evolução') and tap_visible(lambda t: t == 'Registrar à mão')) or wait_for('Peso (kg)', 10) is None:
+        shot('saude-7-sem-peso'); print('tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True); report.append('AVISO saude: print de tela não testado (a tela de peso não abriu)'); print(report[-1], flush=True); return
+    shot('saude-7-print-peso'); weight = picture('peso'); weight_recents, _ = recents('saude-7-recentes-peso')
+    again = picture()  # de volta à tela de peso, continua protegida
+    button('Fechar'); time.sleep(2)
+    shot('saude-7-print-depois'); after = picture('depois')
+    info = f'cores: Início {home}, peso {weight}, de volta ao peso {again}, depois de fechar {after}; recentes: Início {home_recents}, peso {weight_recents}'
+    print(info, 'na lista de recentes:', listed, flush=True); report.append('INFO saude: print de tela, ' + info)
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao trocar a proteção de tela'); return
+    if home > 5 and after > 5 and weight <= 1 and again <= 1:
+        ok('saude: print de tela liberado no Início e recusado na tela de peso')
+    else:
+        bad('saude: print de tela fora do esperado (' + info + ')')
+
+
 def version(pkg):
     m = re.search(r'versionName=(\S+)', adb('shell', 'dumpsys', 'package', pkg, check=False))
     return m.group(1) if m else ''
@@ -300,6 +361,12 @@ def one_tap_update():
     if not accept_consent():
         shot('saude-5-consentimento'); report.append('AVISO saude: atualização com um toque não testada (consentimento)'); print(report[-1], flush=True); return
     icon = wait_for('Atualização disponível', 40)
+    if icon is None:  # a consulta ao GitHub pode falhar no emulador: mostra o que há na tela e abre o app de novo, como a pessoa faria
+        print('sem ícone; na tela:', [label(n).strip()[:60] for n in nodes() if label(n).strip()][:15], flush=True)
+        net = adb('shell', 'ping', '-c', '1', '-W', '3', 'github.com', check=False).strip().splitlines()[:2]
+        print('rede do emulador:', net, flush=True)
+        adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+        icon = wait_for('Atualização disponível', 40)
     if icon is None:
         shot('saude-5-sem-icone'); report.append('AVISO saude: atualização com um toque não testada (o ícone não apareceu)'); print(report[-1], flush=True); return
     adb('logcat', '-c', check=False)
@@ -450,6 +517,7 @@ def main():
             if app in ('saude', 'financas'):
                 retention(app)
             if app == 'saude':
+                screenshots()
                 shortcut()
                 workout_link()
                 record_screen_off()
