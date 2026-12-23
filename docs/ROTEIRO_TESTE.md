@@ -23,6 +23,13 @@ Explique que é uma versão de teste e que convém exportar backups.
 
 Receba os retornos pelo e-mail atlas.ecossistema@gmail.com ou pelo WhatsApp. Não peça aos testadores que enviem backups ou dados registrados.
 
+## Leitor de tela (TalkBack) no Saúde.ia
+Ligue em Configurações › Acessibilidade › TalkBack e, sem olhar para a tela:
+1. Em Provas, pule de título em título e salve uma prova. O foco deve continuar no botão da mesma prova.
+2. Grave uma caminhada curta. Distância e ritmo devem ser lidos com o nome e a medida, e não como hora do dia.
+3. Pause e continue. O TalkBack deve dizer "Gravação pausada" e "Gravação retomada".
+4. Conclua com dois toques, sem segurar.
+
 ## Limites conhecidos desta beta
 - Sem sincronização entre aparelhos: para trocar de celular, use exportar e restaurar o backup.
 - Agendamento por voz do autônomo.ia pode não funcionar dentro do app Android.
