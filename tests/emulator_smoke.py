@@ -316,7 +316,7 @@ def screenshots():
         launch(pkg); time.sleep(4)
         return c, listed
 
-    adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    adb('shell', 'am', 'force-stop', pkg); time.sleep(2); launch(pkg)  # sem a pausa, o emulador às vezes perde a abertura e fica na tela inicial
     if wait_for('Início', 40) is None:
         # mostra o motivo antes de abrir de novo: app travado, aviso por cima ou emulador lento
         print('Início não apareceu em 40 s; app vivo:', alive(pkg), flush=True); shot('saude-7-primeira-abertura')
