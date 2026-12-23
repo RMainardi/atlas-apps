@@ -2828,9 +2828,10 @@ def provas_enxuta(b):
     p = begin(goto(c, SAUDE))
     p.locator('#nav90 [data-t90=provas]').click()
     until(p, "document.querySelectorAll('.rc81').length>=5")
-    until(p, "document.getAnimations().every(a=>a.playState!=='running'||a.effect.getComputedTiming().iterations===Infinity)")  # a entrada da tela muda as medidas
-    check(p.evaluate("document.querySelector('.rc81').getBoundingClientRect().top-document.getElementById('run81').getBoundingClientRect().top<=170"), 'provas: só os atalhos e os meses vêm antes da primeira prova')
-    ordem = "['fl90','ry81','rl81','rmore81','rres81','rs81'].map(k=>document.getElementById(k).getBoundingClientRect().top)"
+    # medida do layout (offsetTop): a animação de entrada desloca a lista em até 14 px e não deve contar
+    p.evaluate("()=>{window.topo=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}}")
+    check(p.evaluate("topo(document.querySelector('.rc81'))-topo(document.getElementById('run81'))<=170"), 'provas: só os atalhos e os meses vêm antes da primeira prova')
+    ordem = "['fl90','ry81','rl81','rmore81','rres81','rs81'].map(k=>topo(document.getElementById(k)))"
     check(p.evaluate(ordem) == sorted(p.evaluate(ordem)) and p.locator('#rup81').is_visible(), 'provas: resultados e Atualizar ficam depois da lista')
     check(p.evaluate("[...document.querySelectorAll('.rym81')].every(e=>e.offsetHeight>=44&&e.offsetWidth>=44)&&document.documentElement.scrollWidth<=innerWidth"), 'provas: meses com alvo de 44 px, sem alargar a página')
     p.locator('.rym81:not(:disabled)').last.click()
@@ -2839,12 +2840,12 @@ def provas_enxuta(b):
     p.locator('.rym81[aria-pressed=true]').click()
     check(p.locator('.rym81[aria-pressed=true]').count() == 0, 'provas: tocar de novo no mês mostra todas')
     s = p.locator('.rc81 .rci81>summary').first
-    check('Valor não encontrado' in s.inner_text() and s.bounding_box()['height'] >= 44, 'provas: o valor abre como se inscrever, com alvo de 44 px')
+    check('Valor não encontrado' in s.inner_text() and s.evaluate('e=>e.offsetHeight') >= 44, 'provas: o valor abre como se inscrever, com alvo de 44 px')
     s.click()
     check('Praça central' in p.locator('.rc81 .rci81').first.inner_text(), 'provas: tocar no valor mostra local e inscrição')
     # quem correu há poucos dias vê o próprio resultado antes da lista
     minha = "d=>{mutate(s=>{s.my82=[{id:'m1',nome:'Minha prova',data:d,dist:[5]}]});RUN81.draw()}"
-    antes = "document.getElementById('rres81').getBoundingClientRect().top<document.getElementById('rl81').getBoundingClientRect().top"
+    antes = "topo(document.getElementById('rres81'))<topo(document.getElementById('rl81'))"
     p.evaluate(minha, d(-3))
     check(p.evaluate(antes), 'provas: quem correu há poucos dias vê o próprio resultado antes da lista')
     p.evaluate(minha, d(-40))
