@@ -1,0 +1,49 @@
+name: Atualização pelo botão (Android 16)
+
+# Repete a atualização dentro do app entre duas versões já publicadas. Sem segredos e sem publicar nada.
+on:
+  pull_request:
+    paths:
+      - app/src/main/java/br/com/atlasia/shell/Updat*.java
+      - tests/emulator_update.py
+      - .github/workflows/atualizacao.yml
+  workflow_dispatch:
+    inputs:
+      de:
+        description: 'Versão publicada de partida (ex.: v1.0.0-beta.56)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Habilitar aceleração (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Escolher a versão de partida
+        env:
+          DE: ${{ inputs.de }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Sem escolha, parte da penúltima versão publicada do Saúde.ia.
+          if [ -z "$DE" ]; then
+            DE=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[]|select((.draft or .prerelease|not) and (.tag_name|startswith("v")))]|sort_by(.published_at)|.[-2].tag_name')
+          fi
+          [[ "$DE" =~ ^v[0-9][0-9A-Za-z.-]+$ ]]
+          echo "DE=$DE" >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 tests/emulator_update.py
