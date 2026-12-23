@@ -73,7 +73,14 @@ public class MainActivity extends Activity {
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private TextToSpeech tts;
     private android.media.AudioFocusRequest voiceFocus;
-    private final java.util.concurrent.atomic.AtomicInteger voicePending = new java.util.concurrent.atomic.AtomicInteger();
+    /** Falas entregues à voz do Android e ainda não terminadas, na ordem. Só a linha principal mexe aqui. */
+    private final java.util.LinkedHashMap<String, Voice> voices = new java.util.LinkedHashMap<>();
+    private int voiceSeq;
+
+    private static final class Voice {
+        final String text; final boolean first; final long at;
+        Voice(String text, boolean first, long at) { this.text = text; this.first = first; this.at = at; }
+    }
     private boolean ttsReady;
     private final List<String> ttsQueue = new ArrayList<>();
     private static final long RELOCK_MS = 3 * 60 * 1000L;
@@ -126,6 +133,7 @@ public class MainActivity extends Activity {
             HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
             Scale.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
         }
+        if ("saude".equals(BuildConfig.PRODUCT)) ReminderReceiver.clearUpdated(this);
         if ("saude".equals(BuildConfig.PRODUCT)) Updater.attach(this, (st, pct) -> {
             if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdateState&&atlasShell.onUpdateState(" + org.json.JSONObject.quote(st) + "," + pct + ")", null);
         });
@@ -152,7 +160,10 @@ public class MainActivity extends Activity {
         loaded = true;
         web.setVisibility(View.VISIBLE);
         web.loadUrl(startUrl(getIntent()));
-        if (getIntent() != null) getIntent().removeExtra("atlas.hash"); // atalho usado uma vez só
+        if (getIntent() != null) { // atalho ou link usado uma vez só
+            getIntent().removeExtra("atlas.hash");
+            getIntent().setData(null);
+        }
         shortcuts();
     }
 
@@ -281,7 +292,7 @@ public class MainActivity extends Activity {
     }
 
     /** Fala por cima da música: pede ao Android para baixar o volume dela só enquanto a voz toca. */
-    private void utter(String text) {
+    private void utter(Voice v) {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && am != null) {
             if (voiceFocus == null) {
@@ -290,14 +301,41 @@ public class MainActivity extends Activity {
             }
             am.requestAudioFocus(voiceFocus);
         }
-        voicePending.incrementAndGet();
-        if (tts.speak(text, TextToSpeech.QUEUE_ADD, null, "atlas") != TextToSpeech.SUCCESS) voiceDone();
+        String id = "atlas" + (++voiceSeq);
+        voices.put(id, v);
+        if (tts.speak(v.text, TextToSpeech.QUEUE_ADD, null, id) != TextToSpeech.SUCCESS) voiceDone(id);
     }
 
-    private void voiceDone() {
-        if (voicePending.updateAndGet(n -> Math.max(0, n - 1)) > 0) return;
+    private void voiceDone(String id) {
+        if (voices.remove(id) == null || !voices.isEmpty()) return;
+        voiceRelease();
+    }
+
+    private void voiceRelease() {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && am != null && voiceFocus != null) am.abandonAudioFocusRequest(voiceFocus);
+    }
+
+    /**
+     * Fala na frente das outras: a curva ou a troca de etapa não pode esperar um aviso longo terminar.
+     * Com keep, o aviso interrompido e os que esperavam voltam depois, menos os que já passaram da hora.
+     */
+    private void speakFirstNow(String text, boolean keep) {
+        if (!ttsReady) { speakNow(text); return; }
+        List<Voice> old = new ArrayList<>(voices.values());
+        voices.clear(); // antes do stop: o aviso de fala interrompida não pode encontrar nada aqui
+        tts.stop();
+        long now = android.os.SystemClock.elapsedRealtime();
+        utter(new Voice(text, true, now));
+        if (keep) for (Voice v : old) if (!v.first && now - v.at < 25000) utter(v);
+    }
+
+    /** Silêncio imediato: gravação concluída, descartada ou treino pausado. */
+    private void hushNow() {
+        ttsQueue.clear();
+        voices.clear();
+        if (ttsReady) tts.stop();
+        voiceRelease();
     }
 
     private void speakNow(String text) {
@@ -310,16 +348,16 @@ public class MainActivity extends Activity {
                     tts.setAudioAttributes(voiceAttributes());
                     tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
-                        @Override public void onDone(String id) { voiceDone(); }
-                        @Override public void onError(String id) { voiceDone(); }
+                        @Override public void onDone(String id) { runOnUiThread(() -> voiceDone(id)); }
+                        @Override public void onError(String id) { runOnUiThread(() -> voiceDone(id)); }
                     });
-                    for (String q : ttsQueue) utter(q);
+                    for (String q : ttsQueue) utter(new Voice(q, false, android.os.SystemClock.elapsedRealtime()));
                 }
                 ttsQueue.clear();
             });
             return;
         }
-        if (ttsReady) utter(text);
+        if (ttsReady) utter(new Voice(text, false, android.os.SystemClock.elapsedRealtime()));
         else if (ttsQueue.size() < 10) ttsQueue.add(text);
     }
 
@@ -372,20 +410,32 @@ public class MainActivity extends Activity {
     private String startUrl(Intent intent) {
         int i = PRODUCTS.indexOf(BuildConfig.PRODUCT);
         String url = "https://" + HOST + "/assets/www/" + FILES.get(i < 0 ? 0 : i);
-        String hash = intent == null ? null : intent.getStringExtra("atlas.hash");
-        if (hash != null && hash.matches("^[a-z]{1,20}$")) url += "#" + hash;
+        String hash = hash(intent);
+        if (hash != null) url += "#" + hash;
         return url;
+    }
+
+    /** Tela pedida por um atalho ou treino recebido por link (saudeia://treino/código). O código só passa pelo formato aqui; a página confere o conteúdo e pergunta antes de salvar. */
+    private static String hash(Intent intent) {
+        if (intent == null) return null;
+        String hash = intent.getStringExtra("atlas.hash");
+        if (hash != null && hash.matches("^[a-z]{1,20}$")) return hash;
+        Uri u = intent.getData();
+        if (!"saude".equals(BuildConfig.PRODUCT) || u == null || !u.isHierarchical() || !"saudeia".equals(u.getScheme()) || !"treino".equals(u.getHost())
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
+        String code = u.getLastPathSegment();
+        return code != null && code.matches("^[A-Za-z0-9_-]{10,4000}$") ? "treino=" + code : null;
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String hash = intent.getStringExtra("atlas.hash");
-        if (hash != null && hash.matches("^[a-z]{1,20}$")) {
+        if (hash(intent) != null) {
             setIntent(intent);
             if (web == null || !loaded) return; // ainda na tela de bloqueio: loadApp usa este pedido depois do desbloqueio
             web.evaluateJavascript("window.atlasShell&&atlasShell.flush()", null);
             web.loadUrl(startUrl(intent));
+            intent.setData(null); // link usado uma vez só
         }
     }
 
@@ -545,10 +595,16 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        /** Baixa, confere e instala a versão publicada. O andamento volta por atlasShell.onUpdateState(estado, porcentagem). */
+        /** Baixa e confere a versão publicada; ao receber "pronto", a página chama updateApply. O andamento volta por atlasShell.onUpdateState(estado, porcentagem). */
         @JavascriptInterface
         public void updateInstall(final String version) {
             if ("saude".equals(BuildConfig.PRODUCT)) Updater.start(MainActivity.this, version);
+        }
+
+        /** Instala o que updateInstall baixou, depois que a página conferiu que não há treino em andamento. */
+        @JavascriptInterface
+        public void updateApply() {
+            if ("saude".equals(BuildConfig.PRODUCT)) Updater.apply(MainActivity.this);
         }
 
         /** Abre a tela do Android que libera este app a instalar a própria atualização. */
@@ -690,6 +746,13 @@ public class MainActivity extends Activity {
             ReminderReceiver.schedule(MainActivity.this, json);
         }
 
+        /** Hora de voltar (Saúde.ia): aviso com som mesmo se a página tiver parado. at = 0 cancela. */
+        @JavascriptInterface
+        public void returnAlarm(double at, String title, String body) {
+            if (!gpsAllowedApp()) return;
+            ReminderReceiver.returnAlarm(MainActivity.this, (long) at, title, body);
+        }
+
         @JavascriptInterface
         public void requestNotificationPermission() {
             runOnUiThread(() -> {
@@ -766,6 +829,17 @@ public class MainActivity extends Activity {
         public void speak(final String text) {
             if (!gpsAllowedApp() || text == null || text.length() > 300) return;
             runOnUiThread(() -> speakNow(text));
+        }
+
+        @JavascriptInterface
+        public void speakFirst(final String text, final boolean keep) {
+            if (!gpsAllowedApp() || text == null || text.length() > 300) return;
+            runOnUiThread(() -> speakFirstNow(text, keep));
+        }
+
+        @JavascriptInterface
+        public void hush() {
+            runOnUiThread(() -> hushNow());
         }
 
         @JavascriptInterface

@@ -15,6 +15,7 @@ Funções inspiradas no Strava, sem login, sem servidor e sem internet.
 | Compartilhar | Imagem do trajeto e resumo pelo WhatsApp. O percurso sai sem o começo e o fim (veja abaixo). |
 | Segurança | "Avisar alguém onde estou" pelo WhatsApp. |
 | GPX | Exporta (para Strava, Garmin ou relógios) e importa. A mesma atividade não entra duas vezes. |
+| Histórico do Strava | Traz todas as atividades antigas pelo .zip do Strava, só no aparelho. Ver `HISTORICO_STRAVA.md`. |
 | Sem GPS | Registro manual de distância e tempo. |
 
 ## Novidades do beta.17
@@ -63,3 +64,11 @@ Pendente de teste em aparelho: voz com tela desligada, cinta Bluetooth real (And
 
 - Aparece no Início a partir de 10 atividades ou registros, se não houver cópia nos últimos 30 dias e houver pelo menos 5 novidades desde a última. "Depois" silencia por 30 dias.
 - "Fazer agora" abre direto a senha. A data só é marcada quando o Android confirma que o arquivo foi salvo.
+
+## Hora de voltar
+
+- Ao começar ou durante a gravação, a pessoa escolhe daqui a quanto tempo pretende voltar. Vem desligado.
+- Se passar da hora, o celular vibra e fala na hora, 5 e 10 minutos depois. A tela mostra a mensagem pronta para o WhatsApp, "Mais 15 minutos" e "Estou bem, desligar".
+- **Nada sai sozinho.** A mensagem, com a última localização, só vai se a própria pessoa enviar. A tela diz que não é serviço de socorro e lembra do 190 e do 192.
+- No Android, uma notificação com som reforça o aviso mesmo se a página parar. Ela usa alarme inexato (sem permissão nova) e pode atrasar alguns minutos.
+- Concluir ou descartar a gravação desliga o alarme. Desligar o celular também: o alarme não volta depois de reiniciar.

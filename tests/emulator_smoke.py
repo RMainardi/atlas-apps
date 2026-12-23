@@ -262,6 +262,70 @@ def shortcut():
         report.append(f'AVISO saude: atalho não confirmado (registrado: {listed}; abriu: {opened})'); print(report[-1], flush=True)
 
 
+def workout_link():
+    """Treino recebido por link (saudeia://treino/código): mostra para conferir, sem salvar. Se o emulador não colaborar, avisa e não reprova a versão."""
+    pkg = f'{PREFIX}.saude'
+    code = 'WzEsIlRyZWlubyBkZSB0ZXN0ZSIsMCxbWzQsMCw2MDBdXV0'  # [1,"Treino de teste",0,[[4,0,600]]]
+    adb('shell', 'am', 'force-stop', pkg)
+    opened = False
+    for _ in range(2):
+        adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-c', 'android.intent.category.BROWSABLE', '-d', f'saudeia://treino/{code}', '-p', pkg, check=False)
+        opened = wait_for('Salvar em Meus treinos', 30) is not None
+        if opened:
+            break
+    shot('saude-4-treino-por-link')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao abrir um treino por link'); return
+    if opened:
+        ok('saude: link de treino abre o app e mostra o treino para conferir')
+    else:
+        report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
+
+
+def version(pkg):
+    m = re.search(r'versionName=(\S+)', adb('shell', 'dumpsys', 'package', pkg, check=False))
+    return m.group(1) if m else ''
+
+
+def one_tap_update():
+    """Um toque no ícone: o app com número antigo baixa a versão publicada, confere e instala sem abrir a janela do Android."""
+    pkg, old = f'{PREFIX}.saude', 'dist-teste/atlas-saude-antigo.apk'
+    if not os.path.exists(old):
+        report.append('AVISO saude: sem o APK antigo para testar a atualização com um toque'); return
+    adb('uninstall', pkg, check=False)
+    adb('install', '-g', old, timeout=240)
+    adb('shell', 'appops', 'set', pkg, 'REQUEST_INSTALL_PACKAGES', 'allow')  # a liberação que a pessoa faz uma vez
+    before = version(pkg)
+    launch(pkg)
+    if not accept_consent():
+        shot('saude-5-consentimento'); report.append('AVISO saude: atualização com um toque não testada (consentimento)'); print(report[-1], flush=True); return
+    icon = wait_for('Atualização disponível', 40)
+    if icon is None:
+        shot('saude-5-sem-icone'); report.append('AVISO saude: atualização com um toque não testada (o ícone não apareceu)'); print(report[-1], flush=True); return
+    adb('logcat', '-c', check=False)
+    tap(icon)
+    shot('saude-5-um-toque')
+    end, dialog = time.time() + 150, False
+    while time.time() < end and version(pkg) == before:
+        dialog = dialog or 'packageinstaller' in adb('shell', 'dumpsys', 'activity', 'activities', check=False).split('topResumedActivity', 1)[-1][:200]
+        time.sleep(2)
+    now = version(pkg)
+    shot('saude-6-depois-do-toque')
+    if now == before:
+        print(adb('logcat', '-d', '-t', '400', check=False)[-6000:], flush=True)
+        bad(f'saude: um toque no ícone não atualizou (continua {before}; janela do Android: {dialog})'); return
+    if dialog:
+        bad(f'saude: a atualização com um toque abriu a janela do Android ({before} → {now})')
+    else:
+        ok(f'saude: um toque no ícone atualizou de {before} para {now} sem a janela do Android')
+    time.sleep(8)
+    top = adb('shell', 'dumpsys', 'activity', 'activities', check=False).split('topResumedActivity', 1)[-1][:200]
+    note = 'Saúde.ia atualizado' in adb('shell', 'dumpsys', 'notification', '--noredact', check=False)
+    print(f'depois de atualizar: reabriu sozinho: {pkg in top}; aviso para abrir: {note}', flush=True)
+    report.append(f'INFO saude: depois de atualizar, reabriu sozinho: {pkg in top}; aviso para abrir: {note}')
+    adb('uninstall', pkg, check=False)
+
+
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
     pkg = f'{PREFIX}.saude'
@@ -387,7 +451,9 @@ def main():
                 retention(app)
             if app == 'saude':
                 shortcut()
+                workout_link()
                 record_screen_off()
+                one_tap_update()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')
         finally:

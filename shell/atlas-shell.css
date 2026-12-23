@@ -98,7 +98,7 @@ html body main #filters label{font-size:13px;color:#5b6670;margin-top:6px}
 .atlas-tbtn{display:flex;align-items:center;gap:10px;text-align:left;min-height:64px;padding:10px 12px;border:0!important;border-radius:18px!important;background:#fff;box-shadow:var(--atlas-shadow,0 1px 3px rgba(0,0,0,.08));color:inherit;font-weight:600;font-size:14px;line-height:1.25;cursor:pointer;margin:0}
 .atlas-tbtn:active{transform:scale(.98)}
 .atlas-tico{flex:0 0 36px;height:36px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent,var(--atlas-brand)) 12%,#fff);font-size:18px}
-.atlas-tname{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.atlas-tname{overflow:hidden;min-width:0;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:8 3 3;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
 .atlas-tmore{display:none}.atlas-tgrid.atlas-tshow .atlas-tmore{display:flex}
 .atlas-tall{display:block;margin:12px auto 0;border:0!important;background:transparent!important;color:var(--accent,var(--atlas-brand))!important;font-weight:600;min-height:44px;padding:0 16px}
 #atlas-sheet{position:fixed;inset:0;z-index:2147481000;background:rgba(15,20,28,.42);display:flex;align-items:flex-end;justify-content:center;animation:atlasFade .15s ease}

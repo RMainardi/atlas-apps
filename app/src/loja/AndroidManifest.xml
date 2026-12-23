@@ -2,6 +2,7 @@
 <!-- Pacote da Play Store (gradlew -Ploja): a loja não permite que o app instale a própria atualização. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
     <application>
         <receiver android:name="br.com.atlasia.shell.UpdateReceiver" tools:node="remove" />
     </application>

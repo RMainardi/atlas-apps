@@ -61,6 +61,7 @@ jobs:
           python tests/test_corridas.py
           python tests/test_a11y.py
           python tests/test_regressoes.py
+          python tests/test_strava.py
 
       - name: Preparar chave de assinatura
         env:
@@ -98,7 +99,7 @@ jobs:
           # O APK do site instala a própria atualização; o pacote da Play Store não pode ter essa permissão.
           "$BT/aapt2" dump permissions dist/atlas-saude.apk | grep -q REQUEST_INSTALL_PACKAGES
           if "$BT/aapt2" dump permissions dist/atlas-hub.apk | grep -q REQUEST_INSTALL_PACKAGES; then exit 1; fi
-          if unzip -p app/build/outputs/bundle/saudeRelease/*.aab base/manifest/AndroidManifest.xml | grep -aq REQUEST_INSTALL_PACKAGES; then
+          if unzip -p app/build/outputs/bundle/saudeRelease/*.aab base/manifest/AndroidManifest.xml | grep -aqE 'REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION'; then
             echo "::error::O pacote da Play Store saiu com a permissão de instalar aplicativos."
             exit 1
           fi
@@ -110,7 +111,31 @@ jobs:
           test "$(ls dist-aab/*.aab | wc -l)" -eq 10
           (cd dist-aab && sha256sum *.aab > SHA256SUMS.txt)
           (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          rm -f "$RUNNER_TEMP/atlas.jks"
+
+      # Mesmo código com número de versão antigo: no emulador, ele se atualiza com um toque para a versão publicada. Nunca é publicado.
+      - name: Compilar o Saúde.ia antigo para testar a atualização
+        env:
+          ATLAS_KEYSTORE_PASSWORD: ${{ secrets.ATLAS_KEYSTORE_PASSWORD }}
+          ATLAS_KEY_ALIAS: ${{ secrets.ATLAS_KEY_ALIAS }}
+          ATLAS_KEY_PASSWORD: ${{ secrets.ATLAS_KEY_PASSWORD }}
+        run: |
+          git worktree add "$RUNNER_TEMP/antigo" HEAD
+          cd "$RUNNER_TEMP/antigo"
+          jq '.versionName="1.0.0-beta.1"' atlas.config.json > c.json && mv c.json atlas.config.json
+          python tools/build_web.py --repo "$GITHUB_REPOSITORY"
+          GITHUB_RUN_NUMBER=0 ./gradlew --no-daemon assembleSaudeRelease
+          mkdir -p "$GITHUB_WORKSPACE/dist-teste"
+          cp app/build/outputs/apk/saude/release/*.apk "$GITHUB_WORKSPACE/dist-teste/atlas-saude-antigo.apk"
+
+      - name: Apagar a chave de assinatura
+        if: always()
+        run: rm -f "$RUNNER_TEMP/atlas.jks"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: atlas-teste-atualizacao
+          path: dist-teste/
+          retention-days: 7
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -139,6 +164,10 @@ jobs:
         with:
           name: atlas-apks
           path: dist/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: atlas-teste-atualizacao
+          path: dist-teste/
       - name: Habilitar aceleração (KVM)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

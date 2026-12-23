@@ -10,7 +10,7 @@
 | Você | perfil, mês a mês, mapa de calor, registros, peso, dados e backup |
 
 - As seções não mudaram de lugar no documento: cada aba só mostra as suas. Uma seção nova sem aba aparece em "Você".
-- Sem perfil escolhido, o app aparece inteiro, como antes. Quem não tem Corrida no perfil não vê a aba Provas.
+- Sem perfil escolhido, o app aparece inteiro, como antes. A aba Provas aparece para quem tem Corrida, Caminhada ou Trilha no perfil; a modalidade escolhida no topo não a esconde.
 - O botão voltar do Android leva ao Início antes de fechar o app.
 - Links internos (`scrollIntoView`) abrem a aba da seção de destino.
 
