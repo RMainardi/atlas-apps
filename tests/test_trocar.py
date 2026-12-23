@@ -1,6 +1,7 @@
 # C78 — guia “Trocar de celular”: aparece no menu e aciona o backup protegido do app.
 import os,subprocess,sys,time
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 CH=os.environ.get('ATLAS_CHROMIUM') or None;PORT=8777;ok=0;B=f'http://127.0.0.1:{PORT}/site/web/'
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',os.path.join(os.path.dirname(__file__),'..')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:

@@ -2,6 +2,7 @@
 import json, subprocess, time, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent;CFG=json.loads((ROOT/'atlas.config.json').read_text())
 import os
 CHROME=os.environ.get('ATLAS_CHROMIUM') or None;PORT=8771;B=f'http://127.0.0.1:{PORT}/'
@@ -9,6 +10,9 @@ ok=0;errors=[]
 def check(c,l):
  global ok
  assert c,l;ok+=1;print('OK',l)
+def parte(p,aba,sub):
+ # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 def open_app(b,file):
  c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();p.on('pageerror',lambda e:errors.append(file+': '+str(e)));p.set_default_timeout(10000);p.goto(B+'site/web/'+file)
@@ -27,7 +31,7 @@ try:
   b=pw.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
   for prod in [x for x in CFG['products'] if x['id'] not in ('hub','autonomo')]:
    c,p=open_app(b,prod['file']);i=prod['id']
-   n=p.locator('#atlas-tools .atlas-tbtn').count();vis=p.locator('#atlas-tools .atlas-tbtn:visible').count()
+   parte(p,'treinos','ferr');n=p.locator('#atlas-tools .atlas-tbtn:not(.pf84off)').count();vis=p.locator('#atlas-tools .atlas-tbtn:visible').count()
    check(n>=4 and vis==min(6,n),f'{i}: ferramentas em grade, até 6 visíveis ({n} no total)')
    check(p.locator('#atlas-tools>details:visible').count()==0,f'{i}: painéis antigos fora da página principal')
    if n>6:p.click('.atlas-tall');check(p.locator('#atlas-tools .atlas-tbtn:visible').count()==n,f'{i}: ver todas as ferramentas')
@@ -35,7 +39,7 @@ try:
    check(p.locator('#atlas-sheet').is_visible() and p.inner_text('#atlas-sheet-h')==p.evaluate("document.querySelector('#atlas-sheet-body>details>summary').textContent.trim()"),f'{i}: ferramenta abre em folha ({name})')
    check(p.evaluate("document.querySelector('#atlas-sheet-body>details').open"),f'{i}: conteúdo da ferramenta aberto na folha')
    p.keyboard.press('Escape');check(p.locator('#atlas-sheet').is_hidden() and p.evaluate("!!document.querySelector('#atlas-tools>details')&&!document.querySelector('#atlas-sheet-body>details')"),f'{i}: fechar devolve a ferramenta ao lugar')
-   check(p.locator('#atlas-empty').is_visible() and p.locator('#filters').is_hidden(),f'{i}: lista vazia mostra convite e esconde filtros')
+   parte(p,'voce','reg');check(p.locator('#atlas-empty').is_visible() and p.locator('#filters').is_hidden(),f'{i}: lista vazia mostra convite e esconde filtros')
    check(p.locator('main>p.notice:visible').count()==0 and 'versão beta' in p.inner_text('body>footer'),f'{i}: aviso movido para o rodapé')
    p.locator('#atlas-empty .atlas-empty-b').click();check(p.evaluate("$('dialog')?.open===true||document.querySelector('dialog[open]')!==null"),f'{i}: botão do convite abre o cadastro')
    p.keyboard.press('Escape')
@@ -44,9 +48,11 @@ try:
    check(p.locator('#atlas-empty').is_hidden() and p.locator('#query').is_visible() and p.locator('#filterCategory').is_hidden(),f'{i}: com registros, busca visível e filtros recolhidos')
    p.click('.atlas-ftoggle');check(p.locator('#filterCategory').is_visible(),f'{i}: botão Filtros mostra as opções')
    p.evaluate('scrollTo(0,document.body.scrollHeight)');p.wait_for_timeout(250)
-   check(p.locator('#atlas-fab').is_visible(),f'{i}: botão flutuante aparece ao rolar')
-   p.click('#atlas-fab');check(p.evaluate("document.querySelector('dialog[open]')!==null"),f'{i}: botão flutuante abre o cadastro');p.keyboard.press('Escape')
-   p.evaluate('scrollTo(0,0)');p.wait_for_timeout(250);check(p.locator('#atlas-fab').is_hidden(),f'{i}: botão flutuante some no topo')
+   if i=='saude':check(p.locator('#atlas-fab').is_hidden() and p.locator('#nav90 .rec90').is_visible() and p.locator('#nav90 button:visible').count()==5,f'{i}: a barra de baixo fica fixa ao rolar, no lugar do botão flutuante')
+   else:
+    check(p.locator('#atlas-fab').is_visible(),f'{i}: botão flutuante aparece ao rolar')
+    p.click('#atlas-fab');check(p.evaluate("document.querySelector('dialog[open]')!==null"),f'{i}: botão flutuante abre o cadastro');p.keyboard.press('Escape')
+    p.evaluate('scrollTo(0,0)');p.wait_for_timeout(250);check(p.locator('#atlas-fab').is_hidden(),f'{i}: botão flutuante some no topo')
    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'{i}: sem rolagem lateral')
    cards=p.evaluate("[...document.querySelectorAll('#rows>article')].map(a=>a.classList.contains('atlas-rc'))")
    check(cards and all(cards),f'{i}: cartões no novo formato')

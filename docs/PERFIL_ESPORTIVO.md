@@ -32,3 +32,14 @@ Ao entrar, a pessoa escolhe a modalidade, o objetivo e o nível. O app mostra s�
 - **Volume de corredores por nível:** intermediários treinam de 20 a 40 km por semana, avançados passam de 50 a 60 km, e o aumento deve ser de no máximo 10% por semana. Fonte: Correio Braziliense. Também: TrainingPeaks (intermediário com mais de 2 anos de treino, avançado com mais de 4) e Netshoes (3 treinos por semana para iniciantes; 4 a 5 para intermediários).
 
 O nível é declarado pela própria pessoa. O app não verifica contratos nem resultados.
+
+## Modalidades arquivadas (beta.50)
+- Em Você › perfil › Alterar › "Arquivar o que não pratico". A modalidade sai das listas e das telas; os registros continuam guardados e voltam ao desarquivar.
+- Campo `arq84` no backup. Uma modalidade arquivada não pode estar no perfil, e sempre fica pelo menos uma em uso.
+- Vôlei e vôlei de praia entraram nesta versão, com cronômetro, objetivos e leitura do relógio.
+
+## Telas, cores e abertura (beta.50)
+- **Barra de baixo** desde a primeira abertura. Início, Treinos e Você se dividem em partes com ícone (`SG101`); um atalho que leva a um bloco abre a aba e a parte certas.
+- **Só o que é da modalidade:** `MOD84.show(sp)` decide provas, força, desafios, medalhas, calculadora, mapa de calor e ferramentas. Com mais de uma modalidade, há um seletor no topo. Cada esporte tem um cartão em Treinos › Treinar.
+- **Aparência:** 12 fundos, 11 cores, 5 cenários. `R89.pal()` calcula todas as cores e corrige o contraste até 4,5:1. Não usar azul fixo no CSS: usar `--accent`, `--mr-link`, `--mr-tint`, `--mr-ink` e `--mr-sinal`.
+- **Abertura:** largada, volta com rastro de raio e vitória, até 5 segundos; um toque pula. Não aparece com movimento reduzido nem durante uma gravação.

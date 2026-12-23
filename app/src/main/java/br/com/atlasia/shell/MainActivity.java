@@ -485,6 +485,39 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /** Saúde.ia instalado pelo site: pergunta ao GitHub qual é o APK publicado, lendo só o endereço de redirecionamento.
+         *  Nenhum dado do app é enviado. Devolve por atlasShell.onUpdate a versão, "loja" ou null (sem resposta). */
+        @JavascriptInterface
+        public void updateCheck() {
+            if (!"saude".equals(BuildConfig.PRODUCT)) return;
+            new Thread(() -> {
+                String out = null;
+                java.net.HttpURLConnection c = null;
+                try {
+                    if ("com.android.vending".equals(getPackageManager().getInstallerPackageName(getPackageName()))) {
+                        out = "loja";
+                    } else {
+                        c = (java.net.HttpURLConnection) new java.net.URL("https://github.com/RMainardi/atlas-apps/releases/latest/download/atlas-saude.apk").openConnection();
+                        c.setInstanceFollowRedirects(false);
+                        c.setRequestMethod("HEAD");
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(15000);
+                        c.getResponseCode();
+                        String to = c.getHeaderField("Location");
+                        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https://github\\.com/RMainardi/atlas-apps/releases/download/v([0-9][0-9A-Za-z.\\-]{1,30})/atlas-saude\\.apk$").matcher(to == null ? "" : to);
+                        if (m.find()) out = m.group(1);
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+                final String res = out;
+                runOnUiThread(() -> {
+                    if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdate&&atlasShell.onUpdate(" + (res == null ? "null" : org.json.JSONObject.quote(res)) + ")", null);
+                });
+            }).start();
+        }
+
         /** Saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
          *  com identificação, coordenadas com 2 casas (≈1 km) e uma única chamada; o resultado volta por atlasShell.onWeather. */
         @JavascriptInterface

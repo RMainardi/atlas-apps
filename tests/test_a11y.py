@@ -3,12 +3,16 @@
 import json,os,subprocess,sys,time,collections
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent;CFG=json.loads((ROOT/'atlas.config.json').read_text());AUD=(ROOT/'tests/a11y_audit.js').read_text()
 CHROME=os.environ.get('ATLAS_CHROMIUM') or None
 ok=0;problems=[]
 def check(c,l):
  global ok
  assert c,l;ok+=1;print('OK',l)
+def parte(p,aba,sub):
+ # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server','8775','-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
  with sync_playwright() as pw:
@@ -28,10 +32,12 @@ try:
     time.sleep(.3)
     r=p.evaluate(AUD)
     if prod['id'] not in ('hub','autonomo'):
-     p.evaluate("mutate(s=>{const d=[-2,0,1,5];for(let i=0;i<4;i++){let r={id:'a'+i,status:i==3?'done':'pending'};for(const [k,l,t,a] of C.fields)r[k]=t==='money'?1990*(i+1):t==='number'?(a||1):t==='date'?shift(today(),d[i]):t==='select'?a[i%a.length]:'Registro '+i;if(C.kind==='study'){r.due=today();r.interval=0}s.rows.push(r)}})");p.click('#all');time.sleep(.2)
+     if prod['id']=='saude':
+      for k in ['inicio.ativ','treinos.treinar','treinos.forca','treinos.desafios','voce.perfil','voce.evol']:parte(p,*k.split('.'));time.sleep(.5);r+=[[q,f'[{k}] '+v] for q,v in p.evaluate(AUD)]
+     parte(p,'voce','reg');p.evaluate("mutate(s=>{const d=[-2,0,1,5];for(let i=0;i<4;i++){let r={id:'a'+i,status:i==3?'done':'pending'};for(const [k,l,t,a] of C.fields)r[k]=t==='money'?1990*(i+1):t==='number'?(a||1):t==='date'?shift(today(),d[i]):t==='select'?a[i%a.length]:'Registro '+i;if(C.kind==='study'){r.due=today();r.interval=0}s.rows.push(r)}})");p.click('#all');time.sleep(.2)
      r+=[[k,'[com dados] '+v] for k,v in p.evaluate(AUD)]
-     p.locator('#atlas-tools .atlas-tbtn').first.click();time.sleep(.2);r+=[[k,'[folha] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
-     p.click('#create');time.sleep(.2);r+=[[k,'[formulário] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
+     parte(p,'treinos','ferr');p.locator('#atlas-tools .atlas-tbtn').first.click();time.sleep(.2);r+=[[k,'[folha] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
+     parte(p,'voce','reg');p.click('#create');time.sleep(.2);r+=[[k,'[formulário] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
      p.locator('#rows .atlas-dots').first.click();time.sleep(.1);r+=[[k,'[ações] '+v] for k,v in p.evaluate(AUD)];p.keyboard.press('Escape')
     r=list(dict.fromkeys(tuple(x) for x in r));cnt=collections.Counter(x[0] for x in r)
     check(not r,('escuro ' if dark else 'claro ')+prod['id']+': sem problemas de acessibilidade '+json.dumps(r[:5],ensure_ascii=False))

@@ -4,6 +4,7 @@ import functools,http.server,threading,json,re,os,time
 from pathlib import Path
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent
 CFG=json.loads((ROOT/'atlas.config.json').read_text())
 INFO=json.loads((ROOT/'build-web/build-info.json').read_text())

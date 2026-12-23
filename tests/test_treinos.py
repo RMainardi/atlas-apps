@@ -2,6 +2,7 @@
 import os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent
 CHROME=os.environ.get('ATLAS_CHROMIUM') or None;PORT=8775;B=f'http://127.0.0.1:{PORT}/'
 ok=0;errors=[]
@@ -20,6 +21,9 @@ window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
  hrPermission:()=>'granted',hrRequest:()=>{},hrState:()=>JSON.stringify({state:'idle',on:true}),hrScan:()=>{__calls.push('scan');setTimeout(()=>atlasShell.onHrDevice({id:'00:11:22:33:44:55',name:'TICKR'}),20);return true},hrStopScan:()=>{},
  hrConnect:id=>{__calls.push('connect');setTimeout(()=>atlasShell.onHrState('connected'),20);return true},hrDisconnect:()=>__calls.push('disc')};
  window.__fix=(n)=>{const last=pts[pts.length-1]||[-29.68,-53.80,Date.now()-1000];for(let i=0;i<n;i++){const q=pts[pts.length-1]||last;pts.push([q[0]+8/111320,q[1],q[2]+2000,60,4])}atlasShell.onGpsFix&&atlasShell.onGpsFix()};})();"""
+def parte(p,aba,sub):
+ # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
  with sync_playwright() as pw:
@@ -35,9 +39,9 @@ try:
    if bt.count() and bt.is_visible():bt.click();break
    if p.evaluate("!!document.getElementById('a69strip')"):break
    time.sleep(.1)
-  check(p.locator('#a69strip').is_visible(),'atalho Treinos e planos no app instalado')
+  parte(p,'treinos','treinar');check(p.locator('#a69strip').is_visible(),'atalho Treinos e planos no app instalado')
   # cinta
-  p.click('#a64rec');p.click('[data-a70="open"]');p.click('[data-a70="scan"]');wait_js(p,"!!document.querySelector('#hrl69 [data-a70=pair]')")
+  p.click('#nav90 .rec90');p.click('[data-a70="open"]');p.click('[data-a70="scan"]');wait_js(p,"!!document.querySelector('#hrl69 [data-a70=pair]')")
   p.click('#hrl69 [data-a70="pair"]');wait_js(p,"document.getElementById('hrs69').textContent.includes('Conectada')");check(True,'cinta pareada pela ponte nativa')
   p.evaluate("document.getElementById('a64dlg').close()")
   # treino 4x400

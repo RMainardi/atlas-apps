@@ -3,6 +3,7 @@
 import json, os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent;CFG=json.loads((ROOT/'atlas.config.json').read_text())
 CHROME=os.environ.get('ATLAS_CHROMIUM') or None;PORT=8772;B=f'http://127.0.0.1:{PORT}/'
 ok=0;errors=[]
@@ -25,6 +26,9 @@ def open_app(b,file,dark=False):
  wait_ready(p);return c,p
 def reload(p):
  p.evaluate('atlasShell.flush&&atlasShell.flush()');time.sleep(.4);p.reload();wait_ready(p)
+def parte(p,aba,sub):
+ # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
  with sync_playwright() as pw:
@@ -33,14 +37,14 @@ try:
   for prod in apps:
    i=prod['id'];c,p=open_app(b,prod['file'])
    check(p.locator('#atlas-greet').is_visible() and p.inner_text('#atlas-greet').split('!')[0] in ('Bom dia','Boa tarde','Boa noite'),f'{i}: R8 saudação com resumo do dia')
-   p.evaluate(SEED+'(12)');p.click('#all');p.wait_for_timeout(100)
+   parte(p,'voce','reg');p.evaluate(SEED+'(12)');p.click('#all');p.wait_for_timeout(100)
    kind=p.evaluate('C.kind')
    if kind!='study' and p.evaluate("C.fields.some(f=>f[2]==='date')"):
     hs=p.locator('#rows>.atlas-group').all_inner_texts();check(len(hs)>=2 and all('·' in h for h in hs),f'{i}: R1 lista agrupada por período ({", ".join(h.split(" ·")[0] for h in hs[:4])})')
    check(p.locator('#atlas-bk').is_visible(),f'{i}: R7 lembrete de cópia de segurança com 12 registros')
    p.locator('#atlas-bk .atlas-bk-no').click();check(p.locator('#atlas-bk').count()==0,f'{i}: R7 “Depois” esconde o lembrete')
    reload(p);check(p.locator('#atlas-bk').count()==0,f'{i}: R7 lembrete adiado continua escondido')
-   p.click('#all')
+   parte(p,'voce','reg');p.click('#all')
    # R4 busca
    p.fill('#query','Item 03');p.wait_for_timeout(150)
    check(p.locator('#rows mark.atlas-mark').count()>=1 and 'resultado' in p.inner_text('#atlas-qcount'),f'{i}: R4 busca realça o termo e mostra a contagem')
@@ -77,7 +81,7 @@ try:
   # R9 modo escuro
   for prod in CFG['products']:
    c,p=open_app(b,prod['file'],True)
-   if prod['id'] not in ('hub','autonomo'):p.evaluate(SEED+'(6)');p.click('#all')
+   if prod['id'] not in ('hub','autonomo'):parte(p,'voce','reg');p.evaluate(SEED+'(6)');p.click('#all')
    bg=p.evaluate("(()=>{const e=document.querySelector('.atlas-tbtn,.atlas-happ');return e?getComputedStyle(e).backgroundColor:''})()")
    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and bg not in ('rgb(255, 255, 255)',),f"{prod['id']}: R9 modo escuro sem elementos brancos estourados")
    c.close()

@@ -2,6 +2,7 @@
 import json, os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent
 CHROME=os.environ.get('ATLAS_CHROMIUM') or None;PORT=8773;B=f'http://127.0.0.1:{PORT}/'
 ok=0;errors=[]

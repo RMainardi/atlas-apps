@@ -169,10 +169,19 @@ def find_scrolling(text, swipes=10):
     return False
 
 
+def open_records():
+    """A partir da beta.50 os registros ficam em Você › Registros. Em versões antigas os botões não existem e nada acontece."""
+    for name in ('Você', 'Registros'):
+        n = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip() == name), None)
+        if n is not None:
+            tap(n); time.sleep(2)
+
+
 def seed_record(title):
     """Cria um registro fictício pela tela, como um usuário faria. Devolve True se ele aparece na lista."""
     if not accept_consent():
         return False
+    open_records()
     btn = wait_for('Registrar atividade', 15)
     if btn is None:
         return False
@@ -218,7 +227,8 @@ def tap_visible(match, tries=9):
         for n in nodes():
             if n.get('class') == 'android.widget.Button' and match(label(n).strip()):
                 _, top, _, end = map(int, re.findall(r'\d+', n.get('bounds')))
-                if end - top > 40 and top > 250 and end < 2150:
+                # o botão da barra de baixo é fixo: está sempre visível, mesmo perto da borda
+                if end - top > 40 and top > 250 and (end < 2150 or label(n).strip() == 'Gravar atividade'):
                     tap(n); time.sleep(2); return True
         adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400', check=False)
         time.sleep(1)
@@ -325,6 +335,7 @@ def upgrade_from_release(app):
         accept_consent()  # a política mudou desde a versão publicada, então o app pede um novo aceite
         time.sleep(2)
         shot(f'{app}-0-atualizado-com-dados')
+        open_records()
         if find_scrolling(title, 14):
             shot(f'{app}-0-registro-mantido')
             ok(f'{app}: registro criado na versão publicada continua depois da atualização')

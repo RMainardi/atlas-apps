@@ -2,6 +2,7 @@
 import json, math, os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sem_abertura  # noqa: F401
 ROOT=Path(__file__).resolve().parent.parent
 CHROME=os.environ.get('ATLAS_CHROMIUM') or None;PORT=8774;B=f'http://127.0.0.1:{PORT}/'
 ok=0;errors=[]
@@ -25,6 +26,9 @@ def route(t0,n,pace=360,lat0=-29.6842,lon0=-53.8069):
  for i in range(n):
   d=v*2*i;out.append([lat0+d/111320,lon0,t0+i*2000,80,4])
  return out
+def parte(p,aba,sub):
+ # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
  with sync_playwright() as pw:
@@ -39,9 +43,9 @@ try:
    if bt.count() and bt.is_visible():bt.click();break
    if p.evaluate("!!document.getElementById('act64')"):break
    time.sleep(.1)
-  check(p.locator('#act64').is_visible(),'Saúde.ia: painel Atividades no app instalado')
+  parte(p,'inicio','ativ');check(p.locator('#act64').is_visible(),'Saúde.ia: painel Atividades no app instalado')
   check('Localização (Saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica o uso do GPS')
-  p.click('#a64rec');p.locator('#a64dlg [data-sport="run"]').click()
+  p.click('#nav90 .rec90');p.locator('#a64dlg [data-sport="run"]').click()
   wait_js(p,"window.__calls.some(c=>c[0]==='gpsStart')")
   calls=[c[0] for c in p.evaluate('window.__calls')]
   check(calls.index('gpsRequest')<calls.index('gpsStart'),'pede a permissão de localização antes de gravar')
@@ -60,7 +64,7 @@ try:
   check(p.evaluate("A64.state()&&A64.state().pts.length")>=240,'ao reabrir, recupera todo o trajeto gravado com o app fechado')
   check(p.inner_text('#a64rec').startswith('● Gravando'),'painel mostra que a gravação continua')
   p.evaluate("a=>window.__svcPush(a)",R[240:])
-  p.click('#a64rec');wait_js(p,"A64.state().pts.length>=300")
+  p.click('#nav90 .rec90');wait_js(p,"A64.state().pts.length>=300")
   p.locator('#a64dlg [data-a64="finish"]').click()
   a=p.evaluate("state.act64.acts.at(-1)")
   check(abs(a['dist']-(300-1)*2*1000/360)<40,f"distância final correta com app fechado no meio: {a['dist']} m")
@@ -77,7 +81,7 @@ try:
    if bt.count() and bt.is_visible():bt.click();break
    if q.evaluate("!!document.getElementById('act64')"):break
    time.sleep(.1)
-  q.click('#a64rec');q.locator('#a64dlg [data-sport="ride"]').click();wait_js(q,"(document.getElementById('a64gps')||{}).textContent.includes('Sem permissão')")
+  q.click('#nav90 .rec90');q.locator('#a64dlg [data-sport="ride"]').click();wait_js(q,"(document.getElementById('a64gps')||{}).textContent.includes('Sem permissão')")
   check('Configurações' in q.inner_text('#a64gps'),'sem permissão: explica onde ativar a localização')
   check(not any(c[0]=='gpsStart' for c in q.evaluate('window.__calls')),'sem permissão não inicia o serviço')
   check(not errors,'sem erros de JavaScript: '+'; '.join(errors))
