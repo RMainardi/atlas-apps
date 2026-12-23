@@ -2,7 +2,7 @@
 e espera a versão mais recente do GitHub ser instalada. Registra o que apareceu na tela e o que o Android respondeu.
 Uso: DE=v1.0.0-beta.55 python3 tests/emulator_update.py"""
 import json, os, re, sys, time, urllib.request
-from emulator_smoke import OUT, REPO, accept_consent, adb, alive, label, launch, nodes, shot, tap
+from emulator_smoke import CONSENT, OUT, REPO, accept_consent, adb, alive, label, launch, nodes, shot, tap, wait_for
 
 PKG = 'br.com.atlasia.saude'
 DE = os.environ['DE']
@@ -12,6 +12,10 @@ ANTES = DE[1:]
 def versao():
     m = re.search(r'versionName=(\S+)', adb('shell', 'dumpsys', 'package', PKG, check=False))
     return m.group(1) if m else ''
+
+
+def textos():
+    return [label(n).strip()[:60] for n in nodes() if label(n).strip()][:20]
 
 
 def acha(*nomes):
@@ -28,13 +32,16 @@ def main():
     urllib.request.urlretrieve(f'https://github.com/{REPO}/releases/download/{DE}/atlas-saude.apk', apk)
     adb('install', '-g', apk, timeout=240)
     adb('shell', 'appops', 'set', PKG, 'REQUEST_INSTALL_PACKAGES', 'allow')
-    launch(PKG)
-    time.sleep(12)
-    assert accept_consent(), 'não foi possível aceitar o consentimento'
+    for _ in range(3):  # a primeira abertura depois de o emulador ligar pode demorar ou ser descartada
+        launch(PKG)
+        if wait_for(CONSENT, 60) is not None:
+            break
+        print('esperando o app; na tela:', textos(), flush=True)
+    assert accept_consent(), f'não foi possível aceitar o consentimento; na tela: {textos()}'
     fim, botao = time.time() + 60, None
     while time.time() < fim and botao is None:
         botao = acha('Atualizar', 'Atualização disponível')
-    assert botao is not None, f'o aviso de versão nova não apareceu: {[label(n).strip()[:50] for n in nodes() if label(n).strip()][:20]}'
+    assert botao is not None, f'o aviso de versão nova não apareceu: {textos()}'
     adb('logcat', '-c', check=False)
     tap(botao)
     agora = acha('Atualizar agora')
@@ -44,8 +51,7 @@ def main():
     while time.time() < fim and versao() != nova:
         tela = nodes()
         sistema = [n for n in tela if 'packageinstaller' in (n.get('package') or '')]
-        textos = [label(n).strip() for n in (sistema or tela) if label(n).strip()]
-        for t in textos:
+        for t in (label(n).strip() for n in (sistema or tela) if label(n).strip()):
             if (sistema or re.search(r'atualiza|instal|cancel|Android|baix', t, re.I)) and t not in visto:
                 visto.append(t); print('na tela:', ('[Android] ' if sistema else '') + t[:200], flush=True)
         if sistema:
