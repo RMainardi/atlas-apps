@@ -2340,6 +2340,22 @@ window.TP107={of,calc,dicas,lista,semana,open,perto,auto};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)auto()});setTimeout(auto,2500);
 const st=document.createElement('style');st.textContent=`.tp107{display:flex;gap:12px;align-items:center;margin:10px 0}.tp107>span{font-size:44px;line-height:1}.tp107 b{display:block;font-size:19px}.tp107 small{color:var(--mr-soft);font-size:14px}.di107{margin:6px 0 10px;padding-left:20px}.di107 li{margin:6px 0}.bt107{text-align:left}.fo107 a{color:var(--mr-link)}
 html body.mr88 .se107{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--mr-tint);color:var(--mr-text);border:0;border-radius:14px;padding:10px 12px;margin:10px 0}.se107>span:first-child{font-size:28px;line-height:1}.se107 b{display:block}.se107 small{display:block;font-weight:400;font-size:13.5px;color:var(--mr-text)}`;document.head.append(st);R.draw();window.DIA94?.paint()})();
+// Ciclo 110 — aviso, uma vez só, quando a corrida passa bem da mais longa dos últimos 30 dias.
+// Base: BJSM 2025 (mais de 5 mil corredores, estudo observacional): passar de 10% da corrida mais longa em 30 dias acompanhou mais lesões.
+// Não avisa em prova nem em treino do app, e nunca antes da distância que o plano da pessoa já prevê.
+(function(){const X=window.A64,WO=window.WO69;if(!X||!WO)return;const $=id=>document.getElementById(id);
+const dia=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`,fora=r=>r.sport!=='run'||r.indoor||r.wo||r.dia94;
+// {max: mais longa, lim: quando avisar}, em metros. Com menos de 4 corridas em 30 dias não há com o que comparar.
+function teto(){const de=Date.now()-30*864e5,L=(state.act64?.acts||[]).filter(a=>a.sport==='run'&&a.dist>0&&Date.parse(a.start)>=de);if(L.length<4)return null;
+ if((window.RUN81?.myList(state)||[]).some(x=>x.data===dia()))return null;
+ const max=Math.max(...L.map(a=>a.dist));let lim=Math.max(max*1.1,max+500);const nx=WO.planState(state)?.next;if(nx){const t=WO.totals(nx.steps),v=L.reduce((s,a)=>s+a.dist,0)/Math.max(1,L.reduce((s,a)=>s+a.moving,0));lim=Math.max(lim,t.d+t.t*v+200)}return {max,lim}}
+const texto=m=>{const k=Math.round(m/100)/10;return `Esta já é sua corrida mais longa em 30 dias. A anterior foi de ${k.toLocaleString('pt-BR')} ${k<2?'quilômetro':'quilômetros'}. Aumentar aos poucos costuma ser mais seguro.`};
+// se a gravação foi retomada já acima do limite, só mostra na tela, sem repetir a voz
+X.hooks.start.push(r=>{const l=fora(r)?null:teto();if(l){r.lg110=l;l.f=(r.sum?.dist||0)>=l.lim}});
+X.hooks.feed.push((r,s)=>{const l=r.lg110;if(!l||l.f||fora(r)||s.dist<l.lim)return;l.f=true;X.buzz([80,60,80]);X.say(texto(l.max))});
+X.hooks.live.push(r=>{const l=r.lg110,on=l?.f&&!fora(r),b=$('lg110');if(!on)return b?.remove();if(!b)$('a64wo')?.insertAdjacentHTML('afterend',`<p id="lg110" class="lg110" role="note">${texto(l.max)}</p>`)});
+const st=document.createElement('style');st.textContent=`html body.mr88 .lg110{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--mr-tint);color:var(--mr-text);font-size:16px;line-height:1.4}`;document.head.append(st);
+window.LG110={teto,texto}})();
 // Ciclo 108 — água e gel por voz nos treinos longos, recuperação depois da prova e atalho do ícone do app (Android). Tudo no aparelho.
 (function(){const X=window.A64,R=window.RUN81,DD=window.DIA94;if(!X||!R||!DD)return;const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
