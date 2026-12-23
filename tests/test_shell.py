@@ -103,6 +103,11 @@ with sync_playwright() as pw:
  p.get_by_role('button',name='Fechar').click()
  p.evaluate("(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['{\"teste\":1}'],{type:'application/json'}));a.download='saude-backup.json';a.click()})()");wait_js(p,"window.__calls.some(c=>c[0]==='save')")
  s=p.evaluate("window.__calls.find(c=>c[0]==='save')");check(s[1]=='saude-backup.json' and s[3]=='{"teste":1}','Android: exportação entregue ao seletor de arquivos nativo');c.close()
+ # pacote da Play Store: o convite leva à página da loja, só com este app, e a parte de atualização não aparece
+ c=ctx_new(b,native=True);c.add_init_script("window.AtlasNative.loja=()=>true");p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
+ p.click('#atlas-menu-btn');check(p.get_by_role('button',name='Atualização do app').count()==0,'Play Store: sem atualização própria no menu')
+ p.get_by_role('button',name='Convidar pelo WhatsApp').click();t=p.input_value('#atlas-inv-text')
+ check('https://play.google.com/store/apps/details?id=br.com.atlasia.saude' in t and INFO['siteUrl'] not in t and 'desta fonte' not in t and p.locator('.atlas-checks input').count()==1,'Play Store: convite leva à página da loja');c.close()
  # saúde: primeira ferramenta é o treino do dia; lembretes com dias da semana (ponte nativa simulada)
  c=ctx_new(b,native=True);p=page(c,'site/web/saude.html');consent(p);wait_js(p,"typeof mutate==='function'");begin(p)
  check(p.evaluate("document.querySelector('#atlas-tools details>summary').textContent.trim()")=='Treino do dia: séries e cargas','saúde: Treino do dia é o primeiro recurso')
@@ -159,9 +164,9 @@ with sync_playwright() as pw:
  development=[prod for prod in CFG['products'] if prod['id'] not in {'hub','saude'}]
  for path in ('index.html','web/index.html'):
   p=page(c,public+path)
-  check(p.title()=='MR' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
+  check(p.title().startswith('Saúde.ia') and p.locator('h1').inner_text()=='Saúde.ia' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
   check(p.locator('.mr-development article').count()==len(development),f'{path}: status dos demais apps')
-  check(p.locator('main a').count()==2 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de Saúde.ia')
+  check(p.locator('main .actions a').count()==2 and p.locator('main a[href$=".apk"]').count()==1 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de Saúde.ia')
   check(p.locator('.mr-development a, .mr-development button').count()==0,f'{path}: apps em desenvolvimento sem ações')
   p.get_by_role('link',name='Usar no navegador').click()
   p.wait_for_url(B+public+'web/saude.html')

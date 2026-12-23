@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
  * Atualização do Saúde.ia instalado pelo site: baixa o APK publicado, confere e pede ao Android para instalar.
  * Só começa com o toque da pessoa. Do Android 12 em diante pede para instalar sem outra janela; se o Android ou o celular não aceitarem,
  * abre a janela do sistema, que mostra o motivo. O endereço é fixo, e o Android só aceita a mesma assinatura do app instalado.
- * A versão da Play Store (BuildConfig.LOJA) não tem a permissão de instalar e nunca usa esta classe.
+ * Só entra no APK do site (src/direto). O pacote da Play Store usa a classe vazia de src/loja e sai sem a permissão de instalar.
  */
 final class Updater {
     static final String ACTION = "br.com.atlasia.shell.UPDATE_STATUS";
@@ -68,7 +68,7 @@ final class Updater {
     }
 
     static boolean fromStore(Context c) {
-        return BuildConfig.LOJA || "com.android.vending".equals(c.getPackageManager().getInstallerPackageName(c.getPackageName()));
+        return "com.android.vending".equals(c.getPackageManager().getInstallerPackageName(c.getPackageName()));
     }
 
     private static boolean allowed(Context c) {

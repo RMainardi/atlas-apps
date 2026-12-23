@@ -15,7 +15,7 @@ public class PrivacyActivity extends Activity {
         super.onCreate(state);
         WebView web = new WebView(this);
         web.getSettings().setAllowFileAccess(false);
-        setContentView(web);
+        setContentView(Edge.wrap(this, web));
         try (InputStream in = getAssets().open("www/privacidade.html")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[8192];

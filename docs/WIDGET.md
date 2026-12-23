@@ -1,4 +1,4 @@
-# Widget do Saúde.ia na tela inicial (ciclo 122)
+# Widget do Saúde.ia na tela inicial (ciclo 123)
 
 Mostra o tempo de atividade dos últimos 7 dias, a quantidade ou o próximo treino do plano e o botão **Gravar**, que abre a escolha da atividade sem começar sozinho. A pessoa coloca em Você › Perfil › Widget na tela inicial, ou segurando a tela inicial do celular.
 
@@ -13,6 +13,6 @@ O widget aparece para quem pega o celular. A página manda ao Android só isto: 
 `updatePeriodMillis` é 0. O widget muda quando o app salva algo e na virada do dia, por um alarme que não acorda o celular (`AlarmManager.RTC`).
 
 ## Arquivos
-`WeekWidget.java` (desenho e textos), `WidgetBridge.java` (ponte `AtlasWidget`), `res/layout/widget_*.xml`, `res/values*/widget.xml` (cores) e o ciclo 122 de `web/saude.html`. Os recursos ficam em `main`, mas o widget só é declarado no manifesto do Saúde.ia.
+`WeekWidget.java` (desenho e textos), `WidgetBridge.java` (ponte `AtlasWidget`), `res/layout/widget_*.xml`, `res/values*/widget.xml` (cores) e o ciclo 123 de `web/saude.html`. Os recursos ficam em `main`, mas o widget só é declarado no manifesto do Saúde.ia.
 
 Testes: bloco `widget` em `tests/test_regressoes.py`; `widget_place` e `widget_after_run` em `tests/emulator_smoke.py`.

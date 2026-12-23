@@ -317,11 +317,11 @@ def widget(b):
     check(sum(d['s'] for d in r['dias']) == 61 * 60 and sum(d['n'] for d in r['dias']) == 2, 'widget: soma só os últimos 7 dias, contando hoje')
     check(p.evaluate("document.querySelector('#summary strong').textContent") == '1 h 1 min', 'widget: a conta é a mesma do Início')
     check(r['prox']['n'] == p.evaluate('WO69.planState(state).next.name') and not any(t in json.dumps(r) for t in ('secret', '151', '178', '2400', 'peso')), 'widget: próximo treino do plano, sem nome de atividade, batimentos nem distância')
-    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg122').open=true}")
-    check(p.evaluate("document.getElementById('wb122').hidden&&/já está/.test(document.getElementById('wt122').textContent)"), 'widget: com ele na tela inicial, o Perfil não oferece de novo')
-    p.evaluate("()=>{__w.on=false;WG122.manda()}")
-    until(p, "!document.getElementById('wb122').hidden")
-    check('Quem pegar o seu celular pode ver' in p.inner_text('#wg122') and not p.evaluate(AUDIT), 'widget: o Perfil avisa o que fica à vista e passa na auditoria')
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg123').open=true}")
+    check(p.evaluate("document.getElementById('wb123').hidden&&/já está/.test(document.getElementById('wt123').textContent)"), 'widget: com ele na tela inicial, o Perfil não oferece de novo')
+    p.evaluate("()=>{__w.on=false;WG123.manda()}")
+    until(p, "!document.getElementById('wb123').hidden")
+    check('Quem pegar o seu celular pode ver' in p.inner_text('#wg123') and not p.evaluate(AUDIT), 'widget: o Perfil avisa o que fica à vista e passa na auditoria')
     p.evaluate("()=>{A64.show('Outra tela','<p>x</p>');location.hash='gravar'}")
     until(p, "document.getElementById('a64title')?.textContent==='Nova atividade'")
     check(p.evaluate("document.getElementById('a64dlg').open&&!A64.state()"), 'widget: Gravar abre a escolha mesmo com outra janela aberta, sem começar sozinho')
@@ -329,14 +329,14 @@ def widget(b):
     p.wait_for_timeout(700)
     check(p.evaluate("document.getElementById('zz')?.value==='texto novo'"), 'widget: um texto ainda não salvo não se perde')
     p.evaluate("()=>document.getElementById('a64dlg').close()")
-    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg122').open=true}")
-    p.click('#wb122')
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click();document.getElementById('wg123').open=true}")
+    p.click('#wb123')
     check(p.evaluate('__w.pin') == 1, 'widget: o botão pede ao Android para colocar')
     c.close()
     c = b.new_context(viewport={'width': 360, 'height': 740})
     p = begin(goto(c, SAUDE))
     p.wait_for_timeout(1000)
-    check(p.locator('#wg122').count() == 0, 'widget: no navegador, o cartão não aparece')
+    check(p.locator('#wg123').count() == 0, 'widget: no navegador, o cartão não aparece')
     c.close()
 
 
@@ -1916,6 +1916,34 @@ def largada(b):
     c.close()
 
 
+def fim_atividade(b):
+    """Fim da atividade: resumo em palavras só ao concluir, com fatos do histórico e sem cobrança."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.FIM122')
+    corre = """atras=>{A64.startRec('run','');const r=A64.state(),t=Date.now()-1300000-atras;r.t0=t;r.pausedMs=atras;
+      for(let i=0;i<=1200;i++)A64.feed([-29.68+i*3/111320,-53.8,t+i*1000,20,5]);document.querySelector('#a64dlg [data-a64=finish]').click()}"""
+    p.evaluate(corre, 7200000)
+    until(p, "!A64.state()&&document.querySelector('#fm122')")
+    tx = p.inner_text('#fm122')
+    check('Primeira corrida registrada' in tx and 'ponto de partida' in tx and p.locator('.a64-pr').count() == 0, f'fim: a primeira corrida tem resumo próprio, sem faixa de recorde {tx!r}')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('#fm122 button')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'fim: cabe em 320 px, com alvos de 44 px')
+    p.click('#fp122')
+    check(p.locator('#fm122').count() == 0 and p.locator('#a64dlg').is_visible(), 'fim: Ver planos abre os treinos')
+    p.evaluate("()=>{document.querySelector('#a64dlg').close()}")
+    p.wait_for_timeout(300)
+    p.evaluate('A64.detail(state.act64.acts[0].id)')
+    check(p.locator('#fm122').count() == 0, 'fim: ao rever a atividade depois, o resumo não aparece')
+    r = p.evaluate("""()=>{const m=(id,d,dist,pace,x={})=>({id,sport:'run',start:d+'T07:00:00',dist,moving:Math.round(dist/1000*pace),splits:[],...x}),R=FIM122.resumo,
+      H=[m('a','2026-05-04',5000,360),m('b','2026-05-06',5100,360),m('c','2026-05-08',4900,360)],n=(...a)=>R(m('n',...a),H);
+      return [n('2026-05-20',5000,340).f,n('2026-05-20',5000,400).f,n('2026-05-20',5000,361).f,n('2026-05-09',7300,400).f,n('2026-05-20',3000,400,{splits:[400,400,380]}).f,R({...m('n','2026-05-20',9000,200),sport:'ride'},H).t,n('2026-05-01',5000,340).t,R({...m('n','2026-05-09',0,0),moving:900},H).f]}""")
+    check(r[0] == ['Ficou 20 segundos por km mais rápida que a média das suas últimas 3 de distância parecida.'] and r[1] == [] and r[2] == ['Você manteve o ritmo de costume.'], f'fim: compara com distâncias parecidas, e a mais lenta não recebe comentário {r[:3]}')
+    check(r[3] == ['Foi a mais longa até agora, com 2,20 km a mais.', 'É a 4ª atividade desta semana.'] and r[4] == ['Você terminou mais rápido do que começou.'], f'fim: mais longa, semana e final forte {r[3:5]}')
+    check(r[5] == 'Primeira pedalada registrada' and r[6] == 'Primeira corrida registrada' and r[7] == ['É a 4ª atividade desta semana.'], f'fim: outra modalidade, histórico posterior e atividade sem distância {r[5:]}')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -1940,9 +1968,29 @@ def publico(b):
             check(p.locator('meta[name=description]').count() == 1 and p.locator('meta[name=theme-color]').count() == 1, f'{pagina}: descrição e cor do tema')
         if 'index' in pagina:
             img = p.get_attribute('meta[property="og:image"]', 'content')
-            check(img.startswith('https://') and (ROOT / PUB / 'web' / img.rsplit('/', 1)[1]).is_file(), f'{pagina}: imagem do convite publicada')
+            check(img.startswith('https://') and (ROOT / PUB / 'web' / img.split('/web/', 1)[1]).is_file(), f'{pagina}: imagem do convite publicada')
             check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('summary,footer a')].every(e=>e.getBoundingClientRect().height>=44)"), f'{pagina}: 320px sem rolagem lateral e alvos de 44px')
             check(not p.evaluate(AUDIT), f'{pagina}: auditoria de acessibilidade')
+    # quem chega por um convite no celular: entende, vê e instala
+    p = goto(c, PUB + 'index.html')
+    check(p.evaluate("(()=>{const r=document.getElementById('baixar').getBoundingClientRect();return r.bottom<innerHeight})()"), 'página: o botão de baixar aparece sem rolar, em 320 × 700')
+    p.evaluate("()=>document.querySelectorAll('.pg-shots img').forEach(e=>e.loading='eager')")
+    until(p, "[...document.querySelectorAll('.pg-shots img')].every(e=>e.complete&&e.naturalWidth===540&&e.alt)")
+    check(p.locator('.pg-shots img').count() == 5, 'página: as cinco telas carregam e têm descrição')
+    check(p.evaluate("(()=>{const a=document.querySelector('.pg-shots');return a.scrollWidth>a.clientWidth&&a.tabIndex===0})()"), 'página: as telas rolam para o lado, também pelo teclado')
+    p.evaluate("()=>document.getElementById('baixar').addEventListener('click',e=>e.preventDefault())")
+    p.click('#baixar')
+    until(p, "document.activeElement.id==='instalar'")
+    check(p.evaluate("(()=>{const r=document.getElementById('instalar').getBoundingClientRect();return r.top>=-5&&r.top<200})()"), 'página: depois de baixar, mostra como instalar')
+    p.evaluate("()=>document.querySelectorAll('details').forEach(e=>e.open=true)")
+    ajuda = p.inner_text('.pg-help')
+    check(all(t in ajuda for t in ('Bloqueador automático', 'Play Protect', 'App não instalado', 'iPhone')) and 'Não desligue o Play Protect' in ajuda, 'página: explica o que fazer se o Android barrar')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página: ajuda aberta passa na auditoria e cabe em 320px')
+    escuro = b.new_context(viewport={'width': 360, 'height': 740}, color_scheme='dark', user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
+    q = goto(escuro, PUB + 'index.html')
+    check(not q.evaluate(AUDIT), 'página: tema escuro passa na auditoria')
+    check(q.evaluate("[...document.querySelectorAll('.pg-hero .actions a')].sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)[0].textContent") == 'Usar no navegador', 'página: no iPhone, o navegador vem primeiro')
+    escuro.close()
     p = goto(c, PUB + 'index.html')
     icone = "getComputedStyle(document.querySelector('#hubSound .hub-stop')).display!=='none'"
     check(not p.evaluate(icone), 'som parado: ícone de tocar')
@@ -2432,7 +2480,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, widget]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, widget]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
