@@ -2848,7 +2848,47 @@ def enxuto(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto]
+def provas_enxuta(b):
+    """Aba Provas: a primeira prova vem logo depois dos atalhos, e nada do que desceu se perde."""
+    c = b.new_context(viewport={'width': 384, 'height': 800})
+    hoje = dt.date.today()
+    d = lambda n: (hoje + dt.timedelta(days=n)).isoformat()
+    base = {'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste', 'local': 'Praça central'}
+    provas = {'versao': 1, 'atualizado': d(0), 'corridas': [{**base, 'id': f'x{i}', 'nome': f'Prova {i}', 'data': d(3 + 40 * i)} for i in range(8)],
+              'resultados': [{'id': 'r1', 'nome': 'Prova passada', 'data': d(-6), 'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'fonte': {'nome': 'Teste', 'url': 'https://exemplo.com/r'}}]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=provas, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    p.locator('#nav90 [data-t90=provas]').click()
+    until(p, "document.querySelectorAll('.rc81').length>=5")
+    # medida do layout (offsetTop): a animação de entrada desloca a lista em até 14 px e não deve contar
+    p.evaluate("()=>{window.topo=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}}")
+    check(p.evaluate("topo(document.querySelector('.rc81'))-topo(document.getElementById('run81'))<=170"), 'provas: só os atalhos e os meses vêm antes da primeira prova')
+    larga = "f=>{const e=document.getElementById('fl90');for(const b of e.children)b.style.setProperty('font-family',f,'important');return e.offsetHeight}"
+    check(p.evaluate(larga, 'DejaVu Sans') < 60, 'provas: os atalhos ficam em uma linha mesmo com uma fonte do sistema mais larga')
+    ordem = "['fl90','ry81','rl81','rmore81','rres81','rs81'].map(k=>topo(document.getElementById(k)))"
+    check(p.evaluate(ordem) == sorted(p.evaluate(ordem)) and p.locator('#rup81').is_visible(), 'provas: resultados e Atualizar ficam depois da lista')
+    check(p.evaluate("[...document.querySelectorAll('.rym81')].every(e=>e.offsetHeight>=44&&e.offsetWidth>=44)&&document.documentElement.scrollWidth<=innerWidth"), 'provas: meses com alvo de 44 px, sem alargar a página')
+    p.locator('.rym81:not(:disabled)').last.click()
+    p.wait_for_timeout(200)
+    check(p.evaluate("(()=>{const e=document.querySelector('.rym81[aria-pressed=true]'),r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&document.activeElement===e&&document.querySelectorAll('.rc81').length>0})()"), 'provas: o mês escolhido continua à vista e com o foco')
+    p.locator('.rym81[aria-pressed=true]').click()
+    check(p.locator('.rym81[aria-pressed=true]').count() == 0, 'provas: tocar de novo no mês mostra todas')
+    s = p.locator('.rc81 .rci81>summary').first
+    check('Valor não encontrado' in s.inner_text() and s.evaluate('e=>e.offsetHeight') >= 44, 'provas: o valor abre como se inscrever, com alvo de 44 px')
+    s.click()
+    check('Praça central' in p.locator('.rc81 .rci81').first.inner_text(), 'provas: tocar no valor mostra local e inscrição')
+    # quem correu há poucos dias vê o próprio resultado antes da lista
+    minha = "d=>{mutate(s=>{s.my82=[{id:'m1',nome:'Minha prova',data:d,dist:[5]}]});RUN81.draw()}"
+    antes = "topo(document.getElementById('rres81'))<topo(document.getElementById('rl81'))"
+    p.evaluate(minha, d(-3))
+    check(p.evaluate(antes), 'provas: quem correu há poucos dias vê o próprio resultado antes da lista')
+    p.evaluate(minha, d(-40))
+    check(not p.evaluate(antes), 'provas: resultado antigo volta para depois da lista')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
