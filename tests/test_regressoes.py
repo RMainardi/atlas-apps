@@ -1582,9 +1582,10 @@ def casa(b):
     p.click('#fo92 [data-f92=x]')
     # imagem rápida
     p.evaluate("window.open=()=>null;A64.detail(state.act64.acts.find(a=>a.name==='Longa').id)")
+    p.click('#a64dlg [data-a64=share]')
     with p.expect_download():
-        p.click('#a64dlg [data-a64=share]')
-    check('sem o começo e o fim' in p.inner_text('#a64msg'), 'casa: a imagem rápida também sai sem as pontas')
+        p.click('#a64dlg [data-a64=shimg][data-v="0"]')
+    check('sem o começo e o fim' in p.inner_text('#a64body'), 'casa: a imagem rápida também sai sem as pontas')
     c.close()
 
 
@@ -1897,6 +1898,37 @@ def fim_atividade(b):
     check(r[0] == ['Ficou 20 segundos por km mais rápida que a média das suas últimas 3 de distância parecida.'] and r[1] == [] and r[2] == ['Você manteve o ritmo de costume.'], f'fim: compara com distâncias parecidas, e a mais lenta não recebe comentário {r[:3]}')
     check(r[3] == ['Foi a mais longa até agora, com 2,20 km a mais.', 'É a 4ª atividade desta semana.'] and r[4] == ['Você terminou mais rápido do que começou.'], f'fim: mais longa, semana e final forte {r[3:5]}')
     check(r[5] == 'Primeira pedalada registrada' and r[6] == 'Primeira corrida registrada' and r[7] == ['É a 4ª atividade desta semana.'], f'fim: outra modalidade, histórico posterior e atividade sem distância {r[5:]}')
+    c.close()
+
+
+def compartilhar(b):
+    """Compartilhar: a pessoa vê a imagem antes, e ela vai mesmo para a lista de apps; nada sai antes do toque."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},saveImage:(n,m,d,s)=>__env.push(['img',n,m,d.length>5000,s]),saveFile:n=>__env.push(['arq',n]),shareText:(t,w)=>__env.push(['txt',t,w])});")
+    p = begin(goto(c, SAUDE))
+    at = "([id,sport,dist,gain])=>A64.saveAct({id,sport,name:'Teste '+id,start:'2026-12-20T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:2700,elapsed:2700,gain,splits:[],best:{}})"
+    p.evaluate(at, ['c1', 'run', 7500, 0])
+    p.evaluate(at, ['y1', 'yoga', 0, 0])
+    p.evaluate("A64.detail('c1')")
+    p.click('#a64dlg [data-a64=share]')
+    until(p, "document.querySelector('#a64shi')?.naturalWidth===1080")
+    check(p.evaluate('__env.length') == 0, 'compartilhar: abre a prévia, e nada sai sozinho')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.shv button')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'compartilhar: cabe em 320 px, com alvos de 44 px')
+    p.click('[data-a64=shimg][data-v="1"]')
+    p.click('[data-a64=shimg][data-v="0"]')
+    p.click('[data-a64=shtxt]')
+    r = p.evaluate('__env')
+    check(r[0] == ['img', 'atividade-2026-12-20.png', 'image/png', True, True] and r[1][4] is False and len(r) == 3 and r[2][2] is True and '7,50 km em 45:00 (6:00 /km)' in r[2][1], f'compartilhar: imagem para os apps, só salvar e texto {r}')
+    p.click('[data-a64=shfoto]')
+    check(p.locator('#fo92').is_visible(), 'compartilhar: Usar uma foto minha abre o editor')
+    p.click('#fo92 [data-f92=x]')
+    p.click('#a64dlg .a64-back')
+    check(p.inner_text('#a64title') == 'Teste c1' and p.locator('.gl91').count() == 1, 'compartilhar: voltar refaz a atividade inteira, com todas as partes')
+    p.evaluate("()=>{A64.resetNav();__env.length=0;A64.detail('y1')}")
+    p.click('#a64dlg [data-a64=share]')
+    p.click('[data-a64=shtxt]')
+    x = p.evaluate('__env[0][1]')
+    check('45:00' in x and 'km' not in x and '—' not in x and p.locator('[data-a64=shfoto]').count() == 0, f'compartilhar: atividade sem distância não mostra número vazio {x!r}')
     c.close()
 
 
@@ -2436,7 +2468,7 @@ def revisao(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
