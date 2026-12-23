@@ -541,6 +541,89 @@ def volei(b):
 
 
 
+
+def esportes(b):
+    """Basquete, tênis, beach tennis, futevôlei, handebol e lutas, com a lista curta e “Mais modalidades”."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(HC)
+    p = begin(goto(c, SAUDE))
+    until(p, "window.MOD84&&window.HC96")
+    novos = ['basket', 'tennis', 'btennis', 'futevolei', 'handball', 'fight']
+    check(p.evaluate("ks=>ks.every(k=>A64.SPORTS[k]&&A64.SPORTS[k].gps===false&&MOD84.objs(k).tec)&&MOD84.objs('workout').hiper&&!MOD84.objs('run').tec", novos), 'esportes: os seis novos existem, com objetivos próprios')
+    vis = "k=>{const e=document.querySelector('[data-p84=tog][data-sp='+k+']');return !!e&&e.offsetParent!==null}"
+    check(p.evaluate("document.querySelectorAll('#prof84 .pf84g:not([hidden]) [data-p84=tog]').length") == 9 and not p.evaluate(vis, 'basket'), 'esportes: a lista começa curta, com nove')
+    p.click('[data-p84=mais]')
+    check(all(p.evaluate(vis, k) for k in novos) and p.get_attribute('[data-p84=mais]', 'aria-expanded') == 'true', 'esportes: “Mais modalidades” mostra os outros')
+    check(p.evaluate("[...document.querySelectorAll('#prof84 [data-p84=tog]')].every(b=>b.querySelector('svg.i88')&&b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth"), 'esportes: todos têm ícone e cabem em 320px')
+    p.click('[data-p84=tog][data-sp=basket]')
+    p.click('[data-p84=mais]')
+    check(p.evaluate(vis, 'basket') and not p.evaluate(vis, 'tennis'), 'esportes: o escolhido continua à vista com a lista recolhida')
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'basket',obj:'tec',lvl:'ini'}]}})")
+    check(p.evaluate("!MOD84.show('run')&&MOD84.show('basket')"), 'esportes: com só basquete, o resto não aparece')
+    p.click('#nav90 [data-t90=treinos]')
+    until(p, "document.getElementById('esp101')")
+    check('Basquete' in p.inner_text('#esp101') and 'arremesso' in p.inner_text('#esp101'), 'esportes: o cartão do basquete traz as dicas dele')
+    p.evaluate("()=>{const t=Date.now()-20*3600e3,w=(id,type)=>({...window.__treinos[0],id,type,title:'',dist:0,start:t+type*1e6,end:t+type*1e6+1800e3,moving:1800e3});window.__treinos=[w('b',3),w('t',51),w('h',19),w('k',24),w('x',7)];document.getElementById('a64more')?.click()}")
+    until(p, "document.querySelector('[data-h96=on]')")
+    p.evaluate("()=>[...document.querySelectorAll('[data-h96=on]')].pop().click()")
+    until(p, "state.act64.acts.filter(x=>x.hc).length===5")
+    check(p.evaluate("state.act64.acts.filter(x=>x.hc).map(x=>x.sport).sort().join()") == 'basket,fight,fight,handball,tennis', 'esportes: treinos do relógio entram no esporte certo')
+    c.close()
+
+
+
+def maratona(b):
+    """Plano de 42 km e corridas guiadas: estrutura, progressão, trava para iniciante e falas dentro do tempo."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    until(p, "window.G91&&window.WO69&&window.MOD84")
+    d = p.evaluate("()=>{const w=WO69.PLANS['42k'].weeks;return {n:w.length,tres:w.every(x=>x.length===3),l:w.map(x=>Math.round(x[2].steps[0].v/100)/10)}}")
+    l = d['l']
+    check(d['n'] == 18 and d['tres'] and l[-1] == 42.2, 'maratona: 18 semanas, 3 treinos, prova no fim')
+    pico = [max(l[:i]) for i in range(1, 17)]
+    check(max(l[:-1]) == 32 and l.index(32) == 14 and all(l[i] - pico[i - 1] <= 2 for i in range(1, 17)) and l[14] > l[15] > l[16], f'maratona: o longo sobe no máximo 2 km sobre o maior já feito e cai antes da prova ({l[:-1]})')
+    dia = "(n=>{const x=new Date(Date.now()+n*864e5);return x.toISOString().slice(0,10)})"
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-23',mods:[{sp:'run',obj:'prova',lvl:'ini'}]}})")
+    abre = "([n])=>{const r={id:'mfict',nome:'Maratona Fictícia',data:" + dia + "(n),dist:[42.2],cid:'X',uf:'SC'};RUN81.races=()=>[r];const b=document.createElement('button');b.dataset.r90='mfict';document.body.append(b);b.click();b.remove()}"
+    p.evaluate(abre, [200])
+    tela = "document.querySelector('dialog[open]').textContent"
+    check('Primeiro, a meia maratona' in p.evaluate(tela) and p.locator('[data-p90=ok]').count() == 0, 'maratona: iniciante é orientado a fazer a meia antes')
+    lista = "()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const b=document.createElement('button');b.dataset.a69='pick';b.dataset.id='42k';(document.getElementById('a64body')||document.body).append(b);b.click();b.remove()}"
+    p.evaluate(lista)
+    check(p.locator('[data-a69=startplan]').count() == 0 and p.locator('[data-a69=pick][data-id="21k"]').count() == 1, 'maratona: na lista de planos, o iniciante também vai para a meia')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());mutate(s=>{s.prof84.mods[0].lvl='ama'})}")
+    p.evaluate(lista)
+    check(p.locator('[data-a69=startplan][data-id="42k"]').count() == 1, 'maratona: quem já treina consegue começar pela lista')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate(abre, [200])
+    check('avaliação médica' in p.evaluate(tela) and p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'maratona: avisa que pede base e avaliação médica')
+    p.evaluate("()=>document.querySelector('[data-p90=ok]').click()")
+    until(p, "state.wo69?.plan?.id==='42k'")
+    check(p.evaluate("(()=>{const s=JSON.parse(JSON.stringify(state));try{validate(s);return WO69.planState(s).tot}catch(e){return e.message}})()") == 54, 'maratona: plano criado, com 54 treinos e backup válido')
+    fim = p.evaluate("()=>{const o={};for(const id of Object.keys(WO69.PLANS)){const s=JSON.parse(JSON.stringify(state));s.wo69.plan={...s.wo69.plan,id};const a=WO69.planState(s).all;delete s.wo69.plan.race;const b=WO69.planState(s).all;const m=x=>x.steps.reduce((t,q)=>t+(q.by==='dist'?q.v:q.v/60*150),0);o[id]=[a.length===b.length,a.every((x,i)=>x.key===b[i].key&&x.date===b[i].date),a.filter(x=>/^Prova/.test(x.name)).length,/^Prova/.test(b[b.length-1].name),m(a[a.length-1])<=m(b[b.length-1])*.75]}return o}")
+    check(len(fim) == 7 and all(v == [True, True, 0, True, True] for v in fim.values()), f'planos: com prova marcada, ninguém corre a distância inteira na semana anterior; datas e chaves iguais {fim}')
+    ult = p.evaluate("()=>{const a=WO69.planState(state).all,x=a[a.length-1];return (Date.parse(state.wo69.plan.race.data)-Date.parse(x.date))/864e5}")
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate("()=>{const b=document.createElement('button');b.dataset.a69='hub';document.body.append(b);b.click();b.remove()}")
+    check(ult >= 1 and 'Longo 10 km, bem leve' in p.evaluate(tela) and 'Prova: maratona' not in p.evaluate(tela), 'planos: a lista das semanas mostra o treino leve no lugar da prova')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate("([n])=>{const r={id:'mf2',nome:'Prova Mista',data:" + dia + "(n),dist:[10,21.1,42.2],cid:'X',uf:'SC'};RUN81.races=()=>[r];const b=document.createElement('button');b.dataset.r90='mf2';document.body.append(b);b.click();b.remove()}", [200])
+    check(p.locator('[data-p90=km][aria-pressed=true]').get_attribute('data-v') == '21.1', 'maratona: em prova com várias distâncias, ela não vem marcada')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate(abre, [96])
+    check('O tempo é curto' in p.evaluate(tela), 'maratona: faltando 13 semanas não dá para entrar no meio do plano')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate(abre, [40])
+    check('O tempo é curto' in p.evaluate(tela), 'maratona: prova perto demais não gera plano')
+    ruim = p.evaluate("()=>{const o=[];for(const g of G91.G){const fim={};for(const [e,t,f] of g.c){const x=g.st[e];if(!x||t>=x.v||t<=(fim[e]??0))o.push([g.id,e,t]);fim[e]=t;if(!f||f.length>170)o.push([g.id,'fala',f])}}return o}")
+    check(ruim == [] and p.evaluate("G91.G.length===12&&new Set(G91.G.map(g=>g.id)).size===12"), f'guiadas: 12 corridas, com todas as falas dentro da etapa {ruim[:3]}')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.click('#nav90 [data-t90=treinos]')
+    until(p, "document.querySelectorAll('#gd91 [data-g91=see]').length===12")
+    check(p.evaluate("[...document.querySelectorAll('#gd91 [data-g91=see]')].every(b=>b.querySelector('svg path'))&&/5 km/.test(document.getElementById('gd91').textContent)&&document.documentElement.scrollWidth<=innerWidth"), 'guiadas: as 12 aparecem com ícone e duração, em 320px')
+    c.close()
+
+
 def instalar(b):
     """Atualização dentro do app, com o instalador do Android simulado. O arquivo real só é conferido e instalado no aparelho."""
     c = b.new_context(viewport={'width': 320, 'height': 700})
@@ -805,7 +888,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, instalar, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, forca, volei, atualizacao, instalar, esportes, maratona, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

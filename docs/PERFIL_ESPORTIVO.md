@@ -4,7 +4,7 @@ Ao entrar, a pessoa escolhe a modalidade, o objetivo e o nível. O app mostra s�
 
 ## Modalidades
 - **Com GPS:** corrida, pedal, caminhada, trilha, remo e caiaque.
-- **Sem GPS (cronômetro ou registro manual):** natação (ritmo por 100 m), bike indoor, musculação, yoga e alongamento, futebol e outra atividade.
+- **Sem GPS (cronômetro ou registro manual):** natação (ritmo por 100 m), bike indoor, musculação, yoga e alongamento, futebol, vôlei, vôlei de praia, futevôlei, beach tennis, tênis, basquete, handebol, lutas e outra atividade.
 
 | Modalidade | Funções específicas |
 |---|---|
@@ -37,6 +37,17 @@ O nível é declarado pela própria pessoa. O app não verifica contratos nem re
 - Em Você › perfil › Alterar › "Arquivar o que não pratico". A modalidade sai das listas e das telas; os registros continuam guardados e voltam ao desarquivar.
 - Campo `arq84` no backup. Uma modalidade arquivada não pode estar no perfil, e sempre fica pelo menos uma em uso.
 - Vôlei e vôlei de praia entraram nesta versão, com cronômetro, objetivos e leitura do relógio.
+
+## Lista curta e novos esportes (beta.52)
+- A escolha começa com as nove mais comuns (`TOP`); as outras abrem em “Mais modalidades”. O que já foi escolhido fica sempre à vista.
+- Futevôlei, beach tennis, tênis, basquete, handebol e lutas: cronômetro, objetivos, dicas e leitura do relógio (códigos de `ExerciseSessionType` do Android). Futevôlei e beach tennis não têm código próprio no Android e chegam do relógio como “Outra atividade”.
+
+## Plano de maratona e corridas guiadas (beta.52)
+- **Maratona:** 18 semanas, 3 treinos por semana (leve, qualidade e longo). O longo sobe no máximo 2 km sobre o maior já feito, tem semana mais leve a cada três, chega a 32 km três semanas antes da prova (quatro, no plano ligado a uma prova) e depois diminui. Duração de 18 semanas e aumento gradual seguem referências para corredores amadores, vistas em resumo de busca, sem leitura completa das páginas (Hal Higdon, https://marathonhandbook.com/hal-higdon/; Mass General Brigham, https://www.massgeneralbrigham.org/en/about/newsroom/articles/marathon-training-plan). A regra de 10% por semana é prática, não um limite comprovado. Falta a revisão de um profissional de educação física.
+- **Trava:** quem está como iniciante não cria plano de maratona e é levado à meia. Os demais veem o aviso de base e de avaliação médica.
+- **Semana antes da prova (corrigido na beta.52, vale para todas as distâncias):** o plano ligado a uma prova termina na semana anterior a ela, e o último treino agora é um trote curto. Até a beta.51 ele era a distância inteira. Planos já criados são corrigidos sozinhos, com as mesmas datas e o mesmo progresso.
+- **Entrada tardia na maratona:** no máximo 3 semanas de atraso; em provas com várias distâncias, a maratona nunca vem marcada.
+- **Guiadas novas:** Seus 5 km, Longão de 1 hora, Dia de subida e Soltar depois da prova. São 12 no total; o teste confere se cada fala cabe na etapa.
 
 ## Telas, cores e abertura (beta.50)
 - **Barra de baixo** desde a primeira abertura. Início, Treinos e Você se dividem em partes com ícone (`SG101`); um atalho que leva a um bloco abre a aba e a parte certas.
