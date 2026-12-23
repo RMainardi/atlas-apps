@@ -2745,7 +2745,7 @@ def inicio_enxuto(b):
     check(p.evaluate(ordem) == 'ini115,mais122', 'início: antes da primeira atividade, sem semana zerada nem missão repetida')
     p.evaluate("()=>{A64.saveAct(__a('h',0,5));A64.saveAct(__a('v',-20,8));mutate(s=>{s.act64.goal={...s.act64.goal,run:20}})}")
     check(p.evaluate(ordem) == 'mis122,rit89,mais122' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
-    t = p.inner_text('#rit89')
+    t = p.inner_text('#rit89').replace('\u00a0', ' ')
     check('Meta da semana' in t and '5 de 20 km' in t and '25%' in t and '1 atividade, 30 min' in t, f'início: tempo e meta falam da mesma semana {t[:90]!r}')
     check(p.evaluate("(()=>{const g=document.querySelector('#rit89 .mi122 .go').getAttribute('stroke-dasharray').split(' ').map(Number);return Math.abs(g[0]/g[1]-.25)<.01})()"), 'início: a pista pequena mostra a mesma fração da meta')
     p.evaluate("()=>mutate(s=>{s.act64.goal={...s.act64.goal,run:0}})")
@@ -2888,7 +2888,52 @@ def provas_enxuta(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta]
+def letra_grande(b):
+    """Texto Grande e Maior e fonte do sistema mais larga: nada passa da tela, nem as janelas que ocupam a tela toda."""
+    c = b.new_context(viewport={'width': 360, 'height': 760}, has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320;for(const dia of [1,2,9]){const t=Date.now()-dia*864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}
+      const d=new Date().getDay();mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()};s.wo69={custom:[],plan:{id:'10k',start:today(),dow:[d,(d+2)%7,(d+4)%7].sort(),manual:{},skip:{}}}})}""")
+    fora = """()=>{const R=document.querySelector('dialog[open]')||document.querySelector('main');return [...R.querySelectorAll('button,select,h2,h3,b,small,li')].filter(e=>e.checkVisibility()&&e.offsetWidth&&!e.closest('.sr117'))
+      .filter(e=>{for(let a=e.parentElement;a&&a!==R;a=a.parentElement)if(/auto|scroll|hidden/.test(getComputedStyle(a).overflowX))return false;const r=e.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).map(e=>e.textContent.trim().slice(0,30))}"""
+    janelas = {'detalhe': "()=>A64.detail(state.act64.acts.at(-1).id)", 'planos': "()=>{A64.resetNav();WO69.hub()}", 'gravação': "()=>A64.state()?document.querySelector('#nav90 .rec90').click():A64.startRec('run','')"}
+    regras = """()=>{const g=L=>[...L].flatMap(r=>r.cssRules?.length?g(r.cssRules):r.selectorText&&/\\d[dsl]?v[wh]/.test(r.style.cssText)?[r.cssText]:[]);return [...document.styleSheets].flatMap(f=>g(f.cssRules)).join()}"""
+    antes = p.evaluate(regras)
+    fonte = p.add_style_tag(content='html body.mr88 :is(button,small,p,b,li,span):not(#_){font-family:"DejaVu Sans",Verdana,sans-serif}')
+    for tam in (0, 1, 2):
+        p.evaluate("n=>{const h=document.documentElement;h.classList.remove('atlas-fs1','atlas-fs2');if(n)h.classList.add('atlas-fs'+n)}", tam)
+        ruim = {}
+        for aba in ('inicio', 'provas', 'treinos', 'voce'):
+            p.evaluate("t=>NAV90.go(t)", aba)
+            p.wait_for_timeout(400)
+            if p.evaluate("document.documentElement.scrollWidth>innerWidth+1") or p.evaluate(fora):
+                ruim[aba] = p.evaluate(fora)
+        for nome, abre in janelas.items():
+            p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+            p.evaluate(abre)
+            p.wait_for_timeout(400)
+            if not p.evaluate("(()=>{const r=document.querySelector('dialog[open]')?.getBoundingClientRect();return r&&r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()") or p.evaluate(fora):
+                ruim[nome] = p.evaluate(fora)
+        check(not ruim, f'letra: no tamanho {tam}, com fonte larga, abas e janelas cabem na tela {ruim or ""}')
+        p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    check(p.evaluate("document.fonts.check('700 20px \"Saira MR\"')&&getComputedStyle(document.querySelector('.brand')).fontFamily.includes('Saira')"), 'letra: a fonte dos títulos continua carregada')
+    p.evaluate("document.documentElement.classList.remove('atlas-fs2')")
+    until(p, "getComputedStyle(document.body).zoom==='1'")
+    p.wait_for_timeout(100)
+    check(p.evaluate(regras) == antes, 'letra: voltar ao tamanho normal desfaz os ajustes')
+    # pelo menu e depois de reabrir o app
+    p.click('#atlas-menu-btn')
+    p.locator('#atlas-overlay button', has_text='Tamanho do texto').click()
+    p.locator('#atlas-overlay button', has_text='Maior').click()
+    p.reload()
+    until(p, "document.documentElement.classList.contains('atlas-fs2')&&typeof A64!=='undefined'&&state?.act64?.acts?.length")
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.detail(state.act64.acts.at(-1).id)}")
+    p.wait_for_timeout(400)
+    check(p.evaluate("(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect();return r.right<=innerWidth+1&&r.width>innerWidth*.95})()") and not p.evaluate(fora), 'letra: escolhido no menu, continua cabendo depois de reabrir o app')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

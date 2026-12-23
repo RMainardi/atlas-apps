@@ -400,7 +400,7 @@ const MINI=new Map();function miniSvg(a){const k=a.id+'|'+(a.ll?.length||0);let 
 function elevSvg(a,w=320,h=80){const pts=unpackPts(a);if(pts.length<2||pts.every(p=>!p[3]))return '';const c=cum(pts),zs=pts.map(p=>p[3]),lo=Math.min(...zs),hi=Math.max(...zs),D=c[c.length-1]||1;const path=pts.map((p,i)=>`${(c[i]/D*w).toFixed(1)},${(h-4-(p[3]-lo)/((hi-lo)||1)*(h-14)).toFixed(1)}`).join(' L');return `<svg class="a64-elev" viewBox="0 0 ${w} ${h}" role="img" aria-label="Altimetria de ${Math.round(lo)} a ${Math.round(hi)} m"><path d="M0,${h} L${path} L${w},${h} Z" class="a64-elevfill"/><text x="4" y="12">${Math.round(hi)} m</text><text x="4" y="${h-6}">${Math.round(lo)} m</text></svg>`}
 // ---------- interface ----------
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
-function card(a){const s=SPORTS[a.sport],n=`${a.dist?km(a.dist)+' km · ':''}${durStr(a.moving)}${a.dist?' · '+speedOrPace(a):''}`;return `<button type="button" class="a64-item" data-a64="open" data-id="${esc(a.id)}" aria-label="${esc(`${a.name}, ${s.n}, ${fmtDate(a.start)}. ${falar(n)}`)}"><span class="a64-thumb">${miniSvg(a)||`<span class="a64-semr" aria-hidden="true">${s.e}</span>`}</span><span class="a64-itxt"><b>${s.e} ${esc(a.name)}</b><small>${esc(fmtDate(a.start))}</small><span class="a64-istats">${n}</span></span></button>`}
+function card(a){const s=SPORTS[a.sport],n=`${a.dist?km(a.dist)+' km · ':''}${durStr(a.moving)}${a.dist?' · '+speedOrPace(a):''}`;return `<button type="button" class="a64-item" data-a64="open" data-id="${esc(a.id)}" aria-label="${esc(`${a.name}, ${s.n}, ${fmtDate(a.start)}. ${falar(n)}`)}"><span class="a64-thumb">${miniSvg(a)||`<span class="a64-semr" aria-hidden="true">${s.e}</span>`}</span><span class="a64-itxt"><b>${s.e} ${esc(a.name)}</b><small>${esc(fmtDate(a.start))}</small><span class="a64-istats">${n.replace(/ (?=\/|km)/g,'\u00a0')}</span></span></button>`}
 function fmtDate(iso){const d=iso.slice(0,10),t=today();const nd=d===t?'Hoje':d===shift(t,-1)?'Ontem':d.split('-').reverse().join('/');return nd+' às '+iso.slice(11,16)}
 function panel(){let p=$('act64');if(!p){p=el(`<section id="act64" class="card a64-panel" aria-label="Atividades"><div class="a64-head"><div><h2>Atividades</h2><p class="muted" id="a64sub"></p></div><button type="button" class="primary a64-go" id="a64rec">● Gravar</button></div><div id="a64week"></div><div id="a64recent"></div><div class="a64-row"><button type="button" id="a64all">Ver tudo</button><button type="button" id="a64more">Conectar relógio, importar ou registrar</button></div></section>`);const sum=$('summary');if(sum)sum.after(p);else document.querySelector('main').prepend(p);
   $('a64rec').onclick=()=>pickSport();$('a64all').onclick=()=>openHub('feed');$('a64more').onclick=()=>openHub('add')}
@@ -1661,7 +1661,7 @@ let asked=false;function near(){const R=window.RUN81;if(!R||!MOD84.show('run'))r
 const DW=['S','T','Q','Q','S','S','D'],DN=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
 // Início em três partes: o que fazer hoje (prova da semana, recuperação, treino do plano ou missão), a semana e os atalhos (próxima prova e nível).
 const TOPO=['dia94','rec108','hoje90'],hm=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
-function semana(c){const w0=c.week[0],L=c.L.filter(a=>a.d>=w0&&(a.sp==='other'||MOD84.show(a.sp))),n=L.length,l=MR88.lap(),dias=c.week.filter(d=>c.by[d]).length,tot=n?`${n} atividade${n>1?'s':''}, ${hm(L.reduce((s,a)=>s+a.min,0))}`:'Nenhuma atividade ainda';
+function semana(c){const w0=c.week[0],L=c.L.filter(a=>a.d>=w0&&(a.sp==='other'||MOD84.show(a.sp))),n=L.length,l=MR88.lap(),dias=c.week.filter(d=>c.by[d]).length,tot=n?`${n} atividade${n>1?'s':''}, ${hm(L.reduce((s,a)=>s+a.min,0)).replace(/ /g,'\u00a0')}`:'Nenhuma atividade ainda';
  if(!l.g)return {p:dias/7,pt:`${dias}/7`,l:'Nesta semana',b:`${dias} <em>dia${dias===1?'':'s'} ativo${dias===1?'':'s'}</em>`,s:tot};
  const m=MOD84.chosen();return {p:l.p,pt:Math.floor(l.p*100)+'%',l:l.l+(m&&m.length>1?`, ${S[l.sp].n.toLowerCase()}`:'')+(l.p>=1?' batida':''),b:`${l.v} <em>de ${l.g}</em>`,s:/semana/.test(l.l)?tot:`Nesta semana: ${n?tot:'nenhuma atividade'}`}}
 function caixa(id,cls,rot){let b=$(id);if(!b){b=document.createElement('section');b.id=id;b.className='card '+cls;b.setAttribute('aria-label',rot)}return b}
@@ -2646,7 +2646,7 @@ X.hooks.detail.push(a=>{const m=seen===a.id;seen=a.id;if(m||still())return;const
  requestAnimationFrame(function f(t){if(!g.isConnected){clearTimeout(fim);return}t0=t0||t;const u=Math.min(1,(t-t0)/D),n=Math.ceil(L.length*u*u*(3-2*u));for(;i<n;i++)L[i].style.visibility='';if(u<1)requestAnimationFrame(f)})});
 // ---------- Registros: o que foi gravado aparece aqui ----------
 const dia=s=>{const d=s.slice(0,10);return d===today()?'Hoje':d===shift(today(),-1)?'Ontem':new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',...(d.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})}).replace(/\./g,'')};
-const nums=a=>{const s=S[a.sport],v=a.dist&&a.moving?s.swim?X.paceStr(a.moving/(a.dist/100))+' /100 m':s.pace?X.paceStr(a.moving/(a.dist/1000))+' /km':(a.dist/a.moving*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h':'';return [a.dist?X.km(a.dist)+' km':'',X.durStr(a.moving),v].filter(Boolean).join(' · ')};
+const nums=a=>{const s=S[a.sport],v=a.dist&&a.moving?s.swim?X.paceStr(a.moving/(a.dist/100))+' /100 m':s.pace?X.paceStr(a.moving/(a.dist/1000))+' /km':(a.dist/a.moving*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h':'';return [a.dist?X.km(a.dist)+' km':'',X.durStr(a.moving),v].filter(Boolean).map(t=>t.replace(/ /g,'\u00a0')).join(' · ')};
 let max=8;
 // Ciclo 125: achar uma atividade antiga por nome, mês ou esporte. Só aparece quando a lista já é longa.
 const F={q:'',m:'',s:''},lisa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),mesDe=m=>new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
@@ -3282,4 +3282,16 @@ ${M} main .ry81 .rym81{flex:0 0 auto;flex-direction:row;justify-content:center;g
 @media(max-width:480px){${M} main #run81 .fl90{gap:6px}${M} main #run81 .fl90 button{flex:1 1 auto;padding:0 7px}}@media(max-width:359px){${M} main #run81 .fl90 button{padding:0 5px;font-size:14px}}${M} main #run81 .rl81{margin-top:4px}${M} .rc81 .rci81{margin:0;padding:0}${M} main .rci81>summary{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0;font-weight:400;color:var(--mr-text)}
 .rci81>summary .rcp81{flex:1;min-width:0;margin:0}${M} main .rci81>summary::after{content:"";flex:0 0 auto;width:8px;height:8px;margin:0 4px;border:solid var(--mr-link);border-width:2px 2px 0 0;transform:rotate(135deg)}${M} main .rci81[open]>summary::after{transform:rotate(-45deg)}
 ${M} main #run81 .rh81{margin:12px 0 0}${M} main #run81 #rmore81{width:100%;margin-top:4px}`;document.head.append(st)}
+// Ciclo 127 — letra maior e fontes largas. "Tamanho do texto" amplia a página inteira (zoom), mas vw e vh continuam medindo a tela:
+// uma janela de 100vw passava da tela e cortava os botões, inclusive na gravação. Aqui essas medidas são divididas pela ampliação.
+(function(){const H=document.documentElement,antes=new Map(),U=/(\d*\.?\d+)([dsl]?v[wh])\b/g;let feito='';
+const regras=(L,f)=>{for(const r of L){if(r.selectorText&&/\dv[wh]|\d[dsl]vh/.test(r.style.cssText))f(r.style);if(r.cssRules?.length)regras(r.cssRules,f)}};
+function ajusta(){const z=parseFloat(getComputedStyle(document.body).zoom)||1,k=z+'|'+document.styleSheets.length;if(k===feito||z===1&&!antes.size)return;feito=k;
+ for(const f of document.styleSheets){let L;try{L=f.cssRules}catch{continue}regras(L,st=>{let o=antes.get(st);if(!o)antes.set(st,o=[...st].map(p=>[p,st.getPropertyValue(p),st.getPropertyPriority(p)]).filter(x=>/\d[dsl]?v[wh]\b/.test(x[1])));
+  for(const [p,v,i] of o)st.setProperty(p,z===1?v:v.replace(U,(_,n,u)=>+(n/z).toFixed(3)+u),i)})}}
+new MutationObserver(ajusta).observe(H,{attributes:true,attributeFilter:['class']});addEventListener('load',ajusta);ajusta();window.FS127={ajusta};
+const M='html body.mr88',st=document.createElement('style');st.textContent=`
+${M} .r89w{grid-template-columns:repeat(7,minmax(0,1fr))}${M} .r89w span{width:min(34px,100%);height:auto;aspect-ratio:1;box-sizing:border-box}
+${M} .ls97 button{grid-template-columns:clamp(52px,20%,72px) minmax(0,1fr)}${M} .ls97 b{hyphens:auto}
+${M} #a64dlg p+.a64-row{margin-top:8px}${M} #a64dlg [data-g91=adj]{margin-right:8px}`;document.head.append(st)})();
 </script></body></html>
