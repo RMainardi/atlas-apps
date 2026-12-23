@@ -631,24 +631,51 @@ def maratona(b):
     p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());mutate(s=>{s.prof84.mods[0].lvl='ama'})}")
     p.evaluate(lista)
     check(p.locator('[data-a69=startplan][data-id="42k"]').count() == 1, 'maratona: quem já treina consegue começar pela lista')
+    p.evaluate("()=>document.querySelector('[data-a69=startplan]').click()")
+    check(p.evaluate("!state.wo69?.plan&&/14 km/.test(document.getElementById('a64msg').textContent)&&!document.getElementById('b69').checked"), 'maratona: pela lista, sem o longo recente o plano não começa e a tela diz por quê')
     p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     p.evaluate(abre, [200])
     check(p.evaluate("()=>{const t=document.createElement('div');const a=WO69.PLANS['42k'].who;return a.includes('14 km no último mês')}"), 'maratona: pede um longo recente antes de começar')
+    check('Responda para criar o plano' in p.evaluate(tela) and p.locator('[data-p90=ok]').count() == 0, 'maratona: antes de criar, pergunta pelo longo do último mês')
+    p.click('[data-p90=b][data-v="0"]')
+    check('Primeiro, um longo de 14 km' in p.evaluate(tela) and p.locator('[data-p90=ok]').count() == 0, 'maratona: sem o longo, orienta e não cria o plano')
+    p.click('[data-p90=b][data-v="1"]')
     check('avaliação médica' in p.evaluate(tela) and p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'maratona: avisa que pede base e avaliação médica')
     check(p.evaluate("(()=>{const a=[...document.querySelectorAll('dialog[open] .av69')].find(x=>x.textContent===WO69.AVISO),b=document.querySelector('[data-p90=ok]');return !!a&&!!(a.compareDocumentPosition(b)&4)})()"), 'segurança: ao criar o plano para uma prova, o aviso de parada vem antes do botão')
     p.evaluate("()=>document.querySelector('[data-p90=ok]').click()")
     until(p, "state.wo69?.plan?.id==='42k'")
-    check(p.evaluate("(()=>{const s=JSON.parse(JSON.stringify(state));try{validate(s);return WO69.planState(s).tot}catch(e){return e.message}})()") == 54, 'maratona: plano criado, com 54 treinos e backup válido')
-    fim = p.evaluate("()=>{const o={};for(const id of Object.keys(WO69.PLANS)){const s=JSON.parse(JSON.stringify(state));s.wo69.plan={...s.wo69.plan,id};const a=WO69.planState(s).all;delete s.wo69.plan.race;const b=WO69.planState(s).all;const m=x=>x.steps.reduce((t,q)=>t+(q.by==='dist'?q.v:q.v/60*150),0);o[id]=[a.length===b.length,a.every((x,i)=>x.key===b[i].key&&x.date===b[i].date),a.filter(x=>/^Prova/.test(x.name)).length,/^Prova/.test(b[b.length-1].name),m(a[a.length-1])<=m(b[b.length-1])*.75]}return o}")
-    check(len(fim) == 7 and all(v == [True, True, 0, True, True] for v in fim.values()), f'planos: com prova marcada, ninguém corre a distância inteira na semana anterior; datas e chaves iguais {fim}')
-    ult = p.evaluate("()=>{const a=WO69.planState(state).all,x=a[a.length-1];return (Date.parse(state.wo69.plan.race.data)-Date.parse(x.date))/864e5}")
+    check(p.evaluate("(()=>{const s=JSON.parse(JSON.stringify(state));try{validate(s);return WO69.planState(s).tot}catch(e){return e.message}})()") in (52, 53, 54), 'maratona: plano criado, com até 54 treinos e backup válido')
+    fim = p.evaluate("()=>{const o={};for(const id of Object.keys(WO69.PLANS).filter(x=>x!=='42k')){const s=JSON.parse(JSON.stringify(state));s.wo69.plan={...s.wo69.plan,id};const a=WO69.planState(s).all;delete s.wo69.plan.race;const b=WO69.planState(s).all;const m=x=>x.steps.reduce((t,q)=>t+(q.by==='dist'?q.v:q.v/60*150),0);o[id]=[a.length===b.length,a.every((x,i)=>x.key===b[i].key&&x.date===b[i].date),a.filter(x=>/^Prova/.test(x.name)).length,/^Prova/.test(b[b.length-1].name),m(a[a.length-1])<=m(b[b.length-1])*.75]}return o}")
+    check(len(fim) == 6 and all(v == [True, True, 0, True, True] for v in fim.values()), f'planos: com prova marcada, ninguém corre a distância inteira na semana anterior; datas e chaves iguais {fim}')
     p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    # prova em cada dia da semana e várias combinações de dias de treino, criadas pela própria tela
+    r = p.evaluate("""()=>{const D=864e5,iso=t=>new Date(t).toISOString().slice(0,10),km=x=>x.steps.reduce((t,q)=>t+(q.by==='dist'?q.v:0),0),o=[];
+      for(let i=0;i<7;i++)for(const dow of [[2,4,6],[2,4,0],[5,6,0],[1,2,3]]){const data=iso(Date.now()+(200+i)*D),r={id:'d'+i,nome:'Prova',data,dist:[42.2]};RUN81.races=()=>[r];
+        const f=R90.fit(r,42.2),s=JSON.parse(JSON.stringify(state));s.wo69={custom:[],plan:{id:'42k',start:f.start,dow,manual:{},skip:{},race:{id:r.id,nome:'Prova',data,km:42.2}}};validate(s);const ps=WO69.planState(s),L=ps.all.filter(x=>!x.skip),t=Date.parse(data),falta=x=>(t-Date.parse(x.date))/D,pico=ps.all.find(x=>/32 km/.test(x.name));
+        o.push({wd:new Date(t).getUTCDay(),dow:dow.join(),np:f.np,pico:falta(pico),depois:L.filter(x=>falta(x)<0).length,prova:L.filter(x=>x.race).length,noDia:L.filter(x=>falta(x)===0&&!x.race).length,vespera:L.filter(x=>!x.race&&falta(x)>0&&falta(x)<=2&&x.name!=='Correr 12 min leve').length,ult:falta(L.at(-1)),max7:Math.max(0,...L.filter(x=>!x.race&&falta(x)<7).map(km))})}return o}""")
+    check(len(r) == 28 and all(x['np'] == (x['wd'] in (4, 5, 6, 0)) for x in r), 'maratona: com prova de quinta a domingo, a última semana do plano é a da prova')
+    ruins = [x for x in r if x['np'] and not (18 <= x['pico'] <= 25 and x['prova'] == 1 and x['ult'] == 0) or not x['np'] and x['prova'] != 0]
+    check(ruins == [], f'maratona: o maior longo fica cerca de três semanas antes e o plano vai até a prova {ruins[:3]}')
+    ruins = [x for x in r if x['depois'] or x['noDia'] or x['vespera'] or x['max7'] > 13000]
+    check(ruins == [], f'maratona: nada depois da prova e só 12 minutos leves nos 2 dias antes dela {ruins[:3]}')
+    dom = [x for x in r if x['wd'] == 0 and x['dow'] == '2,4,0'][0]
+    check(dom['pico'] == 21, f'maratona: prova e longos no domingo dão exatamente 21 dias {dom}')
+    # plano criado na versão anterior: mesmas datas, sem ganhar a prova no meio
+    v = p.evaluate("""()=>{const s=JSON.parse(JSON.stringify(state)),d='2027-07-11';s.wo69={custom:[],plan:{id:'42k',start:'2027-03-01',dow:[2,4,0],manual:{},skip:{},race:{id:'v',nome:'V',data:d,km:42.2}}};const a=WO69.planState(s).all;return [a.at(-1).name,a.at(-1).date,a.some(x=>x.race)]}""")
+    check(v == ['Longo 10 km, bem leve', '2027-07-04', False], f'maratona: plano já criado continua igual {v}')
+    # na semana da prova: pausa e atraso não pulam a prova, e a corrida do dia conclui o plano
+    v = p.evaluate("""()=>{const iso=n=>{const d=new Date();d.setDate(d.getDate()+n);const p2=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())},s=JSON.parse(JSON.stringify(state)),q=n=>{const t=new Date(n+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+6)%7-119);return t.toISOString().slice(0,10)};
+      let d=iso(0),k=0;while(![4,5,6,0].includes(new Date(d+'T12:00:00').getDay()))d=iso(-(++k));s.wo69={custom:[],plan:{id:'42k',start:q(d),dow:[2,4,6],manual:{},skip:{},race:{id:'h',nome:'H',data:d,km:42.2}}};const f=()=>WO69.planState(s).all.at(-1);const o=[f().race,f().done];s.act64=s.act64||{acts:[]};s.act64.acts=[...(s.act64.acts||[]),{sport:'run',dist:42300,start:d+'T07:00:00'}];o.push(f().done);return o}""")
+    check(v == [True, False, True], f'maratona: a corrida do dia da prova conclui o último item do plano {v}')
     p.evaluate("()=>{const b=document.createElement('button');b.dataset.a69='hub';document.body.append(b);b.click();b.remove()}")
-    check(ult >= 1 and 'Longo 10 km, bem leve' in p.evaluate(tela) and 'Prova: maratona' not in p.evaluate(tela), 'planos: a lista das semanas mostra o treino leve no lugar da prova')
+    np = p.evaluate("(()=>{const x=WO69.planState(state).all.at(-1);return !!x.race})()")
+    check(('Prova: maratona' in p.evaluate(tela)) == np and ('Longo 10 km, bem leve' in p.evaluate(tela) or 'Correr 12 min leve' in p.evaluate(tela) or np), 'planos: a lista das semanas mostra o fim certo do plano')
     p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     p.evaluate("([n])=>{const r={id:'mf2',nome:'Prova Mista',data:" + dia + "(n),dist:[10,21.1,42.2],cid:'X',uf:'SC'};RUN81.races=()=>[r];const b=document.createElement('button');b.dataset.r90='mf2';document.body.append(b);b.click();b.remove()}", [200])
     check(p.locator('[data-p90=km][aria-pressed=true]').get_attribute('data-v') == '21.1', 'maratona: em prova com várias distâncias, ela não vem marcada')
     p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    b = p.evaluate("()=>{const d=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.toISOString().slice(0,10)+'T12:00:00'},f=(km,n,sp='run')=>!!WO69.BASE42({act64:{acts:[{sport:sp,dist:km*1000,start:d(n)}]}});return [f(14,5),f(13.6,20),f(12,5),f(16,40),f(30,5,'ride')]}")
+    check(b == [True, True, False, False, False], f'maratona: reconhece o longo recente nas atividades {b}')
     p.evaluate(abre, [96])
     check('O tempo é curto' in p.evaluate(tela), 'maratona: faltando 13 semanas não dá para entrar no meio do plano')
     p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
