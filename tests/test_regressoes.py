@@ -1194,6 +1194,117 @@ def backup(b):
     c.close()
 
 
+def casa(b):
+    """Compartilhar não mostra onde a pessoa mora: imagem, foto, mapa de calor e GPX saem sem o começo e o fim."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, accept_downloads=True)
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64&&window.FOTO92')
+    # ida e volta de 4 km passando de novo pela porta de casa no meio, e uma volta curta
+    r = p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,casa=[-29.68,-53.8],pt=(m,i)=>[casa[0]+m*M,casa[1],t+i*3000,50];
+     const L=[];let i=0;for(const [a,z] of [[0,1000],[1000,0],[0,-1000],[-1000,0]])for(let k=0;k<100;k++)L.push(pt(a+(z-a)*k/100,i++));L.push(pt(0,i));
+     const s=A64.semCasa(L),d=s.map(p=>A64.hav(p,casa)),curta=L.filter(p=>A64.hav(p,casa)<150).slice(0,30);
+     return {n:s.length,min:Math.min(...d),max:Math.max(...d),br:s.filter(p=>p[4]).length,igual:JSON.stringify(s)===JSON.stringify(A64.semCasa(L)),curta:A64.semCasa(curta).length,vazio:A64.semCasa([]).length}}""")
+    check(r['n'] > 200 and r['min'] >= 195 and r['max'] > 950, f'casa: nada a menos de 200 m da porta, nem quando a corrida passa por ela no meio {r}')
+    check(r['br'] == 2 and r['igual'] and r['curta'] == 0 and r['vazio'] == 0, 'casa: trechos separados sem risco entre eles, corte sempre igual, e volta curta some inteira')
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-4e6,L=[];for(let i=0;i<=500;i++)L.push([-29.68+i*6*M,-53.8+Math.sin(i/40)*300*M,t+i*2000,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Longa',src:'gps'}));
+     const C=[];for(let i=0;i<=60;i++)C.push([-29.7+i*3*M,-53.8,t-9e6+i*1000,50]);A64.saveAct(A64.buildAct(C,{sport:'run',name:'Curta',src:'gps'}))}""")
+    p.evaluate("A64.detail(state.act64.acts.find(a=>a.name==='Longa').id)")
+    p.click('#a64dlg [data-a64=gpx]')
+    check(p.evaluate("[...document.querySelectorAll('#a64dlg .a64-acts button')].every(e=>e.getBoundingClientRect().height>=44)&&document.querySelector('#a64dlg').scrollWidth<=320"), 'casa: escolha do GPX cabe em 320 px, com alvos de 44 px')
+    res = {}
+    for k in ('gpxtudo', 'gpxcasa'):
+        with p.expect_download() as dl:
+            p.click(f'#a64dlg [data-a64={k}]')
+        res[k] = Path(dl.value.path()).read_text(encoding='utf-8')
+    d = p.evaluate("""o=>{const a=state.act64.acts.find(a=>a.name==='Longa'),P=A64.unpackPts(a),dist=x=>{const g=A64.gpxParse(x).pts;return [A64.hav(g[0],P[0]),A64.hav(g[g.length-1],P[P.length-1]),g.length]};return [dist(o.gpxtudo),dist(o.gpxcasa)]}""", res)
+    check(d[0][0] < 2 and d[0][1] < 2 and d[1][0] >= 195 and d[1][1] >= 195 and d[1][2] > 100, f'casa: GPX completo continua inteiro e o outro sai sem as pontas {d}')
+    # editor de foto: escondido por padrão em cada imagem, com um toque para mostrar inteiro
+    p.evaluate("document.querySelector('#a64dlg').close();FOTO92.open(state.act64.acts.find(a=>a.name==='Longa'))")
+    chip = p.locator('#fo92 [data-f92=casa]')
+    check(chip.get_attribute('aria-pressed') == 'true' and p.evaluate("(()=>{const x=FOTO92.state().pe[0];return x.path.p.length<x.todo.p.length&&x.todo.p.length>1})()"), 'casa: na foto, o percurso já abre sem o começo e o fim')
+    chip.click()
+    check(chip.get_attribute('aria-pressed') == 'false' and 'pode mostrar onde você mora' in p.inner_text('#fb92'), 'casa: dá para mostrar inteiro, com aviso')
+    p.click('#fo92 [data-f92=x]')
+    p.evaluate("FOTO92.open(state.act64.acts.find(a=>a.name==='Longa'))")
+    check(p.get_attribute('#fo92 [data-f92=casa]', 'aria-pressed') == 'true', 'casa: a próxima foto volta a esconder')
+    p.click('#fo92 [data-f92=x]')
+    p.evaluate("FOTO92.open(state.act64.acts.find(a=>a.name==='Curta'))")
+    check('Percurso curto' in p.inner_text('#fb92'), 'casa: percurso curto fica escondido e a tela explica')
+    p.click('#fo92 [data-f92=casa]')
+    p.wait_for_timeout(100)
+    p.click('#fo92 [data-f92=x]')
+    # imagem rápida
+    p.evaluate("window.open=()=>null;A64.detail(state.act64.acts.find(a=>a.name==='Longa').id)")
+    with p.expect_download():
+        p.click('#a64dlg [data-a64=share]')
+    check('sem o começo e o fim' in p.inner_text('#a64msg'), 'casa: a imagem rápida também sai sem as pontas')
+    c.close()
+
+
+def copia(b):
+    """Lembrete de cópia: conta as atividades, abre direto a senha e só marca a data quando o arquivo foi mesmo salvo."""
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    c.add_init_script(GPS + "window.AtlasNative.saveFile=(n,m,d)=>window.__calls.push(n);")
+    p = begin(goto(c, SAUDE))
+    corre = "([n,de])=>{for(let i=0;i<n;i++)A64.saveAct({id:'c'+de+'_'+i,sport:'run',name:'Corrida',start:new Date(Date.now()-(de+i)*864e5).toISOString().slice(0,19),src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}})}"
+    p.evaluate(corre, [9, 1])
+    check(p.locator('#atlas-bk').count() == 0, 'cópia: com 9 atividades, nenhum lembrete')
+    p.evaluate(corre, [1, 20])
+    until(p, "document.getElementById('atlas-bk')")
+    check(p.evaluate('state.rows.length') == 0, 'cópia: quem só grava atividades também é lembrado')
+    p.evaluate("document.querySelector('#atlas-bk .atlas-bk-go').click()")
+    check(p.locator('#atlas4Dialog').is_visible(), 'cópia: “Fazer agora” abre direto a tela da senha')
+    def gera():
+        p.fill('#atlas4Pass', 'senha ficticia 1')
+        p.fill('#atlas4Confirm', 'senha ficticia 1')
+        n = p.evaluate('__calls.length')
+        p.click('#atlas4Go')
+        until(p, f'__calls.length>{n}', 20)
+    gera()
+    p.evaluate('atlasShell.onSaved(false)')
+    check('não foi salva' in p.inner_text('#atlas4Message') and p.locator('#atlas-bk').count() == 1 and 'Nenhuma cópia' in p.evaluate("document.getElementById('atlas-bk-last').textContent"), 'cópia: se a pessoa desiste de salvar, o lembrete continua e a data não é marcada')
+    until(p, "!document.getElementById('atlas4Go').disabled")
+    gera()
+    p.evaluate('atlasShell.onSaved(true)')
+    check(p.locator('#atlas4Dialog').is_hidden() and p.locator('#atlas-bk').count() == 0 and 'Última cópia salva em' in p.evaluate("document.getElementById('atlas-bk-last').textContent"), 'cópia: salva de verdade, fecha a tela e mostra a data')
+    p.evaluate('atlasShell.flush()')
+    p.reload()
+    until(p, "document.getElementById('atlas-bk-last')")
+    check('Última cópia salva em' in p.evaluate("document.getElementById('atlas-bk-last').textContent"), 'cópia: a data continua depois de reabrir')
+    c.close()
+
+
+def corrida_longa(b):
+    """Aviso de corrida bem mais longa que as dos últimos 30 dias: uma vez, sem contrariar plano, treino ou prova."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.LG110')
+    p.evaluate("window.__f=[];window.SpeechSynthesisUtterance=function(t){this.t=t};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:u=>window.__f.push(u.t),cancel(){},getVoices:()=>[]}})")
+    corre = "([n,m,de])=>{for(let i=0;i<n;i++)A64.saveAct({id:'l'+de+'_'+i,sport:'run',name:'Corrida',start:new Date(Date.now()-(de+i)*864e5).toISOString().slice(0,19),src:'manual',gear:'',rpe:0,notes:'',dist:m,moving:Math.round(m*.36),elapsed:Math.round(m*.36),gain:0,splits:[],best:{}})}"
+    p.evaluate(corre, [3, 8000, 2])
+    check(p.evaluate('LG110.teto()') is None, 'corrida longa: com menos de 4 corridas no mês, não há com o que comparar')
+    p.evaluate(corre, [1, 6000, 9])
+    p.evaluate(corre, [1, 21000, 40])
+    t = p.evaluate('LG110.teto()')
+    check(t['max'] == 8000 and round(t['lim']) == 8800, f'corrida longa: compara só com os últimos 30 dias {t}')
+    p.evaluate("()=>A64.startRec('run','')")
+    vai = "m=>{const r=A64.state();r.sum={dist:m,moving:m*.36,gain:0,splits:[]};A64.hooks.feed.forEach(f=>f(r,r.sum));A64.draw();return [window.__f.filter(x=>/mais longa/.test(x)).length,!!document.getElementById('lg110')]}"
+    r = [p.evaluate(vai, m) for m in (8000, 8700, 8810, 9500)]
+    check(r == [[0, False], [0, False], [1, True], [1, True]], f'corrida longa: avisa uma vez só e deixa na tela {r}')
+    fala = p.evaluate("window.__f.find(x=>/mais longa/.test(x))")
+    check('de 8 quilômetros' in fala and not re.search('lesão|médic|pare', fala), f'corrida longa: texto neutro: {fala}')
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320"), 'corrida longa: aviso cabe em 320 px')
+    # retomada acima do limite: mostra, sem repetir a voz
+    r = p.evaluate("""()=>{const r=A64.state();delete r.lg110;A64.hooks.start.forEach(f=>f(r));window.__f=[];A64.hooks.feed.forEach(f=>f(r,r.sum));A64.draw();return [window.__f.filter(x=>/mais longa/.test(x)).length,!!document.getElementById('lg110')]}""")
+    check(r == [0, True], 'corrida longa: gravação retomada não repete a voz')
+    r = p.evaluate("""()=>{const r=A64.state(),o=[];for(const x of [{wo:{plan:'x',steps:[],laps:[]}},{dia94:{id:'x'}},{sport:'ride'},{indoor:true}]){const f={...r,...x};delete f.lg110;for(const h of A64.hooks.start)if(/lg110/.test(String(h)))h(f);o.push(f.lg110===undefined)}return o}""")
+    check(all(r), f'corrida longa: calada em treino do app, prova, outra modalidade e esteira {r}')
+    # plano com longão maior que o limite: não contraria
+    lim = p.evaluate("""()=>{const o=WO69.planState;WO69.planState=()=>({next:{steps:[{k:'work',by:'dist',v:10000}]}});try{return LG110.teto().lim}finally{WO69.planState=o}}""")
+    check(lim == 10200, f'corrida longa: respeita a distância do próximo treino do plano {lim}')
+    c.close()
+
+
 def telas(b):
     for w in (320, 390):
         c = b.new_context(viewport={'width': w, 'height': 700})
@@ -1340,7 +1451,7 @@ def locais(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
