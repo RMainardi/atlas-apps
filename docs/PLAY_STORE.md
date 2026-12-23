@@ -44,7 +44,7 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 |---|---|
 | destaque-1024x500 | Saúde.ia: corrida, treinos e provas, no seu ritmo |
 | 1-gravando | Gravação de corrida com distância, tempo, ritmo e botão Pausar |
-| 2-inicio | Resumo da semana com tempo de atividade e dias ativos |
+| 2-inicio | Início com o treino do dia, o botão Começar e os dias ativos da semana |
 | 3-atividade | Corrida concluída com trajeto, subidas e parciais por km |
 | 4-planos | Lista de planos de treino, de 3 km à maratona |
 | 5-intervalado | Treino de tiros com a etapa atual, o tempo restante e o ritmo alvo |
