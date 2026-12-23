@@ -180,8 +180,8 @@ def find_scrolling(text, swipes=10):
 def open_records():
     """A partir da beta.50 os registros ficam em Você › Registros. Em versões antigas os botões não existem e nada acontece."""
     for name in ('Você', 'Registros'):
-        n = next((n for n in nodes() if n.get('class') == 'android.widget.Button' and label(n).strip() == name), None)
-        if n is not None:
+        n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == name), None)
+        if n is not None:  # a aba escolhida tem aria-pressed e vira ToggleButton
             tap(n); time.sleep(2)
 
 
@@ -479,6 +479,7 @@ def upgrade_from_release(app):
         if not seeded:
             report.append(f'AVISO {app}: não foi possível criar o registro de teste na versão publicada')
             print(report[-1], flush=True)
+            shot('saude-0-sem-registro'); print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True)
         time.sleep(2)
         adb('shell', 'am', 'force-stop', pkg)
     out = subprocess.run(['adb', 'install', '-r', '-g', f'dist/atlas-{app}.apk'], capture_output=True, text=True, timeout=240)
@@ -511,6 +512,7 @@ def main():
     only = os.environ.get('SMOKE_ONLY', '').strip()  # teste rápido de um app só
     if not only:
         upgrade_from_release('hub')
+    if only in ('', 'saude'):  # também no teste rápido: os dados de quem já usa têm de continuar depois da atualização
         upgrade_from_release('saude')
     for app in ([only] if only else APPS):
         try:
