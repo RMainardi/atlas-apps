@@ -492,7 +492,15 @@ def widget_text():
 def widget_shot(name):
     """Vai à tela inicial, guarda a captura e põe no log um recorte do widget em cinza, para conferir sem baixar o relatório."""
     adb('shell', 'input', 'keyevent', '3'); time.sleep(4)
-    w, box = widget_text(); shot(f'saude-9-widget-{name}')
+    w, box = widget_text()
+    for _ in range(3):  # o Android pode ter posto o widget em outra página, e Início com ela já aberta volta à primeira
+        if box:
+            break
+        adb('shell', 'input', 'swipe', '900', '1200', '150', '1200', '250', check=False); time.sleep(2)
+        w, box = widget_text()
+    shot(f'saude-9-widget-{name}')
+    if not box:
+        print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True)
     print(f'widget {name}:', {k: v[0] for k, v in w.items()}, box, flush=True)
     if box:
         raw = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, timeout=60).stdout
@@ -566,9 +574,9 @@ def widget_after_run():
     """Conclui a gravação em andamento e confere que o widget passa a contar a atividade. Depois exige PIN no app: o widget esconde a semana."""
     pkg = f'{PREFIX}.saude'
     launch(pkg); time.sleep(4)
-    n = wait_for('Segure para concluir', 20)
+    n = wait_for('Concluir gravação', 20)  # o nome para leitor de tela; na tela está escrito “Segure para concluir”
     if n is None:
-        report.append('AVISO saude: widget depois de gravar não testado (o botão de concluir não apareceu)'); print(report[-1], flush=True); return
+        report.append('AVISO saude: widget depois de gravar não testado (o botão de concluir não apareceu)'); print(report[-1], [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True); return
     a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds'))); x, y = str((a + c) // 2), str((b + d) // 2)
     adb('shell', 'input', 'swipe', x, y, x, y, '2500'); time.sleep(6); shot('saude-9-concluida')
     text, _ = widget_shot('depois-de-gravar')
