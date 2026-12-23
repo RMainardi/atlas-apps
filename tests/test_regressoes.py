@@ -3159,6 +3159,51 @@ def peso_treino(b):
     c.close()
 
 
+def dados_backup(b):
+    """Dados e backup: guardar e trazer à vista, e as perguntas contam o que a pessoa tem de verdade."""
+    c = b.new_context(viewport={'width': 320, 'height': 760}, accept_downloads=True)
+    p = c.new_page()
+    p.set_default_timeout(8000)
+    ditos = []
+    aceita = [True]
+    p.on('dialog', lambda d: (ditos.append(d.message), d.accept() if aceita[0] else d.dismiss()))
+    p.goto(B + SAUDE)
+    begin(p)
+    ato = "(i=>({id:i,sport:'run',name:i,start:'2026-12-0'+i.slice(1)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}))"
+    p.evaluate("()=>{const f=" + ato + ";A64.saveAct(f('a1'));A64.saveAct(f('a2'));mutate(s=>{s.body71={prof:{h:null,sex:null,by:null},list:[{id:'p',at:'2026-12-01T08:00',g:72000,src:'manual'}],scale:null}});NAV90.go('voce');document.getElementById('atlas4Export').closest('details').open=true}")
+    check(p.is_visible('#atlas4Export') and p.is_visible('#atlas4Import') and not p.is_visible('#restore'), 'dados: guardar e trazer à vista, o resto recolhido')
+    p.click('.mais133 summary')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&['atlas4Export','atlas4Import','backup','merge3','restore'].every(i=>document.getElementById(i).getBoundingClientRect().height>=44)"), 'dados: botões cabem em 320 px')
+    arq = lambda t: {'name': 'c.json', 'mimeType': 'application/json', 'buffer': t.encode()}
+    copia = p.evaluate("()=>{const s=JSON.parse(JSON.stringify(state));s.act64.acts.push(" + ato + "('a3'));return JSON.stringify(s)}")
+    p.set_input_files('#file', arq('isto não é uma cópia'))
+    until(p, "document.getElementById('s133').textContent")
+    check(p.is_visible('#s133') and 'não é uma cópia' in p.inner_text('#s133') and p.evaluate('state.act64.acts.length') == 2, 'dados: arquivo errado avisa ali mesmo')
+    aceita[0] = False
+    p.set_input_files('#file', arq(copia))
+    until(p, "document.getElementById('s133').textContent==='Nada foi trocado.'")
+    check('2 atividades e 1 peso' in ditos[-1] and '3 atividades e 1 peso' in ditos[-1] and p.evaluate('state.act64.acts.length') == 2, f'dados: trocar tudo diz o que sai e o que entra {ditos[-1]!r}')
+    aceita[0] = True
+    p.set_input_files('#mergeFile3', arq(copia))
+    until(p, 'state.act64.acts.length===3')
+    check('Juntar 1 atividade aos' in ditos[-1], f'dados: juntar conta só o que é novo {ditos[-1]!r}')
+    # cópia com senha: guarda, apaga uma atividade e traz de volta
+    p.click('#atlas4Export'); p.fill('#atlas4Pass', 'senha ficticia 1'); p.fill('#atlas4Confirm', 'senha ficticia 1')
+    with p.expect_download() as dl:
+        p.click('#atlas4Go')
+    t = Path(dl.value.path()).read_text(encoding='utf-8')
+    p.evaluate("()=>{document.getElementById('atlas4Dialog').close();mutate(s=>{s.act64.acts=s.act64.acts.slice(1)})}")
+    p.click('#atlas4Import'); p.set_input_files('#atlas4File', arq(t)); p.fill('#atlas4Pass', 'senha ficticia 1'); p.click('#atlas4Go')
+    until(p, 'state.act64.acts.length===3', 20)
+    check('1 atividade' in ditos[-1] and '1 atividade' in p.inner_text('#atlas4Message'), 'dados: a cópia com senha diz quantas atividades voltaram')
+    until(p, "!document.getElementById('atlas4Go').disabled")
+    n = len(ditos)
+    p.set_input_files('#atlas4File', arq(t)); p.fill('#atlas4Pass', 'senha ficticia 1'); p.click('#atlas4Go')
+    until(p, "document.getElementById('atlas4Message').textContent.startsWith('Nenhum dado novo')", 20)
+    check(len(ditos) == n, 'dados: sem nada novo, não pergunta')
+    c.close()
+
+
 def leitura(b):
     """Letras miúdas e links: tamanho mínimo nos gráficos e contraste de 4,5 no claro e no escuro."""
     for tema in ('light', 'dark'):
@@ -3199,7 +3244,7 @@ def gravacao_leve(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
