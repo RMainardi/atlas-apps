@@ -10,3 +10,4 @@ Na atividade: "Colocar os dados na foto".
 - Calorias: estimativa de 1,036 kcal por kg e km correndo e 0,75 caminhando, com o último peso registrado. Sem peso, o dado não aparece.
 - A foto escolhida no editor não é guardada no app nem enviada a servidor. No Android 10 ou mais novo, a imagem vai para a galeria (Imagens/MR) e abre a lista de apps. Em versões antigas, a pessoa escolhe onde salvar.
 - O percurso mostra só o desenho, sem mapa nem nomes de ruas.
+- O percurso sai sem o começo e o fim, para não mostrar onde a pessoa mora. "Esconder começo e fim" mostra inteiro só naquela imagem.
