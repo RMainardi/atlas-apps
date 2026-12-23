@@ -379,7 +379,11 @@ def report_problem():
         ok('saude: relatar problema mostra versão, Android e modelo e abre a lista de aplicativos' + (' com a mensagem' if 'teste-do-emulador' in sheet else ''))
     else:
         bad(f'saude: a lista de aplicativos não abriu ({top[:160]})')
-    adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+    # com uma janela aberta, o app ignora de propósito o atalho do ícone (não descarta o que a pessoa está escrevendo)
+    n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == 'Fechar'), None)
+    if n is not None:
+        tap(n); time.sleep(1)
 
 
 def version(pkg):
