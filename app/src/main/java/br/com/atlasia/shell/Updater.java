@@ -205,19 +205,26 @@ final class Updater {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
+    /** O Android usa o mesmo código para a janela fechada pela pessoa e para o bloqueio na verificação (Play Protect). O texto separa os dois. */
+    private static String aborted(String detail) {
+        if (detail == null) return "interrompido";
+        if (detail.contains("VERIFICATION")) return "bloqueado";
+        return detail.contains("User rejected") ? "cancelado" : "interrompido";
+    }
+
     /** Resposta do Android ao pedido de instalação. */
-    static void onStatus(Context c, int session, int status, Intent ask) {
+    static void onStatus(Context c, int session, int status, String detail, Intent ask) {
         if (session != prefs(c).getInt("session", -1)) return; // pedido antigo, já trocado por outro
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Activity a = host.get();
-            if (ask == null || a == null || a.isFinishing()) { tell("cancelado", 0); return; }
+            if (ask == null || a == null || a.isFinishing()) { tell("interrompido", 0); return; }
             tell("confirmar", 100);
             try { a.startActivity(ask); } catch (Exception e) { tell("erro", 0); }
             return;
         }
         if (status == PackageInstaller.STATUS_SUCCESS) { tell("feito", 100); return; }
         prefs(c).edit().clear().apply();
-        tell(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelado"
+        tell(status == PackageInstaller.STATUS_FAILURE_ABORTED ? aborted(detail)
                 : status == PackageInstaller.STATUS_FAILURE_STORAGE ? "espaco"
                 : status == PackageInstaller.STATUS_FAILURE_BLOCKED ? "bloqueado" : "erro", 0);
     }

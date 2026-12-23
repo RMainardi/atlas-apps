@@ -886,6 +886,7 @@ def instalar(b):
     p.click('[data-u98=allow]')
     p.evaluate("()=>{window.__livre=true;atlasShell.onResume();atlasShell.onUpdateState('baixando',40)}")
     check(p.evaluate("__inst.length===3&&document.querySelector('.bx98 progress').value===40&&!document.querySelector('[data-u98=inst]')"), 'atualizar: depois de liberar continua sozinho e mostra o andamento')
+    check('toque em Atualizar' in p.evaluate(txt) and 'fora da janela' in p.evaluate(txt), 'atualizar: avisa onde tocar antes de a janela do Android abrir')
     p.evaluate("()=>{window.__pr=document.querySelector('.bx98 progress');atlasShell.onUpdateState('baixando',80)}")
     check(p.evaluate("__pr.isConnected&&__pr.value===80"), 'atualizar: o andamento avança sem redesenhar a tela')
     p.evaluate("()=>atlasShell.onUpdateState('instalando',100)")
@@ -893,7 +894,7 @@ def instalar(b):
     p.evaluate("()=>atlasShell.onUpdateState('confirmar',100)")
     check('na tela do Android' in p.evaluate(txt), 'atualizar: explica a confirmação do Android')
     ok = True
-    for s, parte_ in (('cancelado', 'Nada mudou'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
+    for s, parte_ in (('cancelado', 'toque só em Atualizar'), ('interrompido', 'sem dizer o motivo'), ('bloqueado', 'Play Protect'), ('rede', 'internet'), ('espaco', 'espaço'), ('arquivo', 'descartado'), ('bloqueado', 'navegador'), ('erro', 'navegador')):
         p.evaluate("s=>atlasShell.onUpdateState(s,0)", s)
         ok = ok and parte_ in p.evaluate(txt) and p.evaluate("!!document.querySelector('[data-u98=inst]')&&document.querySelector('.nv98').href.endsWith('/atlas-saude.apk')")
     check(ok, 'atualizar: cada falha é explicada, com nova tentativa e o download pelo navegador')
