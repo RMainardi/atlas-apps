@@ -184,8 +184,8 @@ def find_scrolling(text, swipes=10):
 def open_records():
     """A partir da beta.50 os registros ficam em Você › Registros. Em versões antigas os botões não existem e nada acontece."""
     for name in ('Você', 'Registros'):
-        n = next((n for n in nodes() if n.get('clickable') == 'true' and label(n).strip() == name), None)
-        if n is not None:
+        n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == name), None)
+        if n is not None:  # a aba escolhida tem aria-pressed e vira ToggleButton
             tap(n); time.sleep(2)
 
 
@@ -198,13 +198,13 @@ def seed_record(title):
         shot('saude-0-sem-botao'); print('sem botão de registrar; na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:40], flush=True); return False
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
-        shot('saude-0-formulario'); print('formulário:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
+        shot('saude-0-formulario'); print('formulário não abriu:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[0]); adb('shell', 'input', 'text', title); time.sleep(1)
     if bars()[2] is not None:  # com o teclado escondido, a tecla fecharia o formulário
-        adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado sem sair do formulário
+        adb('shell', 'input', 'keyevent', '4'); time.sleep(1)  # Voltar fecha só o teclado; no Android 16, a tecla Esc chega à página e fecha o formulário
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
-        shot('saude-0-formulario'); print('formulário:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
+        shot('saude-0-formulario'); print('formulário fechou depois do título; teclado:', bars()[2], '; na tela:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
     tap(fields[-1]); adb('shell', 'input', 'text', '35'); time.sleep(.5)
     adb('shell', 'input', 'keyevent', '66'); time.sleep(3)  # Enter envia o formulário
     shot('saude-0-registro-na-publicada')
@@ -396,7 +396,7 @@ def screenshots():
         launch(pkg); time.sleep(4)
         return c, listed
 
-    adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    adb('shell', 'am', 'force-stop', pkg); time.sleep(2); launch(pkg)  # sem a pausa, o emulador às vezes perde a abertura e fica na tela inicial
     if wait_for('Início', 40) is None:
         # mostra o motivo antes de abrir de novo: app travado, aviso por cima ou emulador lento
         print('Início não apareceu em 40 s; app vivo:', alive(pkg), flush=True); shot('saude-7-primeira-abertura')
@@ -421,6 +421,49 @@ def screenshots():
         ok('saude: print de tela liberado no Início e recusado na tela de peso')
     else:
         bad('saude: print de tela fora do esperado (' + info + ')')
+
+
+def report_problem():
+    """Relatar problema: a prévia traz a versão, o Android e o modelo reais, e o envio só abre a lista de aplicativos do Android."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg)
+    n = wait_for('Menu: convidar', 40)
+    if n is None:
+        shot('saude-8-sem-menu'); bad('saude: o menu não apareceu para relatar problema'); return
+    tap(n); time.sleep(2)
+    if not tap_visible(lambda t: t == 'Relatar problema ou sugestão'):
+        shot('saude-8-sem-relatar'); bad('saude: "Relatar problema ou sugestão" não apareceu no menu'); return
+    field = next((n for n in nodes() if n.get('class') == 'android.widget.EditText'), None)
+    if field is None:
+        shot('saude-8-sem-campo'); bad('saude: a tela de relatar problema não abriu'); return
+    tap(field); adb('shell', 'input', 'text', 'teste-do-emulador'); time.sleep(1)
+    adb('shell', 'input', 'keyevent', '111'); time.sleep(1)  # fecha o teclado
+    text = ' '.join(label(n) for n in nodes())
+    want = {k: adb('shell', 'getprop', v).strip() for k, v in (('Android', 'ro.build.version.release'), ('modelo', 'ro.product.model'))}
+    missing = [k for k, v in want.items() if not v or v not in text] + [t for t in ('Aparelho:', 'App: Saúde.ia 1.', 'teste-do-emulador') if t not in text]
+    shot('saude-8-relatar'); print('prévia do relato:', re.findall(r'(?:App|Android|Aparelho|Aba aberta): [^\n]{1,60}', text)[:5], want, flush=True)
+    if missing:
+        bad(f'saude: prévia do relato incompleta, falta {missing}'); return
+    if not tap_visible(lambda t: t == 'Enviar por outro aplicativo'):
+        shot('saude-8-sem-enviar'); bad('saude: não deu para tocar em "Enviar por outro aplicativo"'); return
+    top = ''
+    for _ in range(5):
+        time.sleep(2)
+        top = next((l.strip() for l in adb('shell', 'dumpsys', 'activity', 'activities', check=False).splitlines() if 'ResumedActivity' in l), '')
+        if re.search('chooser|resolver', top, re.I):
+            break
+    sheet = ' '.join(label(n) for n in nodes()); shot('saude-8-lista-de-apps')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao relatar problema'); return
+    if re.search('chooser|resolver', top, re.I):
+        ok('saude: relatar problema mostra versão, Android e modelo e abre a lista de aplicativos' + (' com a mensagem' if 'teste-do-emulador' in sheet else ''))
+    else:
+        bad(f'saude: a lista de aplicativos não abriu ({top[:160]})')
+    adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+    # com uma janela aberta, o app ignora de propósito o atalho do ícone (não descarta o que a pessoa está escrevendo)
+    n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == 'Fechar'), None)
+    if n is not None:
+        tap(n); time.sleep(1)
 
 
 def version(pkg):
@@ -559,6 +602,7 @@ def upgrade_from_release(app):
         if not seeded:
             report.append(f'AVISO {app}: não foi possível criar o registro de teste na versão publicada')
             print(report[-1], flush=True)
+            shot('saude-0-sem-registro'); print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True)
         time.sleep(2)
         adb('shell', 'am', 'force-stop', pkg)
     out = subprocess.run(['adb', 'install', '-r', '-g', f'dist/atlas-{app}.apk'], capture_output=True, text=True, timeout=240)
@@ -591,7 +635,7 @@ def main():
     only = os.environ.get('SMOKE_ONLY', '').strip()  # teste rápido de um app só
     if not only:
         upgrade_from_release('hub')
-    if only in ('', 'saude'):
+    if only in ('', 'saude'):  # também no teste rápido: os dados de quem já usa têm de continuar depois da atualização
         upgrade_from_release('saude')
     for app in ([only] if only else APPS):
         try:
@@ -602,6 +646,7 @@ def main():
                 edges('gestural')
                 edges('threebutton')
                 screenshots()
+                report_problem()
                 shortcut()
                 workout_link()
                 record_screen_off()
