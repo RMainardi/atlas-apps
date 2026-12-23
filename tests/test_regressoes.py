@@ -238,6 +238,14 @@ def relatar(b):
     check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'relatar: cabe em 360px')
     p.click('[data-r120=envia]')
     check(p.evaluate("__env") == [[v, False]], 'relatar: envia só o que foi mostrado, e a pessoa escolhe o aplicativo')
+    p.evaluate("()=>{window.open=(u,t)=>{__env.push([u,t])}}")
+    p.click('[data-r120=mail]')
+    import urllib.parse as up
+    u = up.urlparse(p.evaluate("__env.pop()[0]"))
+    q = up.parse_qs(u.query)
+    conf = json.loads((ROOT / 'atlas.config.json').read_text(encoding='utf-8'))['privacyEmail']
+    check((u.scheme, u.path) == ('mailto', conf) and q['subject'] == ['Saúde.ia: sugestão'] and q['body'][0].replace('\r', '') == v, 'relatar: o e-mail sai para o contato do projeto, com o mesmo texto da prévia')
+    check((ROOT / 'web/saude.html').read_text(encoding='utf-8').count(conf) == 0, 'relatar: o endereço fica em um só lugar, no atlas.config.json')
     p.uncheck('#ap120')
     p.click('[data-r120=envia]')
     check(p.evaluate("__env[1][0]") == 'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor', 'relatar: dá para enviar sem os dados do aparelho')

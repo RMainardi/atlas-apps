@@ -364,8 +364,8 @@ def report_problem():
     shot('saude-8-relatar'); print('prévia do relato:', re.findall(r'(?:App|Android|Aparelho|Aba aberta): [^\n]{1,60}', text)[:5], want, flush=True)
     if missing:
         bad(f'saude: prévia do relato incompleta, falta {missing}'); return
-    if not tap_visible(lambda t: t == 'Escolher por onde enviar'):
-        shot('saude-8-sem-enviar'); bad('saude: não deu para tocar em "Escolher por onde enviar"'); return
+    if not tap_visible(lambda t: t == 'Enviar por outro aplicativo'):
+        shot('saude-8-sem-enviar'); bad('saude: não deu para tocar em "Enviar por outro aplicativo"'); return
     top = ''
     for _ in range(5):
         time.sleep(2)
