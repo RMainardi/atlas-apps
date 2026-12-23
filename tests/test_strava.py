@@ -213,8 +213,8 @@ with sync_playwright() as pw:
     p.click('[data-st113=traz]')
     check('Termine e salve' in p.evaluate(tela) and p.evaluate(acts + '.length') == 2, 'importar: não começa com gravação em andamento')
     p.evaluate("()=>{A64.state=__st}")
-    p.click('[data-st113=traz]')
-    p.evaluate("()=>document.querySelector('[data-st113=para]')?.click()")
+    # os dois toques na mesma chamada: são só 3 atividades, e num computador lento tudo chegava antes do cancelamento
+    p.evaluate("()=>{document.querySelector('[data-st113=traz]').click();document.querySelector('[data-st113=para]').click()}")
     p.wait_for_timeout(700)
     check(p.evaluate(acts + '.length') == 2, 'importar: cancelar não deixa nada pela metade')
     c.close()

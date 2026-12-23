@@ -137,6 +137,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(), "AtlasNative");
+        web.addJavascriptInterface(new WidgetBridge(this), "AtlasWidget");
         current = new WeakReference<>(this);
         if (gpsAllowedApp()) {
             HeartRate.setListener(js -> { if (web != null) web.evaluateJavascript(js, null); });
