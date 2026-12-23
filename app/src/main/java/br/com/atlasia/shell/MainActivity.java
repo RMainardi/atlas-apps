@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFY = 44;
     private static final int REQ_GPS = 45;
     private static final int REQ_BLE = 46;
+    private static final int REQ_HEALTH = 47;
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private TextToSpeech tts;
     private android.media.AudioFocusRequest voiceFocus;
@@ -99,6 +100,7 @@ public class MainActivity extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web = new WebView(this);
+        if ("saude".equals(BuildConfig.PRODUCT)) web.setBackgroundColor(0xFF0C172C); // sem clarão antes da animação de abertura
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -197,6 +199,10 @@ public class MainActivity extends Activity {
         if (request == REQ_BLE) {
             boolean ok = bleGranted();
             if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onHrPermission&&atlasShell.onHrPermission(" + ok + ")", null);
+        }
+        if (request == REQ_HEALTH) {
+            boolean ok = HealthSync.supported(this) && HealthSync.granted(this);
+            if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onHealthPermission&&atlasShell.onHealthPermission(" + ok + ")", null);
         }
         if (request == REQ_GPS) {
             boolean ok = gpsGranted();
@@ -702,6 +708,30 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(p, -1));
                 else v.vibrate(p, -1);
             } catch (RuntimeException ignored) { }
+        }
+
+        /** Treinos do relógio pelo Health Connect (Android 14+). */
+        @JavascriptInterface
+        public String healthPermission() {
+            if (!gpsAllowedApp() || !HealthSync.supported(MainActivity.this)) return "unavailable";
+            return HealthSync.granted(MainActivity.this) ? "granted" : "ask";
+        }
+
+        @JavascriptInterface
+        public void healthRequest() {
+            runOnUiThread(() -> {
+                if (!gpsAllowedApp() || !HealthSync.supported(MainActivity.this)) return;
+                requestPermissions(HealthSync.PERMISSIONS, REQ_HEALTH);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean healthRead(double fromMs) {
+            if (!"granted".equals(healthPermission())) return false;
+            HealthSync.read(MainActivity.this, (long) fromMs, json -> runOnUiThread(() -> {
+                if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onHealth&&atlasShell.onHealth(" + org.json.JSONObject.quote(json) + ")", null);
+            }));
+            return true;
         }
 
         @JavascriptInterface

@@ -1,6 +1,9 @@
 # Avaliação: Health Connect no Saúde.ia (frente 039)
 
-Data: 12/12/2026 · Situação: avaliação concluída, **integração não implementada** (decisão abaixo).
+Data: 12/12/2026 · **Atualização de 22/12/2026 (beta.48): leitura de treinos implementada**, a pedido do responsável, pela API do próprio Android 14+ (`android.health.connect`, em Java, sem Kotlin).
+- Lê treino, distância e batimentos (média e máxima), só com o app aberto e depois de “Conectar relógio”. Não grava nada. Trajeto (mapa) não é lido: o Android pede uma autorização por treino.
+- Pendente: teste em aparelho real com o APK baixado fora da Play Store, e a declaração de app de saúde quando for para a loja.
+- O texto abaixo é a avaliação original.
 
 ## O que é
 Health Connect é o repositório de saúde e atividade física do próprio Android. Os apps gravam e leem dados nele, e tudo fica no aparelho.

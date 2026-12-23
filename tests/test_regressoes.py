@@ -373,6 +373,92 @@ def localizacao(b):
     c.close()
 
 
+def abertura(b):
+    c = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='no-preference')
+    p = c.new_page()
+    p.goto(B + SAUDE, wait_until='commit')
+    until(p, "document.querySelector('#ab95 .r95')")
+    check(p.evaluate("getComputedStyle(document.getElementById('ab95')).pointerEvents==='none'&&document.getElementById('ab95').getAttribute('aria-hidden')==='true'"), 'abertura: animação aparece e não bloqueia toques nem leitor de tela')
+    until(p, "document.querySelector('#atlas-overlay h1')&&!document.getElementById('ab95')")
+    check(True, 'abertura: some sozinha e dá lugar ao app')
+    p.reload(wait_until='domcontentloaded')
+    check(not p.evaluate("!!document.getElementById('ab95')"), 'abertura: não repete ao recarregar')
+    c.close()
+    for nome, op, ini in (('movimento reduzido no aparelho', {'reduced_motion': 'reduce'}, ''),
+                          ('movimento desligado no app', {'reduced_motion': 'no-preference'}, "localStorage.setItem('atlas.abertura.off','1')"),
+                          ('corrida em gravação', {'reduced_motion': 'no-preference'}, 'window.AtlasNative={gpsRunning:()=>true}')):
+        c = b.new_context(**op)
+        if ini:
+            c.add_init_script(ini)
+        p = c.new_page()
+        p.goto(B + SAUDE, wait_until='domcontentloaded')
+        check(not p.evaluate("!!document.getElementById('ab95')"), f'abertura: não aparece com {nome}')
+        c.close()
+    c = b.new_context(reduced_motion='no-preference')
+    p = begin(goto(c, SAUDE))
+    for mov, some in (('off', True), ('on', False)):
+        p.evaluate("m=>{localStorage.setItem('atlas.mr.aparencia',JSON.stringify({bg:'nevoa',mode:'auto',mov:m}));return atlasShell.flush()}", mov)
+        p.evaluate("sessionStorage.clear()")
+        p.reload(wait_until='domcontentloaded')
+        check(p.evaluate("!document.getElementById('ab95')") == some, f'abertura: respeita a escolha feita em Aparência ({mov})')
+        until(p, "typeof mutate==='function'")
+    c.close()
+
+
+HC = """(()=>{let dada=false;window.__lidos=[];const h=3600e3,t0=Date.now()-30*h;const r=(id,pkg,ini,min,x)=>({id,pkg,app:'App',type:33,title:'',start:t0+ini*h,end:t0+ini*h+min*60e3,off:-10800,...x});
+window.__treinos=[r('g1','com.garmin.android.apps.connectmobile',0,30,{dist:5000,avg:150,max:171,moving:1750e3}),r('s1','com.strava',0.01,30,{dist:5010}),r('x1','com.sec.android.app.shealth',5,40,{type:45,title:'<img src=x onerror="window.__xss=1">'}),r('ruim','com.x',9,0.2,{})];
+window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',deviceLockAvailable:()=>false,deviceLockEnabled:()=>false,setReminders:()=>{},
+gpsStart:()=>false,gpsStop:()=>{},gpsRunning:()=>false,gpsPoints:()=>'[]',gpsClear:()=>{},gpsPermission:()=>'ask',gpsRequest:()=>{},
+healthPermission:()=>window.__velho?'unavailable':dada?'granted':'ask',healthRequest:()=>setTimeout(()=>{dada=!window.__nega;atlasShell.onHealthPermission(dada)},30),
+healthRead:f=>{window.__lidos.push(f);setTimeout(()=>atlasShell.onHealth(JSON.stringify({ok:true,list:window.__treinos})),30);return true}}})();"""
+
+
+def relogio(b):
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(HC)
+    p = begin(goto(c, SAUDE))
+    n = "(state.act64?.acts||[]).length"
+    p.wait_for_timeout(1700)
+    check(p.evaluate("__lidos.length===0&&" + n + "===0"), 'relógio: nada é lido antes de a pessoa conectar')
+    abre = "()=>document.getElementById('a64more').click()"
+    p.evaluate(abre)
+    until(p, "document.querySelector('[data-h96=on]')")
+    p.evaluate("()=>{window.__nega=true;document.querySelector('[data-h96=on]').click()}")
+    until(p, "/Sem permissão/.test(document.getElementById('hcb96').textContent)")
+    check(p.evaluate("__lidos.length===0"), 'relógio: permissão negada não lê nada e explica o que fazer')
+    p.evaluate("()=>{window.__nega=false;document.querySelector('[data-h96=on]').click()}")
+    until(p, n + "===2")
+    a = p.evaluate("state.act64.acts.find(x=>x.hc==='Garmin')")
+    check(a and a['dist'] == 5000 and a['moving'] == 1750 and a['hr']['avg'] == 150, f'relógio: corrida do Garmin entra com distância, tempo e batimentos {a and a["name"]}')
+    check(p.evaluate("!state.act64.acts.some(x=>x.hc==='Strava')"), 'relógio: o mesmo treino vindo do Strava não entra duas vezes')
+    check(p.evaluate("Date.now()-__lidos[0]<=30*864e5"), 'relógio: a primeira busca pega no máximo 30 dias')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth&&(document.getElementById("a64dlg").scrollWidth<=innerWidth)'), 'relógio: a tela cabe em 320px')
+    for x in p.evaluate("state.act64.acts.map(a=>a.id)"):
+        p.evaluate("id=>A64.detail(id)", x)
+        p.wait_for_timeout(50)
+    check(p.evaluate("!window.__xss&&!/NaN|undefined|Infinity/.test(document.getElementById('a64dlg').textContent)"), 'relógio: detalhe do treino abre sem erro e sem executar código do título')
+    p.evaluate("()=>{const i=state.act64.acts.find(a=>a.hc==='Garmin').id;mutate(s=>{s.act64.acts=s.act64.acts.filter(a=>a.id!==i)})}")
+    p.evaluate(abre)
+    p.evaluate("()=>document.querySelector('[data-h96=now]').click()")
+    until(p, "__lidos.length===2")
+    p.wait_for_timeout(200)
+    check(p.evaluate(n) == 1, 'relógio: treino apagado pela pessoa não volta')
+    check(p.evaluate("(()=>{try{validate(JSON.parse(JSON.stringify(state)));return !JSON.stringify(state).includes('seen')}catch(e){return false}})()"), 'relógio: backup válido e sem o estado da ligação')
+    p.evaluate("()=>{window.__treinos.push({...window.__treinos[0],id:'g2',start:Date.now()-5*3600e3,end:Date.now()-4.5*3600e3})}")
+    p.evaluate("()=>{const r=Date.now;Date.now=()=>r()+6*60e3;atlasShell.onResume()}")
+    until(p, n + "===2")
+    check(True, 'relógio: treino novo entra sozinho ao voltar para o app')
+    p.evaluate(abre)
+    p.evaluate("()=>document.querySelector('[data-h96=off]').click()")
+    k = p.evaluate("__lidos.length")
+    p.evaluate("()=>{const r=Date.now;Date.now=()=>r()+60*60e3;atlasShell.onResume()}")
+    p.wait_for_timeout(200)
+    check(p.evaluate("__lidos.length") == k, 'relógio: desconectado, não lê mais')
+    p.evaluate("()=>{window.__velho=true;HC96.card()}")
+    check('Android 14' in p.evaluate("HC96.card()"), 'relógio: aparelho sem Health Connect recebe a explicação')
+    c.close()
+
+
 def backup(b):
     c = b.new_context()
     p = begin(goto(c, SAUDE))
@@ -429,7 +515,7 @@ def publico(b):
     c.close()
 
 
-BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, backup, telas, publico]
+BLOCOS = [abas, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, calendario, distancia, localizacao, abertura, relogio, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

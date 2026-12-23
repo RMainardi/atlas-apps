@@ -1,10 +1,10 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.47",
+  "versionName": "1.0.0-beta.48",
   "baseVersionCode": 100,
   "controller": "MR, de Régis Mainardi",
   "privacyEmail": "atlas.ecossistema@gmail.com",
-  "policyVersion": "2026-12-22",
+  "policyVersion": "2026-12-23",
   "downloadSiteUrl": "",
   "publicProductIds": ["saude"],
   "products": [
