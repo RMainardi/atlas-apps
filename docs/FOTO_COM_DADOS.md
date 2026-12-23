@@ -11,3 +11,10 @@ Na atividade: "Colocar os dados na foto".
 - A foto escolhida no editor não é guardada no app nem enviada a servidor. No Android 10 ou mais novo, a imagem vai para a galeria (Imagens/MR) e abre a lista de apps. Em versões antigas, a pessoa escolhe onde salvar.
 - O percurso mostra só o desenho, sem mapa nem nomes de ruas.
 - O percurso sai sem o começo e o fim, para não mostrar onde a pessoa mora. "Esconder começo e fim" mostra inteiro só naquela imagem.
+
+## Compartilhar (ciclo 123)
+
+- Antes, o botão Compartilhar abria no Android a janela de salvar arquivo e, ao mesmo tempo, o WhatsApp só com o texto: a imagem não ia.
+- Agora abre uma prévia com quatro caminhos: enviar a imagem (lista de apps), usar uma foto, enviar só o texto no WhatsApp ou salvar. Nada sai antes do toque.
+- No Android 9 ou mais antigo, a pessoa escolhe onde salvar a imagem.
+- A imagem traz a data por extenso e deixa de fora números vazios (subida zero, distância em yoga ou musculação). O percurso continua sem o começo e o fim.
