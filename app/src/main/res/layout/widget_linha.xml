@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background"
     android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_fundo"
-    android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="12dp"
+    android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="12dp"
     android:paddingTop="6dp" android:paddingBottom="6dp">
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:layout_marginEnd="10dp" android:orientation="vertical">
@@ -13,7 +13,7 @@
             android:text="Próximo treino" android:textColor="@color/w_texto" android:textSize="14sp" android:maxLines="2" android:ellipsize="end" />
     </LinearLayout>
     <TextView android:id="@+id/w_gravar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"
-        android:minHeight="48dp" android:minWidth="86dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:gravity="center"
+        android:minHeight="48dp" android:minWidth="80dp" android:paddingStart="12dp" android:paddingEnd="12dp" android:gravity="center"
         android:background="@drawable/w_botao" android:text="Gravar" android:contentDescription="Gravar atividade"
         android:textColor="#FFFFFF" android:textSize="16sp" />
 </LinearLayout>

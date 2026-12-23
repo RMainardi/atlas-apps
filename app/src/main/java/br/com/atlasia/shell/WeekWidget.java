@@ -30,7 +30,7 @@ import java.util.Map;
  * para abrir o app não vê nem isso. Não consulta nada sozinho: muda quando o app salva algo e na virada do dia, sem acordar o celular.
  */
 public class WeekWidget extends AppWidgetProvider {
-    private static final String PREFS = "widget_semana", DATA = "dados", DAY = "br.com.atlasia.shell.WIDGET_DIA";
+    private static final String PREFS = "widget_semana", DATA = "dados", FONT = "letra", DAY = "br.com.atlasia.shell.WIDGET_DIA";
 
     static int[] ids(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
@@ -47,13 +47,20 @@ public class WeekWidget extends AppWidgetProvider {
         String next = json == null || locked(c) ? null : json;
         android.content.SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String old = p.getString(DATA, null);
-        if (next == null ? old == null : next.equals(old)) return;
+        if (next == null ? old == null : next.equals(old)) {
+            // mesma semana, mas a pessoa mudou o tamanho da letra: o que cabe também muda
+            if (p.getFloat(FONT, 1f) != font(c)) refresh(c);
+            return;
+        }
         if (next == null) p.edit().remove(DATA).apply();
         else p.edit().putString(DATA, next).apply();
         refresh(c);
     }
 
+    private static float font(Context c) { return Math.max(1f, c.getResources().getConfiguration().fontScale); }
+
     static void refresh(Context c) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat(FONT, font(c)).apply();
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : ids(c)) m.updateAppWidget(id, views(c, m.getAppWidgetOptions(id)));
     }
@@ -106,26 +113,28 @@ public class WeekWidget extends AppWidgetProvider {
         Text t = text(c);
         if (Build.VERSION.SDK_INT >= 31) { // o Android escolhe o maior que couber, inclusive ao girar o celular
             Map<SizeF, RemoteViews> m = new HashMap<>();
-            for (int[] s : new int[][]{{110, 40}, {110, 100}, {110, 160}, {230, 40}, {230, 100}})
-                m.put(new SizeF(s[0], s[1]), draw(c, t, s[0], s[1]));
+            for (int width : new int[]{110, 230})
+                for (int height : new int[]{40, 66, 84, 110, 140, 170, 210}) m.put(new SizeF(width, height), draw(c, t, width, height));
             return new RemoteViews(m);
         }
         int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
         return draw(c, t, w == 0 ? 230 : w, h == 0 ? 100 : h);
     }
 
+    /** Largo: texto ao lado do botão. Estreito e alto: texto em cima. Estreito e baixo: só o botão. As linhas entram conforme cabem, na ordem de importância. */
     private static RemoteViews draw(Context c, Text t, int w, int h) {
-        float font = Math.max(1f, c.getResources().getConfiguration().fontScale); // letra grande ocupa mais altura
-        boolean wide = w >= 230, tall = h >= (wide ? 100 : 160) && h * 1.0f / font >= (wide ? 76 : 112), mid = tall || !wide && h >= 100;
-        RemoteViews v = new RemoteViews(c.getPackageName(), wide || !mid ? R.layout.widget_linha : R.layout.widget_bloco);
-        boolean data = t.big != null;
-        v.setViewVisibility(R.id.w_rotulo, data && mid ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.w_tempo, data && (wide || mid) ? View.VISIBLE : View.GONE);
+        boolean wide = w >= 230, data = t.big != null;
+        float room = (wide ? h - 12 : h - 72) / font(c); // altura para o texto: 31 do tempo, 17 de cada linha e 16 do rótulo
+        boolean block = !wide && room >= 31;
+        RemoteViews v = new RemoteViews(c.getPackageName(), block ? R.layout.widget_bloco : R.layout.widget_linha);
+        boolean time = data && (wide || block), line = data ? time && room >= 48 : wide || block, title = time && room >= 65;
+        v.setViewVisibility(R.id.w_rotulo, title ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_tempo, time ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.w_tempo, data ? t.big : "");
-        v.setContentDescription(R.id.w_tempo, data ? t.spoken : "");
-        String line = data ? (tall && t.next != null ? t.next : t.count) : t.note;
-        v.setViewVisibility(R.id.w_linha, wide || mid ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.w_linha, line);
+        v.setContentDescription(R.id.w_tempo, data ? "Últimos 7 dias: " + t.spoken : "");
+        v.setViewVisibility(R.id.w_linha, line ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.w_linha, !data ? t.note : title && t.next != null ? t.next : t.count);
+        v.setInt(R.id.w_linha, "setMaxLines", (data ? room >= 82 : room >= 34) ? 2 : 1);
         v.setOnClickPendingIntent(android.R.id.background, open(c, null));
         v.setOnClickPendingIntent(R.id.w_gravar, open(c, "gravar"));
         return v;
