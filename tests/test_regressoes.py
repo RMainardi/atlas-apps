@@ -1283,7 +1283,34 @@ def visual(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
+def corte(b):
+    c, p = gravar(b)
+    aid = p.evaluate("""()=>{const P=[],T=Date.now()-6e6;let x=0,t=0;for(;t<1800;t+=3){x+=9;P.push([-29.68+x/111320,-51.13,T+t*1000,20])}
+      const u=P.at(-1);for(let y=0;t<2400;t+=3){y+=33;P.push([u[0],u[1]+y/97000,T+t*1000,20])}
+      const a=A64.buildAct(P,{sport:'run',src:'gps'});A64.saveAct(a);render();return a.id}""")
+    orig = p.evaluate("id=>state.act64.acts.find(a=>a.id===id)", aid)
+    p.evaluate("id=>A64.detail(id)", aid)
+    check('de carro' in p.inner_text('.cx110'), 'corte: percebe o trecho de carro no fim')
+    p.click('.cx110 button')
+    check(p.locator('#cl110').count() == 1 and 'era ' in p.inner_text('#cs110'), 'corte: mostra antes e depois na hora')
+    check(not p.evaluate(AUDIT), 'corte: auditoria de acessibilidade')
+    p.click('[data-c110=save]')
+    a = p.evaluate("id=>state.act64.acts.find(a=>a.id===id)", aid)
+    check(abs(a['dist'] - 5400) < 250 and abs(a['moving'] - 1800) < 45, f"corte: distância e tempo recalculados ({a['dist']} m, {a['moving']} s)")
+    check(len(a['splits']) == a['dist'] // 1000 and a['best']['1k'] > orig['best']['1k'] + 60 and '10k' not in a['best'], 'corte: parciais e recordes sem o trecho de carro')
+    p.evaluate("validate(JSON.parse(JSON.stringify(state)))")
+    check(p.evaluate("o=>!!A64.isDup(state.act64.acts,o)", orig), 'corte: importar de novo o mesmo treino continua sendo repetido')
+    check(p.evaluate("()=>{const s=JSON.parse(JSON.stringify(state));s.act64.acts[0].cut.dist=-1;try{validate(s);return false}catch{return true}}"), 'corte: cópia original inválida é recusada no backup')
+    p.click('[data-c110=undo]')
+    check(p.evaluate("id=>state.act64.acts.find(a=>a.id===id)", aid) == orig, 'corte: desfazer devolve o registro original inteiro')
+    r = p.evaluate("id=>{const a=state.act64.acts.find(x=>x.id===id),o=CUT110.calc(a,CUT110.base(a),100,300);return [o.start>a.start,o.splits.length===Math.floor(o.dist/1000)]}", aid)
+    check(r == [True, True], 'corte: cortar o começo muda a hora de início e refaz as parciais')
+    n = p.evaluate("()=>{const P=[],T=Date.now()-9e6;for(let i=0;i<600;i++)P.push([-29.7+i*9/111320,-51.2,T+i*3000,20]);return CUT110.sugere(A64.buildAct(P,{sport:'run',src:'gps'}))}")
+    check(n is None, 'corte: corrida normal não recebe aviso')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

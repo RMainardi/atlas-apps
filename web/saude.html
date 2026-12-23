@@ -347,7 +347,7 @@ function validate64(s){const b=s?.act64;if(b===undefined)return;const bad=m=>{th
 function merge64(base,inc){if(!inc.act64)return base.act64;const b=A(inc),a=base.act64?A(base):{...A(base),goal:b.goal,prefs:b.prefs||{voice:true}},un=(x,y)=>{const m=new Map(x.map(o=>[o.id,o]));for(const o of y)if(!m.has(o.id))m.set(o.id,o);return [...m.values()]};return {...a,acts:un(a.acts,b.acts).sort((x,y)=>x.start.localeCompare(y.start)),gear:un(a.gear,b.gear),segs:un(a.segs,b.segs)}}
 {const v=validate;validate=function(s){validate64(s);return v(s)}}
 {const m=mergeBackup;mergeBackup=function(base,inc){const r=m(base,inc);validate64(inc);const q=merge64(base,inc);if(q)r.act64=q;return r}}
-function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&Math.abs(Date.parse(x.start)-t)<120000&&Math.abs(x.dist-a.dist)<=Math.max(30,a.dist*0.03))}
+function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&[x,x.cut].some(q=>q&&Math.abs(Date.parse(q.start)-t)<120000&&Math.abs(q.dist-a.dist)<=Math.max(30,a.dist*0.03)))}
 function saveAct(a){if(isDup(A(state).acts,a))throw Error('Esta atividade já está registrada (mesmo horário e distância).');let prs=[];mutate(s=>{s.act64=A(s);const before=records(s.act64.acts).rec;s.act64.acts.push(a);if(a.sport==='run')for(const [k] of BESTS)if(a.best[k]&&(!before[k]||a.best[k]<before[k].t))prs.push(k)});return prs}
 // ---------- gravação ----------
 const N=()=>window.AtlasNative&&window.AtlasNative.gpsStart?window.AtlasNative:null;const REC='atlas.rec64';
@@ -2431,4 +2431,54 @@ ${K} #a64body .a64-discard.a64-discard{color:#ff9c8f!important}
 #a64body>.muted:first-child>.i88,.a64-pr>.i88,#wxp87>.i88{margin:0 6px 0 0;vertical-align:-5px}body.nav90 main{padding-top:14px}html body.mr88.nav90 main>:is(#act64,#prof84,#run81,#atlas-tools){margin-top:0}html body.mr88.nav90 #act64>:is(#fc97,#mm86h),html body.mr88.nav90 #atlas-tools-h{margin-top:0}html body.mr88.nav90[data-g=desafios] #act64>#chal78{border-top:0}
 @media (prefers-reduced-motion:reduce){#ev109 path{animation:none!important}}@media print{#reg109{display:none!important}}`;document.head.append(st);
 window.V109={paint,regs,evol};window.R89?.relook?.();paint()})();
+// Ciclo 110 — cortar o começo ou o fim de uma atividade com trajeto (quem esqueceu de parar a gravação). O registro original
+// fica guardado dentro da própria atividade (a.cut) e "Desfazer corte" devolve tudo como estava.
+(function(){const X=window.A64;if(!X)return;const S=X.SPORTS,$=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIELDS=['start','dist','moving','elapsed','gain','splits','best','ll','t','z','t0'],BM={'400m':400,'1k':1000,'3k':3000,'5k':5000,'10k':10000,'21k':21097,'42k':42195};
+const get=id=>(state.act64?.acts||[]).find(a=>a.id===id),p2=n=>String(n).padStart(2,'0'),iso=t=>{const d=new Date(t);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`};
+const pace=a=>!a.dist||!a.moving?'—':S[a.sport].pace?X.paceStr(a.moving/(a.dist/1000))+' /km':(a.dist/a.moving*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h';
+// O trajeto salvo tem no máximo 700 pontos; os totais do trecho são ajustados pelos totais medidos na gravação completa.
+function base(a){const P=X.unpackPts(a),n=P.length;if(n<3)return null;const c=X.cum(P),m=[0],g=[0],gaps=[];for(let i=1;i<n;i++)gaps.push(P[i][2]-P[i-1][2]);const lim=Math.max(30000,2.5*[...gaps].sort((x,y)=>x-y)[gaps.length>>1]);let z=P[0][3];
+ for(let i=1;i<n;i++){const dt=P[i][2]-P[i-1][2],d=c[i]-c[i-1];m.push(m[i-1]+(dt>0&&dt<lim&&d/dt*1000>=S[a.sport].stop?dt/1000:0));let u=0;const h=P[i][3];if(h-z>3){u=h-z;z=h}else if(z-h>3)z=h;g.push(g[i-1]+u)}
+ const k=(v,t)=>v[n-1]>0?v.map(x=>x*t/v[n-1]):v;return {P,c:k(c,a.dist),m:k(m,a.moving),g:k(g,a.gain)}}
+function calc(a,b,i,j){const {P,c,m,g}=b,dist=Math.round(c[j]-c[i]),elapsed=Math.round((P[j][2]-P[i][2])/1000),moving=Math.min(elapsed,Math.round(m[j]-m[i])),o={start:i?iso(Date.parse(a.start)+P[i][2]-P[0][2]):a.start,dist,moving,elapsed,gain:Math.round(g[j]-g[i]),best:{}};
+ const km=Math.floor(dist/1000);if(!i)o.splits=a.splits.slice(0,km);else{o.splits=[];let q=m[i],y=i;for(let k=1;k<=km;k++){const alvo=c[i]+k*1000;while(y<j&&c[y]<alvo)y++;const f=c[y]>c[y-1]?(alvo-c[y-1])/(c[y]-c[y-1]):1,t=m[y-1]+(m[y]-m[y-1])*f;o.splits.push(Math.max(1,Math.round(t-q)));q=t}}
+ const Q=P.slice(i,j+1),C=c.slice(i,j+1).map(x=>x-c[i]);for(const k in a.best||{}){const v=X.bestEffort(Q,C,BM[k]);if(v)o.best[k]=Math.max(v,a.best[k])}
+ return Object.assign(o,X.packPts(Q))}
+// ---------- sugestão: fim de carro ou parado ----------
+const FAST={run:6.5,walk:3.2,hike:3.2,row:6.5,ride:19};
+function sugere(a){if(a.cut||!a.ll||!FAST[a.sport])return null;const b=base(a);if(!b)return null;const {P,c}=b,n=P.length;let r=null,f=0;
+ for(let i=0,k=0;i<n;i++){while(P[i][2]-P[k+1]?.[2]>=30000)k++;const dt=(P[i][2]-P[k][2])/1000,v=dt>=15?(c[i]-c[k])/dt:0;if(v>FAST[a.sport]){if(!f)f=k||1;if(P[i][2]-P[f][2]>=90000){r={j:f,m:'carro'};break}}else f=0}
+ if(!r){let i=n-1;while(i>0&&X.hav(P[i-1],P[n-1])<40)i--;if(P[n-1][2]-P[i][2]>=300000)r={j:i,m:'parado'}}
+ return r&&r.j<n-1&&c[r.j]>=200&&P[r.j][2]-P[0][2]>=120000?r:null}
+// ---------- tela de corte ----------
+let ed=null;const hms=t=>iso(t).slice(11,19);
+function abre(id,j){const a=get(id),b=a&&base(a);if(!b)return X.msg('Esta atividade não tem trajeto para cortar.');const n=b.P.length;ed={id,b,i:0,j:j||n-1,n,t0:Date.parse(a.start)-b.P[0][2]};
+ const row=(k,t,v,lo,hi)=>`<div class="ct110"><label for="ct110${k}">${t} <b id="ch110${k}"></b></label><div><button type="button" data-c110="-" data-k="${k}" aria-label="${t}: um pouco antes">−</button><input type="range" id="ct110${k}" min="${lo}" max="${hi}" value="${v}"><button type="button" data-c110="+" data-k="${k}" aria-label="${t}: um pouco depois">+</button></div></div>`;
+ X.show('Cortar atividade',`<p class="muted a64-small">O trecho colorido é o que fica. O registro original continua guardado, e você pode desfazer depois.</p><div id="cp110">${X.routeSvg(a,320,200,false)}</div>${row('j','Termina às',ed.j,1,n-1)}${row('i','Começa às',0,0,n-2)}<div class="a64-stats" id="cs110" role="status"></div><button type="button" class="primary cg110" data-c110="save">Salvar corte</button>`);
+ const g=$('cp110').querySelector('g'),L=g.querySelector('polyline');ed.pts=L?L.getAttribute('points').split(' '):[];const s=L.cloneNode();s.id='cl110';g.append(s);ve()}
+function ve(){if(!ed||!$('cs110'))return;const a=get(ed.id),{b,i,j,n}=ed,o=ed.o=calc(a,b,i,j);for(const [k,v] of [['i',i],['j',j]]){const e=$('ct110'+k),h=hms(ed.t0+b.P[v][2]);e.value=v;e.setAttribute('aria-valuetext',h);$('ch110'+k).textContent=h}
+ $('cl110')?.setAttribute('points',ed.pts.slice(i,j+1).join(' '));const [x,y]=(ed.pts[j]||'0,0').split(','),d=$('cp110').querySelectorAll('circle')[1];d?.setAttribute('cx',x);d?.setAttribute('cy',y);const [x0,y0]=(ed.pts[i]||'0,0').split(','),d0=$('cp110').querySelector('circle');d0?.setAttribute('cx',x0);d0?.setAttribute('cy',y0);
+ $('cs110').innerHTML=[['Distância',X.km(o.dist)+' km',X.km(a.dist)+' km'],['Tempo',X.durStr(o.moving),X.durStr(a.moving)],[S[a.sport].pace?'Ritmo médio':'Velocidade',pace({...o,sport:a.sport}),pace(a)]].map(([t,v,w])=>`<div><small>${t}</small><b>${v}</b><small>${v===w?'sem mudança':'era '+w}</small></div>`).join('');
+ const s=document.querySelector('.cg110'),bad=o.dist<50||o.moving<1;s.disabled=bad||!i&&j===n-1;X.msg(bad?'O trecho precisa ter pelo menos 50 m.':'')}
+function mexe(k,v){if(!ed)return;if(k==='i')ed.i=Math.max(0,Math.min(v,ed.j-1));else ed.j=Math.min(ed.n-1,Math.max(v,ed.i+1));ve()}
+document.addEventListener('input',e=>{const m=/^ct110([ij])$/.exec(e.target.id);if(m)mexe(m[1],+e.target.value)});
+document.addEventListener('click',e=>{const q=e.target.closest?.('[data-c110]');if(!q||q.disabled)return;const k=q.dataset.c110,id=q.dataset.id;try{
+ if(k==='abre')return abre(id,+q.dataset.j||0);if(k==='-'||k==='+')return mexe(q.dataset.k,ed[q.dataset.k]+(k==='+'?1:-1));
+ if(k==='save'){const o=ed.o,x=ed.id;mutate(s=>{const a=s.act64.acts.find(y=>y.id===x);if(!a)throw Error('Atividade não encontrada.');if(!a.cut){a.cut={};for(const f of FIELDS)if(a[f]!==undefined)a.cut[f]=a[f]}Object.assign(a,o);s.act64.acts.sort((p,r)=>p.start.localeCompare(r.start))});ed=null;X.resetNav();X.detail(x);return}
+ if(k==='undo'){mutate(s=>{const a=s.act64.acts.find(y=>y.id===id);if(!a?.cut)throw Error('Não há corte para desfazer.');for(const f of FIELDS)delete a[f];Object.assign(a,a.cut);delete a.cut;s.act64.acts.sort((p,r)=>p.start.localeCompare(r.start))});X.resetNav();X.detail(id)}
+ }catch(x){X.msg(x.message)}});
+X.hooks.detail.push(a=>{const B=$('a64body'),r=B.querySelector('.a64-route');if(!r||!a.ll)return;const s=sugere(a);
+ if(a.cut)r.insertAdjacentHTML('afterend',`<div class="cx110"><p>Atividade cortada. O registro original tem ${X.km(a.cut.dist)} km em ${X.durStr(a.cut.moving)}.${a.hr?' A frequência cardíaca é a do registro inteiro.':''}</p><button type="button" data-c110="undo" data-id="${esc(a.id)}">Desfazer corte</button></div>`);
+ else if(s)r.insertAdjacentHTML('afterend',`<div class="cx110"><p><b>Esqueceu de parar?</b> ${s.m==='carro'?'Um trecho parece ter sido de carro.':'No fim, você ficou parado por alguns minutos.'}</p><button type="button" data-c110="abre" data-id="${esc(a.id)}" data-j="${s.j}">Ver e cortar</button></div>`);
+ B.querySelector('.a64-acts [data-a64=edit]')?.insertAdjacentHTML('afterend',`<button type="button" data-c110="abre" data-id="${esc(a.id)}">Cortar início ou fim</button>`)});
+// ---------- validação da cópia original ----------
+function check(s){for(const a of s?.act64?.acts||[]){const c=a?.cut;if(c===undefined)continue;const bad=()=>{throw Error('Atividades inválidas: corte.')};if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!FIELDS.includes(k)))bad();
+ try{X.validate64({act64:{acts:[{id:a.id,sport:a.sport,name:'',src:a.src,rpe:0,notes:'',...c}],gear:[],segs:[],goal:{}}})}catch{bad()}if(!c.ll||typeof c.t!=='string'||typeof c.z!=='string'||!Number.isFinite(c.t0)||!c.best||typeof c.best!=='object'||Object.values(c.best).some(v=>!Number.isInteger(v)||v<1))bad()}}
+{const v=validate;validate=function(s){check(s);return v(s)}}{const m=mergeBackup;mergeBackup=function(b,i){check(i);return m(b,i)}}
+const st=document.createElement('style');st.textContent=`.cx110{display:grid;gap:10px;margin:12px 0;padding:14px;border-radius:16px;background:var(--mr-tint)}.cx110 p{margin:0;line-height:1.4}html body.mr88 .cx110 button{justify-self:start;min-height:44px;padding:0 16px}
+#cp110 polyline{stroke:var(--mr-soft);opacity:.45}#cp110 #cl110{stroke:var(--mr-link);opacity:1;stroke-width:6}.ct110{margin:14px 0}.ct110 label{display:flex;justify-content:space-between;margin:0}.ct110 b{font-variant-numeric:tabular-nums}.ct110>div{display:grid;grid-template-columns:48px 1fr 48px;gap:10px;align-items:center}.ct110 input{width:100%;min-width:0;height:44px;margin:0;padding:0;accent-color:var(--accent)}html body.mr88 .ct110 button{min-height:48px;padding:0;font-size:24px;line-height:1}
+#cs110 small:last-child{display:block;font-variant-numeric:tabular-nums}.cg110{width:100%;min-height:52px}.cg110:disabled{opacity:.5}`;document.head.append(st);
+window.CUT110={base,calc,sugere,abre};window.R89?.relook?.()})();
 </script></body></html>
