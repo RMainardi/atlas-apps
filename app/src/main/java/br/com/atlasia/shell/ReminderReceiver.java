@@ -23,14 +23,31 @@ public class ReminderReceiver extends BroadcastReceiver {
     static final String CHANNEL = "atlas_lembretes";
     private static final String PREFS = "atlas_reminders";
     private static final int MAX = 60;
+    private static final String ACTION_RETURN = "br.com.atlasia.shell.RETURN";
+    private static final String CHANNEL_RETURN = "atlas_volta";
+    private static final int RETURN_ID = 950;
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!ACTION.equals(intent.getAction())) return;
+        boolean volta = ACTION_RETURN.equals(intent.getAction());
+        if (!volta && !ACTION.equals(intent.getAction())) return;
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
         int id = intent.getIntExtra("id", 0);
-        show(context, id, title == null ? "MR" : title, body == null ? "" : body);
+        show(context, volta ? CHANNEL_RETURN : CHANNEL, id, title == null ? "MR" : title, body == null ? "" : body);
+    }
+
+    /** Alarme único da hora de voltar. Inexato (sem permissão de alarme exato): a voz do app é que chama na hora certa. */
+    static void returnAlarm(Context context, long at, String title, String body) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(1000 + RETURN_ID);
+        Intent it = new Intent(context, ReminderReceiver.class).setAction(ACTION_RETURN)
+                .putExtra("id", RETURN_ID).putExtra("title", title).putExtra("body", body);
+        PendingIntent pi = PendingIntent.getBroadcast(context, RETURN_ID, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (am == null) return;
+        am.cancel(pi);
+        if (at > System.currentTimeMillis()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
     }
 
     static void reschedule(Context context) {
@@ -48,9 +65,26 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
     }
 
-    @SuppressWarnings("deprecation")
+    private static void ensureReturnChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(CHANNEL_RETURN) == null) {
+                NotificationChannel ch = new NotificationChannel(CHANNEL_RETURN, "Hora de voltar", NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("Avisa quando passa da hora que você marcou para voltar");
+                ch.enableVibration(true);
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
     static void show(Context context, int id, String title, String body) {
-        ensureChannel(context);
+        show(context, CHANNEL, id, title, body);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void show(Context context, String channel, int id, String title, String body) {
+        if (CHANNEL_RETURN.equals(channel)) ensureReturnChannel(context);
+        else ensureChannel(context);
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 24 && !nm.areNotificationsEnabled()) return;
@@ -58,7 +92,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         PendingIntent content = open == null ? null
                 : PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(context, CHANNEL)
+                ? new Notification.Builder(context, channel)
                 : new Notification.Builder(context);
         b.setSmallIcon(R.drawable.ic_stat_atlas)
                 .setContentTitle(title)
@@ -66,6 +100,9 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setAutoCancel(true);
+        if (Build.VERSION.SDK_INT < 26 && CHANNEL_RETURN.equals(channel)) {
+            b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+        }
         if (content != null) b.setContentIntent(content);
         try {
             nm.notify(1000 + id, b.build());

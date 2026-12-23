@@ -173,7 +173,7 @@ def development_page(prod):
 def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, public_ids):
     web = out / "web"
     web.mkdir(parents=True)
-    for name in ("privacidade.html", "verificar.html", "agendar.html"):
+    for name in ("privacidade.html", "verificar.html", "agendar.html", "treino.html"):
         shutil.copy(site / name, out)
     for name in ("atlas-shell.js", "atlas-shell.css", "privacidade.html", "verificar.html",
                  "mainardi-hub.mp3", "corridas.json", "municipios.json", "locais.json"):
@@ -253,6 +253,7 @@ def main():
     (site / "privacidade.html").write_text(pol, encoding="utf-8")
     shutil.copy(ROOT / "shell/verificar.html", site)
     shutil.copy(ROOT / "shell/agendar.html", site)
+    (site / "treino.html").write_text((ROOT / "shell/treino.html").read_text(encoding="utf-8").replace("{{PACKAGE}}", f"{cfg['packagePrefix']}.saude"), encoding="utf-8")
     (site / "index.html").write_text(site_page(cfg, site_url, apk_base, hub_apk_url), encoding="utf-8")
     public_site(out / "public-site", site, cfg, public_cfg, site_url, apk_base, hub_apk_url, public_ids)
     info = {"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"],
