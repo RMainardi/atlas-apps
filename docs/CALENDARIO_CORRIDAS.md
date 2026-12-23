@@ -60,7 +60,9 @@ O corredor abre a prova e já encontra a temperatura na largada e duas horas dep
 
 ## Percurso das provas (beta.53)
 O corredor toca em **Ver percurso e subidas** e encontra tudo pronto: desenho com os quilômetros, altitude, maior subida, ruas em ordem, link para o Google Maps e arquivo GPX para o relógio. Ele não preenche nada.
-- **Quem busca é a MR.** As ruas divulgadas (organização, prefeitura, órgão de trânsito ou imprensa) entram à mão em `data/percursos_base.json`, sempre com a fonte e o ano da edição. Quatro formas: arquivo GPX da organização, lista de ruas, mapa público da prefeitura ou da organização, ou percurso já desenhado no OpenStreetMap.
+- **Quem busca é a MR.** As ruas divulgadas (organização, prefeitura, órgão de trânsito ou imprensa) entram à mão em `data/percursos_base.json`, sempre com a fonte e o ano da edição. Formas: arquivo GPX da organização (`gpx`), lista de ruas (`trajeto`), mapa público do Google da prefeitura ou da organização (`mapa`), rota do Google Maps indicada no regulamento (`pontos`: largada, passagens e chegada) ou percurso já desenhado no OpenStreetMap (`relacao`).
+- **Mapa com um desenho por distância:** `voltas` diz o nome de cada desenho, na ordem da prova; `ida_e_volta` serve quando só a ida foi desenhada, e `desvio` quando uma das voltas tem um trecho a mais.
+- **Mesma rota em várias etapas:** use `provas` (lista) no lugar de `prova`; ela é traçada uma vez e vale para todas.
 - **Traçar:** `python tools/corridas/percurso.py` acha as esquinas, liga as ruas, mede a altitude e grava `data/percursos.json`. Serviços gratuitos, usados só aqui e em pouca quantidade: Overpass, BRouter e OpenTopoData.
 - **Altitude:** onde túnel, prédio ou morro ao lado da rua engana o satélite, a base leva `"altitude": false` e o app diz que ainda não há medida confiável, sem inventar subida.
 - **Trava:** traçado com mais de 4% de diferença da distância da prova é recusado. Quando a divulgação informa pontos de quilômetro, eles entram em `marcos` e a ferramenta mostra a distância de cada um ao traçado.

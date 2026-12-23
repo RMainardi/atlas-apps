@@ -268,10 +268,39 @@ def relacao(n):
     return L
 
 
-def mapa(mid, linhas=None):
-    """Mapa público do Google publicado pela prefeitura ou pela organização: a linha mais longa é o percurso, ou as linhas indicadas, emendadas."""
+def ida_e_volta(L):
+    return L + L[-2::-1]
+
+
+def com_desvio(L, E):
+    """Volta com um trecho a mais: sai do traçado no ponto mais próximo do começo do desvio e retoma dali quando ele termina."""
+    i = min(range(len(L)), key=lambda k: metros(L[k], E[0]))
+    if max(metros(L[i], E[0]), metros(L[i], E[-1])) > 60:
+        raise ValueError('o desvio não encosta no traçado')
+    return L[:i + 1] + E + L[i + 1:]
+
+
+def mapa(mid, linhas=None, voltas=None):
+    """Mapa público do Google publicado pela prefeitura ou pela organização.
+
+    Sem mais nada, a linha mais longa é o percurso. `linhas`: números das linhas, emendadas. `voltas`: para mapas com um desenho por
+    distância, o nome de cada desenho na ordem da prova, com `ida_e_volta` (só a ida foi desenhada) ou `desvio` (trecho só daquela volta).
+    """
     t = pega(f'https://www.google.com/maps/d/kml?mid={mid}&forcekml=1', texto=True)
-    L = [[tuple(map(float, q.split(',')[:2]))[::-1] for q in x.split()] for x in re.findall(r'<LineString>.*?<coordinates>(.*?)</coordinates>', t, re.S)]
+    ler = lambda x: [tuple(map(float, q.split(',')[:2]))[::-1] for q in x.split()]
+    if voltas:
+        N = {}
+        for m in re.findall(r'<Placemark>.*?</Placemark>', t, re.S):
+            c = re.search(r'<(?:LineString|LinearRing)>.*?<coordinates>(.*?)</coordinates>', m, re.S)
+            if c:
+                N[re.search(r'<name>(.*?)</name>', m, re.S)[1].strip()] = ler(c[1])
+        out = []
+        for v in voltas:
+            L = N[v['linha']]
+            L = ida_e_volta(L) if v.get('ida_e_volta') else com_desvio(L, N[v['desvio']]) if 'desvio' in v else L
+            out += L
+        return out
+    L = [ler(x) for x in re.findall(r'<LineString>.*?<coordinates>(.*?)</coordinates>', t, re.S)]
     return [q for i in linhas for q in L[i]] if linhas else max(L, key=lambda x: acumula(x)[-1])
 
 
@@ -282,9 +311,11 @@ def gpx(u):
 
 def monta(p):
     if 'relacao' in p or 'mapa' in p or 'gpx' in p:
-        L = relacao(p['relacao']) if 'relacao' in p else mapa(p['mapa'], p.get('linhas')) if 'mapa' in p else gpx(p['gpx'])
+        L = relacao(p['relacao']) if 'relacao' in p else mapa(p['mapa'], p.get('linhas'), p.get('voltas')) if 'mapa' in p else gpx(p['gpx'])
         L = L[::-1] if p.get('inverte') else L
         A = altitude(L)
+    elif 'pontos' in p:  # rota do Google Maps divulgada pela organização: largada, passagens e chegada
+        L = A = rota([tuple(q) for q in p['pontos']], p.get('perfil', 'shortest'))
     else:
         nomes = {t for t in p['trajeto'] if isinstance(t, str)}
         for t in p['trajeto']:
@@ -303,7 +334,7 @@ def monta(p):
     if p.get('altitude') is False:  # túnel, prédio ou morro ao lado da rua: o satélite não mede a rua, então não mostramos subidas
         for k in ('alt', 'sobe', 'desce'):
             del out[k]
-    out['tipo'] = 'mapa' if 'mapa' in p or 'gpx' in p else 'ruas' if 'trajeto' in p else 'osm'
+    out['tipo'] = 'mapa' if 'mapa' in p or 'gpx' in p or 'pontos' in p else 'ruas' if 'trajeto' in p else 'osm'
     if p.get('_esquinas'):
         out['ruas'] = caminho(p, L, D)
     elif p.get('passa'):
@@ -322,22 +353,24 @@ def main():
     antes = {(x['prova'], x['km']): x for x in json.loads(SAIDA.read_text(encoding='utf-8'))['percursos']} if SAIDA.exists() else {}
     base = json.loads(BASE.read_text(encoding='utf-8'))['percursos']
     def faz(p):
-        ch, linhas = (p['prova'], p['km']), []
-        if a.so and a.so.lower() not in p['prova'].lower():
-            return antes.get(ch), True
+        """Percursos prontos (um por prova: etapas com a mesma rota são traçadas uma vez só) e se deu certo."""
+        provas, linhas = p.get('provas') or [p['prova']], []
+        p, velhos = {**p, 'prova': provas[0]}, [antes[n, p['km']] for n in provas if (n, p['km']) in antes]
+        if a.so and not any(a.so.lower() in n.lower() for n in provas):
+            return velhos, True
         try:
             x, dif, erros, _ = monta(p)
         except Exception as e:  # sem resposta do serviço: fica o traçado anterior
             print(f"FALHA  {p['prova']} {p['km']} km: {type(e).__name__} {e}", flush=True)
-            return antes.get(ch), False
+            return velhos, False
         ok = abs(dif) <= TOLERANCIA
         linhas.append(f"{'OK     ' if ok else 'RECUSA '}{p['prova']} {p['km']} km: traçado {x['medido']} km ({dif:+.1%}), {'sobe %s m, desce %s m, altitude %s a %s m' % (x['sobe'], x['desce'], min(x['alt']), max(x['alt'])) if 'alt' in x else 'sem altitude confiável'}, {len(x['ll'])} letras")
         linhas += [f'        km {k}: {n}, a {m} m do traçado' for k, n, m in erros]
         print('\n'.join(linhas), flush=True)
-        return (x if ok else None), ok
+        return [{**x, 'prova': n} for n in provas] if ok else [], ok
     with ThreadPoolExecutor(4) as f:
         feito = list(f.map(faz, base))
-    out, ruim = [x for x, _ in feito if x], sum(not ok for _, ok in feito)
+    out, ruim = [x for xs, _ in feito for x in xs], sum(not ok for _, ok in feito)
     SAIDA.write_text(json.dumps({'versao': 1, 'creditos': 'Mapa © colaboradores do OpenStreetMap (ODbL). Altitude estimada (SRTM), via BRouter e OpenTopoData.', 'percursos': out}, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     return 1 if ruim else 0
 

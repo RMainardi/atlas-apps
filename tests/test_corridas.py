@@ -147,6 +147,17 @@ ok(PC.codifica([(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]) == '_p~iF~
 ok(PC.subidas([0, 1, 2, 1, 2, 1]) == (0, 0) and PC.subidas([0, 10, 5, 20]) == (25, 5), 'percurso: subidas ignoram o ruído da altitude')
 base_p = json.loads((C.ROOT / 'data/percursos_base.json').read_text(encoding='utf-8'))['percursos']
 ok(all(p['fonte'] and all(C.ok_url(f['url']) for f in p['fonte']) and p['edicao'] and p['conferido'] for p in base_p), 'percurso: toda prova tem fonte, edição e data de conferência')
+KML = '<Placemark><name>5 KM</name><Polygon><LinearRing><coordinates>-51,-30,0 -51,-30.01,0 -51,-30,0</coordinates></LinearRing></Polygon></Placemark><Placemark><name>Ida</name><LineString><coordinates>-51,-30,0 -51,-30.02,0</coordinates></LineString></Placemark><Placemark><name>Desvio</name><LineString><coordinates>-51,-30.01,0 -51,-30.03,0 -51,-30.01,0</coordinates></LineString></Placemark><Placemark><name>Chegada</name><Point><coordinates>-51,-30,0</coordinates></Point></Placemark>'
+pega, PC.pega = PC.pega, lambda *a, **k: KML
+M = lambda *v: [round(-b * 100 - 3000) for b, _ in PC.mapa('x', voltas=list(v))]
+ok(M({'linha': '5 KM'}) == [0, 1, 0] and M({'linha': 'Ida', 'ida_e_volta': True}) == [0, 2, 0] and M({'linha': '5 KM', 'desvio': 'Desvio'}, {'linha': '5 KM'}) == [0, 1, 1, 3, 1, 0, 0, 1, 0], 'percurso: mapa com um desenho por distância, ida e volta e volta com desvio')
+PC.pega = pega
+try: PC.com_desvio([(-30, -51), (-30.01, -51)], [(-30.5, -51), (-30.6, -51)]); passou = True
+except ValueError: passou = False
+ok(not passou, 'percurso: desvio longe do traçado é recusado')
+tr = {(p['prova'], p['km']) for p in json.loads((C.ROOT / 'data/percursos.json').read_text(encoding='utf-8'))['percursos']}
+cal_p = {r['nome'] for r in json.loads((C.ROOT / 'data/corridas.json').read_text(encoding='utf-8'))['corridas'] if r.get('percurso')}
+ok(all((n, p['km']) in tr and n in cal_p for p in base_p if 'gpx' not in p for n in p.get('provas') or [p['prova']]), 'percurso: tudo o que está na base foi traçado e chegou ao calendário, em todas as etapas')
 # tempo no dia da prova (sem internet: a resposta do serviço é inventada)
 import tempo as T
 def hora(t, g, mm=0.0, n=1): return {'time': t, 'data': {'instant': {'details': {'air_temperature': g, 'apparent_air_temperature': g + 2, 'wind_speed': 5.0, 'ultraviolet_index_clear_sky': 3.04}}, f'next_{n}_hours': {'summary': {'symbol_code': 'rain'}, 'details': {'precipitation_amount': mm}}}}
