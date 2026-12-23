@@ -53,7 +53,7 @@ try:
   p.evaluate("__fix(55)");wait_js(p,"__said.some(t=>t.startsWith('Recuperação'))");check(True,'tiro de 400 m encerrado pela distância')
   check(p.evaluate("__vib.length>=2"),'vibração pela ponte nativa')
   check('❤' in p.inner_text('#a69hr'),'frequência ao vivo na gravação')
-  p.click('#a64dlg .a64-finish');wait_js(p,"!!document.querySelector('#a64xtra h3')")
+  p.click('#a64dlg .a64-finish',delay=1000);wait_js(p,"!!document.querySelector('#a64xtra h3')")
   a=p.evaluate("state.act64.acts.at(-1)");check(a['wo']['name']=='Tiros 4 × 400 m' and a['wo']['laps'][1]['k']=='work','treino salvo na atividade')
   check(p.evaluate("__calls.includes('disc')") and p.evaluate("atlasShell.onGpsFix")==None,'ao concluir: desconecta a cinta e para de ouvir o GPS')
   check(not errors,'sem erros de JavaScript: '+'; '.join(errors))
