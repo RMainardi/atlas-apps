@@ -51,3 +51,4 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleSaudeDebug assembleHubDebug
+          ./gradlew --no-daemon -Ploja compileSaudeReleaseJavaWithJavac
