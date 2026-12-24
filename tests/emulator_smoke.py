@@ -663,6 +663,30 @@ def one_tap_update():
     adb('uninstall', pkg, check=False)
 
 
+def landscape():
+    """Com a gravação aberta, deita o celular: Pausar e Concluir têm de ficar inteiros na tela, e a gravação tem de seguir ao voltar."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0', check=False)
+    adb('shell', 'settings', 'put', 'system', 'user_rotation', '1', check=False); time.sleep(5)
+    seen, wide = nodes(), None
+    page = [box(n) for n in seen if (n.get('class') or '').endswith('WebView')]
+    if page:
+        wide = page[0][2] - page[0][0] > page[0][3] - page[0][1]
+    found = {w: next((box(n) for n in seen if (n.get('class') or '').endswith('Button') and label(n).strip().startswith(w)), None) for w in ('Pausar', 'Concluir')}
+    shot('saude-4-gravando-deitado')
+    adb('shell', 'settings', 'put', 'system', 'user_rotation', '0', check=False); time.sleep(5)
+    back = wait_for('Gravando', 15) is not None
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao deitar o celular na gravação'); return
+    if not wide or not seen:
+        report.append(f'AVISO saude: gravação deitada não testada (página: {page[:1]})'); print(report[-1], flush=True); return
+    whole = all(b and b[3] - b[1] >= 80 and b[3] <= page[0][3] and b[2] <= page[0][2] for b in found.values())
+    if whole and back:
+        ok(f'saude: com o celular deitado, os botões da gravação ficam na tela ({found})')
+    else:
+        bad(f'saude: gravação com o celular deitado (botões: {found}; página: {page[0]}; seguiu ao voltar: {back})')
+
+
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
     pkg = f'{PREFIX}.saude'
@@ -700,6 +724,7 @@ def record_screen_off():
         walk(0, 15)
         print('com o provedor de teste:', gps_note(), flush=True)
     shot('saude-4-gravando')
+    landscape()
     adb('shell', 'input', 'keyevent', '223', check=False)  # apaga a tela
     time.sleep(2)
     asleep = 'Awake' not in adb('shell', 'dumpsys', 'power', check=False).split('mWakefulness=')[1][:12]
