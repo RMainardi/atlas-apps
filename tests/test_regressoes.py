@@ -3540,7 +3540,43 @@ def janelas_estreitas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero]
+def treino_conta(b):
+    """Musculação: o descanso aparece na tela do treino, e o treino com duração entra nos registros e na semana."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});render();const k=createSheet33('Treino A','');addItem33(k,'Flexão',2,10);addItem33(k,'Remada',2,10);NAV90.go('treinos')}")
+    p.click('#sg101 [data-s101="treinos.ferr"]')
+    p.get_by_role('button', name='Treino do dia').click()
+    p.locator('#form34 [data-rest]').first.click()
+    tela = "(()=>{const r=document.getElementById('des138').getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight})()"
+    check(p.evaluate(tela) and re.match(r'1:(30|2\d)$', p.inner_text('#dt138')), 'descanso: a contagem aparece na própria tela do treino')
+    p.click('[data-d138=mais]')
+    check(re.match(r'(2:00|1:5\d)$', p.inner_text('#dt138')), 'descanso: dá para somar 30 segundos')
+    p.evaluate('rest35.end=Date.now()-1;tick35()')
+    check('Próxima série' in p.inner_text('#des138') and not p.is_visible('[data-d138=fim]'), 'descanso: avisa quando acabou')
+    p.locator('#form34 [data-rest]').first.click()
+    p.click('[data-d138=fim]')
+    check(not p.is_visible('#des138'), 'descanso: Parar esconde a contagem')
+    check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()"), 'treino: cabe em 320 px')
+    p.fill('#min138', 'x')
+    p.click('#save34')
+    check(p.evaluate('!state.log34') and 'minutos' in p.inner_text('#msg34'), 'treino: duração errada não salva pela metade')
+    p.fill('#min138', '45')
+    p.locator('#form34 [data-k=kg]').nth(2).fill('30')
+    p.click('#save34')
+    a = p.evaluate('state.act64.acts[0]')
+    check(a['name'] == 'Treino A' and a['moving'] == 2700 and p.evaluate("M85.week('workout').x") == 1, 'treino: com duração, conta na semana e nos registros')
+    h = p.inner_text('#hist34')
+    check('10 reps, 10 reps' in h and '10×30 kg' in h and '0×0' not in h and p.locator('#form34 [data-k=kg]').first.input_value() == '', f'treino: série sem carga não vira 0 kg {h!r}')
+    check(not p.is_visible('#min138') and 'Já há' in p.inner_text('#aj138'), 'treino: não conta duas vezes o mesmo dia')
+    p.click('[data-del34]')
+    check(p.evaluate('!state.log34&&!state.act64.acts.length') and p.is_visible('#min138'), 'treino: excluir tira também dos registros')
+    p.click('#save34')
+    check(p.evaluate('state.log34.length===1&&!state.act64.acts.length'), 'treino: sem duração continua salvando as cargas')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
