@@ -3379,6 +3379,66 @@ st.textContent=`.pf84new .pf84g{grid-template-columns:repeat(auto-fill,minmax(88
 html body.nav90.novo130[data-t=inicio] main>#summary:not(#_){display:none!important}
 .pf84new .mais84{margin:0}.pf84new .pf84g{margin:8px 0;gap:6px}html body.mr88 .pf84new .pf84g button{min-height:68px}.pf84new .pf84o{margin:0}
 html body .x84[hidden]{display:none!important}#vz130 .primary{margin-top:8px}`;document.head.append(st)}
+// Ciclo 135 — assessoria, em demonstração: mostra como vai ser o espaço da equipe (avisos, encontros, conversa e painel do treinador).
+// Pessoas e números são inventados. O exemplo não é salvo nem enviado: vive em S e recomeça ao abrir.
+// De verdade, em "Já funciona hoje": o treinador monta a semana (ciclo 114) e o atleta manda o resumo da semana dele pelo WhatsApp, depois de conferir o texto.
+(function(){const X=window.A64;if(!X||!window.NAV90)return;const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TIT='Assessoria',WD=['dom','seg','ter','qua','qui','sex','sáb'],mais=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d},sab=()=>(6-new Date().getDay()+7)%7||7;
+let S=null;
+const novo=()=>({papel:'atleta',aba:'inicio',avisos:[['Treino de quinta muda para 19h','A pista fecha mais cedo. Aquecimento às 19h e tiros às 19h15.'],['Camisetas da equipe','Informe o seu tamanho na conversa até sexta-feira.']],
+ ev:[{t:'Treinão de sábado',d:mais(sab()),h:'06:30',p:'Portão 2 do Parque das Araucárias',i:'12 km, grupos de 5:00, 5:45 e 6:30 por km',n:7,max:40},{t:'Tiros na pista',d:mais(2),h:'19:00',p:'Pista municipal, entrada lateral',i:'8 × 400 m, com 1 min 30 s de descanso',n:3,max:25},{t:'Pedal leve de domingo',d:mais(sab()+1),h:'07:30',p:'Posto da Rodovia Velha, km 4',i:'35 km em ritmo de conversa',n:2,max:15}].sort((a,b)=>a.d-b.d),
+ fala:[['Elisa Rocha','Alguém vai de carro no sábado? Tenho três lugares.'],['Gui Matos','Eu quero uma vaga!'],['Carla Nunes, treinadora','Lembrem de levar água. O bebedouro do parque está em manutenção.']],
+ pede:[['Júlia Moreira','Quer começar nos 5 km'],['Leo Barros','Corre 10 km']],eq:[['Bruno Teles',2,3],['Dani Prado',3,3],['Elisa Rocha',4,4],['Fábio Lins',0,3]],ve:[true,false,false]});
+const VE=['Se treinei ou não na semana','Distância e carga de treino','Batimentos e peso'],tr=()=>S.papel==='treinador';
+const evento=(e,i)=>`<section class="cx135 ev135"><p class="da135"><span>${WD[e.d.getDay()]}</span><b>${e.d.getDate()}</b><span>${e.h}</span></p><div><h3>${esc(e.t)}</h3><p>${esc(e.p)}</p><p class="muted">${esc(e.i)}</p><p class="muted">${e.n+(e.vou?1:0)} de ${e.max} confirmados</p></div><button type="button"${e.vou?'':' class="primary"'} data-a135="vou" data-i="${i}" aria-pressed="${!!e.vou}" aria-label="Eu vou: ${esc(e.t)}">${e.vou?'✓ Você vai':'Eu vou'}</button></section>`;
+const ABA={
+ inicio:['Início',()=>`${tr()?'<form class="cx135" data-f135="aviso"><label for="av135">Novo aviso para a equipe</label><input id="av135" maxlength="120" autocomplete="off"><button class="primary">Publicar no exemplo</button></form>':''}<section class="cx135"><h3>Avisos do treinador</h3>${S.avisos.map(a=>`<div><b>${esc(a[0])}</b>${a[1]?`<p>${esc(a[1])}</p>`:''}</div>`).join('')}</section><h3>Próximo encontro</h3>${evento(S.ev[0],0)}${tr()?'':'<section class="cx135"><h3>Já funciona hoje</h3><p>Mande ao seu treinador o resumo dos treinos que você fez.</p><button type="button" class="primary" data-a135="sem">Enviar minha semana</button></section>'}`],
+ eventos:['Encontros',()=>S.ev.map(evento).join('')],
+ conversa:['Conversa',()=>`<section class="cx135">${S.fala.map(f=>`<div><b>${esc(f[0])}</b><p>${esc(f[1])}</p></div>`).join('')}</section><form class="cx135" data-f135="fala"><label for="fa135">Mensagem</label><input id="fa135" maxlength="300" autocomplete="off"><button class="primary">Enviar no exemplo</button></form>`],
+ dados:['Meus dados',()=>`<section class="cx135"><h3>O que a assessoria vê de você</h3><p>Você escolhe e pode mudar quando quiser.</p>${VE.map((t,i)=>`<label class="ck135"><input type="checkbox" data-v135="${i}"${S.ve[i]?' checked':''}> ${t}</label>`).join('')}</section>`],
+ painel:['Painel',()=>`<section class="cx135"><h3>Pedidos de entrada</h3>${S.pede.length?S.pede.map((q,i)=>`<div><b>${esc(q[0])}</b><p class="muted">${esc(q[1])}</p><div class="a64-row"><button type="button" class="primary" data-a135="sim" data-i="${i}" aria-label="Aprovar ${esc(q[0])}">Aprovar</button><button type="button" data-a135="nao" data-i="${i}" aria-label="Recusar ${esc(q[0])}">Recusar</button></div></div>`).join(''):'<p class="muted">Nenhum pedido pendente.</p>'}</section>
+ <section class="cx135"><h3>Treinos da semana</h3><p class="muted">Só de quem escolheu mostrar.</p>${S.eq.map(q=>`<p class="li135"><b>${esc(q[0])}</b><span>${q[2]?`${q[1]} de ${q[2]} treinos`:'Entrou agora'}</span></p>`).join('')}</section>
+ <section class="cx135"><h3>Já funciona hoje</h3><p>Monte a semana e envie por link no WhatsApp. O atleta confere e salva no app dele.</p><button type="button" class="primary" data-t114="semana">Montar uma semana para enviar</button></section>`]};
+const abas=()=>['inicio','eventos','conversa',tr()?'painel':'dados'];
+const corpo=()=>`<p class="de135"><b>Em breve.</b> Isto é uma demonstração, com pessoas inventadas. Nada é salvo nem enviado, menos em “Já funciona hoje”.</p>
+ <div class="pa135" role="group" aria-label="Ver como">${[['atleta','Sou atleta'],['treinador','Sou treinador']].map(([k,t])=>`<button type="button" data-a135="papel" data-k="${k}" aria-pressed="${S.papel===k}">${t}</button>`).join('')}</div>
+ <div class="eq135"><h3>Assessoria Horizonte</h3><p class="muted">Equipe de exemplo · corrida, pedal e caminhada</p></div>
+ <div class="a64-tabs" role="group" aria-label="Partes da assessoria">${abas().map(k=>`<button type="button" data-a135="aba" data-k="${k}" aria-pressed="${S.aba===k}">${ABA[k][0]}</button>`).join('')}</div>${ABA[S.aba][1]()}`;
+function abre(){S=novo();X.resetNav();X.show(TIT,`<div id="as135">${corpo()}</div>`);vigia()}
+// ---------- enviar minha semana: só dia, esporte e, se a pessoa quiser, distância e tempo. Nome da atividade, trajeto e batimentos ficam de fora ----------
+const DS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'],dm=d=>d.slice(8,10)+'/'+d.slice(5,7);let sm={ant:false,num:true};
+function semana(){const h=today(),ini=shift(h,-((new Date(h+'T12:00:00').getDay()+6)%7)-(sm.ant?7:0)),fim=shift(ini,6);
+ const L=(state.act64?.acts||[]).filter(a=>{const d=a.start.slice(0,10);return d>=ini&&d<=fim&&(!window.MOD84||MOD84.show(a.sport))}).sort((a,b)=>a.start<b.start?-1:1);
+ const n=(m,s)=>[m>0?X.km(m)+' km':'',s>0?X.durStr(s):''].filter(Boolean).join(' em '),soma=k=>L.reduce((q,a)=>q+(a[k]||0),0);
+ return {n:L.length,texto:[`Minha semana de treinos (${dm(ini)} a ${dm(fim)})`,...L.map(a=>{const v=sm.num?n(a.dist,a.moving):'';return `• ${DS[(new Date(a.start.slice(0,10)+'T12:00:00').getDay()+6)%7]}: ${X.SPORTS[a.sport].n}${v?', '+v:''}`}),`Total: ${L.length} atividade${L.length===1?'':'s'}${sm.num&&n(soma('dist'),soma('moving'))?', '+n(soma('dist'),soma('moving')):''}`,'Enviado pelo Saúde.ia'].join('\n')}}
+function semHtml(){const w=semana();return `<div class="pa135" role="group" aria-label="Qual semana">${[[0,'Esta semana'],[1,'Semana passada']].map(([v,t])=>`<button type="button" data-a135="qual" data-k="${v}" aria-pressed="${+sm.ant===v}">${t}</button>`).join('')}</div>
+ ${w.n?`<label class="ck135"><input type="checkbox" id="nu135"${sm.num?' checked':''}> Mostrar distância e tempo</label><div class="cx135"><h3>O que vai na mensagem</h3><p class="tx135">${esc(w.texto)}</p></div><button type="button" class="primary" data-a135="whats">Enviar pelo WhatsApp</button><button type="button" data-a135="copia">Copiar texto</button><p class="muted">Você escolhe o contato no WhatsApp. Trajeto, batimentos, peso e nomes das atividades não vão.</p>`:'<p>Nenhuma atividade nesta semana. Quando você gravar ou registrar um treino, ele aparece aqui.</p>'}`}
+function pintaSem(foco){const b=$('se135');if(b){b.innerHTML=semHtml();b.querySelector(foco)?.focus({preventScroll:true})}}
+// redesenha sem perder o lugar nem o foco
+function pinta(foco,msg){const b=$('as135');if(!b||!S)return;b.innerHTML=corpo();(b.querySelector(foco)||b.querySelector('.a64-tabs [aria-pressed=true]')).focus({preventScroll:true});X.msg(msg||'')}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-a135]');if(!b)return;const k=b.dataset.a135,i=+b.dataset.i;if(k==='abre')return abre();
+ if(k==='sem'){sm={ant:false,num:true};return X.show('Minha semana',`<div id="se135">${semHtml()}</div>`)}
+ if(k==='qual'){sm.ant=b.dataset.k==='1';return pintaSem(`[data-k="${b.dataset.k}"]`)}
+ if(k==='whats')return X.sendWhats(semana().texto);if(k==='copia')return void atlasShell.copia(semana().texto).then(()=>X.msg('Texto copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'));
+ if(!S)return;
+ if(k==='papel'){S.papel=b.dataset.k;S.aba=tr()?'painel':'inicio';pinta(`[data-k="${S.papel}"]`)}
+ else if(k==='aba'){S.aba=b.dataset.k;pinta(`[data-k="${S.aba}"]`)}
+ else if(k==='vou'){const v=S.ev[i];v.vou=!v.vou;pinta(`[data-a135=vou][data-i="${i}"]`,v.vou?'Presença marcada no exemplo.':'Presença retirada no exemplo.')}
+ else if(k==='sim'||k==='nao'){const [q]=S.pede.splice(i,1);if(k==='sim')S.eq.push([q[0],0,0]);pinta('[data-a135=sim]',k==='sim'?`${q[0]} entrou na equipe de exemplo.`:'Pedido recusado no exemplo.')}});
+document.addEventListener('submit',e=>{const f=e.target.dataset?.f135;if(!f)return;e.preventDefault();if(!S)return;const c=e.target.querySelector('input'),t=c.value.trim();if(!t)return c.focus();
+ if(f==='aviso')S.avisos.unshift([t,'']);else S.fala.push(['Você',t]);pinta('#'+c.id,f==='aviso'?'Aviso publicado só neste exemplo.':'Mensagem só neste exemplo. Ninguém recebeu.')});
+document.addEventListener('change',e=>{if(e.target.id==='nu135'){sm.num=e.target.checked;return pintaSem('#nu135')}const i=e.target.dataset?.v135;if(i!==undefined&&S)S.ve[+i]=e.target.checked});
+// ao voltar de "Montar uma semana", a janela traz a primeira tela guardada: redesenha onde a pessoa estava
+let olho=null;const vigia=()=>{if(olho)return;olho=new MutationObserver(()=>{const b=$('as135');if(b&&S&&!b.dataset.ok){b.dataset.ok=1;const h=corpo();if(b.innerHTML!==h)b.innerHTML=h}});olho.observe($('a64body'),{childList:true})};
+function linha(){const p=$('act64');if(!p)return;let b=$('ass135');if(!b){b=document.createElement('div');b.id='ass135';b.innerHTML='<button type="button" class="ln125" data-a135="abre"><svg class="i88" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.130a4 4 0 0 1 0 7.750M21 21v-2a4 4 0 0 0-3-3.850"/></svg><span><b>Assessoria</b> (em breve)</span></button>'}
+ const a=[$('calc125'),$('loc112'),$('pr85h'),$('gd91')].find(x=>x&&x.parentElement===p);if(a?a.nextElementSibling!==b:!b.isConnected)a?a.after(b):p.append(b)}
+{const r=render;render=function(){r();try{linha()}catch(e){console.error('ass135',e)}}}
+const st=document.createElement('style');st.textContent=`body.nav90 #ass135{display:none!important}html body.nav90[data-t=treinos][data-g=treinar] #act64>#ass135${':not(#_)'.repeat(9)}{display:block!important}html body.mr88 main .gs91.gs91{padding-bottom:4px}
+#as135,#se135{display:grid;gap:12px;min-width:0}:is(#as135,#se135)>*{margin:0;min-width:0}.tx135{white-space:pre-line}:is(#as135,#se135) :is(h3,p){margin:0;overflow-wrap:anywhere}.de135{background:var(--mr-tint);border-radius:14px;padding:10px 12px}
+.pa135{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;border:1px solid var(--mr-line)}html body.mr88 .pa135 button{min-height:46px;margin:0;border:0;border-radius:12px;background:none;color:var(--mr-text)}html body.mr88 .pa135 button[aria-pressed=true]{background:var(--accent)!important;color:#fff!important}
+.cx135{border:1px solid var(--mr-line);border-radius:14px;padding:12px;display:grid;gap:10px;min-width:0}.cx135>*{min-width:0}.cx135 button{margin:0}.cx135 input:not([type=checkbox]){width:100%;box-sizing:border-box}.ev135{grid-template-columns:52px 1fr}.ev135>button{grid-column:1/-1}.da135{display:grid;justify-items:center;align-content:start;font-size:13.5px}.da135 b{font-size:22px;line-height:1.15}.li135{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+.ck135{display:flex;align-items:center;gap:10px;min-height:44px}.ck135 input{width:24px;height:24px;min-height:0;flex:0 0 auto;margin:0}`;document.head.append(st);
+window.ASS135={abre};window.R89?.relook?.();try{render()}catch{}})();
 // Ciclo 131 — celular deitado: a barra de cima rola com a página, a de baixo fica mais fina e a gravação mostra distância, tempo e ritmo lado a lado, sem rolar.
 // min-width: com o teclado aberto em pé, a tela também fica mais larga que alta, e aí nada disto deve valer.
 {const st=document.createElement('style'),M='html body.mr88',D='#a64dlg:has(.a64-live)';st.textContent=`@media (orientation:landscape) and (max-height:480px) and (min-width:560px){
@@ -3393,7 +3453,7 @@ ${M} ${D} .a64-ctl{margin:4px -4px;padding:6px 4px calc(6px + env(safe-area-inse
 ${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69):not(.est116){grid-template-rows:auto auto}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69):not(.est116)>.a64-grid4{grid-column:1;grid-row:2;grid-template-columns:repeat(4,1fr)}
 ${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69):not(.est116)>#a64wo{grid-column:2;grid-row:1/3}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69)>.a64-big b{font-size:min(72px,20vh)}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69)>.a64-grid4 b{font-size:22px}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69)>.a64-grid4 small{font-size:12px}${M} ${D}:not(#_) #a64wo .wo69{margin:0}}
 @media (min-width:600px){.a64-elev text{font-size:7px;stroke-width:1.5px}#ev109 svg{max-width:460px;display:block}}`;document.head.append(st)}
-// Ciclo 135 — celular de 320 px: Aparência e Divulgar uma prova cabem sem rolar para o lado.
+// Ciclo 136 — celular de 320 px: Aparência e Divulgar uma prova cabem sem rolar para o lado.
 {const st=document.createElement('style');st.textContent=`html body.mr88 #dv81 .dvr81{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}html body.mr88 #dv81 .dvr81>*{min-width:0}html body.mr88 #dv81 :is(input:not([type=checkbox]),select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
 html body.mr88 #ap89 .bg89{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}html body.mr88 #ap89 .bg89 button{min-width:0;padding-left:2px;padding-right:2px}html body.mr88 #ap89 .sg89{display:flex;flex-wrap:wrap}html body.mr88 #ap89 .sg89 button{flex:1 1 auto;padding-left:10px;padding-right:10px}html body.mr88 #ap89 button{max-width:100%}`;document.head.append(st)}
 </script></body></html>
