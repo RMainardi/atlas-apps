@@ -12,6 +12,8 @@
 - **Como foi?:** ao terminar, um toque registra o esforço, que alimenta a carga de treino.
 - **Cortar início ou fim (ciclo 113):** na atividade, dois controles escolhem o trecho que fica; distância, tempo, parciais, subida e recordes são refeitos. O registro original fica em `cut`, dentro da própria atividade e do backup, e "Desfazer corte" devolve tudo. O app sugere o corte quando há 90 s em velocidade de carro ou 5 min parado no fim. A frequência cardíaca continua sendo a do registro inteiro.
 - **Voltar ao início (ciclo 111):** depois de 100 m gravados, segue ao contrário o rastro da própria gravação, com seta, distância e voz. Trechos em laço ou já refeitos (a menos de 15 m) saem do caminho. As curvas vêm do desenho do rastro; sem mapa, não há nome de rua. Avisa quem se afasta mais de 45 m, no máximo uma vez por minuto, e termina a até 25 m da largada. Não aparece na esteira. O estado fica em `rec.vt111`.
+- **Tela travada (ciclo 142):** "Travar", no alto da gravação, tira Pausar e Concluir e deixa só os números, contra toque no bolso, suor ou chuva. Para destravar, a pessoa segura o botão por 0,8 s; teclado e leitor de tela usam o acionamento normal. A trava acaba com a gravação. Ela não segura os botões do próprio Android (Início e Voltar): se a pessoa sair do app, a gravação continua no serviço.
+- **Música (ciclo 142):** a nota musical abre o app de música do celular (`openMusic`, categoria APP_MUSIC do Android). O app não lê o que está tocando e não pede permissão. No navegador, o botão não aparece.
 
 O teste no emulador (tests/emulator_smoke.py) grava uma corrida, apaga a tela e confere a distância na notificação.
 Teste rápido de um app: rodar o workflow com `so_app=saude`.
