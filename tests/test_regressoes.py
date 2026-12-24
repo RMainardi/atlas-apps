@@ -4861,7 +4861,36 @@ def repetir_recente(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente]
+def recorde_de_carga(b):
+    """Musculação: o recorde de carga ou de repetições aparece ao salvar e na atividade, só contra treinos anteriores."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 15, 19, 30))
+    log = "([d,it])=>{const w=logWorkout54(d,'Treino A',it.map(([name,...s])=>({name,sets:s.map(([reps,kg10])=>({reps,kg10}))})));return [w,SALVO159(w)]}"
+    a = p.evaluate(log, ['2026-12-01', [['Agachamento', [10, 800]], ['Flexão', [12, 0]], ['Remada', [10, 0]]]])
+    check(a[1] == '', 'recorde: a primeira vez não é recorde')
+    x = p.evaluate(log, ['2026-12-08', [['agachamento ', [8, 825], [8, 800]], ['Flexão', [15, 0]], ['Remada', [10, 300]]]])
+    check(x[1] == 'Treino salvo. Recordes seus: agachamento, 82,5 kg (antes, 80 kg); Flexão, 15 repetições (antes, 12).', f'recorde: carga e repetições {x[1]!r}')
+    y = p.evaluate(log, ['2026-12-10', [['Agachamento', [10, 825]], ['Flexão', [14, 0]]]])
+    check(y[1] == 'Treino salvo. Recorde seu: Agachamento, 10 repetições com 82,5 kg (antes, 8).', f'recorde: mais repetições com a mesma carga {y[1]!r}')
+    z = p.evaluate(log, ['2026-12-12', [['Agachamento', [20, 700]]]])
+    check(z[1] == '', 'recorde: carga menor não conta')
+    v = p.evaluate(log, ['2026-11-20', [['Agachamento', [10, 900]]]])
+    check(v[1] == '', 'recorde: treino antigo lançado depois compara só com os anteriores a ele')
+    p.evaluate("k=>{ATV138(k,'Treino A','2026-12-08',45);A64.detail('f'+k)}", x[0])
+    t = p.inner_text('.rc159') if p.locator('.rc159').count() else ''
+    check('Flexão: 15 repetições (antes, 12)' in t and 'agachamento' not in t, f'recorde: na atividade, a lista se corrige com o que foi lançado depois {t!r}')
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320") and not p.evaluate(AUDIT), 'recorde: acessível em 320 px')
+    # pelo caminho de verdade: salvar a ficha
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64dlg').close();mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});const k=createSheet33('Treino A','');addItem33(k,'Agachamento',1,10);NAV90.go('treinos')}")
+    p.click('[data-t149=abre]')
+    p.fill('#form34 [data-k=kg]', '95')
+    p.click('#save34')
+    check(p.inner_text('#msg34') == 'Treino salvo. Recorde seu: Agachamento, 95 kg (antes, 90 kg).', f"recorde: aparece ao salvar a ficha {p.inner_text('#msg34')!r}")
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, recorde_de_carga]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
