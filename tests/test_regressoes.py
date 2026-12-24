@@ -3364,7 +3364,21 @@ def deitado(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, deitado]
+def janelas_estreitas(b):
+    """Aparência e Divulgar uma prova em 320 px, com letra normal e maior: nada rola para o lado nem corta nome."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    p = begin(goto(c, SAUDE))
+    ruim = []
+    for fs in ('', 'atlas-fs2'):
+        for q in ('#apb89', '#rdv81'):
+            p.evaluate("([q,f])=>{document.documentElement.classList.toggle('atlas-fs2',!!f);document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(q==='#rdv81')NAV90.go('provas');document.querySelector(q).click()}", [q, fs])
+            p.wait_for_timeout(300)
+            ruim += p.evaluate("([q,f])=>{const d=[...document.querySelectorAll('dialog[open]')].pop(),o=[];if(d.scrollWidth>d.clientWidth+1)o.push(q+f+' rola '+d.scrollWidth);for(const e of d.querySelectorAll('.bg89 button'))if(e.scrollWidth>e.clientWidth+1)o.push(f+e.textContent.trim()+' cortado');return o}", [q, fs])
+    check(not ruim, f'janelas estreitas: Aparência e Divulgar uma prova cabem em 320 px {ruim or ""}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, deitado, janelas_estreitas]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
