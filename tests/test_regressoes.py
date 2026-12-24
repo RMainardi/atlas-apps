@@ -3933,7 +3933,102 @@ def outros_esportes(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes]
+def plano_4_perguntas(b):
+    """Plano em 4 perguntas: a indicação parte do que a pessoa corre hoje, e o lembrete só liga com o pedido dela."""
+    def pagina(dia='2026-12-24T10:00:00', mods="[{sp:'run',obj:'cond',lvl:'ini'}]", w=320, extra=''):
+        c = b.new_context(viewport={'width': w, 'height': 640}, has_touch=True)
+        c.clock.install(time=dt.datetime.fromisoformat(dia))
+        c.add_init_script(GPS + "window.__pede=0;window.__rem=[];window.AtlasNative.setReminders=x=>{__rem.push(JSON.parse(x))};window.AtlasNative.requestNotificationPermission=()=>{__pede++;setTimeout(()=>atlasShell.onNotifyPermission(!window.__nega),20)};" + extra)
+        p = begin(goto(c, SAUDE))
+        p.evaluate("()=>{mutate(s=>{s.prof84={mods:%s}});render()}" % mods)
+        return c, p
+    titulo = lambda p: p.inner_text('#a64title')
+    larga = "()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth+1}"
+
+    c, p = pagina()
+    erros = []
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    ind = p.evaluate("()=>{const o={};for(const k of ['ini','5','10','21','42','rap'])o[k]=[0,3,5,10,21].map(b=>PL143.indica(k,b,false).id).join(' ');o.ini42=PL143.indica('42',21,true).id;return o}")
+    check(ind == {'ini': '3k 5k 10k 10k 10k', '5': '5k 5k 5kr 5kr 5kr', '10': '5k 5k 10k 10k 10k', '21': '5k 5k 10k 21k 21k', '42': '5k 5k 10k 21k 42k', 'rap': '3k 3kr 5kr 5kr 5kr', 'ini42': '21k'}, f'plano em 4 perguntas: nunca indica mais do que a base de hoje {ind}')
+    p.evaluate('()=>WO69.hub()')
+    p.click('[data-q143=abre]')
+    check(titulo(p) == 'Pergunta 1 de 4' and p.evaluate("document.activeElement.id==='t143'") and p.locator('.op143').count() == 6, 'plano em 4 perguntas: abre na primeira, com o foco na pergunta')
+    ok = [p.evaluate(larga) and not p.evaluate(AUDIT)]
+    p.click('.op143[data-v="10"]')
+    check(titulo(p) == 'Pergunta 2 de 4' and p.locator('.op143[aria-pressed=true]').count() == 0, 'plano em 4 perguntas: sem histórico, nenhuma resposta vem marcada')
+    ok.append(p.evaluate(larga) and not p.evaluate(AUDIT))
+    p.click('.op143[data-v="5"]')
+    p.click('.dw143 input[value="6"]')
+    p.click('[data-q143="3"]')
+    check(titulo(p) == 'Pergunta 3 de 4' and '3 dias' in p.inner_text('#a64msg'), 'plano em 4 perguntas: pede exatamente 3 dias')
+    ok.append(p.evaluate(larga) and not p.evaluate(AUDIT))
+    p.click('.dw143 input[value="0"]')
+    p.click('[data-q143="3"]')
+    check(p.input_value('[name=c143]:checked') == '2026-12-28', 'plano em 4 perguntas: com um dia da semana já passado, sugere a segunda-feira')
+    check(not p.is_checked('#l143') and p.evaluate('__pede') == 0, 'plano em 4 perguntas: o lembrete vem desligado e nada pede permissão antes')
+    ok.append(p.evaluate(larga) and not p.evaluate(AUDIT))
+    p.click('.a64-back')
+    p.click('.a64-back')
+    check(titulo(p) == 'Pergunta 2 de 4' and p.get_attribute('.op143[aria-pressed=true]', 'data-v') == '5', 'plano em 4 perguntas: Voltar mostra a resposta dada')
+    p.click('.op143[data-v="5"]')
+    check(p.is_checked('.dw143 input[value="0"]') and not p.is_checked('.dw143 input[value="6"]'), 'plano em 4 perguntas: os dias escolhidos continuam ao voltar')
+    p.click('[data-q143="3"]')
+    p.check('#l143')
+    p.fill('#h143', '06:30')
+    p.click('[data-q143="4"]')
+    t = p.inner_text('#a64body')
+    check(titulo(p) == 'Seu plano' and '10 km' in t and '8 semanas' in t and 'Terça, quinta e domingo' in t and 'em 29/12' in t and '06:30' in t and 'dor no peito' in t, f'plano em 4 perguntas: mostra plano, dias, primeiro treino, lembrete e o aviso de parada {t!r}')
+    ok.append(p.evaluate(larga) and not p.evaluate(AUDIT))
+    check(all(ok), f'plano em 4 perguntas: todas as telas cabem em 320 px e passam na auditoria {ok}')
+    check(p.evaluate('!state.wo69?.plan') and p.evaluate('__pede') == 0, 'plano em 4 perguntas: nada é salvo antes de Começar plano')
+    p.click('[data-q143=ok]')
+    p.clock.run_for(2500)
+    pl = p.evaluate("()=>state.wo69.plan")
+    check(pl == {'id': '10k', 'start': '2026-12-28', 'dow': [2, 4, 0], 'manual': {}} or (pl['id'], pl['start'], sorted(pl['dow'])) == ('10k', '2026-12-28', [0, 2, 4]), f'plano em 4 perguntas: salva o plano escolhido {pl}')
+    rem = p.evaluate("()=>({n:__pede,l:__rem.at(-1).map(x=>[new Date(x.at).getDay(),new Date(x.at).getHours()*100+new Date(x.at).getMinutes(),x.body])})")
+    check(rem['n'] == 1 and [x[:2] for x in rem['l']] == [[2, 630]] and 'Treino do plano' in rem['l'][0][2], f'plano em 4 perguntas: o lembrete sai no horário, só nos dias de treino {rem}')
+    p.evaluate('()=>atlasShell.abreLembretes()')
+    check('já entram' in p.inner_text('#atlas-overlay') and p.input_value('#atlas-rem-time') == '06:30', 'plano em 4 perguntas: a tela de lembretes explica que os treinos já entram')
+    p.evaluate("()=>[...document.querySelectorAll('#atlas-overlay button')].find(x=>x.textContent==='Salvar').click()")
+    p.clock.run_for(100)
+    check('Lembretes ativados' in p.inner_text('#atlas-rem-msg'), 'plano em 4 perguntas: dá para mudar o horário sem escolher outros dias')
+    p.evaluate("()=>{document.getElementById('atlas-overlay').hidden=true;document.body.classList.remove('atlas-locked')}")
+    p.evaluate('()=>PL143.abre()')
+    check(titulo(p) == 'Treinos e planos' and 'já segue um plano' in p.inner_text('#a64msg') and p.locator('[data-q143=abre]').count() == 0, 'plano em 4 perguntas: não troca um plano em andamento')
+    p.evaluate("()=>{mutate(s=>{for(const x of WO69.planState(s).all)s.wo69.plan.manual[x.key]=true});WO69.hub()}")
+    p.click('[data-q143=abre]')
+    check(titulo(p) == 'Pergunta 1 de 4', 'plano em 4 perguntas: com o plano concluído, oferece o próximo')
+    check(not erros, f'plano em 4 perguntas: sem erros {erros}')
+    c.close()
+
+    # maratona: exige o longo recente. Histórico marca a resposta. Permissão negada é avisada
+    c, p = pagina(mods="[{sp:'run',obj:'prova',lvl:'ama'}]", extra='window.__nega=1;')
+    p.evaluate("()=>{A64.saveAct({id:'m1',sport:'run',name:'Meia',start:'2026-11-05T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:21200,moving:7600,elapsed:7600,gain:0,splits:[],best:{}});PL143.abre()}")
+    p.click('.op143[data-v="42"]')
+    check(p.get_attribute('.op143[aria-pressed=true]', 'data-v') == '21', 'plano em 4 perguntas: a corrida mais longa recente marca a resposta')
+    p.click('.op143[data-v="21"]')
+    p.click('[data-q143="3"]')
+    p.check('#l143')
+    p.click('[data-q143="4"]')
+    p.click('[data-q143=ok]')
+    check(titulo(p) == 'Seu plano' and '14 km' in p.inner_text('#a64msg') and p.evaluate('!state.wo69?.plan'), 'plano em 4 perguntas: a maratona pede o longo do último mês')
+    p.check('#b143')
+    p.click('[data-q143=ok]')
+    p.clock.run_for(100)
+    check(p.evaluate("state.wo69.plan.id") == '42k' and 'não permitiu notificações' in p.inner_text('#a64msg') and not p.evaluate('atlasShell.lembretes().on'), 'plano em 4 perguntas: sem permissão, o plano fica e a tela avisa')
+    c.close()
+
+    c, p = pagina(mods="[{sp:'swim',obj:'cond',lvl:'ini'}]")
+    p.evaluate('()=>WO69.hub()')
+    check(p.locator('[data-q143=abre]').count() == 0, 'plano em 4 perguntas: quem não corre nem caminha não vê o convite')
+    c.close()
+    c, p = pagina(mods="[{sp:'walk',obj:'cond',lvl:'ini'}]")
+    p.evaluate('()=>PL143.abre()')
+    check(p.locator('.op143').count() == 3, 'plano em 4 perguntas: quem só caminha vê os objetivos iniciais')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
