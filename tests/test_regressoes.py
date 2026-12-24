@@ -2993,7 +2993,7 @@ def editar_progresso(b):
     check('5 atividades' in t and '—' not in t and p.locator('.a64-fit').count() == 0 and 'Recordes' not in t and 'Mais longas' not in t, 'progresso: sem dados, sem gráfico vazio nem traços')
     p.click('#a64dlg [data-a64=segs]')
     check(p.locator('#a64body [data-a64=mkseg]').count() == 0, 'segmentos: sem mapa não oferece criar')
-    p.evaluate("""()=>{const M=1/111320;for(const d of [30,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
+    p.evaluate("""()=>{const M=1/111320;for(const d of [60,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
     p.click('#a64dlg [data-a64=prog]')
     check(p.locator('.a64-fit').count() == 1 and p.locator('.a64-recs div').count() == 3 and '—' not in p.inner_text('#a64body'), f'progresso: com dados, gráfico e só os recordes que existem')
     p.click('#a64dlg [data-a64=segs]'); p.click('#a64body [data-a64=mkseg]'); p.fill('#a64sname', 'Subida'); p.click('[data-a64=saveseg]')
@@ -3265,6 +3265,12 @@ def sem_corrida(b):
             check('1,5' in p.evaluate("document.querySelector('#ev109 svg').textContent"), 'natação: 1,5 km não vira 2 no gráfico')
         else:
             check('Meta semanal de corrida' in t and p.locator('#a64body [data-a64=segs]').count() == 1, 'corrida: meta e segmentos continuam')
+        if sp == 'workout':
+            regular = "n=>{mutate(s=>{const m=s.act64.acts[0];s.act64.acts=[];for(let d=n;d>=0;d-=3){const t=new Date(Date.now()-d*864e5);s.act64.acts.push({...m,id:'r'+d,rpe:5,start:t.toISOString().slice(0,19)})}});A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}"
+            p.evaluate(regular, 30)
+            check(p.locator('.a64-fit').count() == 0 and 'ansaço acima' not in p.inner_text('#a64body'), 'condicionamento: um mês de treino regular não vira aviso de cansaço')
+            p.evaluate(regular, 60)
+            check('Treinando bem' in p.inner_text('#a64body'), 'condicionamento: dois meses regulares, treinando bem')
         p.evaluate("()=>{A64.resetNav();document.querySelector('[data-a73=prev]').click()}")
         t = p.inner_text('#a64body')
         check(('km' in t) == (sp != 'workout') and ('Previsões' in t) == (sp == 'run'), f'{sp}: últimas 8 semanas na medida certa')
