@@ -18,6 +18,8 @@ import argparse, datetime as dt, html, json, re, sys, time, unicodedata, urllib.
 from html.parser import HTMLParser
 from pathlib import Path
 
+from lugar import lugares
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / 'data' / 'corridas_base.json'
 OUT = ROOT / 'data' / 'corridas.json'
@@ -717,6 +719,7 @@ def main():
     leva_tempo(antes, data['corridas'])
     print(f"{percursos(data['corridas'])} percursos")
     print(f"{valores(data['corridas'], hoje)} provas com valor")
+    print(f"{lugares(data['corridas'])} provas com clima e relevo da cidade")
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"{len(data['corridas'])} corridas · fontes: " + '; '.join(f"{f['nome']}={f['qtd']}{'' if f['ok'] else ' (ERRO)'}" for f in data['fontes']))
     for l in log:
