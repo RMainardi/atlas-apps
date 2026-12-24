@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         if ("saude".equals(BuildConfig.PRODUCT)) s.setGeolocationEnabled(true); // calendário: “Usar minha localização” (só com a permissão já dada)
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMediaPlaybackRequiresUserGesture(!"saude".equals(BuildConfig.PRODUCT)); // Saúde.ia: som da corrida na abertura (ver soundOk)
         loader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -593,6 +593,7 @@ public class MainActivity extends Activity {
                 String[] acc = params == null ? null : params.getAcceptTypes();
                 if (acc != null) for (String t : acc) if (t != null && t.startsWith("image/")) { type = "image/*"; break; }
             } catch (Exception ignored) { }
+            if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); // colagem: várias fotos de uma vez
             i.setType(type); // fotos de evidência (gestão.ia) abrem direto na galeria
             try {
                 startActivityForResult(Intent.createChooser(i, "Escolher arquivo"), REQ_FILE);
@@ -810,6 +811,14 @@ public class MainActivity extends Activity {
                     toast("Abra as Configurações do celular.");
                 }
             });
+        }
+
+        /** A abertura pode tocar som? Não com o celular no silencioso ou só vibrando, com música tocando nem durante uma ligação. */
+        @JavascriptInterface
+        public boolean soundOk() {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            return am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL
+                    && am.getMode() == android.media.AudioManager.MODE_NORMAL && !am.isMusicActive();
         }
 
         /** Abre o app de música do celular (ou a escolha entre eles). Não lê o que está tocando e não pede permissão. */
@@ -1122,7 +1131,12 @@ public class MainActivity extends Activity {
         } else if (request == REQ_FILE) {
             if (fileCallback != null) {
                 Uri[] uris = null;
-                if (result == RESULT_OK && data != null && data.getData() != null) uris = new Uri[]{data.getData()};
+                android.content.ClipData varias = result == RESULT_OK && data != null ? data.getClipData() : null;
+                if (varias != null && varias.getItemCount() > 0) { // mais de um arquivo escolhido
+                    java.util.List<Uri> lista = new java.util.ArrayList<>();
+                    for (int n = 0; n < varias.getItemCount(); n++) if (varias.getItemAt(n).getUri() != null) lista.add(varias.getItemAt(n).getUri());
+                    if (!lista.isEmpty()) uris = lista.toArray(new Uri[0]);
+                } else if (result == RESULT_OK && data != null && data.getData() != null) uris = new Uri[]{data.getData()};
                 fileCallback.onReceiveValue(uris);
                 fileCallback = null;
             }

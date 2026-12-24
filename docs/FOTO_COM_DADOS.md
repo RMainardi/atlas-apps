@@ -18,3 +18,15 @@ Na atividade: "Colocar os dados na foto".
 - Agora abre uma prévia com quatro caminhos: enviar a imagem (lista de apps), usar uma foto, enviar só o texto no WhatsApp ou salvar. Nada sai antes do toque.
 - No Android 9 ou mais antigo, a pessoa escolhe onde salvar a imagem.
 - A imagem traz a data por extenso e deixa de fora números vazios (subida zero, distância em yoga ou musculação). O percurso continua sem o começo e o fim.
+
+## Colagem e mais dados (ciclo 158)
+
+- Aba Fotos: 1, 2, 3 ou 4 fotos na mesma imagem, com 11 modelos de colagem. Escolher várias fotos de uma vez monta o modelo sozinho; os quadros vazios recebem as outras fotos já guardadas na atividade.
+- Tocar em um quadro escolhe, troca, tira ou muda a foto de lugar. Cada foto tem o próprio enquadramento e zoom. Borda: nenhuma, fina ou larga, com cor.
+- "Foto por cima": até 4 fotos soltas, com moldura, que se movem, aumentam e inclinam, sobre uma foto ou sobre um modelo.
+- Com quadro vazio, a imagem não é compartilhada: o app diz quantas fotos faltam.
+- Dados novos, desligados até a pessoa escolher: tempo total, melhor km, altitude máxima, FC máxima, passos por minuto, esforço, soma da semana e do mês, horário. Há também gráfico de altitude e uma frase livre.
+- Estilo: coluna, linha, grade ou destaque; faixa escura ou clara atrás dos números; com ou sem o nome de cada dado.
+- Números, percurso e frase ficam sempre inteiros dentro da imagem. Antes, dava para arrastar o bloco até sair cortado.
+- Formato quadrado (1080 × 1080). "Original" vale só para uma foto.
+- As fotos da colagem não são guardadas no app nem enviadas a servidor. FC máxima, como FC média e calorias, bloqueia o print de tela.
