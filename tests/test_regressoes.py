@@ -4216,7 +4216,45 @@ def meta_de_peso(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso]
+def registrar(b):
+    """Registrar atividade: um formulário só, com os esportes da pessoa primeiro, distância e nome."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:['futebol','walk'].map(k=>A64.SPORTS[k]?k:Object.keys(A64.SPORTS).find(x=>A64.SPORTS[x].n==='Futebol')).map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))}});NAV90.go('voce')}")
+    p.click('#sg101 [data-s101="voce.reg"]')
+    p.locator('#create:visible,#atlas-empty .atlas-empty-b:visible').first.click()
+    grupo = p.evaluate("[...document.querySelectorAll('#a64msport optgroup')].map(g=>g.label+': '+[...g.children].map(o=>o.textContent).join(', '))")
+    check(p.inner_text('#a64title') == 'Registrar atividade' and 'Futebol' in grupo[0] and 'Caminhada' in grupo[0] and 'Corrida' in grupo[1], f'registrar: os esportes da pessoa vêm primeiro {grupo}')
+    check(p.input_value('#a64msport') == p.evaluate("MOD84.chosen()[0]") and not p.is_visible('#a64mdist'), 'registrar: já abre no futebol, sem pedir distância')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'registrar: acessível e sem rolagem lateral em 320 px')
+    p.click('#a64dlg [data-a64=manual]')
+    check('tempo' in p.inner_text('#a64msg') and p.evaluate('document.activeElement.id') == 'a64mmin', 'registrar: diz o que falta')
+    p.fill('#a64mmin', '60')
+    p.fill('#a64mnome', 'Pelada de quinta')
+    p.press('#a64mnome', 'Enter')
+    check(p.evaluate("[state.act64.acts[0].name,state.act64.acts[0].moving,state.rows.length]") == ['Pelada de quinta', 3600, 0], 'registrar: Enter salva, com o nome escolhido')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.wait_for_timeout(200)
+    p.evaluate("document.getElementById('create').click()")
+    p.select_option('#a64msport', 'walk')
+    p.fill('#a64mdist', '4,2')
+    p.fill('#a64mmin', '45')
+    p.click('#a64dlg [data-a64=manual]')
+    check(p.evaluate("state.act64.acts.some(a=>a.dist===4200&&a.name&&a.sport==='walk')"), 'registrar: caminhada com distância e nome automático')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.wait_for_timeout(200)
+    p.evaluate("document.getElementById('create').click()")
+    p.click('#a64dlg [data-a64=impv]')
+    check(p.is_visible('#a64file') and p.is_visible('.a64-back'), 'registrar: importar fica a um toque, com volta')
+    p.click('#a64dlg .a64-back')
+    check(p.inner_text('#a64title') == 'Registrar atividade' and p.inner_text('#a64mdl') == 'Distância (km)' and p.input_value('#a64msport') == 'walk', 'registrar: voltar traz o formulário pronto')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>s.rows.push({id:'r1',title:'Antigo',type:'Mobilidade',date:today(),minutes:20,status:'pending'}))}")
+    p.evaluate("()=>form(state.rows[0])")
+    check(p.input_value('#f_title') == 'Antigo', 'registrar: registro antigo ainda pode ser corrigido')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
