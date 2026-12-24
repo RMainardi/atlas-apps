@@ -387,7 +387,8 @@ let rec=null,watch=null,tick=null,poll=null;
 const HOOKS={idle:[],feed:[],finish:[],live:[],pick:[],start:[],detail:[]};let wl=null;function keepOn(v){try{window.AtlasNative&&window.AtlasNative.keepScreenOn&&window.AtlasNative.keepScreenOn(!!v)}catch{}try{if(v&&navigator.wakeLock&&!wl)navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{});else if(!v&&wl){wl.release().catch(()=>{});wl=null}}catch{}}
 function hook(k,...a){for(const f of HOOKS[k])try{f(...a)}catch(e){console.error('hook64',k,e)}}
 // ja: 1 fala na hora e depois retoma o que foi interrompido (curva, troca de etapa); 2 fala na hora e descarta o resto (força)
-let mudo=false;function say(t,ja){if(mudo||A(state).prefs?.voice===false)return;const n=window.AtlasNative;try{if(n&&ja&&n.speakFirst){n.speakFirst(String(t),ja===1);return}if(n&&n.speak){n.speak(String(t));return}}catch{}try{if(window.speechSynthesis){if(ja)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t));u.lang='pt-BR';speechSynthesis.speak(u)}}catch{}}
+let mudo=false;// com a voz desligada, o aviso vai para o leitor de tela, sem som para quem não usa um
+function say(t,ja){if(mudo)return;if(A(state).prefs?.voice===false){window.LT119?.diz(String(t));return}const n=window.AtlasNative;try{if(n&&ja&&n.speakFirst){n.speakFirst(String(t),ja===1);return}if(n&&n.speak){n.speak(String(t));return}}catch{}try{if(window.speechSynthesis){if(ja)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t));u.lang='pt-BR';speechSynthesis.speak(u)}}catch{}}
 function cala(){try{window.AtlasNative?.hush?.()}catch{}try{window.speechSynthesis?.cancel()}catch{}}
 function buzz(p){if(mudo)return;const n=window.AtlasNative;try{if(n&&n.vibrate){n.vibrate(String(p.join(',')));return}}catch{}try{navigator.vibrate&&navigator.vibrate(p)}catch{}}
 function recLoad(){try{return JSON.parse(localStorage.getItem(REC)||'null')}catch{return null}}
@@ -2939,7 +2940,7 @@ function trilha(pts,sport){const c=X.clean(pts,sport);if(c.length<3)return null;
  const L=[0];for(let k=1;k<T.length;k++)L.push(L[k-1]+D(T[k-1],T[k]));return {o,T,L,tot:L[L.length-1],C:curvas(T,L)}}
 function curvas(T,L){const A=[];for(let i=3;i<T.length-3;i++)A.push([i,rel(brg(T[i],T[i+3]),brg(T[i-3],T[i]))]);const C=[];for(let k=0;k<A.length;k++){const [i,a]=A[k];if(Math.abs(a)<50)continue;let m=k;while(k+1<A.length&&Math.abs(A[k+1][1])>=50&&A[k+1][1]*a>0){k++;if(Math.abs(A[k][1])>Math.abs(A[m][1]))m=k}const [j,b]=A[m];if(!C.length||L[j]-C[C.length-1].d>25)C.push({d:L[j],a:b})}return C}
 // ---------- textos ----------
-const lado=a=>Math.abs(a)<35?'em frente':Math.abs(a)>145?'atrás de você':a>0?'à sua direita':'à sua esquerda';
+const siga=a=>`Siga a seta: ${lado(a)}.`,lado=a=>Math.abs(a)<35?'em frente':Math.abs(a)>145?'atrás de você':a>0?'à sua direita':'à sua esquerda';
 const fala=m=>{if(m<1000){const v=m<100?Math.max(10,Math.round(m/10)*10):Math.round(m/50)*50;if(v<1000)return v+' metros'}const k=Math.round(m/100)/10;return k.toLocaleString('pt-BR')+(k<2?' quilômetro':' quilômetros')},tela=m=>m<995?Math.round(m/10)*10+' m':X.km(m)+' km';
 const vira=a=>Math.abs(a)>150?'faça o retorno':a>0?'vire à direita':'vire à esquerda';
 // ---------- acompanhamento ----------
@@ -2973,14 +2974,14 @@ function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!liv
  if(b)b.hidden=!!q||(r.sum?.dist||0)<100;if(!q){box?.remove();return}
  if(!box){box=document.createElement('section');box.id='vt111';box.setAttribute('aria-label','Volta ao início');box.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5L39 41L24 33L9 41Z"/></svg><div><small>Faltam para o início</small><b></b><small></small></div><p></p><button type="button" data-v111="para">Parar de guiar</button>';$('a64wo')?.before(box)}
  const s=box.querySelector('svg');s.classList.toggle('sem111',q.ang===null);if(q.ang!==null)s.style.transform=`rotate(${Math.round(q.ang)}deg)`;const [,d]=box.querySelectorAll('small');X.tx(box.querySelector('b'),tela(q.falta));X.tx(d,tela(q.reta)+' em linha reta');
- const t=q.ang===null?'Ande alguns metros para a seta se orientar.':q.msg&&q.t-q.mt<20000?q.msg:'Siga a seta.';const e=box.querySelector('p');if(e.textContent!==t)e.textContent=t}
+ const t=q.ang===null?'Ande alguns metros para a seta se orientar.':q.msg&&q.t-q.mt<20000?q.msg:siga(q.ang);const e=box.querySelector('p');if(e.textContent!==t)e.textContent=t}
 X.hooks.live.push(pinta);
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-v111]');if(!b)return;X.msg('');if(b.dataset.v111==='liga')liga();else para()});
 const st=document.createElement('style');st.textContent=`#vt111{display:grid;grid-template-columns:72px 1fr;gap:4px 14px;align-items:center;text-align:left;margin:0 0 12px;padding:14px;border-radius:18px;background:var(--mr-tint)}#vt111 svg{width:72px;height:72px;fill:var(--mr-link)}#vt111 svg.sem111{opacity:.3}#vt111 small{display:block;font-size:14px;color:var(--mr-soft)}#vt111 b{display:block;font:700 34px/1.1 "Saira MR",system-ui,sans-serif;font-variant-numeric:tabular-nums}#vt111 p{grid-column:1/-1;margin:4px 0;font-size:17px;font-weight:600;line-height:1.35}html body.mr88 #vt111 button{grid-column:1/-1;min-height:46px}html body.mr88 #a64dlg #vb111{margin-bottom:10px}#vb111[hidden]{display:none}`;document.head.append(st);
-window.VT111={geo:{xy,D,brg,rel,lado,fala,tela,vira,STEP},trilha,curvas,liga,para,passo,G:()=>G};window.R89?.relook?.()})();
+window.VT111={geo:{xy,D,brg,rel,lado,siga,fala,tela,vira,STEP},trilha,curvas,liga,para,passo,G:()=>G};window.R89?.relook?.()})();
 // Ciclo 136 — seguir um percurso: refaz uma atividade gravada ou treina no percurso de uma prova, com seta, desenho e voz, sem internet.
 // O percurso vai em rec.rt136 {la, lo, n, ini, k, off…} e some com a gravação. As contas são as da volta ao início (ciclo 111).
-(function(){const X=window.A64,V=window.VT111;if(!X||!V?.geo)return;const {xy,D,brg,rel,lado,fala,tela,vira,STEP}=V.geo,$=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+(function(){const X=window.A64,V=window.VT111;if(!X||!V?.geo)return;const {xy,D,brg,rel,lado,siga,fala,tela,vira,STEP}=V.geo,$=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ponto a cada 10 m, da largada à chegada
 function linha(P){if(P.length<2)return null;const o=P[0],A=P.map(p=>xy(p,o)),T=[A[0]];let q=A[0];for(let i=1;i<A.length;i++){let d=D(q,A[i]);while(d>=STEP){const f=STEP/d;q=[q[0]+(A[i][0]-q[0])*f,q[1]+(A[i][1]-q[1])*f];T.push(q);d=D(q,A[i])}}
  if(T.length<10)return null;const L=T.map((_,i)=>i*STEP);return {o,T,L,tot:L[L.length-1],C:V.curvas(T,L)}}
@@ -3024,7 +3025,7 @@ function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!liv
  const ini=r.rt136.ini;X.tx(b.querySelector('small'),ini?'Faltam do percurso':'Até o percurso');X.tx(b.querySelector('b'),ini?tela(q.falta):q.p?tela(q.longe||0):'—');
  const v=b.querySelector('.v');v.style.display=q.p?'':'none';if(q.p){const [x,y]=q.f(q.p);v.setAttribute('cx',Math.max(7,Math.min(W-7,x)).toFixed(1));v.setAttribute('cy',Math.max(7,Math.min(H-7,y)).toFixed(1))}
  if(q.kd!==q.k){q.kd=q.k;b.querySelector('.f').setAttribute('points',ini?risca(q,0,q.k+1):'')}
- const t=!q.p?'Esperando o GPS.':q.msg&&q.t-q.mt<20000?q.msg:q.ang==null?'Ande alguns metros para a seta se orientar.':q.longe>0&&ini?`Fora do percurso: ele está a ${tela(q.longe)}.`:'Siga a seta.',e=b.querySelector('p');if(e.textContent!==t)e.textContent=t}
+ const t=!q.p?'Esperando o GPS.':q.msg&&q.t-q.mt<20000?q.msg:q.ang==null?'Ande alguns metros para a seta se orientar.':q.longe>0&&ini?`Fora do percurso: ele está a ${tela(q.longe)}, ${lado(q.ang)}.`:siga(q.ang),e=b.querySelector('p');if(e.textContent!==t)e.textContent=t}
 X.hooks.live.push(pinta);
 function some(t){$('rt136')?.remove();const r=X.state();if(r)X.draw();if(t)X.msg(t)}
 function para(){const r=X.state();if(r){delete r.rt136;X.store()}G=null;some('')}
