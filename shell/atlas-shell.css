@@ -15,9 +15,9 @@ body.atlas-locked>*:not(#atlas-overlay):not(#atlas-toast):not(script){visibility
 #atlas-overlay button:disabled{opacity:.6}
 #atlas-overlay button:focus-visible,#atlas-overlay input:focus-visible,#atlas-menu-btn:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
 .atlas-checks{margin:12px 0}
-.atlas-check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
-.atlas-check input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
-#atlas-overlay .atlas-check label{font-weight:400;margin:0}
+.atlas-check{display:flex;gap:10px;align-items:flex-start;margin:2px 0}
+#atlas-overlay .atlas-check input{width:22px;height:22px;min-height:0;flex:0 0 22px;margin:11px 0 0}
+#atlas-overlay .atlas-check label{font-weight:400;margin:0;padding:10px 0;flex:1}
 .atlas-msg{margin:8px 0;min-height:1em}.atlas-msg.error{color:#a3271b}.atlas-msg.info{color:#24506b}
 .atlas-small{font-size:13px;color:#5b6670;margin-top:14px}
 .atlas-forgot{margin-top:18px}.atlas-forgot summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
