@@ -3961,6 +3961,38 @@ def volta_da_pausa(b):
     c.close()
 
 
+def volta_na_ficha(b):
+    """Musculação depois de semanas parado: a ficha oferece menos carga, e só muda com um toque."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    erros = []
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    p.clock.set_fixed_time(dt.datetime(2027, 1, 4, 9, 0))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ama'}]}});for(const n of ['Treino A','Treino B']){const k=createSheet33(n,'');addItem33(k,'Agachamento',2,10);addItem33(k,'Rosca',2,12)}
+      logWorkout54(today(),'Treino A',[{name:'Agachamento',sets:[{reps:10,kg10:550},{reps:10,kg10:525}]},{name:'Rosca',sets:[{reps:12,kg10:75},{reps:12,kg10:0}]}]);render()}""")
+    kg = "()=>[...document.querySelectorAll('#form34 [data-k=kg]')].map(i=>i.value)"
+    def dia(*a):
+        p.clock.set_fixed_time(dt.datetime(*a))
+        p.evaluate("()=>{document.querySelector('#atlas-sheet:not([hidden]) button')?.click();render();NAV90.go('treinos');document.querySelector('#sg101 [data-s101=\"treinos.ferr\"]')?.click();document.querySelector('[data-t149=abre]').click()}")
+    dia(2027, 1, 14, 9, 0)
+    check(p.locator('#vt162').is_hidden() and p.evaluate(kg) == ['55', '52,5', '7,5', ''], 'volta na ficha: até 3 semanas, nada muda')
+    dia(2027, 1, 25, 9, 0)
+    t = p.inner_text('#vt162')
+    check('Faz 21 dias' in t and '20% a menos' in t and p.evaluate(kg)[0] == '55' and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'volta na ficha: oferece menos carga sem mudar sozinha {t!r}')
+    p.click('[data-t149=mantem]')
+    check(p.locator('#vt162').is_hidden() and p.evaluate(kg)[0] == '55', 'volta na ficha: Manter deixa como estava')
+    p.reload()
+    until(p, "window.INI149&&document.getElementById('nav90')")
+    dia(2027, 3, 5, 9, 0)
+    check('Usar metade da carga' in p.inner_text('#vt162'), 'volta na ficha: depois de um mês, metade da carga')
+    p.click('[data-t149=menos]')
+    v = p.evaluate(kg)
+    check(v == ['27,5', '25', '3,5', ''] and p.locator('#vt162').is_hidden(), f'volta na ficha: ajusta no passo dos discos e deixa vazio o que não tinha carga {v}')
+    check(p.evaluate("()=>{validate(JSON.parse(JSON.stringify(state)));return state.tr149.l.map(x=>x[3])}") == v and p.evaluate("state.log34[0].items[0].sets[0].kg10") == 550, 'volta na ficha: o ajuste fica no rascunho, e o histórico não muda')
+    check(not erros, f'volta na ficha: sem erros {erros}')
+    c.close()
+
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -5244,7 +5276,7 @@ def recorde_de_carga(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

@@ -4077,11 +4077,18 @@ function volta(){const t=state.tr149;if(!t||t.k!==S.value)return;for(const x of 
 function solta(){clearTimeout(z);z=0;mexeu=false;if(state.tr149)mutate(s=>{delete s.tr149})}
 const F149=document.createElement('div');F149.id='and149';F149.hidden=true;F149.innerHTML='<p id="at149"></p><button type="button" data-t149="larga">Descartar</button>';F.before(F149);
 function aviso(){const t=state.tr149,a=t&&t.k===S.value,n=a?t.l.filter(x=>x[4]).length:0,h=!a?'':t.d===today()?`Treino em andamento: ${n} de ${t.l.length} séries feitas.`:`Este treino de ${br(t.d)} não foi salvo. Confira e salve, ou descarte.`;F149.hidden=!a;if($('at149').textContent!==h)$('at149').textContent=h}
+// ---------- Ciclo 162: volta depois de 3 semanas ou mais sem ficha: oferece menos carga, e só muda se a pessoa tocar ----------
+const V162=document.createElement('div');V162.id='vt162';V162.hidden=true;V162.innerHTML='<p id="vp162"></p><div class="a64-row"><button type="button" class="primary" data-t149="menos"></button><button type="button" data-t149="mantem">Manter</button></div>';F.before(V162);
+let mantem=false;const parado=()=>{const u=(state.log34||[]).reduce((m,w)=>w.date>m?w.date:m,'');return u?Math.round((Date.parse(today())-Date.parse(u))/864e5):0},carga=v=>parseFloat(String(v).replace(',','.'))||0;
+// arredonda para baixo, no passo dos discos comuns
+const corta=(v,q)=>{const x=v*q,p=x>=10?2.5:.5;return Math.max(.5,Math.floor(x/p+1e-9)*p)};
+function pausa162(){const n=parado(),on=n>=21&&!mantem&&!state.tr149&&$('date34').value===today()&&linhas().some(x=>carga(x.k.value)>0),h=`Faz ${n} dias desde a sua última ficha. Para voltar com menos dor, comece com menos carga e suba aos poucos.`;V162.hidden=!on;if(!on)return;if($('vp162').textContent!==h)$('vp162').textContent=h;const b=V162.querySelector('button'),t=n<28?'Usar 20% a menos':'Usar metade da carga';if(b.textContent!==t)b.textContent=t}
+function menos(){const q=parado()<28?.8:.5;for(const x of linhas()){const v=carga(x.k.value);if(v>0)x.k.value=String(corta(v,q)).replace('.',',')}V162.hidden=true;logo();guarda();$('msg34').textContent='Cargas ajustadas. Você pode mudar cada uma.'}
 // ---------- qual ficha abrir: a seguinte à última usada ----------
 let quis=false;
 function proxima(){const L=fichas();if(L.length<2)return L[0];const u=(state.log34||[]).reduce((m,w)=>L.some(f=>f.name===w.sheet)&&(!m||w.date>=m.date)?w:m,null),i=u?L.findIndex(f=>f.name===u.sheet):-1;return u?L[(i+1)%L.length]:null}
 function escolhe(){if(quis)return;const t=state.tr149,k=t&&fichas().some(f=>f.key===t.k)?t.k:proxima()?.key;if(k&&S.value!==k){S.value=k;refresh34()}if(t&&t.k===S.value){quis=true;volta()}}
-$('ir136')?.addEventListener('click',()=>{quis=true;volta();aviso()});S.addEventListener('change',()=>{quis=true;falta.hidden=true;volta();aviso()});
+$('ir136')?.addEventListener('click',()=>{quis=true;volta();aviso()});S.addEventListener('change',()=>{quis=true;falta.hidden=true;volta();aviso();pausa162()});
 window.FICHA149=()=>{const t=state.tr149,f=t&&fichas().find(x=>x.key===t.k)||proxima()||fichas()[0];return f?`${t&&t.k===f.key?'Continuar':'Começar'} ${f.name}`:''};
 // ---------- marcar e salvar ----------
 window.FEITA149=b=>{const v=!feito(b);marca(b,v);falta.hidden=true;logo();if(!v){stopRest35();return false}if(bt().every(feito)){stopRest35();$('msg34').textContent='Todas as séries feitas. Agora é só salvar.';return false}$('msg34').textContent='';const d=window.DESC151?.()??90;if(!d){stopRest35();return false}$('restSec35').value=d};
@@ -4092,14 +4099,15 @@ window.FALTA149=c=>{const L=bt(),n=L.filter(feito).length;if(!n||n===L.length||m
 window.LIMPA149=()=>{falta.hidden=true;stopRest35();solta();quis=false;$('sheet34').dataset.shown='';setTimeout(escolhe,0)};
 function abre(){const L=T;window.atlasShell?.tool?atlasShell.tool(L):(L.open=true)}
 document.addEventListener('click',e=>{const k=e.target.closest?.('[data-t149]')?.dataset.t149;if(!k)return;
- if(k==='abre'){quis=false;escolhe();return abre()}
+ if(k==='abre'){quis=false;escolhe();pausa162();return abre()}
+ if(k==='menos')return menos();if(k==='mantem'){mantem=true;V162.hidden=true;return bt()[0]?.closest('.set34').querySelector('input').focus()}
  if(k==='so'||k==='todas'){modo=k;try{$('save34').click()}finally{modo=''}return}
  if(k==='mais'){window.HIST149=(window.HIST149||3)+10;refresh34();mais();return}
  if(k==='larga'){const b=e.target.closest('button');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Toque de novo para descartar';return}delete b.dataset.sure;b.textContent='Descartar';solta();$('date34').value=today();$('note34').value='';S.dataset.shown='';refresh34();INI149(0);aviso();$('msg34').textContent='Treino descartado.'}});
 const mb=document.createElement('button');mb.type='button';mb.id='mais149';mb.dataset.t149='mais';mb.textContent='Ver treinos anteriores';mb.hidden=true;$('hist34').after(mb);
 const mais=()=>{mb.hidden=(state.log34||[]).length<=(window.HIST149||3)};
-const q=render;render=function(){q();try{escolhe();aviso();mais()}catch(e){console.error('v149',e)}};
-const st=document.createElement('style');st.textContent=`#panel34 :is(#and149,#falta149,[data-t149])[hidden]{display:none!important}#and149,#falta149{margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--mr-tint)}#and149 p,#falta149 p{margin:0 0 8px;font-weight:600}#falta149 button{display:block;width:100%;margin-top:8px}
+const q=render;render=function(){q();try{escolhe();aviso();pausa162();mais()}catch(e){console.error('v149',e)}};
+const st=document.createElement('style');st.textContent=`#panel34 :is(#and149,#falta149,#vt162,[data-t149])[hidden]{display:none!important}#and149,#falta149,#vt162{margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--mr-tint)}#and149 p,#falta149 p,#vt162 p{margin:0 0 8px;font-weight:600}#falta149 button{display:block;width:100%;margin-top:8px}
 html body.mr88 .set34 [data-rest]{min-width:82px}.set34>span{padding-bottom:12px}html body.mr88 .set34 [data-rest][aria-pressed=true]{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}.set34 [data-rest][aria-pressed=true]::before{content:"✓ "/""}.h149{display:grid;gap:2px;justify-items:start;padding:8px 0;border-top:1px solid var(--mr-line);line-height:1.4}.h149 span{font-size:15px;color:var(--mr-soft)}`;document.head.append(st);
 render()})();
 // Ciclo 150 — montar a ficha sem digitar tudo: exercícios comuns por grupo, busca enquanto escreve e o erro no campo certo.
