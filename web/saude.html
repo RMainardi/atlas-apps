@@ -4767,4 +4767,10 @@ mergeBackup=function(a,i){validate(i);const q={...i},R=new Map((a.rows||[]).map(
   for(const f of extras){if(A.length+novas.length>=MAX)break;let k=1,name,id;do{name=f.name.trim().slice(0,44).trim()+(k>1?` (da cópia ${k})`:' (da cópia)');id=f.id.slice(0,90)+'-c'+k;k++}while(nomes.has(normalize(name))||ids.has(id));nomes.add(normalize(name));ids.add(id);novas.push({...f,id,name})}
   q.sheets33=novas}
  return m(a,q)}}
+// Ciclo 177 — folhas, janelas e campos na cor do tema escuro escolhido, em vez do cinza-azulado antigo, e ícone do esporte marcado legível sobre o destaque claro.
+// O :where não pesa: qualquer botão ou campo que já tem cor própria continua com ela.
+{const st=document.createElement('style');st.textContent=`:where(body.e136) :is(button,input,select,textarea){background:var(--mr-paper);color:var(--mr-text);border-color:var(--mr-line)}:where(body.e136) :is(input,select,textarea){border-color:color-mix(in srgb,var(--mr-soft) 60%,var(--mr-bg))}
+html body.mr88.e136 :is(.atlas-sheet-card,dialog#dialog,dialog#atlas4Dialog){background:var(--mr-bg);color:var(--mr-text)}
+html body.mr88 :is(.pf84g,.a64-sports) button[aria-pressed=true] span .i88{color:var(--mr-on,#fff)!important}
+html body.mr88.e136 #df175{background:var(--mr-text);color:var(--mr-bg)}html body.mr88.e136 #df175 button:not(#_){background:var(--mr-bg);color:var(--mr-text)}`;document.head.append(st)}
 </script></body></html>
