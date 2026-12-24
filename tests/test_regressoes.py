@@ -4254,7 +4254,50 @@ def registrar(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar]
+def subida_acumulada(b):
+    """Pedal e trilha: a subida aparece na evolução, nos recordes e nos desafios. E a volta depois de uma pausa."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 15, 0))
+    grava = """([sp,gain,dias])=>{mutate(s=>{s.prof84={at:'2026-08-01',mods:[{sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ama'}]};s.chal78=[];s.act64=A64.base64(s);
+      s.act64.acts=dias.map((d,i)=>({id:sp+i,sport:sp,name:'T',start:d+'T08:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:10000,moving:3600,elapsed:3600,gain:i?gain:gain*2,splits:[],best:{}})).reverse()});render()}"""
+    dias = [(dt.date(2026, 12, 9) - dt.timedelta(days=4 * i)).isoformat() for i in range(14)]
+    p.evaluate(grava, ['hike', 300, dias])
+    t = p.evaluate("document.getElementById('ev109').textContent")
+    check('Subida acumulada' in t and '2.400 m' in t and '2.100 m' in t and 'a maior com 600 m' in t, f'subida: quatro semanas ao lado das anteriores {t!r}')
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}")
+    t = p.inner_text('#a64body')
+    check('Maior subida' in t and 'Trilha: 600 m, em 09/12/2026' in t, f'subida: recorde com a data {t!r}')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('treinos')}")
+    p.click('#sg101 [data-s101="treinos.desafios"]')
+    p.click('#chal78 [data-join^=gain]')
+    t = p.inner_text('.cl78w')
+    check('Subir 3.500 m' in t and '1.200 de 3.500 m' in t and 'Faltam 2.300 m' in t, f'desafio de subida: meta pelo costume e progresso em metros {t!r}')
+    p.click('.cc78 summary')
+    p.select_option('#ck78', 'gain')
+    check(p.inner_text('[for=cg78]') == 'Meta em metros de subida' and not p.is_visible('#cs78'), 'desafio de subida: criar pede só os metros')
+    p.fill('#cg78', '1.200')
+    p.click('#cj78')
+    check('Conquistas' in p.inner_text('#chal78') and p.evaluate("state.chal78.map(c=>c.goal).join()") == '3500,1200', 'desafio de subida: meta alcançada vira conquista')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'desafio de subida: acessível e sem rolagem lateral em 320 px')
+    check(p.evaluate("(()=>{const q=structuredClone(state);validate(q);q.chal78[0].goal=5;try{validate(q);return false}catch(e){return mergeBackup({...structuredClone(state),chal78:[]},structuredClone(state)).chal78.length===2}})()"), 'desafio de subida: passa na validação e na cópia de segurança')
+    p.evaluate(grava, ['run', 40, dias])
+    t = p.evaluate("document.getElementById('ev109').textContent+document.getElementById('chal78').textContent")
+    check('Subida acumulada' not in t and 'Subir' not in t, 'subida: corrida plana não mostra ruído do GPS como subida')
+    primeira = "document.querySelector('.gs91 [data-id]').dataset.id"
+    check(p.evaluate(primeira) == 'conversa', 'corridas guiadas: quem corre toda semana mantém a ordem')
+    p.evaluate(grava, ['run', 40, [(dt.date(2026, 11, 26) - dt.timedelta(days=4 * i)).isoformat() for i in range(6)]])
+    check(p.evaluate(primeira) == 'volta' and p.evaluate("document.querySelectorAll('.gs91 [data-id]').length") == 12, 'corridas guiadas: depois de 14 dias parado, a de volta vem primeiro')
+    p.evaluate("()=>{mutate(s=>{s.act64.acts[0].dist=0});A64.detail(state.act64.acts[0].id)}")
+    p.click('#a64dlg [data-c116=abre]')
+    check(p.inner_text('#a64title') == 'Informar distância' and 'original' not in p.inner_text('#a64body'), 'distância que faltou: pode ser informada depois')
+    p.fill('#di116', '5,2')
+    p.click('#a64dlg [data-c116=salva]')
+    check(p.evaluate("[state.act64.acts[0].dist,state.act64.acts[0].dfix===undefined].join()") == '5200,true' and 'Corrigir distância' in p.inner_text('#a64body'), 'distância que faltou: salva e passa a contar')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
