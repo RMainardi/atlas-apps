@@ -287,7 +287,8 @@ def conjunto(b):
     depois = p.evaluate("()=>{mutate(s=>{s.wo69={custom:[{...WO69.buildCustom({name:'Tiros',sport:'run',wu:5,rep:4,by:'time',v:60,rest:60,cd:5,pace:'5:00',zone:''}),id:'x'}],plan:null}});A64.resetNav();WO69.hub();return " + ordem + "}")
     check(antes.index('Treinos prontos') < antes.index('Meus treinos') and depois.index('Meus treinos') < depois.index('Treinos prontos'), 'conjunto: quem montou treinos vê os seus primeiro')
     check(p.evaluate("['[data-a69=new]','[data-t114=cola]','[data-t114=semana]','[data-a73=pred]','[data-a69=voice]'].every(q=>document.querySelector('#a64body '+q))"), 'conjunto: nenhuma função saiu de Treinos e planos')
-    # a volta na pista usa o processador: roda uma vez por abertura do app
+    # a volta na pista usa o processador: roda uma vez por abertura do app (e só aparece depois da primeira atividade)
+    p.evaluate("()=>{const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}")
     p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('inicio');document.querySelector('[data-s101=\"inicio.hoje\"]').click()}")
     until(p, "document.body.classList.contains('deu121')", 12)
     p.evaluate("()=>{NAV90.go('voce');NAV90.go('inicio')}")
@@ -3244,7 +3245,31 @@ def gravacao_leve(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup]
+def app_vazio(b):
+    """Quem acabou de instalar: a escolha da modalidade cabe na tela, sem a pista zerada, e Evolução explica o que vai aparecer."""
+    c = b.new_context(viewport={'width': 360, 'height': 760})
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    r = p.evaluate("""()=>[...document.querySelectorAll('#atlas-overlay .atlas-check')].map(d=>{const i=d.querySelector('input').getBoundingClientRect(),g=document.createRange();g.selectNodeContents(d.querySelector('label'));const l=g.getClientRects()[0];return [Math.round((i.top+i.height/2)-(l.top+l.height/2)),d.offsetHeight]})""")
+    check(len(r) == 3 and all(abs(a) <= 3 and h >= 44 for a, h in r), f'app vazio: caixas dos termos alinhadas com o texto e fáceis de tocar {r}')
+    p = begin(p)
+    until(p, "document.querySelector('#prof84 [data-p84=save]')?.offsetHeight>0")
+    p.wait_for_timeout(900)  # a entrada dos cartões desloca alguns pixels
+    r = p.evaluate("()=>({botao:document.querySelector('#prof84 [data-p84=save]').getBoundingClientRect().bottom,barra:document.getElementById('nav90').getBoundingClientRect().top,larga:document.documentElement.scrollWidth,corta:[...document.querySelectorAll('.pf84g:not([hidden]) button')].filter(b=>b.scrollWidth>b.clientWidth).length})")
+    check(r['botao'] <= r['barra'] and r['larga'] <= 360 and not r['corta'], f'app vazio: escolher e começar sem rolar a tela {r}')
+    check(p.locator('#summary').is_hidden(), 'app vazio: sem a pista zerada embaixo da escolha')
+    evol = "()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click()}"
+    p.evaluate(evol)
+    check(p.locator('#vz130').is_visible() and p.locator('[data-c84=year]').is_hidden() and not p.evaluate(AUDIT), 'app vazio: Evolução explica o que vai aparecer, sem botões que abrem telas vazias')
+    p.click('#vz130 button')
+    check(p.inner_text('dialog[open] #a64title') == 'Nova atividade', 'app vazio: o botão leva a gravar')
+    p.evaluate("()=>{document.querySelector('dialog[open]').close();const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}")
+    p.evaluate(evol)
+    check(p.locator('#vz130').count() == 0 and p.locator('[data-c84=year]').is_visible(), 'app vazio: com a primeira atividade, a mensagem sai e os botões voltam')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
