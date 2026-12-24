@@ -847,20 +847,23 @@ def tour(b):
     p = begin(goto(c, SAUDE))
     until(p, "document.querySelector('#tour170[open]')")
     check(not fora, f'tour: não baixa nada da internet {fora[:2]}')
-    check(p.evaluate("document.activeElement.id") == 'tt170' and p.locator('#tour170 .nm170').count() == 1 and re.search(r'\d+ provas no calendário', p.inner_text('#tour170')), 'tour: começa pelo calendário, com uma prova de verdade')
+    check(p.evaluate("document.activeElement.id") == 'tt170' and p.locator('#tour170 .an170>div').count() == 12 and p.locator('#tour170 .an170 .v2').count() > 0 and re.search(r'\d+ provas nos próximos 12 meses, \d+ delas a até 150 km de Santa Maria', p.inner_text('#tour170')), 'tour: começa pelo ano inteiro do calendário e, sem cidade conhecida, usa Santa Maria')
     titulos = []
-    for k in range(6):
+    for k in range(7):
         titulos.append(p.inner_text('#tt170'))
         until(p, "!document.getAnimations().some(a=>a.animationName==='en170')")
         ruim = p.evaluate(AUDIT)
         check(not ruim and p.evaluate("(()=>{const m=document.querySelector('.m170');return m.scrollWidth<=m.clientWidth})()"), f'tour: tela {k + 1} acessível e sem rolar para o lado {ruim or ""}')
         if k == 1:
+            f = p.inner_text('#tour170 .fi170')
+            check('Santa Maria' in f and all(x in f for x in ('Data', 'Onde', 'Distâncias', 'Inscrição', 'Percurso', 'Tempo', 'Resultado')) and 'perto de você' not in f, 'tour: prova de Santa Maria com tudo o que o app informa')
+        if k == 2:
             check(p.locator('#tour170 .mp106').count() == 1 and p.locator('#tour170 .ev106').count() == 1, 'tour: mostra o percurso e as subidas de uma prova')
-        if k < 5:
+        if k < 6:
             p.click('[data-t170=vai]')
-    check(len(set(titulos)) == 6, 'tour: seis telas diferentes')
+    check(len(set(titulos)) == 7, 'tour: sete telas diferentes')
     p.click('[data-t170=volta]')
-    check(p.inner_text('#tt170') == titulos[4], 'tour: dá para voltar')
+    check(p.inner_text('#tt170') == titulos[5], 'tour: dá para voltar')
     p.keyboard.press('ArrowRight')
     p.click('[data-t170=provas]')
     until(p, "document.body.dataset.t==='provas'&&!document.querySelector('dialog[open]')")
@@ -875,6 +878,14 @@ def tour(b):
     until(p, "document.querySelector('#tour170[open]')")
     p.click('[data-t170=pula]')
     check(p.locator('#tour170[open]').count() == 0, 'tour: volta pelo menu e pode ser pulado')
+    # cidade escolhida no app: o exemplo é da região dela; sem prova por perto, vale a mais completa do Brasil
+    for o, dentro, fora_ in (({'lat': -30.0318, 'lon': -51.2065, 'nome': 'Porto Alegre (RS)', 'uf': 'RS', 'cid': 'Porto Alegre'}, 'de você', 'Santa Maria'), ({'lat': 2.8235, 'lon': -60.6758, 'nome': 'Boa Vista (RR)', 'uf': 'RR', 'cid': 'Boa Vista'}, 'Inscrição', 'delas a até')):
+        p.evaluate('async o=>{RUN81.setOrig(o);await TOUR170.abre()}', o)
+        t = p.inner_text('#tour170 .m170')
+        p.click('[data-t170=vai]')
+        t += p.inner_text('#tour170 .m170')
+        check(dentro in t and fora_ not in t and p.locator('#tour170 .fi170').count() == 1, f"tour: usa a cidade da pessoa ({o['nome']})")
+        p.click('[data-t170=pula]')
     c.close()
     # sem o arquivo do calendário, o tour continua inteiro, só sem os desenhos
     c = b.new_context(viewport={'width': 320, 'height': 568})
@@ -882,7 +893,18 @@ def tour(b):
     c.route('**/corridas.json', lambda r: r.abort())
     p = begin(goto(c, SAUDE))
     until(p, "document.querySelector('#tour170[open]')")
-    check(p.locator('#tour170 .ar170').count() == 0 and 'Um calendário de provas' in p.inner_text('#tour170'), 'tour: funciona sem a cópia do calendário')
+    check(p.locator('#tour170 .ar170').count() == 0 and 'Um calendário de provas' in p.inner_text('#tour170') and p.evaluate("()=>{document.querySelector('[data-t170=vai]').click();return document.querySelectorAll('#tour170 li').length>2}"), 'tour: funciona sem a cópia do calendário')
+    c.close()
+    c = b.new_context(viewport={'width': 320, 'height': 568}, reduced_motion='reduce')
+    c.add_init_script("sessionStorage.removeItem('tour170')")
+    p = begin(goto(c, SAUDE))
+    until(p, "document.querySelector('#tour170[open]')")
+    p.evaluate("document.documentElement.classList.add('atlas-fs2')")
+    until(p, "document.documentElement.classList.contains('est127')")
+    for k in range(6):
+        p.click('[data-t170=vai]')
+        check(p.evaluate("(()=>{const m=document.querySelector('.m170');return m.scrollWidth<=m.clientWidth&&document.querySelector('.b170').getBoundingClientRect().bottom<=innerHeight+1})()"), f'tour: tela {k + 2} cabe em 320 px com texto Maior e movimento reduzido')
+    check(p.locator('[data-t170=volta]').is_hidden(), 'tour: no celular pequeno, os botões da última tela não tapam o texto')
     c.close()
     c = b.new_context(viewport={'width': 390, 'height': 844})
     c.add_init_script("sessionStorage.removeItem('tour170')")
