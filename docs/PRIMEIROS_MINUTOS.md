@@ -18,8 +18,9 @@ Quatro desses toques são o aceite (três confirmações e o botão) e não muda
 
 ## Tour da primeira vez (ciclo 170)
 
-- Seis telas, depois dos termos: achar a prova, conhecer o percurso, da inscrição à chegada, gravação com voz, planos de treino e o que o app não cobra nem pede. As três primeiras são do calendário de provas.
+- Sete telas, depois dos termos: o ano do calendário, a ficha de uma prova, o percurso, da inscrição à chegada, gravação com voz, planos de treino e o que o app não cobra nem pede. As quatro primeiras são do calendário de provas.
 - Abre uma vez para cada pessoa, inclusive para quem já usava o app, e fica no menu ☰ em "Conhecer o app". "Pular" está em todas as telas, menos na última: custa um toque a mais até gravar na primeira vez.
+- O exemplo é uma prova real a até 150 km da cidade que a pessoa já escolheu no app. Sem cidade escolhida, vale Santa Maria (RS), a pedido do Régis; sem prova por perto, a mais completa do Brasil. A localização não é pedida.
 - A prova e o percurso mostrados vêm da cópia do calendário que já está no app. Nada é baixado. Prova sem dado não vira promessa: a tela diz que percurso, valor e tempo aparecem só onde já existe a informação.
 - Os textos não dizem "único" nem "pioneiro", porque a pesquisa de concorrentes de 23/12/2026 não sustenta isso.
 - Não abre durante uma gravação nem quando o app foi aberto por link ou atalho.
