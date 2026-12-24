@@ -3696,6 +3696,10 @@ def palavras_inteiras(b):
     p.wait_for_timeout(600)
     r = p.evaluate(partidas, '.pf84w3 label')
     check(r[0] >= 2 and not r[1], f'letra muito grande: campos da meta com palavras inteiras {r}')
+    p.evaluate("()=>{WO69.startWo(WO69.TPL[0],null,{});A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    p.wait_for_timeout(600)
+    r = p.evaluate("()=>[...document.querySelectorAll('#nav90 button')].map(b=>{const g=document.createRange();g.selectNodeContents([...b.childNodes].filter(n=>n.textContent.trim()).pop());const q=g.getBoundingClientRect();return [q.left,q.right]})")
+    check(len(r) == 5 and all(b[0] - a[1] >= 2 for a, b in zip(r, r[1:])), f'letra muito grande: gravando, os nomes da barra de baixo não encostam {[[round(x) for x in q] for q in r]}')
     c.close()
 
 
