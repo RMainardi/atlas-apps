@@ -3775,7 +3775,23 @@ def palavras_inteiras(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras]
+def hora_errada(b):
+    """Um ponto do GPS com a hora adiantada não interrompe a gravação: ele sai, e o resto da corrida continua entrando."""
+    c, p = gravar(b)
+    r = p.evaluate("""()=>{const o=[-29.68,-51.13],T=Date.now()-36e5,P=k=>[o[0]+k*8/111195,o[1],T+k*3000,20,5];
+      const corre=(adianta)=>{if(state.act64)mutate(s=>{s.act64.acts=[]});A64.resetNav();A64.startRec('run','',{});const r=A64.state();r.t0=T;
+        for(let k=0;k<200;k++){if(adianta[k])for(const d of adianta[k])A64.feed([o[0],o[1],T+k*3000-1500+d,20,5]);A64.feed(P(k))}
+        const v=Math.round(r.sum.dist),n=r.pts.length,visto=r.seen-T;A64.finishRec();const a=state.act64.acts.at(-1);return [n,v,a&&a.dist,visto]};
+      return {certo:corre({}),um:corre({100:[864e5]}),dois:corre({100:[864e5,2*864e5]}),comeco:corre({0:[864e5]}),semHora:corre({50:[NaN]})}}""")
+    k = r['certo']
+    check(k[0] == 200 and k[2] > 1500, f'hora errada: corrida de referência {k}')
+    for n in ('um', 'dois', 'comeco', 'semHora'):
+        q = r[n]
+        check(q[0] == 200 and abs(q[1] - k[1]) <= 2 and abs(q[2] - k[2]) <= 2 and q[3] == k[3], f'hora errada: {n}, a corrida entra inteira {q}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, hora_errada]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
