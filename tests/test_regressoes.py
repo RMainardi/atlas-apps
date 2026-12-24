@@ -88,7 +88,7 @@ def print_tela(b):
     p.evaluate("()=>mutate(s=>{s.prof84.mods[0].obj='peso'})")
     p.evaluate("()=>NAV90.go('voce')")
     p.click('[data-s101="voce.perfil"]')
-    p.click('#prof84 [data-p84=cancel]')
+    until(p, "!document.querySelector('#prof84 [data-p84=cancel]')&&document.querySelector('#prof84 [data-p84=edit]')")  # ciclo 143: o formulário do primeiro uso fecha sozinho
     preso('perfil com objetivo de emagrecer')
     p.click('#prof84 [data-p84=edit]')
     p.select_option('#prof84 [data-p84=obj]', 'cond')
@@ -4028,7 +4028,80 @@ def plano_4_perguntas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas]
+def fim_do_plano(b):
+    """Plano: o que ficou para trás aparece no cartão, repetir a semana repete tudo e o fim aponta o próximo passo."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    dia = lambda n: p.clock.set_fixed_time(dt.datetime(2026, 12, 7, 9, 0) + dt.timedelta(days=n))
+    comeca = lambda pid: p.evaluate("""id=>{mutate(s=>{s.wo69={custom:[],plan:{id,start:'2026-12-07',dow:[1,3,5],manual:{}}}});WO69.hub()}""", pid)
+    feito = lambda n: p.evaluate("n=>{const L=WO69.planState(state).all.slice(0,n);mutate(s=>{for(const x of L)s.wo69.plan.manual[x.key]=true});WO69.hub()}", n)
+    dia(0)
+    comeca('5k')
+    check(p.locator('#a64body .bk91').count() == 0, 'plano em dia: sem aviso de atraso')
+    feito(1)
+    dia(3)
+    p.evaluate('WO69.hub()')
+    t = p.inner_text('#a64body .bk91')
+    check('1 treino ficou' in t and 'Seguir em frente' in t, f'plano: um treino perdido aparece no cartão {t!r}')
+    feito(5)
+    dia(30)
+    p.evaluate('WO69.hub()')
+    check('Repetir a semana' in p.inner_text('#a64body .bk91') and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'plano parado: oferece repetir a semana, acessível em 320 px')
+    p.click('#a64body [data-g91=redo]')
+    r = p.evaluate("(ps=>({n:ps.n,w:ps.next.w,j:ps.next.j,d:ps.next.date,b:G91.back(ps).length}))(WO69.planState(state))")
+    check(r == {'n': 3, 'w': 1, 'j': 0, 'd': '2027-01-11', 'b': 0}, f'repetir a semana: volta ao 1º treino dela, sem atraso {r}')
+    feito(24)
+    t = p.inner_text('#a64body .fim143')
+    check('todos os 24' in t and '10 km' in t and p.locator('[data-g91=adj]').count() == 0, f'plano concluído: aponta o próximo {t!r}')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'plano concluído: acessível em 320 px')
+    check('Ver o próximo passo' in p.evaluate("document.getElementById('a69strip').textContent"), 'plano concluído: o atalho em Treinos avisa')
+    p.click('#a64body .fim143 [data-id="10k"]')
+    check(p.locator('#a64body [data-a69=startplan][data-id="10k"]').count() == 1, 'plano concluído: o próximo abre com um toque')
+    dia(0)
+    comeca('5k')
+    feito(6)
+    p.evaluate("()=>{const L=WO69.planState(state).all.slice(6);mutate(s=>{s.wo69.plan.skip={};for(const x of L)s.wo69.plan.skip[x.key]=true});WO69.hub()}")
+    t = p.inner_text('#a64body .fim143')
+    check('6 dos 24' in t and 'Vale repetir' in t and 'Parabéns' not in t, f'plano quase todo pulado: sugere repetir {t!r}')
+    c.close()
+    c, p = gravar(b)
+    p.evaluate("""()=>{mutate(s=>{s.wo69={custom:[],plan:{id:'5k',start:'2026-01-05',dow:[1,3,5],manual:{}}}});const L=WO69.planState(state).all;mutate(s=>{for(const x of L.slice(0,-1))s.wo69.plan.manual[x.key]=true});const u=L.at(-1);WO69.startWo({name:u.name,sport:'run',steps:u.steps},u.key,{})}""")
+    p.evaluate("""()=>{const r=A64.state(),t=Date.now()-1300000;delete r.esp;r.t0=t;
+      for(let i=0;i<=1200;i++)A64.feed([-29.68+i*3/111320,-53.8,t+i*1000,20,5]);document.querySelector('#a64dlg [data-a64=finish]').click()}""")
+    until(p, "!A64.state()&&document.querySelector('#fm122')")
+    t = p.inner_text('#fm122')
+    check('Era o último treino do plano Do zero aos 5 km' in t and 'Ver o próximo passo' in t, f'fim do último treino: avisa que o plano acabou {t!r}')
+    c.close()
+
+
+def celular_novo(b):
+    """Trocar de celular: o primeiro uso leva à cópia, a tela explica em palavras simples e o perfil antigo volta."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    antigo = {'version': 1, 'kind': 'health', 'rows': [], 'prof84': {'at': '2026-12-01', 'mods': [{'sp': 'run', 'obj': 'prova', 'lvl': 'ama', 'mv': 30, 'mu': 'km', 'mp': 'w'}, {'sp': 'swim', 'obj': 'saude', 'lvl': 'ini'}]}, 'arq84': ['ride']}
+    selada = p.evaluate("async d=>JSON.stringify(await atlas4Seal(d,'senha ficticia 1'))", antigo)
+    junto = p.evaluate("""d=>{const b={version:1,kind:'health',rows:[],prof84:{at:'2026-12-24',mods:[{sp:'run',obj:'saude',lvl:'ini'},{sp:'volley',obj:'saude',lvl:'ini'}]}},
+      cheio={...b,body71:{prof:{h:null,sex:null,by:null},scale:null,list:[{id:'x',at:'2026-12-20T09:00',g:70000,src:'manual'}]}},f=x=>mergeBackup(x,d).prof84.mods.map(m=>m.sp+m.lvl+(m.mv||'')).join();return [f(b),mergeBackup(b,d).arq84,f(cheio)]}""", antigo)
+    check(junto == ['runama30,swimini,volleyini', ['ride'], 'runini,volleyini'], f'celular novo: vale o perfil da cópia, e quem já tem registros mantém o seu {junto}')
+    p.click('[data-t143=in]')
+    t = p.inner_text('#atlas4Dialog')
+    check('Trazer seus dados' in t and 'outro celular' in t and 'conflito' not in t.lower() and not p.evaluate(AUDIT), f'trazer dados: explica em palavras simples {t!r}')
+    p.fill('#atlas4Pass', 'senha ficticia 1')
+    p.check('#ver143')
+    check(p.get_attribute('#atlas4Pass', 'type') == 'text', 'trazer dados: dá para ver a senha digitada')
+    p.set_input_files('#atlas4File', {'name': 'c.atlasbackup', 'mimeType': 'application/json', 'buffer': selada.encode()})
+    p.click('#atlas4Go')
+    until(p, 'state.prof84?.mods.length===2', 20)
+    p.click('#atlas4Cancel')
+    until(p, "document.getElementById('atlas4Pass').type==='password'")
+    check(p.locator('[data-t143=in]').count() == 0, 'trazer dados: perfil de volta, convite some e a senha volta a ficar escondida')
+    p.evaluate("atlas4Show('export')")
+    t = p.inner_text('#atlas4Dialog')
+    check('Guardar cópia com senha' in t and 'Repita a senha' in t and 'Arquivo da cópia' not in t and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'guardar cópia: textos próprios e cabe em 320 px')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
