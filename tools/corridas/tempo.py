@@ -19,6 +19,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from lugar import lugares
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'data/corridas.json'
 # a MET Norway pede que o programa se identifique; é o mesmo endereço público do app
@@ -117,6 +119,7 @@ def main():
     hoje = dt.date.fromisoformat(a.hoje) if a.hoje else (agora - dt.timedelta(hours=3)).date()
     d = json.loads(f.read_text(encoding='utf-8'))
     n, erros = juntar(d['corridas'], hoje, agora)
+    lugares(d['corridas'])
     f.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
     print(f'{n} provas com previsão do tempo')
     for e in erros:
