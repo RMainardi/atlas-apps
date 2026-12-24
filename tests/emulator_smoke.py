@@ -850,7 +850,7 @@ def upgrade_from_release(app):
     try:
         urllib.request.urlretrieve(url, f'{OUT}/old-{app}.apk')
     except Exception as e:
-        report.append(f'AVISO {app}: sem versão publicada para testar atualização ({e})'); return
+        report.append(f'AVISO {app}: sem versão publicada para testar atualização ({e})'); print(report[-1], flush=True); return
     adb('uninstall', pkg, check=False)
     adb('install', '-g', f'{OUT}/old-{app}.apk', timeout=240)
     launch(pkg)
@@ -932,7 +932,8 @@ def main():
     if only == 'atualizar-hub':  # repete só a atualização do MR, que às vezes não fica aberto no Android 14, até achar a causa
         for i in range(12):
             print(f'--- atualização {i + 1} de 12 ---', flush=True); upgrade_from_release('hub')
-        print(f'RESUMO: {len(fails)} de 12 atualizações falharam', flush=True); sys.exit(1 if fails else 0)
+        feitas = sum(x.startswith('OK') for x in report)
+        print(f'RESUMO: {feitas} atualizações certas, {len(fails)} com falha e {12 - feitas - len(fails)} não executadas', flush=True); sys.exit(1 if fails else 0)
     if not only:
         upgrade_from_release('hub')
     if only in ('', 'saude'):  # também no teste rápido: os dados de quem já usa têm de continuar depois da atualização
