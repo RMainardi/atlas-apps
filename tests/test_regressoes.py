@@ -4487,6 +4487,35 @@ def barras_no_impacto(b):
     c.close()
 
 
+def imagens_com_a_marca(b):
+    """As imagens que o app gera saem nas cores do RUN by MR, com o logo desenhado, qualquer que seja a cor da Aparência."""
+    c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.FOTO92&&window.R89&&window.MR88')
+    p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-864e5,L=[];for(let i=0;i<=700;i++)L.push([-29.68+i*6*M,-53.8+Math.sin(i/40)*300*M,t+i*2000,50]);
+      const a=A64.buildAct(L,{sport:'run',name:'Volta no parque',src:'gps'});A64.saveAct(a);window.__a=a.id;
+      A64.saveAct({id:'yo',sport:'yoga',name:'Yoga',start:shift(today(),-1)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:1800,elapsed:1800,gain:0,splits:[],best:{}});
+      // quantos pontos de cada cor há num pedaço da imagem
+      window.__px=async(u,x,y,w,h)=>{const i=new Image();i.src=u;await i.decode();const k=document.createElement('canvas');k.width=i.width;k.height=i.height;const g=k.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(x,y,w,h).data,n={limao:0,claro:0,velho:0};
+        for(let j=0;j<d.length;j+=4){const [r,v,b]=[d[j],d[j+1],d[j+2]];if(Math.abs(r-215)<9&&Math.abs(v-255)<9&&Math.abs(b-63)<14)n.limao++;if(r>235&&v>230&&b>245)n.claro++;if(Math.abs(r-255)<6&&Math.abs(v-209)<6&&Math.abs(b-102)<8)n.velho++}n.topo=[...g.getImageData(4,4,1,1).data].slice(0,3);return n}}""")
+    px = lambda i, x, y, w, h: p.evaluate("([i,x,y,w,h])=>__px(A64.shareImg(state.act64.acts.find(a=>a.id===i)),x,y,w,h)", [i, x, y, w, h])
+    a = p.evaluate('__a')
+    rota = px(a, 60, 220, 960, 640)
+    check(rota['limao'] > 2000 and not rota['velho'], f'imagem da atividade: percurso na cor da marca {rota}')
+    pe = px(a, 60, 1220, 280, 110)
+    check(pe['claro'] > 500 and pe['limao'] > 80, f'imagem da atividade: logo no rodapé {pe}')
+    check(px('yo', 560, 860, 480, 440)['limao'] > 5000, 'imagem da atividade: sem percurso, o ícone do esporte ocupa o vazio')
+    check(px(a, 560, 860, 480, 140)['limao'] == 0, 'imagem da atividade: com percurso, o ícone não entra por cima dos números')
+    topo = px(a, 0, 0, 9, 9)['topo']
+    p.evaluate("R89.setLook({cor:'pink',bg:'menta'})")
+    check(px(a, 0, 0, 9, 9)['topo'] == topo, 'imagem da atividade: a marca não muda com a Aparência')
+    check(p.evaluate("FOTO92.prefs().rc") == 'limao', 'foto com dados: o percurso começa na cor da marca')
+    p.evaluate("localStorage.setItem('atlas.mr.foto92',JSON.stringify({rc:'laranja'}))")
+    p.reload()
+    until(p, 'window.FOTO92')
+    check(p.evaluate("FOTO92.prefs().rc") == 'laranja', 'foto com dados: a cor que a pessoa escolheu continua')
+    c.close()
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -5441,7 +5470,7 @@ def lembrete_util(b):
 def compartilha_esporte(b):
     """Compartilhar jogo e musculação: placar, gols, exercícios e carga na imagem, no texto e na foto; derrota sem placar não aparece."""
     c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
-    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{shareText:(t,w)=>__env.push(t),saveImage:()=>{}});window.__tx=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y){if(this.canvas.width===1080)__tx.push([t,x,y,this.measureText(t).width]);return f.apply(this,arguments)}}")
+    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{shareText:(t,w)=>__env.push(t),saveImage:()=>{}});window.__tx=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y){if(this.canvas.width===1080){const m=this.getTransform();__tx.push([t,m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f,this.measureText(t).width*m.a])};return f.apply(this,arguments)}}")
     p = begin(goto(c, SAUDE))
     p.evaluate("""()=>{const at=(id,sport,start)=>A64.saveAct({id,sport,name:'Treino '+id,start,src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}});
       at('j1','soccer','2026-12-08T19:00:00');at('j2','soccer','2026-12-09T19:00:00');at('j3','tennis','2026-12-07T19:00:00');at('m1','workout','2026-12-10T18:00:00');at('m2','workout','2026-12-06T18:00:00');
@@ -6292,7 +6321,7 @@ def folhas_no_tema(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, imagens_com_a_marca]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
