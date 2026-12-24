@@ -4258,6 +4258,49 @@ def outro_esporte(b):
     c.close()
 
 
+def em_andamento(b):
+    """Início: o treino em andamento fica no topo, com GPS ou cronômetro, e some quando acaba."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 800})
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:['run','yoga'].map(sp=>({sp,obj:'saude',lvl:'ini'}))}});render()}")
+    fecha = "()=>{A64.resetNav();document.getElementById('a64dlg').close();NAV90.go('inicio')}"
+    check(p.locator('#and167').count() == 0 and p.is_visible('#ini115'), 'em andamento: sem treino, o Início convida a começar')
+    p.evaluate("C84.tmrStart('yoga')")
+    p.evaluate(fecha)
+    until(p, "document.getElementById('and167')?.offsetHeight>0")
+    t = p.inner_text('#and167')
+    check('Yoga' in t and 'em andamento' in t and not p.is_visible('#ini115') and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'em andamento: o cronômetro aparece no topo, acessível em 320 px {t!r}')
+    p.click('#sg101 [data-s101="inicio.ativ"]')
+    check(not p.is_visible('#and167'), 'em andamento: fica só na parte Hoje')
+    r = p.evaluate("()=>{const q=e=>document.querySelector('#tmr84 '+e).getBoundingClientRect(),t=q('#tmr84t');return [t.height<40,q('[data-c84=pause]').top>=t.bottom-1]}")
+    check(r == [True, True], f'em andamento: no cartão do cronômetro, o tempo cabe em uma linha e os botões ficam embaixo {r}')
+    p.click('#sg101 [data-s101="inicio.hoje"]')
+    p.click('#and167 button')
+    p.click('.tm131 [data-c84=pause]')
+    p.evaluate(fecha)
+    until(p, "document.getElementById('and167')?.innerText.includes('pausado')")
+    p.evaluate("()=>{C84.tmrStart('yoga')}")
+    p.click('.tm131 [data-c84=end]')
+    p.fill('#tm131m', '20')
+    p.click('[data-c84=save]')
+    p.evaluate(fecha)
+    check(p.locator('#and167').count() == 0 and p.evaluate("!document.body.classList.contains('anda167')"), 'em andamento: some quando o treino é salvo')
+    p.click('#nav90 .rec90')
+    p.click('#a64dlg [data-a64=start][data-sport=run]')
+    p.click('#lj118')
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 500000, 200))
+    until(p, 'A64.state().pts.length===200')
+    p.evaluate('A64.pauseRec()')
+    na_tela = p.inner_text('#a64t')
+    p.evaluate(fecha)
+    until(p, "document.getElementById('and167')?.innerText.includes('Corrida')")
+    t = p.inner_text('#and167')
+    check('pausado' in t and na_tela in t, f'em andamento: a corrida com GPS mostra o mesmo tempo da gravação {na_tela} {t!r}')
+    p.click('#and167 button')
+    check(p.is_visible('#a64dlg') and p.inner_text('#a64title') == 'Gravando', 'em andamento: o botão volta à gravação')
+    c.close()
+
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -5699,7 +5742,7 @@ def logo_mr(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, em_andamento]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
