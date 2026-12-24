@@ -95,7 +95,7 @@ const pagina = (css, corpo, fontes) => `<!DOCTYPE html><meta charset="utf-8"><st
   let fontes = '';
   for (const [nome, legenda, abrir] of TELAS) { // cada tela começa do zero, para uma não mudar a outra
     const c = await b.newContext({ viewport: { width: LARG, height: ALT }, deviceScaleFactor: ESCALA, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', colorScheme: 'light' });
-    await c.addInitScript(() => { try { sessionStorage.setItem('ab95', '1'); } catch {} });
+    await c.addInitScript(() => { try { sessionStorage.setItem('ab95', '1'); sessionStorage.setItem('tour170', '1'); } catch {} });
     const p = await c.newPage(); p.setDefaultTimeout(15000);
     p.on('pageerror', e => { console.error(nome, e.message); process.exitCode = 1; });
     await p.goto(url); await p.waitForSelector('#atlas-overlay h1');

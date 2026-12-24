@@ -7,7 +7,7 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 - **Nome (até 30):** Saúde.ia: corrida e treinos
 - **Descrição breve (até 80):** Grave corridas por GPS, siga planos com avisos por voz e veja sua evolução.
 - **Categoria:** Saúde e fitness. **Tipo:** app, gratuito.
-- **E-mail de contato:** atlas.ecossistema@gmail.com (**vai mudar**, ver abaixo)
+- **E-mail de contato:** mrgroup.hub@gmail.com (**vai mudar**, ver abaixo)
 - **Site:** https://rmainardi.github.io/atlas-apps/
 - **Política de privacidade:** https://rmainardi.github.io/atlas-apps/privacidade.html
 

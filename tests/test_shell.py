@@ -151,7 +151,7 @@ with sync_playwright() as pw:
  with c.expect_page() as np:p.get_by_role('button',name='Abrir no WhatsApp').click()
  np.value.wait_for_load_state();u=np.value.url;check(u.startswith('https://wa.me/?text=') and 'Régis te convidou' in unquote(u),'abre o WhatsApp com a mensagem para revisar e enviar')
  p.get_by_role('button',name='Fechar').click();p.click('#atlas-menu-btn');p.get_by_role('button',name='Privacidade e termos').click();body=p.frame_locator('iframe.atlas-doc').locator('body').inner_text()
- check('atlas.ecossistema@gmail.com' in body and 'Android Keystore' in body and 'criada por você' not in body,'política atualizada (sem senha, Keystore) dentro do app');check('ano de nascimento e sexo são opcionais' not in body and 'Apagar esses dados' in body,'política: não cita como pedidos os dados que o perfil deixou de pedir');c.close()
+ check('mrgroup.hub@gmail.com' in body and 'Android Keystore' in body and 'criada por você' not in body,'política atualizada (sem senha, Keystore) dentro do app');check('ano de nascimento e sexo são opcionais' not in body and 'Apagar esses dados' in body,'política: não cita como pedidos os dados que o perfil deixou de pedir');c.close()
  # página de download
  c=ctx_new(b);p=page(c,'site/index.html');hrefs=p.eval_on_selector_all('a[download]','a=>a.map(x=>x.href)')
  expected_apks = [INFO['hubApkUrl'] or INFO['apkBase']+'atlas-hub.apk']

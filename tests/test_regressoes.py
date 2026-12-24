@@ -1616,8 +1616,8 @@ def aparencia(b):
     until(p, "window.SG101&&document.body.dataset.cen")
     r = p.evaluate("""()=>{const {pal,ctr,mix,BG,COR,CEN}=R89,ruim=[];let n=0;for(const bg in BG)for(const cor of ['auto',...Object.keys(COR)])for(const cen of ['limpo','aurora'])for(const dk of [false,true]){n++;
       const v=pal({bg,cor,cen},dk),c1=COR[cor==='auto'?BG[bg][3]:cor][1],quente=cen==='limpo'?v['--mr-bg']:mix(v['--mr-bg'],c1,dk?.24:.13),t=dk?'#e8eefa':'#14213a',T=(q,a,b,m)=>{const x=ctr(a,b);if(x<m)ruim.push([bg,cor,cen,dk,q,x.toFixed(2)].join())};
-      for(const f of [v['--mr-bg'],quente,v['--mr-paper'],v['--mr-tint']]){T('texto',t,f,4.5);T('apoio',v['--mr-soft'],f,4.5);T('icone',v['--mr-link'],f,4.5)}T('botao','#ffffff',v['--accent'],4.5);T('sinal',v['--mr-sinal'],v['--mr-hero'],4.5);T('topo','#b7c6e2',v['--mr-ink'],4.5);T('selo','#0c172c',v['--mr-sinal'],4.5)}return [n,ruim]}""")
-    check(r[0] == 576 and not r[1], f'aparência: {r[0]} combinações com contraste bom {r[1][:4]}')
+      for(const f of [v['--mr-bg'],quente,v['--mr-paper'],v['--mr-tint']]){T('texto',t,f,4.5);T('apoio',v['--mr-soft'],f,4.5);T('icone',v['--mr-link'],f,4.5)}T('botao',v['--mr-on']||'#ffffff',v['--accent'],4.5);T('sinal',v['--mr-sinal'],v['--mr-hero'],4.5);T('topo','#b7c6e2',v['--mr-ink'],4.5);T('selo','#0c172c',v['--mr-sinal'],4.5)}return [n,ruim]}""")
+    check(r[0] == 676 and not r[1], f'aparência: {r[0]} combinações com contraste bom {r[1][:4]}')
     cor = "s=>getComputedStyle(document.querySelector(s)).color"
     azul = p.evaluate(cor, '.pf84g [data-sp=run] .i88')
     p.click('#apb89')
@@ -1641,7 +1641,7 @@ def aparencia(b):
     check(p.evaluate("JSON.stringify(R89.look())") == antes, 'aparência: a escolha continua ao reabrir')
     p.evaluate("()=>R89.openLook()")
     p.locator('#ap89 [data-ap=base]').click()
-    check(p.evaluate("(()=>{const l=R89.look();return l.bg==='nevoa'&&l.cor==='auto'&&l.mov==='on'})()"), 'aparência: “Voltar ao padrão” funciona')
+    check(p.evaluate("(()=>{const l=R89.look();return l.bg==='impacto'&&l.cor==='auto'&&l.mov==='on'})()"), 'aparência: “Voltar ao padrão” funciona')
     c.close()
 
 
@@ -2189,7 +2189,7 @@ def visual(b):
     fim.click(delay=300)
     check(p.evaluate('!!A64.state()'), 'gravação: soltar antes da hora não encerra')
     fundo = "getComputedStyle(document.getElementById('a64dlg')).backgroundColor"
-    check(p.evaluate(fundo) == 'rgb(5, 8, 15)', 'gravação: fundo escuro no tema automático')
+    check(p.evaluate(fundo) == 'rgb(18, 3, 47)', 'gravação: fundo escuro no tema automático')
     p.evaluate("R89.setLook('mode','light');document.getElementById('ap89').close()")
     check(p.evaluate(fundo) == 'rgb(255, 255, 255)', 'gravação: quem escolheu o tema claro continua no claro')
     p.wait_for_timeout(4200)
@@ -2459,11 +2459,22 @@ def primeiros_minutos(b):
     check(p.locator('#summary').is_hidden() and p.evaluate("()=>{document.querySelector('a.skip').click();return document.activeElement.id}") == 'ini115', 'por onde começar: ocupa o lugar da pista zerada, e o atalho de teclado leva a ele')
     check(p.evaluate('__calls.length') == 0, 'primeira vez: nenhuma permissão pedida antes da hora')
     for k, titulo in (('hub', 'Treinos e planos'), ('onde', 'Onde treinar'), ('cola', 'Recebi um treino'), ('hist', 'Importar ou registrar')):
+        if k in ('onde', 'cola', 'hist'):
+            p.evaluate("document.querySelector('.mf115').open=true")
         p.click(f'[data-n115={k}]')
         until(p, f"document.querySelector('dialog[open] #a64title')?.textContent==='{titulo}'")
         p.evaluate("()=>document.getElementById('a64dlg').close()")
     check(True, 'por onde começar: cada atalho abre a sua tela')
+    check('sem prazo de teste' in p.inner_text('#ini115') and p.locator('#ini115 .primary').count() == 1 and 'primeiro treino' in p.inner_text('#ini115 .primary'), 'por onde começar: diz que é grátis e destaca o primeiro treino')
+    p.click('#ini115 .primary')
+    until(p, "document.querySelector('dialog[open] [data-g91=go]')")
+    check(p.evaluate('__calls.length') == 0 and not p.evaluate(AUDIT), 'primeiro treino: mostra o que vai acontecer antes de começar, sem pedir permissão')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    p.click('[data-n115=prova]')
+    until(p, "document.body.dataset.t==='provas'")
+    p.evaluate("NAV90.go('inicio')")
     p.click('[data-n115=grava]')
+    check(p.is_visible('#pm115') and 'Durante o uso do app' in p.inner_text('#pm115') and p.evaluate('__calls.length') == 0, 'permissão: a explicação vem antes da pergunta do Android')
     p.locator('#a64dlg [data-sport="run"]').click()
     p.click('#lj118')
     check(p.evaluate('__calls.join()') == 'pede' and p.locator('#a64perm').is_hidden(), 'permissão: a localização só é pedida ao gravar')
@@ -3742,7 +3753,7 @@ def tenis(b):
     p.evaluate("()=>{document.querySelector('#a64dlg [data-a64=discard]')?.click();document.querySelector('#a64dlg [data-a64=discard]')?.click()}")
     p.evaluate(lista)
     check('700 km de 700 km' in p.inner_text('.a64-gear') and 'Chegou' in p.inner_text('.a64-gear'), 'equipamento: avisa quando chega ao limite')
-    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'equipamento: acessível e sem rolagem lateral em 320 px')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), f'equipamento: acessível e sem rolagem lateral em 320 px {p.evaluate(AUDIT)}')
     p.click('[data-a64=gearedit]')
     p.fill('#a64glim', '900')
     p.click('[data-a64=gearsave]')
@@ -5490,6 +5501,7 @@ def medalha_e_campos(b):
     p.wait_for_timeout(300)
     r = p.evaluate("()=>[document.getElementById('save34').getBoundingClientRect().bottom,document.getElementById('des138').getBoundingClientRect().top].map(Math.round)")
     check(p.is_visible('#des138') and r[0] <= r[1], f'descanso: a barra não cobre o botão Salvar {r}')
+    p.evaluate("R89.setLook('mode','auto');document.getElementById('ap89').close()")  # o visual Impacto começa no escuro
     e = "getComputedStyle(document.getElementById('date34')).colorScheme"
     claro = p.evaluate(e)
     p.emulate_media(color_scheme='dark')
