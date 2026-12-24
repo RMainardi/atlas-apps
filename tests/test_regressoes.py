@@ -3742,6 +3742,13 @@ def guia_a_vista(b):
     p.wait_for_timeout(400)
     r = p.evaluate(acima, ['#vt111 b', '.a64-grid4'])
     check(min(r) >= 0, f'guia à vista: letra muito grande, deitado, tempo e distância até o início à vista {r}')
+    p.evaluate("()=>{document.documentElement.classList.remove('atlas-fs2');delete A64.state().wo}")
+    r = p.evaluate("()=>{const g=VT111.geo;return [0,90,-90,180].map(g.siga)}")
+    check(r == ['Siga a seta: em frente.', 'Siga a seta: à sua direita.', 'Siga a seta: à sua esquerda.', 'Siga a seta: atrás de você.'], f'guia escrita: o texto diz para onde a seta aponta {r}')
+    # com a voz desligada, o aviso chega ao leitor de tela; com ela ligada, não repete
+    r = p.evaluate("""async()=>{const le=()=>document.querySelector('#a64dlg .lt119')?.textContent||'',ok=()=>new Promise(f=>setTimeout(f,300));AtlasNative.speak=()=>{};
+      mutate(s=>{s.act64.prefs={...s.act64.prefs,voice:true}});A64.say('Vire à direita.');await ok();const com=le();mutate(s=>{s.act64.prefs={...s.act64.prefs,voice:false}});A64.say('Vire à direita.');await ok();return [com,le()]}""")
+    check(r == ['', 'Vire à direita.'], f'leitor de tela: com a voz desligada, recebe os avisos da gravação {r}')
     c.close()
 
 
