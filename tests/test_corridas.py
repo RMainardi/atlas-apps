@@ -186,4 +186,14 @@ nova = [{'id': 'a', 'data': '2026-12-24'}, {'id': 'b', 'data': '2026-12-25'}]
 C.leva_tempo([{'id': 'a', 'data': '2026-12-24', 'tempo': antigo}, {'id': 'b', 'data': '2026-12-24', 'tempo': antigo}], nova)
 ok(nova[0].get('tempo') == antigo and 'tempo' not in nova[1], 'tempo: a coleta semanal não apaga a previsão; prova que mudou de data perde a antiga')
 
+# clima típico do mês e relevo da cidade (tools/corridas/lugar.py)
+import lugar as G
+b = {'m': {'RS': {'X': [[10] * 6 + [8] + [10] * 5, [14] * 12, [20] * 12, [49, 50, 130] + [100] * 9, 1.4]}, 'AC': {'Y': [[1] * 12, [2] * 12, [3] * 12, [0] * 12, 4.0]}}}
+v = [{'pais': 'BR', 'uf': 'RS', 'cidade': 'X', 'data': '2027-07-01'}, {'pais': 'BR', 'uf': 'AC', 'cidade': 'Y', 'data': '2027-01-01'}, {'pais': 'BR', 'uf': 'RS', 'cidade': 'X', 'data': '2027-03-01', 'tags': ['trilha']},
+     {'pais': 'BR', 'uf': 'RS', 'cidade': 'Sem', 'data': '2027-03-01', 'lugar': {'h': 3}}, {'pais': 'US', 'cidade': 'X', 'data': '2027-03-01'}]
+ok(G.lugares(v, b) == 3 and v[0]['lugar'] == {'h': 3, 't': [8, 14, 20], 'chuva': 1, 'relevo': 0} and v[1]['lugar'] == {'h': 1, 't': [1, 2, 3], 'chuva': 0, 'relevo': 2}, 'lugar: mês da prova, fuso do estado, faixa de chuva e de relevo')
+ok(v[2]['lugar'] == {'h': 3, 't': [10, 14, 20], 'chuva': 2} and 'lugar' not in v[3] and 'lugar' not in v[4], 'lugar: trilha não usa o relevo da cidade; cidade fora da base ou do Brasil fica sem')
+b = json.loads(G.BASE.read_text(encoding='utf-8'))['m']; m = json.loads((G.ROOT / 'data/municipios.json').read_text(encoding='utf-8'))['m']
+ok(all(c[0] in b[u] and [len(x) for x in b[u][c[0]][:4]] == [12] * 4 for u in m for c in m[u]), 'lugar: todos os municípios têm os 12 meses')
+
 print(f'RESUMO: {n} verificações aprovadas')

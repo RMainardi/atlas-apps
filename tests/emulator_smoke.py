@@ -877,7 +877,7 @@ def upgrade_from_release(app):
     time.sleep(10)
     shot(f'{app}-0-atualizado-da-publicada')
     if crashed(pkg) or not alive(pkg):
-        bad(f'{app}: travou depois de atualizar da versão publicada'); return
+        diag(pkg); bad(f'{app}: travou ou não estava aberto depois de atualizar da versão publicada'); return
     ok(f'{app}: atualizou da versão publicada sem perder a assinatura e abriu')
     if seeded:
         accept_consent()  # a política mudou desde a versão publicada, então o app pede um novo aceite
@@ -929,6 +929,10 @@ def main():
         shot('emulador-travado'); print('FALHA o emulador não ficou pronto: a tela inicial do Android continuou travada', flush=True)
         sys.exit(1)
     only = os.environ.get('SMOKE_ONLY', '').strip()  # teste rápido de um app só
+    if only == 'atualizar-hub':  # repete só a atualização do MR, que às vezes não fica aberto no Android 14, até achar a causa
+        for i in range(12):
+            print(f'--- atualização {i + 1} de 12 ---', flush=True); upgrade_from_release('hub')
+        print(f'RESUMO: {len(fails)} de 12 atualizações falharam', flush=True); sys.exit(1 if fails else 0)
     if not only:
         upgrade_from_release('hub')
     if only in ('', 'saude'):  # também no teste rápido: os dados de quem já usa têm de continuar depois da atualização
