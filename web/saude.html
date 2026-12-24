@@ -3334,4 +3334,50 @@ ${M} #a64body>button{margin-bottom:8px}${M} #a64body>button:not(:last-child){mar
 /* tela estreita para a letra escolhida (celular pequeno com texto Maior) */
 html.est127 body.mr88 #a64body>button{width:100%;margin-right:0}html.est127 body.mr88>header small{display:none}html.est127 body.mr88>header .brand{font-size:18px}html.est127 body.mr88>header{gap:8px;padding-left:12px;padding-right:12px}html.est127 body.mr88>header .brand,html.est127 body.mr88>header>div{min-width:0}
 html.est127 body.mr88 #nav90 button{font-size:11px;letter-spacing:-.02em}`;document.head.append(st)})();
+// Ciclo 135 — assessoria, em demonstração: mostra como vai ser o espaço da equipe (avisos, encontros, conversa e painel do treinador).
+// Pessoas e números são inventados. Nada é salvo nem enviado: tudo vive em S e recomeça ao abrir. Só "Montar uma semana" é função de verdade (ciclo 114).
+(function(){const X=window.A64;if(!X||!window.NAV90)return;const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TIT='Assessoria',WD=['dom','seg','ter','qua','qui','sex','sáb'],mais=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d},sab=()=>(6-new Date().getDay()+7)%7||7;
+let S=null;
+const novo=()=>({papel:'atleta',aba:'inicio',avisos:[['Treino de quinta muda para 19h','A pista fecha mais cedo. Aquecimento às 19h e tiros às 19h15.'],['Camisetas da equipe','Informe o seu tamanho na conversa até sexta-feira.']],
+ ev:[{t:'Treinão de sábado',d:mais(sab()),h:'06:30',p:'Portão 2 do Parque das Araucárias',i:'12 km, grupos de 5:00, 5:45 e 6:30 por km',n:7,max:40},{t:'Tiros na pista',d:mais(2),h:'19:00',p:'Pista municipal, entrada lateral',i:'8 × 400 m, com 1 min 30 s de descanso',n:3,max:25},{t:'Pedal leve de domingo',d:mais(sab()+1),h:'07:30',p:'Posto da Rodovia Velha, km 4',i:'35 km em ritmo de conversa',n:2,max:15}].sort((a,b)=>a.d-b.d),
+ fala:[['Elisa Rocha','Alguém vai de carro no sábado? Tenho três lugares.'],['Gui Matos','Eu quero uma vaga!'],['Carla Nunes, treinadora','Lembrem de levar água. O bebedouro do parque está em manutenção.']],
+ pede:[['Júlia Moreira','Quer começar nos 5 km'],['Leo Barros','Corre 10 km']],eq:[['Bruno Teles',2,3],['Dani Prado',3,3],['Elisa Rocha',4,4],['Fábio Lins',0,3]],ve:[true,false,false]});
+const VE=['Se treinei ou não na semana','Distância e carga de treino','Batimentos e peso'],tr=()=>S.papel==='treinador';
+const evento=(e,i)=>`<section class="cx135 ev135"><p class="da135"><span>${WD[e.d.getDay()]}</span><b>${e.d.getDate()}</b><span>${e.h}</span></p><div><h3>${esc(e.t)}</h3><p>${esc(e.p)}</p><p class="muted">${esc(e.i)}</p><p class="muted">${e.n+(e.vou?1:0)} de ${e.max} confirmados</p></div><button type="button"${e.vou?'':' class="primary"'} data-a135="vou" data-i="${i}" aria-pressed="${!!e.vou}" aria-label="Eu vou: ${esc(e.t)}">${e.vou?'✓ Você vai':'Eu vou'}</button></section>`;
+const ABA={
+ inicio:['Início',()=>`${tr()?'<form class="cx135" data-f135="aviso"><label for="av135">Novo aviso para a equipe</label><input id="av135" maxlength="120" autocomplete="off"><button class="primary">Publicar no exemplo</button></form>':''}<section class="cx135"><h3>Avisos do treinador</h3>${S.avisos.map(a=>`<div><b>${esc(a[0])}</b>${a[1]?`<p>${esc(a[1])}</p>`:''}</div>`).join('')}</section><h3>Próximo encontro</h3>${evento(S.ev[0],0)}`],
+ eventos:['Encontros',()=>S.ev.map(evento).join('')],
+ conversa:['Conversa',()=>`<section class="cx135">${S.fala.map(f=>`<div><b>${esc(f[0])}</b><p>${esc(f[1])}</p></div>`).join('')}</section><form class="cx135" data-f135="fala"><label for="fa135">Mensagem</label><input id="fa135" maxlength="300" autocomplete="off"><button class="primary">Enviar no exemplo</button></form>`],
+ dados:['Meus dados',()=>`<section class="cx135"><h3>O que a assessoria vê de você</h3><p>Você escolhe e pode mudar quando quiser.</p>${VE.map((t,i)=>`<label class="ck135"><input type="checkbox" data-v135="${i}"${S.ve[i]?' checked':''}> ${t}</label>`).join('')}</section>`],
+ painel:['Painel',()=>`<section class="cx135"><h3>Pedidos de entrada</h3>${S.pede.length?S.pede.map((q,i)=>`<div><b>${esc(q[0])}</b><p class="muted">${esc(q[1])}</p><div class="a64-row"><button type="button" class="primary" data-a135="sim" data-i="${i}" aria-label="Aprovar ${esc(q[0])}">Aprovar</button><button type="button" data-a135="nao" data-i="${i}" aria-label="Recusar ${esc(q[0])}">Recusar</button></div></div>`).join(''):'<p class="muted">Nenhum pedido pendente.</p>'}</section>
+ <section class="cx135"><h3>Treinos da semana</h3><p class="muted">Só de quem escolheu mostrar.</p>${S.eq.map(q=>`<p class="li135"><b>${esc(q[0])}</b><span>${q[2]?`${q[1]} de ${q[2]} treinos`:'Entrou agora'}</span></p>`).join('')}</section>
+ <section class="cx135"><h3>Já funciona hoje</h3><p>Monte a semana e envie por link no WhatsApp. O atleta confere e salva no app dele.</p><button type="button" class="primary" data-t114="semana">Montar uma semana para enviar</button></section>`]};
+const abas=()=>['inicio','eventos','conversa',tr()?'painel':'dados'];
+const corpo=()=>`<p class="de135"><b>Em breve.</b> Isto é uma demonstração, com pessoas inventadas. Nada é salvo nem enviado.</p>
+ <div class="pa135" role="group" aria-label="Ver como">${[['atleta','Sou atleta'],['treinador','Sou treinador']].map(([k,t])=>`<button type="button" data-a135="papel" data-k="${k}" aria-pressed="${S.papel===k}">${t}</button>`).join('')}</div>
+ <div class="eq135"><h3>Assessoria Horizonte</h3><p class="muted">Equipe de exemplo · corrida, pedal e caminhada</p></div>
+ <div class="a64-tabs" role="group" aria-label="Partes da assessoria">${abas().map(k=>`<button type="button" data-a135="aba" data-k="${k}" aria-pressed="${S.aba===k}">${ABA[k][0]}</button>`).join('')}</div>${ABA[S.aba][1]()}`;
+function abre(){S=novo();X.resetNav();X.show(TIT,`<div id="as135">${corpo()}</div>`);vigia()}
+// redesenha sem perder o lugar nem o foco
+function pinta(foco,msg){const b=$('as135');if(!b||!S)return;b.innerHTML=corpo();(b.querySelector(foco)||b.querySelector('.a64-tabs [aria-pressed=true]')).focus({preventScroll:true});X.msg(msg||'')}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-a135]');if(!b)return;const k=b.dataset.a135,i=+b.dataset.i;if(k==='abre')return abre();if(!S)return;
+ if(k==='papel'){S.papel=b.dataset.k;S.aba=tr()?'painel':'inicio';pinta(`[data-k="${S.papel}"]`)}
+ else if(k==='aba'){S.aba=b.dataset.k;pinta(`[data-k="${S.aba}"]`)}
+ else if(k==='vou'){const v=S.ev[i];v.vou=!v.vou;pinta(`[data-a135=vou][data-i="${i}"]`,v.vou?'Presença marcada no exemplo.':'Presença retirada no exemplo.')}
+ else if(k==='sim'||k==='nao'){const [q]=S.pede.splice(i,1);if(k==='sim')S.eq.push([q[0],0,0]);pinta('[data-a135=sim]',k==='sim'?`${q[0]} entrou na equipe de exemplo.`:'Pedido recusado no exemplo.')}});
+document.addEventListener('submit',e=>{const f=e.target.dataset?.f135;if(!f)return;e.preventDefault();if(!S)return;const c=e.target.querySelector('input'),t=c.value.trim();if(!t)return c.focus();
+ if(f==='aviso')S.avisos.unshift([t,'']);else S.fala.push(['Você',t]);pinta('#'+c.id,f==='aviso'?'Aviso publicado só neste exemplo.':'Mensagem só neste exemplo. Ninguém recebeu.')});
+document.addEventListener('change',e=>{const i=e.target.dataset?.v135;if(i!==undefined&&S)S.ve[+i]=e.target.checked});
+// ao voltar de "Montar uma semana", a janela traz a primeira tela guardada: redesenha onde a pessoa estava
+let olho=null;const vigia=()=>{if(olho)return;olho=new MutationObserver(()=>{const b=$('as135');if(b&&S&&!b.dataset.ok){b.dataset.ok=1;const h=corpo();if(b.innerHTML!==h)b.innerHTML=h}});olho.observe($('a64body'),{childList:true})};
+function linha(){const p=$('act64');if(!p)return;let b=$('ass135');if(!b){b=document.createElement('div');b.id='ass135';b.innerHTML='<button type="button" class="ln125" data-a135="abre"><svg class="i88" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.130a4 4 0 0 1 0 7.750M21 21v-2a4 4 0 0 0-3-3.850"/></svg><span><b>Assessoria</b> (em breve)</span></button>'}
+ const a=[$('calc125'),$('loc112'),$('pr85h'),$('gd91')].find(x=>x&&x.parentElement===p);if(a?a.nextElementSibling!==b:!b.isConnected)a?a.after(b):p.append(b)}
+{const r=render;render=function(){r();try{linha()}catch(e){console.error('ass135',e)}}}
+const st=document.createElement('style');st.textContent=`body.nav90 #ass135{display:none!important}html body.nav90[data-t=treinos][data-g=treinar] #act64>#ass135${':not(#_)'.repeat(9)}{display:block!important}html body.mr88 main .gs91.gs91{padding-bottom:4px}
+#as135{display:grid;gap:12px;min-width:0}#as135>*{margin:0;min-width:0}#as135 :is(h3,p){margin:0;overflow-wrap:anywhere}.de135{background:var(--mr-tint);border-radius:14px;padding:10px 12px}
+.pa135{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;border:1px solid var(--mr-line)}html body.mr88 .pa135 button{min-height:46px;margin:0;border:0;border-radius:12px;background:none;color:var(--mr-text)}html body.mr88 .pa135 button[aria-pressed=true]{background:var(--accent)!important;color:#fff!important}
+.cx135{border:1px solid var(--mr-line);border-radius:14px;padding:12px;display:grid;gap:10px;min-width:0}.cx135>*{min-width:0}.cx135 button{margin:0}.cx135 input:not([type=checkbox]){width:100%;box-sizing:border-box}.ev135{grid-template-columns:52px 1fr}.ev135>button{grid-column:1/-1}.da135{display:grid;justify-items:center;align-content:start;font-size:13.5px}.da135 b{font-size:22px;line-height:1.15}.li135{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+.ck135{display:flex;align-items:center;gap:10px;min-height:44px}.ck135 input{width:24px;height:24px;min-height:0;flex:0 0 auto;margin:0}`;document.head.append(st);
+window.ASS135={abre};window.R89?.relook?.();try{render()}catch{}})();
 </script></body></html>
