@@ -27,7 +27,11 @@ Treinos e planos › **Convidar para um treinão**: nome, esporte, dia, hora, po
 
 Versões até a beta.68 não conhecem o convite e pedem para atualizar.
 
-O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 4 e mantenha a leitura da 1, da 2 e da 3. Não mude a ordem dos tipos.
+## Percurso (ciclo 157)
+
+Treinos › Meus percursos › um percurso › **Enviar para alguém**. Código: `[4, nome, esporte, latitudes, longitudes]`, cada lista em inteiros de 1e-5 grau, em diferenças (o mesmo formato das atividades). Veja `docs/MEUS_PERCURSOS.md`. Versões até a beta.69 pedem para atualizar.
+
+O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 5 e mantenha a leitura das anteriores. Não mude a ordem dos tipos.
 
 ## O que chega é conteúdo de fora
 

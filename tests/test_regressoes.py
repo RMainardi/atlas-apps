@@ -2268,7 +2268,7 @@ def semana_link(b):
              [2, '  ', [dia(0)]], [2, 'x', [dia(0)], 1], [2, 'x', {'0': dia(0)}], [2, 'x', [None]], [2, 'x', [[0, 'x', 5, e]]], [2, 'x', [dia(i) for i in range(7)] + [dia(8)]]]
     r = [p.evaluate('c=>TR114.readSem(c)||TR114.read(c)', faz(x)) for x in ruins]
     check(not any(r), f'semana por link: recusa {len(ruins)} links adulterados')
-    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([4, 'x', []]) + "'}")
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([5, 'x', []]) + "'}")
     until(p, "document.getElementById('a64body').textContent.includes('versão mais nova')")
     check(True, 'semana por link: link de versão futura pede para atualizar')
     p.evaluate("()=>document.getElementById('a64dlg').close()")
@@ -3936,6 +3936,139 @@ def outros_esportes(b):
     c.close()
 
 
+def meus_percursos(b):
+    """Meus percursos: guardar de uma atividade ou GPX, seguir, mandar por link sem mostrar a casa e recusar o que vem adulterado."""
+    faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+
+    def pagina():
+        c = b.new_context(viewport={'width': 320, 'height': 700}, has_touch=True)
+        c.add_init_script(GPS + "window.__zap=[];window.__arq=[];AtlasNative.shareText=(t,w)=>__zap.push(t);AtlasNative.saveFile=(n,m,d)=>__arq.push([n,m,d]);")
+        p = begin(goto(c, SAUDE))
+        p.on('pageerror', lambda e: erros.append(str(e)))
+        p.evaluate("()=>{mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}});render()}")
+        return c, p
+
+    erros, ok = [], []
+    c, p = pagina()
+    tit = lambda: p.inner_text('#a64title')
+    msg = lambda: p.inner_text('#a64msg')
+    tela = lambda: p.evaluate("()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth+1}") and not p.evaluate(AUDIT)
+    p.evaluate("()=>NAV90.go('treinos')")
+    check(p.locator('#per157 button').is_visible(), 'percursos: a linha aparece na aba Treinos')
+    p.click('#per157 button')
+    ok.append(tela())
+    check(tit() == 'Meus percursos' and 'Guardar percurso' in p.inner_text('#a64body'), 'percursos: vazio, explica como guardar')
+    # quadra de 1,2 km de lado, com pontos a cada 6 m
+    p.evaluate("""()=>{const o=[-29.68,-51.13],ll=(x,y)=>[o[0]+y/111195,o[1]+x/(111195*Math.cos(o[0]*Math.PI/180))],W=[[0,0],[0,1200],[1200,1200],[1200,0],[0,0]],P=[];let t=Date.now()-864e5;for(let i=1;i<W.length;i++)for(let k=1;k<=200;k++)P.push([...ll(W[i-1][0]+(W[i][0]-W[i-1][0])*k/200,W[i-1][1]+(W[i][1]-W[i-1][1])*k/200),t+=2000,20,5]);
+      const a=A64.buildAct(P,{sport:'run',name:'Quadra <b>grande</b>',src:'gps'});A64.saveAct(a);window.__a=a.id;A64.resetNav();A64.detail(a.id)}""")
+    p.click('[data-p157=novo]')
+    ok.append(tela())
+    check(tit() == 'Guardar percurso' and p.input_value('#n157') == 'Quadra <b>grande</b>' and p.evaluate('!state.per157'), 'percursos: a atividade vira percurso, com o nome para conferir')
+    p.fill('#n157', ' ')
+    p.click('[data-p157=guarda]')
+    check('nome' in msg(), 'percursos: pede o nome')
+    p.fill('#n157', 'Quadra <b>boa</b>')
+    p.click('[data-p157=guarda]')
+    ok.append(tela())
+    g = p.evaluate("()=>{const c=state.per157[0];return {n:state.per157.length,p:RP157.pts(c).length,m:RP157.metros(RP157.pts(c)),k:Object.keys(c).sort().join()}}")
+    check(g['n'] == 1 and g['p'] <= 12 and 4700 < g['m'] < 4850 and g['k'] == 'de,id,la,lo,nome,sport', f'percursos: guarda só o desenho, simplificado e sem horários {g}')
+    check(p.inner_text('#a64body h3') == 'Quadra <b>boa</b>' and p.locator('#a64body h3 b').count() == 0 and p.locator('#a64body .mp106').count() == 1, 'percursos: mostra o mapa e não interpreta o nome como código')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__a)}")
+    p.click('[data-p157=novo]')
+    check(tit() == 'Percurso' and p.evaluate('state.per157.length') == 1, 'percursos: o mesmo caminho não entra duas vezes')
+    # enviar
+    p.click('[data-p157=envia]')
+    ok.append(tela())
+    check(p.is_checked('#h157'), 'percursos: ao enviar um percurso gravado, esconder o começo e o fim já vem marcado')
+    p.click('[data-p157=whats]')
+    t = p.evaluate('__zap[0]')
+    cod = t.rsplit('#t=', 1)[1]
+    r = p.evaluate("k=>{const c=RP157.read(k),P=RP157.pts(c),o=RP157.pts(state.per157[0])[0];return {m:RP157.metros(P),perto:Math.min(...P.map(q=>A64.hav(q,o))),k:Object.keys(c).sort().join()}}", cod)
+    check(r['perto'] > 190 and 3900 < r['m'] < 4500 and '/treino.html#t=' in t and '-29.68000,-51.13000' not in t, f'percursos: a mensagem não mostra de onde a pessoa saiu {r} {t!r}')
+    p.uncheck('#h157')
+    p.click('[data-p157=whats]')
+    m = p.evaluate("k=>RP157.metros(RP157.pts(RP157.read(k)))", p.evaluate('__zap[1]').rsplit('#t=', 1)[1])
+    check(4700 < m < 4850, f'percursos: inteiro, só se a pessoa desmarcar {m}')
+    p.click('.a64-back')
+    p.click('[data-p157=gpx]')
+    n, mime, d = p.evaluate('__arq[0]')
+    d = base64.b64decode(d).decode()
+    check(n.endswith('.gpx') and '&lt;b&gt;' in d and '<time>' not in d and d.count('<trkpt') == g['p'], 'percursos: o arquivo para o relógio sai sem horários')
+    # seguir
+    for k, prim in (('segue', 0), ('volta', -1)):
+        p.evaluate("()=>RP157.ver(state.per157[0].id,true)")
+        p.click(f'[data-p157={k}]')
+        p.evaluate("()=>document.getElementById('lj118')?.click()")
+        r = p.evaluate("()=>{const r=A64.state().rt136,a=A64.decInts(r.la),c=A64.decInts(state.per157[0].la);return {n:r.n,ig:JSON.stringify(a)===JSON.stringify(c),inv:JSON.stringify(a)===JSON.stringify([...c].reverse())}}")
+        check(r['n'] == 'Quadra <b>boa</b>' and (r['ig'] if prim == 0 else r['inv']), f'percursos: {k} começa a gravação com o percurso {r}')
+        p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64');document.getElementById('a64dlg').close()}")
+    # GPX só desenhado, em rota ou em trilha
+    p.evaluate('()=>RP157.abre()')
+    pt = lambda tag, i: f'<{tag} lat="{-29.6 + i * 1e-3:.5f}" lon="{-53.8 + (i % 7) * 1e-3:.5f}"/>'
+    gpx = lambda corpo, nome='volta_do_lago.gpx': {'name': nome, 'mimeType': 'application/gpx+xml', 'buffer': ('<gpx>' + corpo + '</gpx>').encode()}
+    p.set_input_files('#g157', gpx('<rte>' + ''.join(pt('rtept', i) for i in range(40)) + '</rte>'))
+    until(p, "document.getElementById('a64title').textContent==='Guardar percurso'")
+    check(p.input_value('#n157') == 'volta do lago', 'percursos: GPX sem horário entra, e sem nome usa o do arquivo')
+    p.click('[data-p157=guarda]')
+    p.click('[data-p157=envia]')
+    check(not p.is_checked('#h157'), 'percursos: rota desenhada vai inteira, a não ser que a pessoa peça')
+    p.evaluate('()=>RP157.abre()')
+    ok.append(tela())
+    check(p.locator('.l157 li').count() == 2, 'percursos: a lista mostra os dois')
+    for corpo, diz in (('<x/>', 'não tem um percurso'), ('<rte>' + '<rtept lat="95" lon="0"/>' * 3 + '</rte>', 'fora do mapa'), ('<rte>' + pt('rtept', 1) * 5 + '</rte>', 'curto demais'), ('<rte', 'inválido')):
+        p.set_input_files('#g157', gpx(corpo))
+        until(p, f"document.getElementById('a64msg').textContent.includes('{diz}')")
+    check(p.evaluate('state.per157.length') == 2, 'percursos: arquivo ruim é explicado e não entra')
+    # percurso longo: cabe no link sem se afastar mais de 20 m, ou pede o arquivo
+    r = p.evaluate("""()=>{const faz=(n,z)=>{const P=[];for(let i=0;i<n;i++)P.push([-29.6+i*1e-4+Math.sin(i/9)*z,-53.8+i*8e-5+Math.cos(i/7)*z]);return RP157.novo(P,'ride','Longo','gpx')};const a=faz(3200,3e-4),k=RP157.code(a),q=RP157.read(k);let e='';try{RP157.code(faz(9000,2e-3))}catch(x){e=x.message}return {u:TR114.site().length+14+k.length,d:Math.abs(RP157.metros(RP157.pts(q))-RP157.metros(RP157.pts(a)))/RP157.metros(RP157.pts(a)),menos:RP157.pts(q).length<RP157.pts(a).length,e}}""")
+    check(r['u'] <= 2000 and r['d'] < .08 and r['menos'] and 'GPX' in r['e'], f'percursos: o link tem limite {r}')
+    # cópia de segurança
+    r = p.evaluate("""()=>{const a=JSON.parse(JSON.stringify(state)),b=JSON.parse(JSON.stringify(state));b.per157=[{...b.per157[0],id:'x1'},{...b.per157[0],id:'x2',la:b.per157[1].la,lo:b.per157[1].lo}];const n=mergeBackup(a,b).per157.length,q=a.per157[0];const ruim=x=>{try{validate({...a,per157:x});return false}catch{return true}};return {n,r:[{},[{...q,la:'~'}],[{...q,nome:''}],[q,q],[{...q,sport:'constructor'}],[{...q,la:'<img>'}]].map(ruim),ok:!ruim(a.per157)}}""")
+    check(r['n'] == 2 and all(r['r']) and r['ok'], f'percursos: a cópia junta sem repetir e recusa dados inválidos {r}')
+    p.click('.l157 li button')
+    p.click('[data-p157=nome]')
+    p.fill('#n157', 'Lago')
+    p.click('[data-p157=guarda]')
+    check(p.inner_text('#a64body h3') == 'Lago' and p.evaluate('state.per157.length') == 2, 'percursos: dá para mudar o nome')
+    p.click('[data-p157=tira]')
+    check(p.evaluate('state.per157.length') == 2, 'percursos: remover pede confirmação')
+    p.click('[data-p157=tira]')
+    check(p.evaluate('state.per157.length') == 1 and p.evaluate('state.act64.acts.length') >= 1, 'percursos: remove só o percurso')
+    c.close()
+
+    # quem recebe
+    c, p = pagina()
+    p.evaluate("()=>{location.hash='#treino=" + cod + "'}")
+    until(p, "document.getElementById('a64title')?.textContent==='Percurso recebido'")
+    ok.append(tela())
+    check(p.evaluate('!state.per157') and 'seguro' in p.inner_text('#a64body'), 'percursos: recebido, nada é salvo sem o toque')
+    p.click('[data-p157=aceita]')
+    check(tit() == 'Percurso' and p.evaluate("state.per157[0].de") == 'link', 'percursos: guardado com um toque')
+    check(all(ok), f'percursos: as telas cabem em 320 px e passam na auditoria {ok}')
+    bom = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    def com(i, v):
+        d = list(bom)
+        d[i] = v
+        return d
+    ruins = [com(1, ' '), com(1, {}), com(2, 4), com(2, 'length'), com(3, ''), com(3, 5), com(3, bom[3][:-3]), com(3, '~' * 40), com(3, '<svg onload=x>'), com(4, None), com(4, bom[4] + '??'), bom + [1], bom[:4], [4, 'x', 0, '??', '??']]
+    r = [p.evaluate('k=>RP157.read(k)', faz(x)) for x in ruins]
+    check(p.evaluate('k=>!!RP157.read(k)', faz(bom)) and not any(r), f'percursos: recusa {len(ruins)} links adulterados {[ruins[i] for i, x in enumerate(r) if x]}')
+    check(not erros, f'percursos: sem erros {erros}')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    pedidos = []
+    c.on('request', lambda q: pedidos.append(q.url))
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    x = p.inner_text('main')
+    check('Percurso recebido · Corrida, 4,' in x and p.locator('#m').is_visible() and p.locator('h1 b').count() == 0 and 'Para receber um percurso' in x, f'página do percurso: mostra o desenho e a distância {x!r}')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth') and len(pedidos) == 1, 'página do percurso: acessível, sem rolagem lateral e sem outro acesso à rede')
+    p.evaluate("()=>{location.hash='#t=" + faz(com(3, '<x>')) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(not p.locator('#m').is_visible(), 'página do percurso: link ruim é avisado')
+    c.close()
+
+
 def treinao_link(b):
     """Convite de treinão por link: quem recebe confere antes de salvar, e o que vem adulterado não entra."""
     faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
@@ -4776,7 +4909,7 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, meus_percursos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
