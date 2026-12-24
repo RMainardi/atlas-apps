@@ -3666,6 +3666,17 @@ def guia_a_vista(b):
         p.wait_for_timeout(400)
         r = p.evaluate(visto, '#vt111 p')
         check(r[0] >= 0 and r[1], f'guia à vista: volta ao início acima dos botões em {w} x {h} {r}')
+    p.evaluate("()=>{const r=A64.state(),d=WO69.TPL[1];r.wo={name:d.name,steps:WO69.expand(d.steps),i:0,laps:[],started:false,done:false};A64.draw()}")
+    acima = "L=>{const c=document.querySelector('.a64-ctl').getBoundingClientRect().top;return L.map(q=>Math.round(c-document.querySelector(q).getBoundingClientRect().bottom))}"
+    for w, h in ((360, 740), (760, 360)):
+        p.set_viewport_size({'width': w, 'height': h})
+        p.wait_for_timeout(400)
+        r = p.evaluate(acima, ['#vt111 p', '#a64wo .wo69', '.a64-grid4'])
+        check(min(r) >= 0, f'guia à vista: com treino, a volta e a etapa aparecem juntas em {w} x {h} {r}')
+    p.evaluate("()=>{document.documentElement.classList.add('atlas-fs2');A64.draw()}")
+    p.wait_for_timeout(400)
+    r = p.evaluate(acima, ['#vt111 b', '.a64-grid4'])
+    check(min(r) >= 0, f'guia à vista: letra muito grande, deitado, tempo e distância até o início à vista {r}')
     c.close()
 
 
