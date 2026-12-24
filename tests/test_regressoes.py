@@ -2994,7 +2994,7 @@ def editar_progresso(b):
     check('5 atividades' in t and '—' not in t and p.locator('.a64-fit').count() == 0 and 'Recordes' not in t and 'Mais longas' not in t, 'progresso: sem dados, sem gráfico vazio nem traços')
     p.click('#a64dlg [data-a64=segs]')
     check(p.locator('#a64body [data-a64=mkseg]').count() == 0, 'segmentos: sem mapa não oferece criar')
-    p.evaluate("""()=>{const M=1/111320;for(const d of [30,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
+    p.evaluate("""()=>{const M=1/111320;for(const d of [60,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
     p.click('#a64dlg [data-a64=prog]')
     check(p.locator('.a64-fit').count() == 1 and p.locator('.a64-recs div').count() == 3 and '—' not in p.inner_text('#a64body'), f'progresso: com dados, gráfico e só os recordes que existem')
     p.click('#a64dlg [data-a64=segs]'); p.click('#a64body [data-a64=mkseg]'); p.fill('#a64sname', 'Subida'); p.click('[data-a64=saveseg]')
@@ -3304,6 +3304,39 @@ def muitos_anos(b):
     c.close()
 
 
+def sem_corrida(b):
+    """Quem não corre: musculação conta em tempo, sem 0 km, meta de corrida, mapa de calor nem segmentos."""
+    for sp in ('workout', 'swim', 'run'):
+        c = b.new_context(viewport={'width': 320, 'height': 800})
+        p = begin(goto(c, SAUDE))
+        p.evaluate("""sp=>{for(const d of [0,7,14]){const t=new Date(Date.now()-d*864e5);A64.saveAct({id:'x'+d,sport:sp,name:'T'+d,start:t.toISOString().slice(0,19),src:'manual',gear:'',rpe:0,notes:'',dist:sp==='workout'?0:1500,moving:2700,elapsed:2700,gain:0,splits:[],best:{}})}
+          mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}]}});render()}""", sp)
+        semana = p.evaluate("document.getElementById('w73').textContent")
+        calor = p.evaluate("document.querySelector('[data-c84=heat]').hidden")
+        p.evaluate("()=>{document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}")
+        t = p.inner_text('#a64body')
+        barras = p.evaluate("Math.max(...[...document.querySelectorAll('.a64-wbar i')].map(e=>parseInt(e.style.height)))")
+        check(barras == 100 and calor and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), f'{sp}: o gráfico das semanas tem barras, e mapa de calor só aparece com trajeto')
+        if sp == 'workout':
+            check('km' not in semana and '45:00' in semana and 'Semana passada' in semana, f'musculação: a semana é contada em tempo {semana!r}')
+            check('em minutos' in t and 'corrida' not in t and p.locator('#a64body [data-a64=segs]').count() == 0, 'musculação: progresso em minutos, sem meta de corrida nem segmentos')
+        elif sp == 'swim':
+            check('1,50 km' in semana and 'em km' in t and 'corrida' not in t, 'natação: conta em km, sem meta de corrida')
+            check('1,5' in p.evaluate("document.querySelector('#ev109 svg').textContent"), 'natação: 1,5 km não vira 2 no gráfico')
+        else:
+            check('Meta semanal de corrida' in t and p.locator('#a64body [data-a64=segs]').count() == 1, 'corrida: meta e segmentos continuam')
+        if sp == 'workout':
+            regular = "n=>{mutate(s=>{const m=s.act64.acts[0];s.act64.acts=[];for(let d=n;d>=0;d-=3){const t=new Date(Date.now()-d*864e5);s.act64.acts.push({...m,id:'r'+d,rpe:5,start:t.toISOString().slice(0,19)})}});A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}"
+            p.evaluate(regular, 30)
+            check(p.locator('.a64-fit').count() == 0 and 'ansaço acima' not in p.inner_text('#a64body'), 'condicionamento: um mês de treino regular não vira aviso de cansaço')
+            p.evaluate(regular, 60)
+            check('Treinando bem' in p.inner_text('#a64body'), 'condicionamento: dois meses regulares, treinando bem')
+        p.evaluate("()=>{A64.resetNav();document.querySelector('[data-a73=prev]').click()}")
+        t = p.inner_text('#a64body')
+        check(('km' in t) == (sp != 'workout') and ('Previsões' in t) == (sp == 'run'), f'{sp}: últimas 8 semanas na medida certa')
+        c.close()
+
+
 def deitado(b):
     """Celular deitado: gravando, distância, tempo, ritmo e botões cabem juntos na tela; em pé com o teclado aberto nada muda."""
     c = b.new_context(viewport={'width': 760, 'height': 360}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
@@ -3331,7 +3364,7 @@ def deitado(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, deitado]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, deitado]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
