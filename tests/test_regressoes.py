@@ -2948,7 +2948,7 @@ def tela_atividade(b):
     check('Distância' in p.evaluate(cel) and 'Esforço' not in p.evaluate(cel) and p.locator('#wx87').count() == 0, 'atividade: a antiga não convida para o clima nem mostra esforço vazio')
     check(p.evaluate("""(()=>{const s=document.querySelectorAll('#a64body [data-a64=share]'),y=s[0].getBoundingClientRect();return s.length===1&&y.height>=44&&!!(s[0].compareDocumentPosition(document.querySelector('.a64-splits'))&4)&&document.querySelector('#a64dlg').scrollWidth<=320})()"""), 'atividade: Compartilhar logo depois dos números, uma vez só')
     p.evaluate("()=>{A64.resetNav();A64.detail('yoga')}")
-    check(p.evaluate(cel) == ['Tempo em movimento', 'Tempo total'], f'atividade: sem distância, só os tempos {p.evaluate(cel)}')
+    check(p.evaluate(cel) == ['Tempo'], f'atividade: sem distância nem pausa, um tempo só {p.evaluate(cel)}')
     p.evaluate("()=>{A64.resetNav();A64.detail('nova')}")
     p.locator('[data-fe93]').first.click()
     check(p.evaluate(cel).count('Esforço') == 1, 'atividade: responder "Como foi?" mostra o esforço')
@@ -3903,7 +3903,37 @@ def hora_errada(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada]
+def outros_esportes(b):
+    """Natação em metros, e quem não corre não vê botões que não servem para o esporte."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    poe = "([sp,dist])=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}]};s.act64=A64.base64(s);s.act64.acts=[9,2].map(d=>({id:'e'+d,sport:sp,name:'Sessão',start:shift(today(),-d)+'T08:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:2700,elapsed:2700,gain:0,splits:[],best:{}}))});render();A64.resetNav();A64.detail('e2')}"
+    corpo = lambda: p.inner_text('#a64body')
+    p.evaluate(poe, ['swim', 1210])
+    t = corpo()
+    check('1.210 m' in t and '1,21 km' not in t and 'Ritmo médio' in t and '3:43 /100 m' in t.replace('\u00a0', ' '), f'natação: distância em metros {t!r}')
+    check(p.locator('#a64body [data-a64=gpx]').count() == 0, 'atividade sem trajeto: não oferece exportar o trajeto')
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64all').click()}")
+    check('1.210 m' in corpo().replace('\u00a0', ' ') and p.locator('#a64body [data-a64=gearv]').count() == 0, 'natação: lista em metros, sem equipamentos')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('voce')}")
+    p.click('#sg101 [data-s101="voce.evol"]')
+    check(not p.is_visible('#act64 [data-c84=heat]') and p.is_visible('#act64 [data-c84=year]'), 'evolução: sem trajeto, o mapa de calor some de verdade')
+    p.click('#act64 [data-c84=year]')
+    check('2.420 m' in corpo(), 'retrospectiva: natação em metros')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('treinos')}")
+    p.click('#sg101 [data-s101="treinos.treinar"]')
+    check(not p.is_visible('#calc125'), 'natação: sem calculadora de ritmo de corrida')
+    p.evaluate(poe, ['run', 5000])
+    check('5,00 km' in corpo(), 'corrida: continua em km')
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64all').click()}")
+    check(p.locator('#a64body [data-a64=gearv]').count() == 1, 'corrida: equipamentos continuam')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    p.click('#sg101 [data-s101="treinos.treinar"]')
+    check(p.is_visible('#calc125'), 'corrida: a calculadora continua')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
