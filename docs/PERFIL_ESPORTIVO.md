@@ -58,7 +58,7 @@ O nível é declarado pela própria pessoa. O app não verifica contratos nem re
 
 ## Telas, cores e abertura (beta.50)
 - **Barra de baixo** desde a primeira abertura. Início, Treinos e Você se dividem em partes com ícone (`SG101`); um atalho que leva a um bloco abre a aba e a parte certas.
-- **Só o que é da modalidade:** `MOD84.show(sp)` decide provas, força, desafios, medalhas, calculadora, mapa de calor e ferramentas. Com mais de uma modalidade, há um seletor no topo. Cada esporte tem um cartão em Treinos › Treinar.
+- **Só o que é da modalidade:** `MOD84.show(sp)` decide provas, força, desafios, medalhas, calculadora, mapa de calor e ferramentas. Com mais de uma modalidade, há um seletor no topo. O que a pessoa já fez (Registros, Atividades, semana, mês a mês) usa `MOD84.feito(sp)`: aparece de qualquer esporte, menos o arquivado, e respeita o seletor. Cada esporte tem um cartão em Treinos › Treinar.
 - **Aparência:** 12 fundos, 11 cores, 5 cenários. `R89.pal()` calcula todas as cores e corrige o contraste até 4,5:1. Não usar azul fixo no CSS: usar `--accent`, `--mr-link`, `--mr-tint`, `--mr-ink` e `--mr-sinal`.
 - **Abertura:** largada, volta com rastro de raio e vitória, até 5 segundos; um toque pula. Não aparece com movimento reduzido nem durante uma gravação.
 

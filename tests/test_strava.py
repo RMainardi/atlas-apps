@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     p.on('request', lambda q: saiu.append(q.url))
     antes, depois = importa(p, f)
     check('12 atividades encontradas' in antes and 'março de 2025' in antes, f'importar: mostra quantas achou antes de trazer ({antes[:90]})')
-    check('10 atividades adicionadas' in depois and '1 já estava no app ou era repetida' in depois and '1 não tinha data ou duração' in depois and '1 veio sem o trajeto' in depois and '2 são de modalidades' in depois, f'importar: resumo diz o que entrou e o que não {depois[:330]}')
+    check('10 atividades adicionadas' in depois and '1 já estava no app ou era repetida' in depois and '1 não tinha data ou duração' in depois and '1 veio sem o trajeto' in depois and 'modalidade' not in depois.split('Traz suas')[0] and p.evaluate("state.act64.acts.every(a=>MOD84.feito(a.sport))&&state.act64.acts.some(a=>!MOD84.show(a.sport))"), f'importar: resumo diz o que entrou e o que não {depois[:330]}')
     # o calendário de provas pode ser baixado nesta hora; fora ele, nenhum pedido de rede
     fora = [u for u in saiu if u.startswith('http') and not u.startswith(URL[:20]) and not (u.startswith('https://raw.githubusercontent.com/') and u.split('?')[0].endswith('.json'))]
     check(fora == [], f'importar: nada sai do aparelho {fora}')
