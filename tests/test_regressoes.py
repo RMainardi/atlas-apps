@@ -4776,7 +4776,97 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+def colagem(b):
+    """Foto com dados: modelos de 2, 3 e 4 fotos, fotos por cima, frase, mais dados e estilos; nada sai cortado nem com quadro vazio."""
+    c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, accept_downloads=True)
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64&&window.FOTO92')
+    p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-864e5,L=[];for(let i=0;i<=700;i++)L.push([-29.68+i*6*M,-53.8+Math.sin(i/40)*300*M,t+i*2000,50+30*Math.sin(i/90)]);
+     const a=A64.buildAct(L,{sport:'run',name:'Volta no parque',src:'gps'});a.hr={avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190};a.cad=172;a.rpe=7;a.elapsed=a.moving+300;A64.saveAct(a);
+     mutate(s=>s.act64.acts.unshift({id:'ant',sport:'run',name:'Antes',start:a.start.slice(0,10)+'T05:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}));window.__a=a.id}""")
+    cores = {'vermelha': '#ff0000', 'verde': '#00ff00', 'azul': '#0000ff', 'cinza': '#808080', 'roxa': '#800080'}
+    fs = {}
+    for n, cor in cores.items():
+        d = p.evaluate("c=>{const x=document.createElement('canvas');x.width=800;x.height=600;const g=x.getContext('2d');g.fillStyle=c;g.fillRect(0,0,800,600);return x.toDataURL('image/png').split(',')[1]}", cor)
+        fs[n] = {'name': n + '.png', 'mimeType': 'image/png', 'buffer': base64.b64decode(d)}
+    abre = "FOTO92.open(state.act64.acts.find(a=>a.id===__a))"
+    def escolhe(alvo, *nomes):
+        with p.expect_file_chooser() as fc:
+            alvo()
+        varias = fc.value.is_multiple()
+        fc.value.set_files([fs[n] for n in nomes])
+        return varias
+    botao = lambda k, v=None: (lambda: p.click(f'#fo92 #fb92 [data-f92={k}]' + (f'[data-v="{v}"]' if v else '')))
+    cheias = 'FOTO92.state().f.filter(Boolean).length'
+    # cor no centro de cada quadro da imagem que sai do app, sem os números por cima
+    cor = """([x,y])=>{const E=FOTO92.state(),o=E.o;E.o=[];const k=document.createElement('canvas');FOTO92.paint(k,true);E.o=o;return [...k.getContext('2d').getImageData(x*k.width,y*k.height,1,1).data].slice(0,3)}"""
+    p.evaluate(abre)
+    y = p.inner_text('#fb92')
+    check(all(t in y for t in ('Tempo total', 'Melhor km', 'Altitude máxima', 'FC máxima', 'Passos por minuto', 'Esforço', 'Na semana', 'Horário', 'Gráfico de altitude')), f'colagem: mais dados para a foto {y!r}')
+    check(p.evaluate("FOTO92.state().pe[0].v.semana") == p.evaluate("A64.distTxt(5000+state.act64.acts.find(a=>a.id===__a).dist,'run')"), 'colagem: a semana soma a mesma modalidade até esta corrida')
+    check(p.evaluate("FOTO92.prefs().f.join()") == 'dist,ritmo,tempo,placar,pontos,series,carga', 'colagem: os dados novos começam desligados')
+    p.click('#fo92 [data-f92=tab][data-v=foto]')
+    # três fotos de uma vez viram um modelo de três
+    check(escolhe(botao('pick'), 'vermelha', 'verde', 'azul'), 'colagem: a galeria aceita várias fotos')
+    until(p, cheias + '===3')
+    check(p.get_attribute('#fo92 [data-f92=qt][data-v="3"]', 'aria-pressed') == 'true' and p.evaluate(cor, [.5, .3]) == [255, 0, 0] and p.evaluate(cor, [.25, .8]) == [0, 255, 0] and p.evaluate(cor, [.75, .8]) == [0, 0, 255], 'colagem: 3 fotos entram no modelo de 3, na ordem')
+    for n, k in ((2, 3), (3, 4), (4, 4)):
+        p.click(f'#fo92 [data-f92=qt][data-v="{n}"]')
+        check(p.locator('#fo92 [data-f92=lay]').count() == k, f'colagem: {k} modelos para {n} fotos')
+    # quatro quadros com três fotos: avisa, em vez de compartilhar um buraco
+    p.click('#fo92 [data-f92=send]')
+    check('Falta 1 foto' in p.inner_text('#fm92'), 'colagem: não compartilha com quadro vazio')
+    r = p.evaluate("(()=>{const r=document.getElementById('fc92').getBoundingClientRect();return [r.x+r.width*.9,r.y+r.height*.94]})()")
+    p.evaluate("FOTO92.state().o.length=0")
+    escolhe(lambda: p.touchscreen.tap(*r), 'cinza')
+    until(p, cheias + '===4')
+    check(p.evaluate(cor, [.75, .75]) == [128, 128, 128], 'colagem: tocar no quadro vazio escolhe a foto dele')
+    check(not escolhe(botao('pick'), 'roxa'), 'colagem: trocar uma foto pede só uma')
+    until(p, f"({cor})([.75,.75]).join()==='128,0,128'")
+    p.click('#fb92 [data-f92=muda]')
+    check(p.evaluate(cor, [.25, .25]) == [128, 0, 128] and p.evaluate(cor, [.75, .75]) == [255, 0, 0], 'colagem: mudar de lugar troca as duas fotos')
+    p.click('#fb92 [data-f92=gap][data-v=larga]')
+    check(p.evaluate(cor, [.5, .5]) == [255, 255, 255], 'colagem: a borda aparece entre as fotos')
+    p.click('#fb92 [data-f92=gap][data-v=sem]')
+    check(p.evaluate(cor, [.499, .25]) == [128, 0, 128], 'colagem: sem borda, as fotos encostam')
+    # foto solta por cima
+    escolhe(botao('solta'), 'verde')
+    until(p, "FOTO92.state().o.some(o=>o.t==='pic')")
+    check('Inclinar' in p.inner_text('#fb92'), 'colagem: a foto por cima tem as próprias opções')
+    p.click('#fb92 [data-f92=tira]')
+    check(p.evaluate("!FOTO92.state().o.some(o=>o.t==='pic')"), 'colagem: tirar a foto por cima')
+    with p.expect_download() as dl:
+        p.click('#fo92 [data-f92=save]')
+    check(Path(dl.value.path()).read_bytes()[:2] == b'\xff\xd8', 'colagem: salva em JPEG')
+    p.click('#fo92 [data-f92=x]')
+    # o bloco de números não sai cortado, nem no Destaque com todos os dados, nem ao arrastar para a borda
+    p.evaluate(abre)
+    p.click('#fb92 [data-f92=nome]')
+    check(p.evaluate("FOTO92.state().o.find(o=>o.t==='txt').q") == 'Volta no parque', 'colagem: o nome da atividade vira frase')
+    p.fill('#fz92', '')
+    check(p.evaluate("!FOTO92.state().o.some(o=>o.t==='txt')"), 'colagem: apagar a frase tira da foto')
+    p.click('#fo92 [data-f92=tab][data-v=cor]')
+    for m in ('dest', 'grade', 'lin', 'col'):
+        p.click(f'#fb92 [data-f92=mod][data-v={m}]')
+        for t in ('ArrowRight', 'ArrowDown'):
+            p.evaluate("FOTO92.state().sel=FOTO92.state().o[0];document.getElementById('fc92').focus()")
+            for _ in range(60):
+                p.keyboard.press(t)
+        r = p.evaluate("""()=>{const E=FOTO92.state(),n=E.o[0],o=E.o;E.o=[n];E.clear=true;const k=document.createElement('canvas');FOTO92.paint(k,true);E.o=o;E.clear=false;const g=k.getContext('2d'),A=(x,y,w,h)=>g.getImageData(x,y,w,h).data.some((v,i)=>i%4===3&&v>200),W=k.width,H=k.height;return [A(0,0,W,H),A(W-6,0,6,H),A(0,H-6,W,6)]}""")
+        check(r == [True, False, False], f'colagem: em {m}, os números não encostam na borda {r}')
+    p.click('#fb92 [data-f92=bg][data-v=cla]')
+    check(p.evaluate('FOTO92.prefs().tc') == 'preto', 'colagem: no fundo claro, o texto escurece')
+    p.set_viewport_size({'width': 320, 'height': 640})
+    for t in ('dados', 'cor', 'foto', 'dupla'):
+        p.click(f'#fo92 [data-f92=tab][data-v={t}]')
+        r = p.evaluate("()=>{const d=document.getElementById('fo92'),c=document.querySelector('.ct92');return [d.scrollWidth<=320,c.scrollWidth<=c.clientWidth,[...d.querySelectorAll('button')].filter(b=>b.offsetWidth&&b.getBoundingClientRect().height<43.5).map(b=>b.textContent)]}")
+        check(r == [True, True, []], f'colagem: {t} cabe em 320 px, com alvos de 44 px {r}')
+    p.click('#fo92 [data-f92=tab][data-v=foto]')
+    p.click('#fo92 [data-f92=qt][data-v="4"]')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, colagem]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
