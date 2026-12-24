@@ -3554,7 +3554,7 @@ def treino_conta(b):
     check(re.match(r'(2:00|1:5\d)$', p.inner_text('#dt138')), 'descanso: dá para somar 30 segundos')
     p.evaluate('rest35.end=Date.now()-1;tick35()')
     check('Próxima série' in p.inner_text('#des138') and not p.is_visible('[data-d138=fim]'), 'descanso: avisa quando acabou')
-    p.locator('#form34 [data-rest]').first.click()
+    p.locator('#form34 [data-rest]').nth(1).click()
     p.click('[data-d138=fim]')
     check(not p.is_visible('#des138'), 'descanso: Parar esconde a contagem')
     check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()"), 'treino: cabe em 320 px')
@@ -3564,6 +3564,7 @@ def treino_conta(b):
     p.fill('#min138', '45')
     p.locator('#form34 [data-k=kg]').nth(2).fill('30')
     p.click('#save34')
+    p.click('[data-t149=todas]')
     a = p.evaluate('state.act64.acts[0]')
     check(a['name'] == 'Treino A' and a['moving'] == 2700 and p.evaluate("M85.week('workout').x") == 1, 'treino: com duração, conta na semana e nos registros')
     h = p.inner_text('#hist34')
@@ -4297,7 +4298,51 @@ def subida_acumulada(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada]
+def series_feitas(b):
+    """Musculação na academia: marcar a série, salvar só o feito, não perder o treino pela metade e abrir na próxima ficha."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 18, 0))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});
+      for(const n of ['Treino A','Treino B']){const k=createSheet33(n,'');addItem33(k,'Agachamento',2,10);addItem33(k,'Remada',2,12)}
+      logWorkout54('2026-12-07','Treino A',[{name:'Agachamento',sets:[{reps:10,kg10:200},{reps:10,kg10:200}]}]);NAV90.go('treinos')}""")
+    bt = '#form34 [data-rest]'
+    check(p.inner_text('[data-t149=abre]') == 'Começar Treino B', 'fichas: depois do Treino A, o botão leva ao Treino B')
+    p.click('[data-t149=abre]')
+    check(p.evaluate("document.getElementById('sheet34').selectedOptions[0].text") == 'Treino B' and p.locator(bt).count() == 4, 'fichas: abre já na próxima')
+    p.locator('#form34 [data-k=kg]').first.fill('22,5')
+    p.locator(bt).first.click()
+    check(p.locator(bt).first.get_attribute('aria-pressed') == 'true' and p.is_visible('#des138'), 'série feita: marca e começa o descanso')
+    check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()") and not p.evaluate(AUDIT), 'série feita: acessível e cabe em 320 px')
+    p.locator(bt).nth(1).click()
+    until(p, "state.tr149?.l.filter(x=>x[4]).length===2")
+    p.evaluate('atlasShell.flush()')
+    p.wait_for_timeout(200)
+    p.reload()
+    until(p, "window.FICHA149&&document.querySelector('[data-t149=abre]')")
+    p.evaluate("NAV90.go('treinos')")
+    check(p.inner_text('[data-t149=abre]') == 'Continuar Treino B', 'treino pela metade: o botão continua de onde parou')
+    p.click('[data-t149=abre]')
+    check('2 de 4 séries feitas' in p.inner_text('#and149') and p.locator('#form34 [data-k=kg]').first.input_value() == '22,5' and p.locator(bt + '[aria-pressed=true]').count() == 2, 'treino pela metade: séries e carga voltam depois de fechar o app')
+    p.click('#save34')
+    check('2 de 4' in p.inner_text('#falta149') and p.evaluate('state.log34.length') == 1, 'salvar: com séries sem marcar, pergunta o que entra')
+    p.click('[data-t149=so]')
+    check(p.evaluate("JSON.stringify(state.log34.at(-1).items)") == '[{"name":"Agachamento","sets":[{"reps":10,"kg10":225},{"reps":10,"kg10":200}]}]', 'salvar: só o que foi feito entra no treino')
+    until(p, "document.getElementById('sheet34').selectedOptions[0].text==='Treino A'")
+    check(p.evaluate('state.tr149===undefined') and not p.is_visible('#and149') and not p.is_visible('#falta149') and not p.is_visible('#mais149') and p.locator(bt + '[aria-pressed=true]').count() == 0, 'salvar: limpa o treino em andamento e a próxima ficha é a A')
+    for i in range(4):
+        p.locator(bt).nth(i).click()
+    check('Todas as séries' in p.inner_text('#msg34') and not p.is_visible('#des138'), 'série feita: na última, não manda descansar')
+    until(p, 'state.tr149')
+    p.click('[data-t149=larga]')
+    p.click('[data-t149=larga]')
+    check(p.evaluate('state.tr149===undefined') and p.locator(bt + '[aria-pressed=true]').count() == 0, 'descartar: pede um segundo toque e recomeça')
+    check(p.evaluate("""(()=>{const a=structuredClone(state),t={k:'x',d:'2026-12-10',i:1,n:'',l:[['Remada',0,'10','',true]]},i={...structuredClone(state),tr149:t};validate(i);if(mergeBackup(a,i).tr149)return 'veio';
+      if(!mergeBackup({...a,tr149:t},structuredClone(state)).tr149)return 'sumiu';try{validate({...a,tr149:{...t,l:[1]}});return 'passou'}catch(e){return 'ok'}})()""") == 'ok', 'treino em andamento: validado e só deste aparelho')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
