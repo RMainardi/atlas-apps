@@ -4130,12 +4130,17 @@ function pinta(){const w=id&&(state.log34||[]).find(x=>x.id===id);if(!w)id=null;
  const h=`<h3 id="ft163" tabindex="-1">Treino salvo</h3><p class="muted">${esc(w.sheet)}, ${n1(I.length,'exercício','exercícios')}</p><div class="nu163">${nums.map(([v,t])=>`<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>${g.length?`<ul>${g.slice(0,5).map(([e,t])=>`<li><b>${esc(e)}</b><span>${t}</span></li>`).join('')}</ul>`:''}${px&&px!==w.sheet?`<p>Próxima ficha: ${esc(px)}</p>`:''}<div class="bt163"><button type="button" class="primary" data-f163="fim">Concluir</button>${a?'<button type="button" data-f163="ver">Ver e compartilhar</button>':''}<button type="button" data-f163="outro">Anotar outro treino</button></div>`;
  if(C._h!==h||!C.firstChild){C._h=h;C.innerHTML=h}}
 const larga=()=>{if(id){id=null;pinta()}},fecha=()=>document.querySelector('#atlas-sheet .atlas-sheet-x')?.click();
-// a tela muda no lugar do botão: o segundo toque de um toque duplo não pode cair em Excluir
-let t0=-1e4;T.addEventListener('click',e=>{if(performance.now()-t0<500){e.preventDefault();e.stopImmediatePropagation()}},true);
-window.PRONTO163=w=>{id=w;t0=performance.now();pinta();const s=T.closest('.atlas-sheet-card');if(s)s.scrollTop=0;else C.scrollIntoView({block:'nearest'});$('ft163')?.focus({preventScroll:true})};
+window.PRONTO163=w=>{id=w;pinta();const s=T.closest('.atlas-sheet-card');if(s)s.scrollTop=0;else C.scrollIntoView({block:'nearest'});$('ft163')?.focus({preventScroll:true})};
 C.addEventListener('click',e=>{const k=e.target.closest('[data-f163]')?.dataset.f163;if(!k)return;const a='f'+id;larga();if(k==='outro')return $('sheet34').focus();fecha();if(k==='ver')X.detail(a)});
 // fechou a tela por qualquer caminho: da próxima vez, abre no formulário
 new MutationObserver(()=>{if(!T.classList.contains('atlas-insheet'))larga()}).observe(T,{attributes:true,attributeFilter:['class']});
 const r=render;render=function(){r();try{if(id)pinta()}catch(e){console.error('fim163',e)}};
 const st=document.createElement('style');st.textContent=`#panel34.fim163>:not(summary,h3,#fim163,#hist34,#mais149,#hist34 ~ *){display:none!important}#fim163{margin:4px 0 20px}#fim163 h3{margin:0;font-size:1.5rem;outline:0}#fim163 p{margin:4px 0 0}.nu163{display:flex;flex-wrap:wrap;gap:12px 28px;margin:16px 0}.nu163 b{display:block;font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}.nu163 small{font-size:14px;color:var(--mr-soft)}#fim163 ul{list-style:none;margin:0 0 12px;padding:0}#fim163 li{padding:10px 0;border-top:1px solid var(--mr-line)}#fim163 li b,#fim163 li span{display:block;overflow-wrap:anywhere}.bt163{display:grid;gap:8px;margin-top:16px}.bt163 button{width:100%;margin:0}`;document.head.append(st)})();
+// Ciclo 164 — toque duplo: quando o primeiro toque troca a tela, o segundo caía no que apareceu no mesmo lugar (Excluir, a galeria de fotos, uma modalidade do perfil).
+// Também vale para "toque de novo para confirmar": os dois toques precisam ser separados. Tocar rápido no mesmo botão (+ e −) continua valendo.
+(function(){let n=0,u=null;const cara=e=>{const b=e.closest('button,a,label,summary,input,select,textarea,[role=button]');return b?[b.tagName,b.id,Object.keys(b.dataset).join(),Object.values(b.dataset)[0]].join('|'):''};// a ação é o primeiro data-; os outros são valores, que mudam a cada toque nas setas do calendário
+addEventListener('pointerdown',()=>{n++},true);
+addEventListener('click',e=>{if(!e.isTrusted||e.pointerType!=='touch'||!(e.target instanceof Element)||u&&u.n===n)return;// mouse, teclado, clique do próprio app e o clique que o rótulo repassa ao campo
+ const c=cara(e.target),t=e.timeStamp;if(u&&t-u.t<400&&Math.hypot(e.clientX-u.x,e.clientY-u.y)<24&&u.c&&c!==u.c){e.preventDefault();e.stopImmediatePropagation();u={...u,n};return}
+ u={n,c,t,x:e.clientX,y:e.clientY}},true)})();
 </script></body></html>

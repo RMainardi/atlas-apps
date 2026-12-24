@@ -3999,7 +3999,7 @@ def volta_na_ficha(b):
 
 def ficha_salva(b):
     """Musculação: depois de salvar, o resumo entra no lugar do formulário e um segundo toque não grava outra ficha."""
-    c = b.new_context(viewport={'width': 320, 'height': 800})
+    c = b.new_context(viewport={'width': 320, 'height': 800}, has_touch=True)
     p = begin(goto(c, SAUDE))
     erros = []
     p.on('pageerror', lambda e: erros.append(str(e)))
@@ -4010,7 +4010,10 @@ def ficha_salva(b):
     kg = p.locator('#form34 [data-k=kg]')
     kg.nth(0).fill('45')
     p.locator('#form34 [data-k=reps]').nth(4).fill('12')
-    p.dblclick('#save34')
+    p.locator('#save34').scroll_into_view_if_needed()
+    r = p.locator('#save34').bounding_box()
+    for _ in range(2):
+        p.touchscreen.tap(r['x'] + 60, r['y'] + 20)
     p.wait_for_timeout(600)
     check(p.evaluate('state.log34.length') == 4, 'ficha salva: toque duplo em Salvar grava um treino só')
     t = p.inner_text('#fim163')
@@ -4030,6 +4033,40 @@ def ficha_salva(b):
     p.click(f"[data-del34='{p.evaluate('state.log34.at(-1).id')}']")
     check(p.is_visible('#save34') and not p.is_visible('#fim163') and p.evaluate('state.log34.length') == 4, 'ficha salva: excluir volta ao formulário')
     check(not erros, f'ficha salva: sem erros {erros}')
+    c.close()
+
+
+def toque_duplo(b):
+    """Toque duplo: o segundo toque não cai no que apareceu no lugar, e tocar rápido no mesmo botão continua valendo."""
+    c = b.new_context(viewport={'width': 360, 'height': 760}, has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{window.LOG=[];document.addEventListener('click',e=>LOG.push(e.target.id||e.target.tagName),true);const d=document.createElement('div');d.id='td';d.style='position:fixed;inset:0;z-index:2147483647;background:#fff';document.body.append(d);
+      window.caso=h=>{LOG.length=0;d.innerHTML=h;d.onclick=e=>window.acao?.(e)}}""")
+    est = 'style="position:absolute;left:40px;top:200px;width:200px;height:60px"'
+
+    def toca(pausa):
+        p.touchscreen.tap(140, 230)
+        p.wait_for_timeout(pausa)
+        p.touchscreen.tap(140, 230)
+        p.wait_for_timeout(50)
+        return p.evaluate('LOG.join()')
+    troca = f"()=>{{caso('<button id=a data-x=salva {est}>Salvar</button>');acao=()=>caso2();window.caso2=()=>{{acao=null;td.innerHTML='<button id=b data-x=exclui {est}>Excluir</button>'}}}}"
+    p.evaluate(troca)
+    check(toca(60) == 'a', 'toque duplo: o segundo não cai no botão que apareceu')
+    p.wait_for_timeout(500)
+    p.evaluate(troca)
+    check(toca(600) == 'a,b', 'toque duplo: dois toques separados valem os dois')
+    p.wait_for_timeout(500)
+    p.evaluate(f"()=>{{let n=1;const h=()=>'<button data-m=mes data-v='+n+' {est}>Próximo</button>';caso(h());acao=()=>{{n++;td.innerHTML=h()}}}}")
+    check(toca(60) == 'BUTTON,BUTTON', 'toque duplo: seta que muda de valor aceita toques rápidos')
+    p.wait_for_timeout(500)
+    p.evaluate(f"()=>{{caso('<button id=a data-x=del {est}>Excluir</button>');acao=e=>{{e.target.dataset.sure='1'}}}}")
+    check(toca(60) == 'a', 'toque duplo: não confirma sozinho uma exclusão')
+    p.wait_for_timeout(500)
+    p.evaluate(f"()=>{{caso('<label id=r {est}><span>Marcar esta opção de teste</span><input type=checkbox id=k style=position:absolute;right:0;bottom:0;width:20px;height:20px></label>');acao=null}}")
+    p.touchscreen.tap(140, 230)
+    p.wait_for_timeout(50)
+    check(p.evaluate("[LOG.length,LOG.at(-1),document.getElementById('k').checked].join()") == '2,k,true', 'toque duplo: tocar no rótulo marca o campo')
     c.close()
 
 
@@ -4979,7 +5016,7 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, toque_duplo, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
