@@ -4342,7 +4342,41 @@ def series_feitas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas]
+def escolher_exercicio(b):
+    """Ficha: escolher o exercício por grupo ou pela busca, com o erro no campo certo. E o peso primeiro para quem quer emagrecer."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});createSheet33('Treino A','');atlasShell.tool(document.getElementById('panel33'))}")
+    op = "[...document.querySelectorAll('#op150 button')].map(e=>e.textContent)"
+    check(p.evaluate(op) == [] and p.locator('[data-g150]').count() == 6, 'exercícios: começa só com os grupos')
+    p.click('[data-g150=Peito]')
+    p.get_by_role('button', name='Supino inclinado').click()
+    check(p.input_value('#exName33') == 'Supino inclinado' and p.evaluate('document.activeElement.id') == 'exSets33' and p.evaluate(op) == [], 'exercícios: um toque escolhe e leva às séries')
+    p.click('#exAdd33')
+    check(p.evaluate('document.activeElement.id') == 'exSets33' and p.evaluate("(()=>{const a=document.getElementById('msg33').getBoundingClientRect(),b=document.getElementById('exAdd33').getBoundingClientRect();return a.height>0&&a.top-b.bottom<30})()"), 'exercícios: o que falta aparece junto do botão, com o foco no campo')
+    p.fill('#exSets33', '3')
+    p.press('#exSets33', 'Enter')
+    p.keyboard.type('10')
+    p.keyboard.press('Enter')
+    check(p.evaluate("state.sheets33[0].items.map(x=>x.name+x.sets+x.reps).join()") == 'Supino inclinado310' and p.input_value('#exName33') == '', 'exercícios: Enter segue os campos e adiciona')
+    p.fill('#exName33', 'triceps')
+    check(len(p.evaluate(op)) == 4 and 'Tríceps na corda' in p.evaluate(op), f'exercícios: a busca ignora acento {p.evaluate(op)}')
+    check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()") and not p.evaluate(AUDIT), 'exercícios: acessível e cabe em 320 px')
+    p.fill('#exName33', 'supino')
+    check('Supino inclinado' not in p.evaluate(op) and len(p.evaluate(op)) == 4, 'exercícios: o que já está na ficha não se repete')
+    p.fill('#exName33', 'Meu exercício')
+    p.click('#exAdd33')
+    check(p.evaluate("state.sheets33[0].items.at(-1).name") == 'Meu exercício', 'exercícios: nome próprio continua valendo, com as séries do anterior')
+    p.evaluate("()=>{createSheet33('Treino B','');const s=document.getElementById('sheetSel33');s.value=state.sheets33[1].id;s.dispatchEvent(new Event('change'))}")
+    p.fill('#exName33', 'meu')
+    check(p.evaluate(op) == ['Meu exercício'], 'exercícios: os nomes da pessoa entram na busca')
+    p.evaluate("()=>{document.querySelector('.atlas-sheet-x').click();mutate(s=>{s.prof84.mods=[{sp:'walk',obj:'peso',lvl:'ini'}];s.act64=A64.base64(s);s.act64.acts=[1,8,15].map(i=>({id:'w'+i,sport:'walk',name:'T',start:shift(today(),-i)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:4000,moving:2700,elapsed:2700,gain:0,splits:[],best:{}})).reverse();s.body71={prof:{h:170,sex:null,by:null},goal:75000,scale:null,list:[{id:'p1',at:shift(today(),-1)+'T07:30',g:80000,src:'manual'}]}});NAV90.go('voce')}")
+    p.click('#sg101 [data-s101="voce.evol"]')
+    check(p.evaluate("document.getElementById('body71').getBoundingClientRect().top<document.getElementById('ev109').getBoundingClientRect().top") and p.is_visible('#body71'), 'evolução: quem quer emagrecer vê o peso primeiro')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
