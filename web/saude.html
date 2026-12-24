@@ -1362,7 +1362,7 @@ function tmrSave(){const s=S[T.sport],f=fim||{sec:el(),t:Date.now()},m=Number($(
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c84]');if(!b)return;const k=b.dataset.c84;
  if(k==='tmr')tmrPick();else if(k==='go')tmrStart(b.dataset.sport);else if(k==='pause'&&T){if(T.paused){T.acc+=Date.now()-T.pausedAt;T.paused=false}else{T.paused=true;T.pausedAt=Date.now()}keep();bar();if(b.closest('.tm131'))tmrView(true)}
  else if(k==='end'&&T)tmrEnd();else if(k==='save'&&T)tmrSave();else if(k==='discard'&&T){if(confirmDiscard()){T=null;keep();nota();document.querySelector('dialog[open]')?.close()}}
- else if(k==='heat')heat();else if(k==='year')year();else if(k==='yshare')yShare(+b.dataset.y);else if(k==='hsave')hSave()});
+ else if(k==='heat')heat();else if(k==='year')year(b.dataset.y);else if(k==='yshare')yShare(+b.dataset.y);else if(k==='hsave')hSave()});
 function confirmDiscard(){const b=document.querySelector('[data-c84=discard]');if(b.dataset.ok)return true;b.dataset.ok='1';b.textContent='Toque de novo para descartar';return false}
 X.hooks.pick.push(()=>{const p=$('a64pick');if(!p||p.querySelector('.tmr84l'))return;const d=document.createElement('p');d.className='tmr84l muted a64-small';d.innerHTML='Natação, musculação, yoga, futebol, vôlei e outras sem GPS: <button type="button" class="lnk81" data-c84="tmr">⏱ usar o cronômetro</button>';p.append(d)});
 // ---------- mapa de calor ----------
@@ -1393,11 +1393,14 @@ function yStats(y){const L=acts().filter(a=>a.start.startsWith(y+'-'));if(!L.len
  return {n:L.length,sec,dist,gain,days:days.size,top,mes:mi,streak:best,long,runs:runs.length,prs,provas}}
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const hrs=s=>s<36000?X.durStr(s):Math.round(s/3600).toLocaleString('pt-BR')+' h';
-function year(){const y=new Date().getFullYear(),st=yStats(y)||yStats(y-1),yy=yStats(y)?y:y-1;if(!st){X.show('Seu ano no esporte','<p>Registre atividades para ver a sua retrospectiva.</p>');return}
+// em janeiro, a retrospectiva continua sendo a do ano que acabou, mesmo com a primeira atividade do ano novo
+const anos=()=>[...new Set(acts().map(a=>+a.start.slice(0,4)))].sort((a,b)=>b-a);
+function anoDe(){const [y,m]=today().split('-').map(Number),L=anos();return m===1&&L.includes(y-1)?y-1:L.includes(y)?y:L.find(x=>x<y)}
+function year(q){const yy=+q||anoDe(),st=yy&&yStats(yy);if(!st){X.show('Seu ano no esporte','<p>Registre atividades para ver a sua retrospectiva.</p>');return}
  X.show(`Seu ${yy} no esporte`,`<div class="yr84"><div class="yr84b"><b>${st.n}</b><small>atividades</small></div><div class="yr84b"><b>${hrs(st.sec)}</b><small>em movimento</small></div><div class="yr84b"><b>${X.km(st.dist)}</b><small>km no total</small></div><div class="yr84b"><b>${st.days}</b><small>dias ativos</small></div></div>
  <ul class="yr84l">${st.top.slice(0,5).map(([k,b])=>`<li><span>${S[k].e} ${esc(S[k].n)}</span><b>${b.dist?X.km(b.dist)+' km · ':''}${hrs(b.sec)}</b><small>${b.n}×</small></li>`).join('')}</ul>
  <p>🔥 Maior sequência: <b>${st.streak} semana${st.streak>1?'s':''} seguidas</b> com atividade</p><p>📅 Mês mais ativo: <b>${MESES[st.mes]}</b></p>${st.long?`<p>📏 Mais longa: <b>${esc(st.long.name)}</b>, ${X.km(st.long.dist)} km</p>`:''}${st.gain?`<p>⛰️ Subida acumulada: <b>${st.gain.toLocaleString('pt-BR')} m</b></p>`:''}${st.prs?`<p>🏆 Recordes pessoais batidos no ano: <b>${st.prs}</b></p>`:''}${st.provas?`<p>🏅 Provas: <b>${st.provas}</b></p>`:''}
- <button type="button" class="primary" data-c84="yshare" data-y="${yy}">Salvar imagem para compartilhar</button>`)}
+ <button type="button" class="primary" data-c84="yshare" data-y="${yy}">Salvar imagem para compartilhar</button>${anos().length>1?`<div class="a64-row an141" role="group" aria-label="Outros anos">${anos().filter(x=>x!==yy).slice(0,6).map(x=>`<button type="button" data-c84="year" data-y="${x}">Ver ${x}</button>`).join('')}</div>`:''}`)}
 function yCard(y){const st=yStats(y),c=document.createElement('canvas'),W=1080,H=1350;c.width=W;c.height=H;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0c172c');g.addColorStop(.55,'#2456d6');g.addColorStop(1,'#2f7fe0');x.fillStyle=g;x.fillRect(0,0,W,H);
  x.fillStyle='rgba(255,255,255,.85)';x.font='500 38px system-ui,sans-serif';x.fillText('Meu ano no esporte',80,140);x.fillStyle='#fff';x.font='700 160px "Saira MR",system-ui,sans-serif';x.fillText(String(y),74,290);
  const big=[[String(st.n),'atividades'],[hrs(st.sec),'em movimento'],[X.km(st.dist),'km'],[String(st.days),'dias ativos']];big.forEach(([v,l],i)=>{const cx=80+(i%2)*470,cy=470+Math.floor(i/2)*230;x.fillStyle='#fff';x.font='700 104px "Saira MR",system-ui,sans-serif';x.fillText(v,cx,cy);x.fillStyle='rgba(255,255,255,.8)';x.font='500 34px system-ui,sans-serif';x.fillText(l,cx,cy+52)});
@@ -1409,7 +1412,7 @@ function deco(){const p=$('act64');if(!p)return;bar();if(p.querySelector('.x84')
 {const r=render;render=function(){r();try{deco();const x=document.querySelector('#act64 [data-c84=heat]')?.parentElement;/* #ev109 também usa a classe x84 */if(x)x.hidden=!acts().length}catch(e){console.error('c84',e)}}}
 const st=document.createElement('style');st.textContent='.tmr84{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--mr-link) 10%,transparent)}.tmr84e{font-size:28px}.tmr84n{display:grid}.tmr84n small{color:var(--muted,#5a6570)}.tmr84n b{font-size:24px;font-variant-numeric:tabular-nums}.tmr84 button{min-height:40px;padding:0 12px}.hm84c{width:100%;height:auto;border-radius:16px;margin:8px 0;background:#111418}.hm84f select{flex:1 1 140px;min-width:0}.yr84{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}.yr84b{display:grid;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--mr-link) 10%,transparent)}.yr84b b{font-size:26px}.yr84b small{color:var(--muted,#5a6570)}.yr84l{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}.yr84l li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline}.yr84l small{color:var(--muted,#5a6570)}';document.head.append(st);
 setTimeout(()=>{try{deco()}catch{}},0);
-window.C84={tmrPick,tmrStart,tmrSave,el,T:()=>T,yStats,yCard,routes,heat,year,HP};
+window.C84={tmrPick,tmrStart,tmrSave,el,T:()=>T,yStats,yCard,routes,heat,year,anoDe,hrs,HP};
 })();
 // Ciclo 84 — Perfil esportivo: ao entrar, a pessoa escolhe a(s) modalidade(s), o objetivo e o nível.
 // O app mostra só o que é daquela modalidade (sem misturar), a menos que ela escolha mais de uma.
@@ -1761,7 +1764,7 @@ function semana(c){const w0=c.week[0],L=c.L.filter(a=>a.d>=w0&&(a.sp==='other'||
  const m=MOD84.chosen();return {p:l.p,pt:Math.floor(l.p*100)+'%',l:l.l+(m&&m.length>1?`, ${S[l.sp].n.toLowerCase()}`:'')+(l.p>=1?' batida':''),b:`${l.v} <em>de ${l.g}</em>`,s:/semana/.test(l.l)?tot:`Nesta semana: ${n?tot:'nenhuma atividade'}`}}
 function caixa(id,cls,rot){let b=$(id);if(!b){b=document.createElement('section');b.id=id;b.className='card '+cls;b.setAttribute('aria-label',rot)}return b}
 const poe=(b,a,h)=>{if(a.nextElementSibling!==b)a.after(b);if(b.dataset.h!==h){const k=b.contains(document.activeElement)?document.activeElement.dataset.r89:'';b.dataset.h=h;b.innerHTML=h;if(k)(b.querySelector(`[data-r89="${k}"]`)||b.querySelector('button'))?.focus({preventScroll:true})}};
-function paint(){const h=$('summary');if(!h)return;if(!P0()){for(const i of ['mis122','rit89','mais122'])$(i)?.remove();return}
+function paint(){const h=$('summary');if(!h)return;if(!P0()){for(const i of ['mis122','rit89','ano141','mais122'])$(i)?.remove();return}
  const c=calc(),l=level(c.total),m=mission(c),md=medals(c),ok=md.filter(x=>x.ok).length,t=now(),nr=near(),w=semana(c),T=TOPO.map($).filter(Boolean),nx=window.WO69?.planState(state)?.next,
  // com treino do plano para hoje ou prova na semana, a missão não aparece; na recuperação ou com o próximo treino em outro dia, vira uma linha no cartão da semana
  hojeTem=!!$('dia94')||!!$('hoje90')&&nx?.date<=t,novo=!!window.INI115?.novo(),so=!T.length&&!novo,linha=!so&&!novo&&!hojeTem,
@@ -1774,7 +1777,8 @@ function paint(){const h=$('summary');if(!h)return;if(!P0()){for(const i of ['mi
  ${linha?`<div class="r89q${m.ok?' ok':''}"><span class="r89i">${svg(m.ok?'check':'target')}</span><div><small>Missão de hoje</small><b>${esc(m.t)}</b>${an?`<small>${an}</small>`:''}</div>${bt}</div>`:''}`);
  const item=(k,i,t,s)=>`<button type="button" class="r89n" data-r89="${k}">${svg(i)}<span><b>${t}</b><small>${s}</small></span><i aria-hidden="true"></i></button>`,naSemana=nr?.r&&$('dia94')?.querySelector('h2')?.textContent===nr.r.nome;
  const pr=!nr||nr.none||naSemana?'':nr.ask?(so||linha)&&!m.ok&&m.b?.[0]==='cal'?'':item('orig','flag','Que provas têm perto de você?','Escolha sua cidade e veja as próximas'):item('cal','flag',esc(nr.r.nome),`${nr.dd===0?'É hoje':nr.dd===1?'É amanhã':`Faltam ${nr.dd} dias`}${nr.km<3?`, em ${esc(nr.r.cidade)}`:`, a ${nr.km} km`}`);
- poe(caixa('mais122','mais122','Próxima prova e nível'),novo?a:b,pr+item('med','medal',`Nível ${l.n}, ${l.name}`,`${ok} de ${md.length} medalhas`));celebrate(c,md)}
+ let c0=novo?a:b;const an141=!novo&&window.ANO141?.html();if(an141){const q=caixa('ano141','ano141','Seu ano no esporte');poe(q,c0,an141);c0=q}else $('ano141')?.remove();
+ poe(caixa('mais122','mais122','Próxima prova e nível'),c0,pr+item('med','medal',`Nível ${l.n}, ${l.name}`,`${ok} de ${md.length} medalhas`));celebrate(c,md)}
 const P0=()=>MOD84.prof();
 // ---------- comemoração (não bloqueia a tela) ----------
 let timer=0;function party(ic,t,s){if(X.state?.())return;let p=$('pt89');p?.remove();p=document.createElement('div');p.id='pt89';p.className='pt89';p.setAttribute('role','status');p.innerHTML=`<canvas aria-hidden="true"></canvas><div class="pt89c"><span class="pt89m">${svg(ic)}</span><b>${esc(t)}</b><span>${esc(s)}</span></div>`;document.body.append(p);if(p.showPopover){p.popover='manual';try{p.showPopover()}catch{}}
@@ -1824,7 +1828,7 @@ const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth
 const DW=['dom','seg','ter','qua','qui','sex','sáb'],dm=d=>`${DW[new Date(d+'T12:00:00').getDay()]}, ${d.slice(8,10)}/${d.slice(5,7)}`;
 // ---------- abas ----------
 const TABS={inicio:['Início','home'],provas:['Provas','flag'],treinos:['Treinos','run'],voce:['Você','user']};
-const TR=['a69strip','gd91','fc97','pr85h','chal78','loc112'],VC=['w73','mm86h'],TOP=['upd98','atlas-greet','summary','rit89','dia94','rec108','hoje90','ini115','mis122','mais122'];
+const TR=['a69strip','gd91','fc97','pr85h','chal78','loc112'],VC=['w73','mm86h'],TOP=['upd98','atlas-greet','summary','rit89','dia94','rec108','hoje90','ini115','mis122','ano141','mais122'];
 let tab='inicio';const pos={};
 const run=()=>MOD84.show('run'),pv=()=>MOD84.provas();
 function tabOf(e){const m=document.querySelector('main');if(!m||!m.contains(e)||e===m)return null;const a=e.closest('#act64');if(a){if(e===a)return tab==='provas'?'inicio':tab;let k=e;while(k.parentElement!==a)k=k.parentElement;return TR.includes(k.id)?'treinos':VC.includes(k.id)||k.classList.contains('x84')?'voce':k.id==='cal84'?'provas':'inicio'}
@@ -3396,7 +3400,7 @@ window.WG123={resumo,manda};manda()})();
 (function(){const R=window.R89;if(!R)return;const st=document.createElement('style');st.textContent=`
 html body.nav90.has88[data-t=inicio] main>:is(#summary,#atlas-greet):not(#_){display:none!important}
 html body.nav90[data-t=inicio] main{padding-top:14px}
-html body.mr88.nav90[data-t=inicio] main>:is(#ini115,#dia94,#rec108,#hoje90,#mis122,#rit89,#mais122){margin:0 0 12px}
+html body.mr88.nav90[data-t=inicio] main>:is(#ini115,#dia94,#rec108,#hoje90,#mis122,#rit89,#ano141,#mais122){margin:0 0 12px}
 html body.mr88 .mis122{gap:4px}html body.mr88 .mis122 h2{margin:0;font-size:24px;line-height:1.15}.mis122 p{margin:0;color:var(--mr-soft)}.mis122 .a64-row{margin-top:8px}.mis122 h2 .i88{color:var(--mr-link)}
 .s122{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center}.s122>div:last-child{flex:1 1 6.4em;min-width:0}.s122 small{display:block;font-size:14px}html body.mr88 .s122 strong{display:block;font:700 28px/1.15 "Saira MR",system-ui,sans-serif}.s122 em{font-style:normal;font-size:18px;color:var(--mr-soft)}
 .p122{position:relative;flex:none;width:126px;height:84px;border-radius:18px;display:grid;place-items:center;background:var(--mr-hero);color:#fff}.p122 b{position:relative;font:700 20px/1 "Saira MR",system-ui,sans-serif}.p122 .mi122{position:absolute;left:4px;top:4px;width:118px;height:76px}
@@ -3607,4 +3611,45 @@ ${L}>${R}{grid-column:2;grid-row:1/3;margin:0;padding:8px 12px}${D} ${R} svg:not
 /* treino e volta ao início juntos: a guia fica embaixo da distância, e a etapa continua ao lado */
 ${B}>.a64-big b{font-size:min(48px,14vh)}${B}>${R}{grid-column:1;grid-row:3;margin:0;padding:6px 12px;grid-template-columns:40px 1fr}${B}>${R} svg{width:40px;height:40px}${B}>${R} b{font-size:26px}${B}>${R} b+small{display:none}${B}>${R} p{font-size:15px;margin:0}${B}>#a64wo{grid-row:1/4;align-self:start}
 html body.mr88 #a64dlg:not(#_) .a64-live:has(#a64wo .wo69):not(.est116)>.a64-grid4{grid-template-columns:repeat(4,auto);gap:4px}html body.mr88 #a64dlg:not(#_) .a64-live:has(#a64wo .wo69):not(.est116)>.a64-grid4 small{white-space:nowrap}}`;document.head.append(st)}
+// Ciclo 141 — três ideias vindas dos concorrentes: o ano da pessoa à vista no Início em dezembro e janeiro (já era grátis, mas ficava escondido),
+// tela travada contra toque acidental na gravação e atalho para o app de música do celular.
+(function(){const X=window.A64,C=window.C84;if(!X||!C)return;const $=id=>document.getElementById(id),K='atlas.ano141';
+const ic=p=>`<svg class="i88" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${p}</svg>`;
+// ---------- seu ano no Início: só em dezembro e janeiro, com pelo menos 3 atividades no ano ----------
+const oculto=y=>{try{return localStorage.getItem(K)===String(y)}catch{return false}};
+function html(){const [y,m]=today().split('-').map(Number);if(m!==12&&m!==1)return '';const a=m===12?y:y-1;if(oculto(a))return '';const s=C.yStats(a);if(!s||s.n<3)return '';
+ return `<small>${m===12?'Até aqui':'O ano que passou'}</small><h2>Seu ${a} no esporte</h2><p>${s.n.toLocaleString('pt-BR')} atividades, ${s.dist>=1000?`${X.km(s.dist)} km`:`${C.hrs(s.sec)} em movimento`} e ${s.days} dia${s.days>1?'s':''} ativo${s.days>1?'s':''}.</p><div class="a64-row"><button type="button" class="primary" data-n141="ver" data-r89="ano" data-y="${a}">Ver meu ano</button><button type="button" data-n141="fim" data-y="${a}">Ocultar</button></div>`}
+window.ANO141={html};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-n141]');if(!b)return;const k=b.dataset.n141;
+ if(k==='ver'){X.resetNav();C.year(b.dataset.y)}
+ else if(k==='fim'){try{localStorage.setItem(K,b.dataset.y)}catch{}window.R89?.paint();const s=$('rit89')||$('summary');s.tabIndex=-1;s.focus({preventScroll:true})}
+ else if(k==='trava')trava(true);
+ else if(k==='musica')try{window.AtlasNative.openMusic()}catch{X.msg('Abra o app de música pelo celular.')}});
+// ---------- tela travada: os números continuam à vista, e só o botão de destravar responde ----------
+let on=false,ht=0,rt=0;const HOLD=800,D=()=>$('a64dlg'),vivo=()=>!!X.state()&&!!D()?.querySelector('.a64-live'),TX='Segure para destravar';
+function trava(v){if(v&&!vivo())return;const d=D();clearTimeout(ht);clearTimeout(rt);on=v;d?.classList.toggle('trv141',v);$('tv141')?.remove();if(!d)return;
+ if(v){const b=document.createElement('div');b.id='tv141';b.innerHTML=`<button type="button" aria-label="Tela travada. Segure para destravar">${ic('<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/>')}<span>${TX}</span></button>`;d.append(b);d.scrollTop=0;b.firstChild.focus({preventScroll:true})}
+ else if(vivo())$('tb141')?.querySelector('[data-n141=trava]')?.focus({preventScroll:true})}
+const alvo=e=>e.target.closest?.('#tv141 button'),solta=()=>{clearTimeout(ht);$('tv141')?.classList.remove('seg141')};
+document.addEventListener('pointerdown',e=>{const b=on&&alvo(e);if(!b||e.button)return;solta();b.parentElement.classList.add('seg141');ht=setTimeout(()=>{try{navigator.vibrate?.(40)}catch{}trava(false)},HOLD)},true);
+for(const t of ['pointerup','pointercancel'])document.addEventListener(t,solta,true);
+document.addEventListener('contextmenu',e=>{if(on&&e.target.closest?.('#a64dlg'))e.preventDefault()},true);
+// teclado e leitor de tela destravam com o acionamento normal (detail 0); o toque curto só lembra de segurar
+document.addEventListener('click',e=>{if(!on||!e.target.closest?.('#a64dlg'))return;e.preventDefault();e.stopImmediatePropagation();const b=alvo(e);if(!b)return;if(e.detail===0)return trava(false);const s=b.querySelector('span');s.textContent='Continue segurando';clearTimeout(rt);rt=setTimeout(()=>{if(s.isConnected)s.textContent=TX},2500)},true);
+document.addEventListener('cancel',e=>{if(on&&e.target.id==='a64dlg')e.preventDefault()},true);
+document.addEventListener('close',e=>{if(on&&e.target.id==='a64dlg')trava(false)},true);
+function topo(){const d=D(),h=d?.querySelector('.a64-top');if(!h)return;if(on&&!vivo())trava(false);if($('tb141'))return;const s=document.createElement('span');s.id='tb141';
+ s.innerHTML=`${window.AtlasNative?.openMusic?`<button type="button" data-n141="musica" aria-label="Abrir o app de música" title="Música">${ic('<path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M9 17v-13h10v13"/><path d="M9 8h10"/>')}</button>`:''}<button type="button" data-n141="trava" aria-label="Travar a tela contra toques" title="Travar a tela">${ic('<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/>')}<span>Travar</span></button>`;h.querySelector('.a64-x').before(s)}
+X.hooks.live.push(topo);X.hooks.finish.push(()=>{if(on)trava(false)});
+const st=document.createElement('style'),M='html body.mr88',G='#a64dlg:has(.a64-live)',V='#a64dlg.trv141:has(.a64-live)';st.textContent=`body.nav90[data-t=inicio] main>#ano141{display:block!important}
+${M} main>#ano141{background:var(--mr-hero,#101c38);color:#fff;border:0}${M} main>#ano141 :is(h2,p,small){color:#fff}${M} main>#ano141 h2{margin:2px 0 4px;font-size:24px;line-height:1.15}#ano141 p{margin:0 0 12px}#ano141 .a64-row{display:flex;flex-wrap:wrap;gap:8px}${M} main>#ano141 .a64-row button{flex:1 1 auto;margin:0;min-height:48px}${M} main>#ano141 [data-n141=fim]{flex-grow:0;background:none!important;border:1px solid rgba(255,255,255,.55)!important;color:#fff!important}.an141{flex-wrap:wrap;margin-top:12px}
+#tb141{display:none;gap:8px;align-items:center;flex:none}html.est127 #tb141 button span{display:none}${G} #tb141{display:flex}${M} #a64dlg #tb141 button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;min-height:44px;margin:0;padding:0 11px;border-radius:22px;font-size:15px;font-weight:600}${M} #tb141 .i88{width:22px;height:22px;margin:0}
+#tv141{display:none}${V} #tv141{display:block;position:sticky;bottom:0;z-index:4;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--mr-paper);touch-action:none}
+${M} ${V} #tv141 button{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:80px;margin:0;border:2px solid #7cf3e3!important;border-radius:26px!important;background:#101c38!important;color:#fff!important;font-size:20px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
+#tv141 button::after{content:"";position:absolute;inset:0;z-index:-1;background:#1f6f66;transform:scaleX(0);transform-origin:0 50%}#tv141.seg141 button::after{transform:none;transition:transform ${HOLD}ms linear}
+${M} ${V} #a64body{padding-bottom:0}${M} ${V} #a64body .a64-live>:is(.a64-ctl,.a64-ctl~*),${M} ${V} #a64body .a64-live~*{display:none!important}${V} :is(.a64-top,#a64body){pointer-events:none}${V} :is(.a64-x,#a64body button,#a64body select){visibility:hidden}${V} :is(.a64-back,#tb141){display:none}
+/* em tela estreita, os botões ocupam o lugar do título, que continua para o leitor de tela */
+@media(max-width:430px){${M} ${G}:not(.trv141) .a64-top{justify-content:flex-end}${M} ${G}:not(.trv141) .a64-top h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}${G} .a64-back{margin-right:auto}}
+@media (orientation:landscape) and (max-height:480px) and (min-width:560px){${V} #tv141{padding:6px 0 calc(6px + env(safe-area-inset-bottom))}${M} ${V} #tv141 button{min-height:56px}}`;document.head.append(st);
+window.TV141={trava,on:()=>on};window.R89?.relook?.();window.R89?.paint()})();
 </script></body></html>

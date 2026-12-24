@@ -3745,7 +3745,90 @@ def guia_a_vista(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista]
+def ideias_concorrentes(b):
+    """Seu ano no Início em dezembro e janeiro, tela travada contra toque acidental e atalho do app de música."""
+    def pagina(dia, extra='', w=360, h=740):
+        c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True)
+        c.clock.install(time=dt.datetime.fromisoformat(dia))
+        c.add_init_script(GPS + extra)
+        p = begin(goto(c, SAUDE))
+        p.evaluate("()=>mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}})")
+        return c, p
+    grava = """L=>{for(const [id,d] of L)A64.saveAct({id,sport:'run',name:'Rua '+id,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}});render()}"""
+    ano26 = [['a1', '2026-03-02'], ['a2', '2026-05-04'], ['a3', '2026-12-10']]
+    c, p = pagina('2026-12-24T10:00:00')
+    p.evaluate(grava, ano26[:2])
+    check(p.locator('#ano141').count() == 0, 'seu ano: com só 2 atividades, o cartão não aparece')
+    p.evaluate(grava, ano26[2:] + [['v1', '2025-06-01']])
+    t = p.inner_text('#ano141')
+    check('Seu 2026 no esporte' in t and '3 atividades, 15,00 km e 3 dias ativos' in t and 'Até aqui' in t, f'seu ano: em dezembro, aparece no Início com os números do ano {t!r}')
+    check(p.evaluate("document.getElementById('rit89').nextElementSibling.id==='ano141'") and not p.evaluate(AUDIT), 'seu ano: vem logo depois da semana e passa na auditoria de acessibilidade')
+    p.click('#ano141 [data-n141=ver]')
+    check(p.inner_text('#a64title') == 'Seu 2026 no esporte', 'seu ano: o botão abre a retrospectiva')
+    p.click('.an141 [data-y="2025"]')
+    check(p.inner_text('#a64title') == 'Seu 2025 no esporte', 'seu ano: dá para ver os anos anteriores')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('treinos')}")
+    check(not p.locator('#ano141').is_visible(), 'seu ano: fica só no Início')
+    p.evaluate("()=>NAV90.go('inicio')")
+    p.click('#ano141 [data-n141=fim]')
+    p.evaluate('()=>render()')
+    check(p.locator('#ano141').count() == 0, 'seu ano: Ocultar vale até o ano seguinte')
+    c.close()
+    c, p = pagina('2027-01-08T10:00:00')
+    p.evaluate(grava, ano26 + [['n1', '2027-01-05']])
+    check('Seu 2026 no esporte' in p.inner_text('#ano141') and p.evaluate('C84.anoDe()') == 2026, 'seu ano: em janeiro, a primeira atividade do ano novo não esconde o ano que passou')
+    c.close()
+    c, p = pagina('2027-02-01T10:00:00')
+    p.evaluate(grava, ano26 + [['n1', '2027-01-05']])
+    check(p.locator('#ano141').count() == 0 and p.evaluate('C84.anoDe()') == 2027, 'seu ano: em fevereiro, o cartão sai do Início')
+    c.close()
+
+    java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
+    check(re.search(r'@JavascriptInterface\s+public void openMusic\(\)', java), 'música: o atalho existe na parte Android')
+    c = b.new_context(viewport={'width': 320, 'height': 640}, has_touch=True)
+    c.add_init_script(GPS + 'window.__m=0;window.AtlasNative.openMusic=()=>{__m++};')
+    p = begin(goto(c, SAUDE))
+    inicia = "()=>{A64.startRec('run','');const T=Date.now();A64.state().t0=T-6e5;for(let j=0;j<100;j++)A64.feed([-30+j*18/111320,-51,T-5e5+j*5000,50,5]);A64.draw()}"
+    p.evaluate(inicia)
+    p.click('#tb141 [data-n141=musica]')
+    check(p.evaluate('__m') == 1 and p.evaluate('!!A64.state()'), 'música: o botão abre o app de música e a gravação continua')
+    for fs in ('', 'atlas-fs2'):
+        p.evaluate("f=>{document.documentElement.classList.remove('atlas-fs2');if(f)document.documentElement.classList.add(f)}", fs)
+        r = p.evaluate("()=>{const d=document.getElementById('a64dlg'),D=d.getBoundingClientRect();return [d.scrollWidth<=d.clientWidth,...[...d.querySelectorAll('.a64-top button:not([hidden])')].map(b=>{const r=b.getBoundingClientRect();return r.width>=43&&r.height>=43&&r.right<=D.right+1&&b.scrollWidth<=b.clientWidth+1})]}")
+        check(all(r) and len(r) == 4, f'gravação: música, travar e fechar cabem em 320 px {fs} {r}')
+    p.evaluate("()=>document.documentElement.classList.remove('atlas-fs2')")
+    p.click('#tb141 [data-n141=trava]')
+    check(p.locator('#tv141 button').is_visible() and not p.locator('#a64pause').is_visible() and p.locator('#a64d').is_visible() and p.inner_text('#a64title') == 'Gravando' and not p.evaluate(AUDIT), 'tela travada: os números ficam, Pausar e Concluir saem')
+    p.evaluate("()=>{for(const q of ['pause','finish','discard','close'])document.querySelector(`#a64dlg [data-a64=${q}]`).click()}")
+    p.keyboard.press('Escape')
+    check(p.evaluate("A64.state()&&!A64.state().paused&&document.getElementById('a64dlg').open&&TV141.on()"), 'tela travada: nenhum toque pausa, conclui, descarta ou fecha')
+    q = p.locator('#tv141 button').bounding_box()
+    x, y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
+    p.mouse.click(x, y)
+    check(p.evaluate('TV141.on()') and 'Continue segurando' in p.inner_text('#tv141'), 'tela travada: um toque curto não destrava e explica o que fazer')
+    p.mouse.move(x, y)
+    p.mouse.down()
+    p.wait_for_timeout(1000)
+    p.mouse.up()
+    check(p.evaluate("!TV141.on()&&A64.state()&&!A64.state().paused") and p.locator('#a64pause').is_visible(), 'tela travada: segurar destrava, sem pausar a gravação')
+    p.click('#tb141 [data-n141=trava]')
+    p.keyboard.press('Enter')
+    check(not p.evaluate('TV141.on()'), 'tela travada: teclado e leitor de tela destravam com o acionamento normal')
+    p.click('#tb141 [data-n141=trava]')
+    p.evaluate('()=>{A64.finishRec()}')
+    check(not p.evaluate('TV141.on()'), 'tela travada: a trava acaba junto com a gravação')
+    c.close()
+    c = b.new_context(viewport={'width': 760, 'height': 360}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    p.evaluate(inicia)
+    check(p.locator('#tb141 [data-n141=musica]').count() == 0, 'música: no navegador, o botão não aparece')
+    p.click('#tb141 [data-n141=trava]')
+    r = p.evaluate("()=>{const f=q=>document.querySelector(q).getBoundingClientRect(),v=f('#tv141');return [v.bottom<=innerHeight+1,...['#a64d','#a64t','#a64p'].map(q=>f(q).bottom<=v.top+8)]}")
+    check(all(r), f'tela travada: deitado, distância, tempo e ritmo continuam à vista {r}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, ideias_concorrentes]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

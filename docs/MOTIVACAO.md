@@ -5,6 +5,7 @@
 - **Missão do dia:** abre a tela quando não há plano, prova na semana nem recuperação. Com o próximo treino em outro dia ou na recuperação, vira uma linha no cartão da semana. Em dia de treino do plano ou na semana da prova, não aparece.
 - **Movimento:** luz que percorre a pista, volta que avança com a meta, comemoração de medalha e de meta, respostas ao toque.
 - **Aparência:** 8 cores de fundo, tema automático, claro ou escuro, e movimento ligado ou reduzido.
+- **Seu ano no Início (ciclo 141):** em dezembro (o ano atual) e janeiro (o ano que passou), um cartão leva à retrospectiva, com pelo menos 3 atividades no ano. "Ocultar" vale até o ano seguinte. Em janeiro, a primeira atividade do ano novo não troca mais o ano mostrado, e dá para ver anos anteriores.
 
 ## Referências e escolhas
 | Referência | O que mostra | Como usamos |

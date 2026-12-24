@@ -812,6 +812,20 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Abre o app de música do celular (ou a escolha entre eles). Não lê o que está tocando e não pede permissão. */
+        @JavascriptInterface
+        public void openMusic() {
+            if (!gpsAllowedApp()) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (ActivityNotFoundException e) {
+                    toast("Nenhum app de música encontrado. Abra pelo celular.");
+                }
+            });
+        }
+
         /** A voz do celular abriu e fala português? */
         @JavascriptInterface
         public boolean speechOk() {
