@@ -4765,6 +4765,14 @@ def medalha_e_campos(b):
     check(r == ['', 'Sem trajeto (registro manual)'], f'detalhe: futebol não fala de trajeto, corrida anotada fala {r}')
     r = p.evaluate("""()=>{mutate(s=>{s.act64.acts.push({...s.act64.acts[1],id:'q3',sport:'swim',dist:1500})});return ['q1','q2','q3'].map(i=>{A64.resetNav();A64.detail(i);return document.querySelector('#a64dlg .gl91').textContent})}""")
     check('Tempo em movimento' not in r[0] and 'cada quilômetro' in r[1] and 'cada 100 metros' in r[2] and 'Velocidade' not in r[2], 'entenda os números: explica só o que aparece, e a natação em 100 metros')
+    # quem mistura esporte com e sem distância vê as semanas em tempo; quem só corre continua em km
+    semanas = """L=>{const b=A64.base64({}),a=(i,sport,dist)=>({id:'w'+i,sport,name:'x',start:shift(today(),-i)+'T00:01:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:3600,elapsed:3600,gain:0,splits:[],best:{}});mutate(s=>{s.act64={...A64.base64(s),acts:L.map(x=>a(...x))}});
+      const e=document.createElement('button');e.dataset.a73='prev';document.body.append(e);e.click();e.remove();const d=document.getElementById('a64dlg');return [[...document.querySelectorAll('.wk73 small')].map(x=>x.innerText),[...document.querySelectorAll('.wk73 i')].map(x=>x.style.width),d.scrollWidth<=d.clientWidth+1]}"""
+    p.set_viewport_size({'width': 320, 'height': 640})
+    r = p.evaluate(semanas, [[0, 'swim', 1500], [14, 'soccer', 0]])
+    check(r[1].count('100%') == 2 and '60 min' in r[0][5].replace('1h00', '60 min') and '1,50 km' in r[0][7] and r[2], f'8 semanas: com jogo e natação, a barra é de tempo e nada fica zerado {r}')
+    r = p.evaluate(semanas, [[0, 'run', 10000], [14, 'run', 5000]])
+    check(r[1][5] == '50%' and '5,00 km' in r[0][5] and r[2], f'8 semanas: quem só corre continua em km {r}')
     c.close()
 
 
