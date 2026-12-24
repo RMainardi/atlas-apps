@@ -3933,6 +3933,7 @@ def virada(b):
     p.click('#act64 [data-c84=year]')
     t = lambda: p.inner_text('#a64dlg')
     check('Seu 2026 no esporte' in t() and '12,00' in t() and 'Em 2025: 2 atividades, 10,00 km' in t(), f'virada: em janeiro abre o ano que acabou, comparado com o anterior {t()!r}')
+    until(p, "document.querySelectorAll('.yr84p .i88,.yr84l span .i88').length")  # os ícones entram no próximo quadro
     g = p.evaluate("()=>{const b=[...document.querySelectorAll('.yr84g div')],h=b.map(x=>Math.round(x.querySelector('i').getBoundingClientRect().height));return {n:b.length,h,on:b.findIndex(x=>x.className==='on'),t:document.querySelector('.yr84g').getAttribute('aria-label'),i:document.querySelectorAll('.yr84p .i88,.yr84l span .i88').length,p:document.querySelectorAll('.yr84p,.yr84l li').length,b:document.querySelector('[data-c84=year]:not(.an141 *)').textContent.trim()}}")
     check(g['n'] == 12 and g['on'] == 4 and g['h'][4] > 60 and g['h'][11] == g['h'][4] and g['h'][0] == 0 and 'maio, 1h00; dezembro, 1h00' in g['t'] and g['i'] == g['p'] and g['b'] == 'Seu 2026', f'virada: o ano mostra os 12 meses em barras e ícones do app {g}')
     p.clock.set_fixed_time(dt.datetime(2027, 1, 5, 15, 0))
