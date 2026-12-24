@@ -3322,8 +3322,8 @@ def sem_corrida(b):
             check('km' not in semana and '45:00' in semana and 'Semana passada' in semana, f'musculação: a semana é contada em tempo {semana!r}')
             check('em minutos' in t and 'corrida' not in t and p.locator('#a64body [data-a64=segs]').count() == 0, 'musculação: progresso em minutos, sem meta de corrida nem segmentos')
         elif sp == 'swim':
-            check('1,50 km' in semana and 'em km' in t and 'corrida' not in t, 'natação: conta em km, sem meta de corrida')
-            check('1,5' in p.evaluate("document.querySelector('#ev109 svg').textContent"), 'natação: 1,5 km não vira 2 no gráfico')
+            check('1.500 m' in semana and 'em metros' in t and ' km' not in semana and 'corrida' not in t, 'natação: conta em metros, sem meta de corrida')
+            check('1.500' in p.evaluate("document.querySelector('#ev109 svg').textContent"), 'natação: o gráfico mostra 1.500, em metros')
         else:
             check('Meta semanal de corrida' in t and p.locator('#a64body [data-a64=segs]').count() == 1, 'corrida: meta e segmentos continuam')
         if sp == 'workout':
@@ -4101,7 +4101,46 @@ def celular_novo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo]
+def natacao_no_tempo(b):
+    """Evolução e desafios de quem nada, caminha ou pedala: a unidade certa e o ritmo comparado mês a mês."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 15, 0))
+    dias = [(dt.date(2026, 12, 9) - dt.timedelta(days=4 * i)).isoformat() for i in range(14)]
+    grava = """([sp,dist,novo,velho,dias])=>{mutate(s=>{s.prof84={at:'2026-08-01',mods:[{sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ama'}]};s.chal78=[];s.act64=A64.base64(s);
+      s.act64.acts=dias.map((d,i)=>({id:sp+i,sport:sp,name:'T',start:d+'T08:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:i<7?novo:velho,elapsed:i<7?novo:velho,gain:0,splits:[],best:{}})).reverse()});render()}"""
+    p.evaluate(grava, ['swim', 1500, 2400, 2550, dias])
+    t = p.evaluate("document.getElementById('ev109')?.textContent||''")
+    check('Metros por semana' in t and '1.500' in t and 'Ritmo na natação' in t and '10 s por 100 m mais rápido' in t and '2:40 /100 m' in t and 'km' not in t, f'evolução de quem nada: tudo em metros {t!r}')
+    t = p.evaluate("['w73','a64week','a64sub'].map(i=>document.getElementById(i).textContent).join(' ')+document.querySelector('.mm86').textContent")
+    check(' m' in t and ' km' not in t, f'semana, total e meses de quem nada: em metros {t!r}')
+    check('prova' not in p.evaluate("document.querySelector('.pf84t').textContent"), 'dicas: quem nada não é mandado para o calendário de provas')
+    ofertas = p.evaluate("[...document.querySelectorAll('#chal78 [data-join]')].map(e=>e.textContent.trim())")
+    check(any('Nadar' in o and o.endswith('.000 m') for o in ofertas), f'desafios: natação tem distância, em metros {ofertas}')
+    p.evaluate("NAV90.go('treinos')")
+    p.click('#sg101 [data-s101="treinos.desafios"]')
+    p.click('.cc78 summary')
+    check(p.inner_text('[for=cg78]') == 'Meta em metros', 'desafios: criar o de natação pede metros')
+    p.fill('#cg78', '12.500')
+    p.click('#cj78')
+    t = p.inner_text('.cl78w')
+    check('Nadar 12.500 m' in t and 'de 12.500 m' in t and p.evaluate('state.chal78[0].goal') == 12500, f'desafios: aceita ponto de milhar {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'desafios de natação: acessível e sem rolagem lateral em 320 px')
+    p.evaluate("A64.detail('swim0')")
+    p.click('#a64dlg [data-c116=abre]')
+    check(p.input_value('#di116') == '1500' and 'metros' in p.inner_text('[for=di116]'), 'corrigir distância: natação em metros')
+    p.fill('#di116', '1.750')
+    p.click('#a64dlg [data-c116=salva]')
+    check(p.evaluate("state.act64.acts.find(a=>a.id==='swim0').dist") == 1750 and '1.750 m' in p.inner_text('#a64body') and ' km' not in p.inner_text('#a64body').split('Entenda')[0], f'corrigir distância: salva 1.750 m {p.inner_text("#a64body")!r}')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    for sp, dist, novo, velho, quer in (('walk', 4000, 2640, 2760, ('Km por semana', 'Ritmo das caminhadas', '30 s por km mais rápido')), ('ride', 20000, 3600, 4000, ('Velocidade no pedal', '20,0 km/h', '2,0 km/h mais rápido')), ('run', 5000, 1800, 1800, ('Ritmo das corridas', '6:00 /km'))):
+        p.evaluate(grava, [sp, dist, novo, velho, dias])
+        t = p.evaluate("document.getElementById('ev109')?.textContent||''")
+        check(all(q in t for q in quer) and (sp != 'run' or 'mais rápido' not in t), f'evolução de {sp}: ritmo comparado {t!r}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
