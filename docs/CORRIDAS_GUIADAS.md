@@ -22,3 +22,13 @@ Ficou para depois: pausa automática e envio do treino para relógios (também p
 - Treino pulado não conta como feito.
 
 Os planos e as falas são genéricos e não foram revisados por um profissional de educação física.
+
+## Plano em 4 perguntas (ciclo 143)
+
+Em Treinos e planos, **Monte meu plano em 4 perguntas** pergunta o objetivo, quanto a pessoa corre hoje, os 3 dias e quando começa. No fim, indica um dos planos que já existiam e explica o motivo.
+
+- A indicação nunca passa da base de hoje: quem quer a maratona e corre 5 km recebe primeiro o plano de 10 km. A maratona continua pedindo uma meia completa e cerca de 14 km no último mês, e não é indicada a quem está como iniciante.
+- A resposta sobre quanto corre vem marcada pela corrida mais longa dos últimos 60 dias em ritmo de corrida, e a pessoa pode mudar.
+- Se um dos dias escolhidos já passou na semana, a sugestão é começar na segunda-feira.
+- O lembrete vem desligado. A permissão de notificação só é pedida se a pessoa marcar o lembrete e tocar em Começar plano. Para quem ainda não usava lembretes, só os treinos do plano avisam; quem já usava mantém os dias que escolheu.
+- Nada é salvo antes de Começar plano, e um plano em andamento não é trocado. O formato dos dados salvos não mudou.
