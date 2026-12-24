@@ -3433,6 +3433,8 @@ def ficha_do_zero(b):
     check(p.locator('#form34 fieldset').count() == 3 and p.locator('#form34 input[data-k=kg]').first.input_value() == '40', 'ficha: exercício novo entra sem apagar a carga digitada')
     check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()"), 'ficha: cabe em 320 px')
     p.click('#save34')
+    p.wait_for_timeout(600)
+    p.click('[data-f163=outro]')
     check(p.evaluate('state.log34.length===1&&state.log34[0].items.length===3') and p.is_visible('#repeat55') and p.evaluate("/\\d\\d\\/\\d\\d\\/\\d{4}/.test(document.getElementById('hist34').textContent)"), 'ficha: treino salvo com os três, com a data em dia, mês e ano')
     p.click('.atlas-sheet-x')
     check(p.evaluate("(()=>{const m=today().slice(0,7),n=activeDays55(state,m).size;const s=structuredClone(state);s.act64=A64.base64(s);s.act64.acts=[{start:m+'-31T08:00:00'}];return n===1&&activeDays55(s,m).size>=1&&activeDays55({rows:[],act64:s.act64},m).size===1})()"), 'calendário do mês: conta também o que foi gravado no app')
@@ -3575,6 +3577,8 @@ def treino_conta(b):
     check(a['name'] == 'Treino A' and a['moving'] == 2700 and p.evaluate("M85.week('workout').x") == 1, 'treino: com duração, conta na semana e nos registros')
     h = p.inner_text('#hist34')
     check('10 reps, 10 reps' in h and '10×30 kg' in h and '0×0' not in h and p.locator('#form34 [data-k=kg]').first.input_value() == '', f'treino: série sem carga não vira 0 kg {h!r}')
+    p.wait_for_timeout(600)
+    p.click('[data-f163=outro]')
     check(not p.is_visible('#min138') and 'Já há' in p.inner_text('#aj138'), 'treino: não conta duas vezes o mesmo dia')
     p.click('[data-del34]')
     check(p.evaluate('!state.log34&&!state.act64.acts.length') and p.is_visible('#min138'), 'treino: excluir tira também dos registros')
@@ -3990,6 +3994,42 @@ def volta_na_ficha(b):
     check(v == ['27,5', '25', '3,5', ''] and p.locator('#vt162').is_hidden(), f'volta na ficha: ajusta no passo dos discos e deixa vazio o que não tinha carga {v}')
     check(p.evaluate("()=>{validate(JSON.parse(JSON.stringify(state)));return state.tr149.l.map(x=>x[3])}") == v and p.evaluate("state.log34[0].items[0].sets[0].kg10") == 550, 'volta na ficha: o ajuste fica no rascunho, e o histórico não muda')
     check(not erros, f'volta na ficha: sem erros {erros}')
+    c.close()
+
+
+def ficha_salva(b):
+    """Musculação: depois de salvar, o resumo entra no lugar do formulário e um segundo toque não grava outra ficha."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    erros = []
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ama'}]}});for(const n of ['Treino A','Treino B']){const k=createSheet33(n,'');addItem33(k,'Agachamento',2,10);addItem33(k,'Remada',2,10);addItem33(k,'Prancha',1,10)}
+      const t=(d,n,a,r)=>logWorkout54(shift(today(),-d),n,[{name:'Agachamento',sets:[{reps:10,kg10:a},{reps:10,kg10:a}]},{name:'Remada',sets:[{reps:10,kg10:r},{reps:10,kg10:r}]},{name:'Prancha',sets:[{reps:10,kg10:0}]}]);
+      t(9,'Treino B',600,300);t(6,'Treino A',400,300);t(3,'Treino B',400,300);render();NAV90.go('treinos')}""")
+    p.click('[data-t149=abre]')
+    kg = p.locator('#form34 [data-k=kg]')
+    kg.nth(0).fill('45')
+    p.locator('#form34 [data-k=reps]').nth(4).fill('12')
+    p.dblclick('#save34')
+    p.wait_for_timeout(600)
+    check(p.evaluate('state.log34.length') == 4, 'ficha salva: toque duplo em Salvar grava um treino só')
+    t = p.inner_text('#fim163')
+    check(all(x in t for x in ('Treino A, 3 exercícios', '45 kg, 5 kg a mais que na última vez', '2 repetições a mais', 'Próxima ficha: Treino B', '1.500')) and 'recorde' not in t and 'Remada' not in t, f'ficha salva: resumo certo, só com o que melhorou {t!r}')
+    check(not p.is_visible('#save34') and not p.is_visible('#form34') and p.is_visible('#hist34'), 'ficha salva: o formulário sai da frente')
+    check(not p.evaluate(AUDIT) and p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth&&e.scrollTop===0})()"), 'ficha salva: acessível e cabe em 320 px')
+    p.click('[data-f163=ver]')
+    check(p.is_visible('#a64dlg') and 'Treino A' in p.inner_text('#a64dlg') and p.locator('#atlas-sheet').is_hidden(), 'ficha salva: Ver e compartilhar abre a atividade')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('[data-t149=abre]')
+    check(p.is_visible('#save34') and not p.is_visible('#fim163') and p.evaluate("document.getElementById('sheet34').selectedOptions[0].text") == 'Treino B', 'ficha salva: na próxima vez abre no formulário da ficha seguinte')
+    kg.nth(0).fill('62,5')
+    p.click('#save34')
+    p.wait_for_timeout(600)
+    check(p.evaluate("document.activeElement.id") == 'ft163', 'ficha salva: o leitor de tela vai para o resumo')
+    check('62,5 kg, seu recorde de carga' in p.inner_text('#fim163') and p.locator('[data-f163=ver]').count() == 0, 'ficha salva: recorde de carga aparece no resumo')
+    p.click(f"[data-del34='{p.evaluate('state.log34.at(-1).id')}']")
+    check(p.is_visible('#save34') and not p.is_visible('#fim163') and p.evaluate('state.log34.length') == 4, 'ficha salva: excluir volta ao formulário')
+    check(not erros, f'ficha salva: sem erros {erros}')
     c.close()
 
 
@@ -4624,6 +4664,8 @@ def series_feitas(b):
     check('2 de 4' in p.inner_text('#falta149') and p.evaluate('state.log34.length') == 1, 'salvar: com séries sem marcar, pergunta o que entra')
     p.click('[data-t149=so]')
     check(p.evaluate("JSON.stringify(state.log34.at(-1).items)") == '[{"name":"Agachamento","sets":[{"reps":10,"kg10":225},{"reps":10,"kg10":225}]}]', 'salvar: só o que foi feito entra no treino')
+    p.wait_for_timeout(600)
+    p.click('[data-f163=outro]')
     until(p, "document.getElementById('sheet34').selectedOptions[0].text==='Treino A'")
     check(p.evaluate('state.tr149===undefined') and not p.is_visible('#and149') and not p.is_visible('#falta149') and not p.is_visible('#mais149') and p.locator(bt + '[aria-pressed=true]').count() == 0, 'salvar: limpa o treino em andamento e a próxima ficha é a A')
     for i in range(4):
@@ -4937,7 +4979,7 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
