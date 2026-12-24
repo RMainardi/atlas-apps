@@ -6292,7 +6292,40 @@ def folhas_no_tema(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto]
+def seus_dias(b):
+    """Progresso: calendário do mês com os dias treinados e as atividades de cada dia."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 24, 20, 0))
+    prog = "()=>{A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}"
+    p.evaluate("()=>{mutate(s=>{s.act64=A64.base64(s)})}")
+    p.evaluate(prog)
+    check(p.locator('#mes182').count() == 0, 'seus dias: sem atividade, não ocupa a tela')
+    p.evaluate("""()=>{mutate(s=>{s.act64=A64.base64(s);[['a','10-31',30],['b','12-01',45],['c','12-14',60],['d','12-14',20]].forEach(([id,d,m])=>s.act64.acts.push({id,sport:'run',name:'Corrida '+id,start:'2026-'+d+'T08:00:00',src:'manual',gear:'',rpe:5,notes:'',dist:5000,moving:m*60,elapsed:m*60,gain:0,splits:[],best:{}}))})}""")
+    p.evaluate(prog)
+    t = p.inner_text('#mes182')
+    check('dezembro de 2026' in t.lower() and '2 dias ativos, 2h05 no total' in t and p.locator('.g182 button').all_inner_texts() == ['1', '14'], f'seus dias: marca os dias e soma o tempo do mês {t[-90:]!r}')
+    check(p.evaluate("(()=>{const x=e=>Math.round(e.getBoundingClientRect().left),g=[...document.querySelectorAll('.g182>*')];return x(g.find(e=>e.textContent==='1'))===x(g[1])&&g.find(e=>e.textContent==='24').classList.contains('hj')})()"), 'seus dias: 1º de dezembro de 2026 cai na terça, e hoje está em destaque')
+    check(p.get_attribute('.g182 button >> nth=1', 'aria-label') == '14 de dezembro: 2 atividades, 1h20', 'seus dias: o leitor de tela diz o que houve no dia')
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('#mes182 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'seus dias: acessível em 320 px')
+    p.click('.g182 button >> nth=1')
+    check(p.locator('.d182 .a64-item').count() == 2 and p.evaluate("document.activeElement.dataset.m182") == '2026-12-14', 'seus dias: tocar no dia mostra as atividades, sem perder o foco')
+    check(p.locator('[data-m182="+"]').is_disabled(), 'seus dias: não passa do mês atual')
+    p.click('[data-m182="-"]')
+    check('Nenhuma atividade neste mês.' in p.inner_text('#mes182'), 'seus dias: mês parado diz isso')
+    p.click('[data-m182="-"]')
+    check(p.locator('.g182 button').all_inner_texts() == ['31'] and p.locator('[data-m182="-"]').is_disabled() and p.evaluate("document.activeElement.dataset.m182") == '+', 'seus dias: para no mês da primeira atividade')
+    p.click('.g182 button')
+    p.click('.d182 .a64-item')
+    check('Corrida a' in p.inner_text('#a64dlg'), 'seus dias: a atividade abre')
+    p.click('#a64dlg [data-a64=back]')
+    check('outubro' in p.inner_text('#mes182').lower() and p.locator('.d182 .a64-item').count() == 1, 'seus dias: ao voltar, continua no mesmo dia')
+    p.evaluate(prog)
+    check('dezembro' in p.inner_text('#mes182').lower() and not p.locator('.d182').count(), 'seus dias: aberto de novo, começa no mês atual')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
