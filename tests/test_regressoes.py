@@ -4175,7 +4175,48 @@ def cargas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas]
+def meta_de_peso(b):
+    """Peso: passar da meta é ter chegado, meta abaixo do peso avisa, e número digitado errado pede confirmação."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    pesos = """([meta,L,gde])=>{mutate(s=>{s.prof84={at:'2026-08-01',mods:[{sp:'walk',obj:'peso',lvl:'ini'}]};s.body71={prof:{h:170,sex:null,by:null},goal:meta,scale:null,...(gde?{gde}:{}),list:L.map((g,i)=>({id:'p'+i,at:shift(today(),-7*(L.length-1-i))+'T07:30',g,src:'manual'}))}});return document.getElementById('body71').innerText}"""
+    t = p.evaluate(pesos, [75000, [80000, 78000, 76000, 74000], 0])
+    check('Meta alcançada' in t and 'faltam' not in t, f'peso: quem passou da meta chegou lá {t!r}')
+    t = p.evaluate(pesos, [75000, [80000, 79500, 79000, 78500], 0])
+    check('faltam 3,50 kg' in t and 'previsão' in t, f'peso: antes da meta, continua contando {t!r}')
+    t = p.evaluate(pesos, [78000, [80000, 76000, 75000, 75500], 75000])
+    check('faltam 2,50 kg' in t, f'peso: meta nova de ganhar conta do peso de quando foi escolhida {t!r}')
+    check('Meta alcançada' in p.evaluate(pesos, [78000, [74000, 75000, 77000, 79000], 0]), 'peso: quem queria ganhar e passou também chegou')
+    t = p.evaluate(pesos, [50000, [56000, 55500, 55000, 54500], 0])
+    check('abaixo do peso (IMC 17,3)' in t and 'profissional de saúde' in t and 'previsão' not in t, f'peso: meta abaixo do peso avisa e não mostra previsão {t!r}')
+    t = p.evaluate(pesos, [None, [80000, 79000], 0])
+    check('Definir meta de peso' in t, 'peso: quem quer emagrecer e não tem meta vê o convite')
+    p.evaluate("NAV90.go('voce')")
+    p.click('#sg101 [data-s101="voce.evol"]')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'peso: acessível e sem rolagem lateral em 320 px')
+    p.click('#body71 .lnk81')
+    p.fill('#gl71', '72')
+    p.click('[data-b71=prof]')
+    check(p.evaluate('[state.body71.goal,state.body71.gde]') == [72000, 79000], 'peso: guarda de onde a meta partiu')
+    junto = p.evaluate("(()=>{const q=mergeBackup({version:1,kind:'health',rows:[]},state).body71;validate({version:1,kind:'health',rows:[],body71:q});return [q.goal,q.gde===state.body71.gde]})()")
+    check(junto == [72000, True], 'peso: a cópia leva a meta inteira')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('#body71 [data-b71=manual]')
+    p.fill('#mk71', '7,85')
+    p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.length') == 2 and 'a menos que o último' in p.inner_text('#a64msg'), 'peso: número muito diferente pede confirmação')
+    p.fill('#mk71', '78,5')
+    p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.some(x=>x.g===78500)') and not p.locator('#a64dlg').is_visible(), 'peso: corrigido, salva de primeira')
+    p.click('#body71 [data-b71=manual]')
+    p.fill('#mk71', '60')
+    p.click('[data-b71=savem]')
+    p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.some(x=>x.g===60000)'), 'peso: confirmado, salva')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
