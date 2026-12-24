@@ -2224,6 +2224,8 @@ function ran(x){const a=R.mine(x);return a&&a.start.slice(0,10)===x.data?a:null}
 const ontem=()=>{const t=now();return (window.MOD84?.show('run')??true)?R.myList(state).filter(x=>{const n=diff(x.data,t);return n>=1&&n<=3&&!D(x.id).nf&&!fez(x)}).sort((a,b)=>b.data.localeCompare(a.data))[0]:null};
 // uma corrida gravada no dia, mesmo com outra distância, já conta: a pessoa não precisa registrar de novo
 const fez=x=>(state.act64?.acts||[]).some(a=>['run','walk'].includes(a.sport)&&a.start.slice(0,10)===x.data);
+// prova salva na véspera de d, ainda sem corrida registrada
+const semRes=d=>(window.MOD84?.show('run')??true)?R.myList(state).find(x=>diff(x.data,d)===1&&!D(x.id).nf&&!fez(x)):null;
 const largou=hr=>{const d=new Date();return d.getHours()*60+d.getMinutes()>=(hr?+hr.slice(0,2)*60+ +hr.slice(3)+15:12*60)};
 let openC=false;function paint(){const w=ontem(),x=w||next();let b=$('dia94');const h=$('summary');if(!x||!h||!window.MOD84?.prof()){b?.remove();return}if(!b){b=document.createElement('section');b.id='dia94';b.className='card dia94';b.setAttribute('aria-labelledby','dh94')}if(h.nextElementSibling!==b)h.after(b);
  const n=diff(now(),x.data),d=D(x.id),r=find(x.id),hr=d.hora||(HR.test(r?.hora||'')?r.hora:''),c=d.chk||[],m=x.meta,a=n===0?ran(x):null;
@@ -2272,7 +2274,7 @@ function salva(){if(!F)return;const {x,km}=F,t=R.parseT($('t159').value.trim());
  const a={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),sport:'run',name:x.nome.slice(0,80),start:iso(st),src:'manual',gear:X.padrao?.('run',x.data)||'',rpe:0,notes:'',dist:Math.round(RK(km)*1000),moving:t,elapsed:t,gain:0,splits:[],best:{}};X.saveAct(a);F=null;X.resetNav();X.detail(a.id)}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-f159]');if(!b)return;const k=b.dataset.f159;try{if(k==='abre')form(b.dataset.id);else if(k==='nao'){put(b.dataset.id,o=>{o.nf=1});$('tt90')?.focus?.()}else if(k==='km'&&F){F.km=+b.dataset.v;for(const q of document.querySelectorAll('[data-f159=km]'))q.setAttribute('aria-pressed',+q.dataset.v===F.km)}else if(k==='ok')salva()}catch(x){X.msg(x.message)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='t159'){e.preventDefault();salva()}});
-window.DIA94={cum,table,result,next,start,openPlan,paint,delta,relevo,curso,fator,put,D,ran,diff,now};paint()})();
+window.DIA94={semRes,cum,table,result,next,start,openPlan,paint,delta,relevo,curso,fator,put,D,ran,diff,now};paint()})();
 // Ciclo 97 — força para quem corre: treinos curtos sem equipamento, guiados por voz, e biblioteca com o passo a passo de cada exercício.
 // Textos e figuras próprios, sem internet. O treino feito entra nas atividades como musculação ou alongamento.
 (function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2778,7 +2780,7 @@ X.hooks.feed.push(lembra);X.hooks.live.push(lembra);setInterval(()=>{const r=X.s
 // ---------- recuperação depois da prova ----------
 // [dias sem correr, último dia da fase leve]. Regras de treinadores variam; aqui ficam do lado cauteloso.
 const FASE=k=>k<=6?[1,3]:k<=12?[2,6]:k<=25?[3,10]:[7,21];
-function rec(){if(!(window.MOD84?.show('run')??true))return null;const t=DD.now();let o=null;for(const x of R.myList(state)){const n=DD.diff(x.data,t);if(n<1||n>21||DD.D(x.id).rv)continue;const a=DD.ran(x);if(!a)continue;const km=DD.result(x,a).km,[d,f]=FASE(km);if(n>f)continue;if(!o||f-n>o.f-o.n)o={x,km,n,d,f}}return o}
+function rec(t=DD.now()){if(!(window.MOD84?.show('run')??true))return null;let o=null;for(const x of R.myList(state)){const n=DD.diff(x.data,t);if(n<1||n>21||DD.D(x.id).rv)continue;const a=DD.ran(x);if(!a)continue;const km=DD.result(x,a).km,[d,f]=FASE(km);if(n>f)continue;if(!o||f-n>o.f-o.n)o={x,km,n,d,f}}return o}
 const dm=d=>`${d.slice(8,10)}/${d.slice(5,7)}`;
 function paint(){const o=rec();let b=$('rec108');const h=$('dia94')||$('summary');if(!o||!h||!window.MOD84?.prof()){b?.remove();return}if(!b){b=document.createElement('section');b.id='rec108';b.className='card rec108';b.setAttribute('aria-labelledby','rh108')}if(h.nextElementSibling!==b)h.after(b);
  const des=o.n<=o.d,ps=window.WO69?.planState(state),nx=ps?.next,fim=DD.diff(o.x.data,nx?.date||'2000-01-01'),pl=nx&&fim>=0&&fim<=o.f,resta=o.f-o.n;
@@ -4036,6 +4038,11 @@ window.LEMBRA154=(d,hoje)=>{if(hoje&&TREINOU154(d))return '';const G=metas();
   return nesta?`Para a meta da semana, ${L[0].f===1?'falta':'faltam'} ${t}.`:`Meta da semana: ${t}.`}
  if((MOD84.chosen()||[])[0]==='workout'&&window.FICHA149?.())return 'Dia de musculação: a sua próxima ficha já está pronta no app.';
  return 'Hora de se movimentar. Registre sua atividade quando terminar.'};
+// Ciclo 160: depois da prova, o lembrete diz o mesmo que o Início. Nos dias de descanso não manda treinar, na fase leve pede calma, e no dia seguinte pergunta o resultado a quem não gravou.
+{const L=window.LEMBRA154,W=window.WO69,q=W?.dayText,fase=d=>{const o=window.AG108?.rec(d);return o?o.n<=o.d?'descanso':'leve':''};
+ window.LEMBRA154=(d,h)=>{const t=L(d,h),f=t&&fase(d);return f==='descanso'?'Dia de descanso depois da prova. Uma caminhada curta já basta.':f?'Ainda na recuperação da prova: se correr, só leve, em ritmo de conversa.':t};
+ if(q)W.dayText=(d,h)=>{const t=q(d,h);if(!t)return t;if(window.DIA94?.semRes(d))return '';const f=fase(d);return f==='descanso'?'':f?t+' Faça a versão leve: você ainda se recupera da prova.':t};
+ (window.atlasDigestExtra=window.atlasDigestExtra||[]).push(d=>{const x=window.DIA94?.semRes(d);return x?`Como foi a prova? Registre no app o resultado de ${x.nome}.`:''})}
 // dias da semana em que a pessoa mais treina, nas últimas 8 semanas: pelo menos 3 vezes no mesmo dia
 window.DIAS154=()=>{const t=dt(today());t.setDate(t.getDate()-55);const n=Array(7).fill(0);for(const d of dias()){const x=dt(d);if(x>=t&&d<=today())n[x.getDay()]++}return n.map((v,i)=>v>=3?i:-1).filter(i=>i>=0)};
 })();

@@ -3887,6 +3887,11 @@ def como_foi_a_prova(b):
     dia(2027, 1, 21, 10, 0)
     check(p.locator('#dia94').count() == 0, 'como foi a prova: depois de 3 dias, não pergunta mais')
     dia(2027, 1, 18, 10, 0)
+    # o lembrete do celular diz o mesmo que o Início
+    av = "d=>[WO69.dayText(d,false),LEMBRA154(d,false),atlasDigestExtra.map(f=>f(d,false)).filter(Boolean).join('|')]"
+    p.evaluate("WO69.comeca('10k','2027-01-11',[1,3,5])")
+    t = [p.evaluate(av, d) for d in ('2027-01-18', '2027-01-20')]
+    check(t[0][0] == '' and t[0][2] == 'Como foi a prova? Registre no app o resultado de Prova X.' and t[1][0].startswith('Treino do plano') and t[1][2] == '', f'depois da prova: o lembrete pergunta o resultado a quem não gravou {t}')
     antes = p.evaluate('JSON.stringify(state)')
     p.click('#dia94 [data-f159=nao]')
     check(p.locator('#dia94').count() == 0 and p.evaluate("()=>{validate(JSON.parse(JSON.stringify(state)));return state.act64.acts.length}") == 0, 'como foi a prova: "Não corri" encerra a pergunta sem criar atividade')
@@ -3907,6 +3912,8 @@ def como_foi_a_prova(b):
     check(a == [1, 'Prova X', 'run', '2027-01-17T07:00:00', 21098, 7080, 'manual'] and 'Prova concluída' in t and '1:58:00' in t, f'como foi a prova: o resultado vira uma corrida e abre a tela da prova {a}')
     p.evaluate("()=>{document.getElementById('a64dlg').close();render()}")
     check(p.locator('#dia94').count() == 0 and 'Recuperação da prova' in p.inner_text('main'), 'como foi a prova: com o resultado, começa a recuperação')
+    t = [p.evaluate(av, d) for d in ('2027-01-18', '2027-01-19', '2027-01-22', '2027-02-01')]
+    check(t[0] == ['', 'Dia de descanso depois da prova. Uma caminhada curta já basta.', ''] and t[1][1] == t[0][1] and 'Faça a versão leve' in t[2][0] and 'só leve' in t[2][1] and t[3][0].startswith('Treino do plano') and 'leve: você' not in t[3][0] and 'prova' not in t[3][1], f'depois da prova: o lembrete respeita o descanso e a fase leve {t}')
     check(not erros, f'como foi a prova: sem erros {erros}')
     c.close()
 
