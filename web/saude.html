@@ -229,7 +229,7 @@ let rest35={end:0,timer:null};
 function restLeft35(now=Date.now()){return rest35.end?Math.max(0,Math.ceil((rest35.end-now)/1000)):0}
 function fmt35(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function beep35(){try{let a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.35);setTimeout(()=>a.close(),600)}catch{}}
-function tick35(){let s=restLeft35();$('rest35').textContent=rest35.end?fmt35(s):'0:00';if(rest35.end&&s===0){clearInterval(rest35.timer);rest35={end:0,timer:null};$('restStatus35').textContent='Descanso concluído. Próxima série!';try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}beep35()}}
+function tick35(){let s=restLeft35();$('rest35').textContent=rest35.end?fmt35(s):'0:00';if(rest35.end&&s===0){clearInterval(rest35.timer);rest35={end:0,timer:null};$('restStatus35').textContent='Descanso concluído. Próxima série!';try{window.A64?.buzz?A64.buzz([300,150,300]):navigator.vibrate?.([300,150,300])}catch{}beep35()}}
 function startRest35(sec){if(!Number.isInteger(sec)||sec<5||sec>900)throw Error('Escolha entre 5 e 900 segundos.');clearInterval(rest35.timer);rest35={end:Date.now()+sec*1000,timer:setInterval(tick35,250)};$('restStatus35').textContent='Descansando…';$('panel35').open=true;tick35()}
 function stopRest35(){clearInterval(rest35.timer);rest35={end:0,timer:null};$('restStatus35').textContent='Cronômetro parado.';tick35()}
 {const d=document.createElement('details');d.className='card compact';d.id='panel35';d.innerHTML='<summary>Cronômetro de descanso</summary><p id="rest35" class="rest35" aria-live="off">0:00</p><p id="restStatus35" role="status" class="muted">Escolha o tempo e toque em iniciar.</p><div class="actions">'+[30,60,90,120,180].map(s=>`<button type="button" data-sec35="${s}">${s<60?s+' s':s%60?Math.floor(s/60)+' min '+s%60+' s':s/60+' min'}</button>`).join('')+'</div><label for="restSec35">Outro tempo (segundos)</label><input id="restSec35" type="number" min="5" max="900" value="90"><button type="button" id="restGo35">Iniciar</button> <button type="button" id="restStop35">Parar</button>';$('panel34').after(d)}
@@ -3807,7 +3807,7 @@ function escolhe(){if(quis)return;const t=state.tr149,k=t&&fichas().some(f=>f.ke
 $('ir136')?.addEventListener('click',()=>{quis=true;volta();aviso()});S.addEventListener('change',()=>{quis=true;falta.hidden=true;volta();aviso()});
 window.FICHA149=()=>{const t=state.tr149,f=t&&fichas().find(x=>x.key===t.k)||proxima()||fichas()[0];return f?`${t&&t.k===f.key?'Continuar':'Começar'} ${f.name}`:''};
 // ---------- marcar e salvar ----------
-window.FEITA149=b=>{const v=!feito(b);marca(b,v);falta.hidden=true;logo();if(!v){stopRest35();return false}if(bt().every(feito)){stopRest35();$('msg34').textContent='Todas as séries feitas. Agora é só salvar.';return false}$('msg34').textContent=''};
+window.FEITA149=b=>{const v=!feito(b);marca(b,v);falta.hidden=true;logo();if(!v){stopRest35();return false}if(bt().every(feito)){stopRest35();$('msg34').textContent='Todas as séries feitas. Agora é só salvar.';return false}$('msg34').textContent='';const d=window.DESC151?.()??90;if(!d){stopRest35();return false}$('restSec35').value=d};
 const falta=document.createElement('div');falta.id='falta149';falta.hidden=true;falta.setAttribute('role','group');falta.setAttribute('aria-labelledby','ft149');falta.innerHTML='<p id="ft149" tabindex="-1"></p><button type="button" class="primary" data-t149="so"></button><button type="button" data-t149="todas"></button>';$('save34').after(falta);
 let modo='';
 window.FALTA149=c=>{const L=bt(),n=L.filter(feito).length;if(!n||n===L.length||modo==='todas')return false;if(modo==='so'){for(const x of linhas())if(!feito(x.b))delete c.items[+x.r.dataset.ex].sets[x.j];return false}
@@ -3854,4 +3854,20 @@ const st=document.createElement('style');st.textContent=`.gr150,#op150{display:f
 // quem escolheu emagrecer vê o peso no começo da Evolução
 const peso=()=>{const p=$('body71'),a=$('act64');if(!p||!a||p.parentNode!==a.parentNode)return;const quer=(state.prof84?.mods||[]).some(m=>m.obj==='peso')&&(state.body71?.list||[]).length>0,antes=!!(a.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_PRECEDING);if(quer&&!antes)a.before(p)};
 const q=render;render=function(){q();try{pinta();lugar();peso()}catch(e){console.error('v150',e)}};render()})();
+// Ciclo 151 — descanso da musculação: a tela fica acesa enquanto conta (apagada, o Android segura o aviso), o tempo é o da pessoa
+// (state.desc151, em segundos; 0 é sem descanso) e a carga corrigida em uma série vale para as próximas do mesmo exercício.
+(function(){const $=id=>document.getElementById(id),F=$('form34');if(!F||!window.FEITA149)return;
+const OP=[[0,'Sem contagem'],[30,'30 s'],[45,'45 s'],[60,'1 min'],[90,'1 min 30 s'],[120,'2 min'],[180,'3 min'],[240,'4 min'],[300,'5 min']],tempo=()=>state.desc151??90;window.DESC151=tempo;
+const check=s=>{if(s?.desc151!==undefined&&!OP.some(o=>o[0]===s.desc151))throw Error('Descanso inválido.')};
+{const v=validate;validate=function(s){check(s);return v(s)}}
+{const m=mergeBackup;mergeBackup=function(a,i){const o=m(a,i);check(i);if(a.desc151===undefined&&i.desc151!==undefined)o.desc151=i.desc151;return o}}
+const d=document.createElement('div');d.id='ds151';d.innerHTML=`<label for="sd151">Descanso entre as séries</label><select id="sd151">${OP.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;$('and149').before(d);
+$('sd151').onchange=e=>{const v=+e.target.value;mutate(s=>{if(v===90)delete s.desc151;else s.desc151=v})};
+// ---------- tela acesa só durante a contagem ----------
+let acesa=false,wl=null;function acende(v){if(v===acesa)return;acesa=v;if(!v&&window.A64?.state?.())return;try{window.AtlasNative?.keepScreenOn?.(v)}catch{}try{if(v)navigator.wakeLock?.request('screen').then(l=>{if(acesa)wl=l;else l.release()}).catch(()=>{});else{wl?.release().catch(()=>{});wl=null}}catch{}}
+const tk=tick35;tick35=function(){tk();acende(!!rest35.end)};
+// ---------- a carga nova segue para as séries que faltam ----------
+let G=[];F.addEventListener('focusin',e=>{const i=e.target;if(i.dataset?.k!=='kg')return;G=[...F.querySelectorAll(`[data-k=kg][data-ex="${i.dataset.ex}"]`)].filter(x=>+x.dataset.set>+i.dataset.set&&x.value===i.value&&x.closest('.set34').querySelector('[data-rest]').getAttribute('aria-pressed')!=='true')});
+F.addEventListener('input',e=>{if(e.target.dataset?.k==='kg')for(const x of G)x.value=e.target.value});F.addEventListener('focusout',()=>{G=[]});
+const q=render,pinta=()=>{if($('sd151').value!==String(tempo()))$('sd151').value=tempo()};render=function(){q();pinta()};pinta()})();
 </script></body></html>
