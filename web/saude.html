@@ -4700,4 +4700,8 @@ document.addEventListener('input',e=>{const B=e.target.closest?.('#a64dlg .pi168
 document.addEventListener('change',e=>{if(e.target.id!=='pt168')return;const v=+e.target.value;mutate(s=>{if(v===25)delete s.pisc168;else s.pisc168=v});if($('pn168').value)conta(e.target.closest('.pi168'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pn168'){e.preventDefault();e.target.blur()}});
 const st=document.createElement('style');st.textContent='.pi168{margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--mr-tint)}.pi168[hidden]{display:none}.pi168 p{margin:0}.pi168 #pc168{margin-top:6px}';document.head.append(st)})();
+// Ciclo 174 — app aberto de um dia para o outro: o Android guarda a tela, e ela voltava com a missão e a semana de ontem.
+// Na volta (e a cada minuto, para quem deixa a tela ligada) confere se o dia mudou. Com um campo em uso, espera a pessoa terminar.
+{let dia=today();const vira=()=>{const h=today();if(h===dia||document.hidden||document.activeElement?.matches?.('input,textarea,select'))return;const f=document.getElementById('to7');if(f&&f.value===dia)f.value=h;dia=h;try{render()}catch(e){console.error('dia174',e)}};
+document.addEventListener('visibilitychange',vira);document.addEventListener('focusout',()=>setTimeout(vira));setInterval(vira,60000)}
 </script></body></html>
