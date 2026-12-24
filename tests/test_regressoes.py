@@ -4776,7 +4776,92 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+def etapas_com_sinal(b):
+    """Cronômetro com etapas: rounds com voz e vibração na troca, pausa, fim no instante certo, retomada e anotação pronta."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    c.add_init_script(GPS + "window.__v=[];window.__tela=[];Object.assign(window.AtlasNative,{speak:t=>__v.push(t),speakFirst:t=>__v.push(t),vibrate:()=>{__v.push('vibra')},keepScreenOn:v=>__tela.push(v)});")
+    p = begin(goto(c, SAUDE))
+    t0 = dt.datetime(2026, 12, 10, 19, 0)
+    def em(s):
+        p.clock.set_fixed_time(t0 + dt.timedelta(seconds=s))
+        p.wait_for_timeout(700)
+    em(0)
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'fight',obj:Object.keys(MOD84.objs('fight'))[0],lvl:'ini'}]}});NAV90.go('treinos')}")
+    check(p.inner_text('#esp101 [data-t157=abre]') == 'Rounds com sinal', 'rounds: o botão fica no cartão da modalidade')
+    p.click('#esp101 [data-t157=abre]')
+    check([p.input_value(i) for i in ('#n157', '#a157', '#b157')] == ['3', '180', '60'] and '11 min' in p.inner_text('#t157'), 'rounds: começa em 3 de 3 min com 1 de pausa')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.f157 :is(select,button)')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'rounds: cabe em 320 px, com alvos de 44 px')
+    p.select_option('#n157', '2')
+    check('7 min' in p.inner_text('#t157'), 'rounds: a duração acompanha')
+    p.click('[data-t157=vai]')
+    check(p.inner_text('#tm131s') == 'Prepare-se' and p.inner_text('#q157') == '0:10' and p.evaluate('__tela.at(-1)') is True, 'rounds: 10 segundos para se preparar, com a tela acesa')
+    em(11)
+    v = p.evaluate('__v')
+    check(p.inner_text('#tm131s') == 'Round 1 de 2' and p.inner_text('#q157') == '2:59' and 'Round 1. 3 minutos.' in v and 'vibra' in v, f'rounds: a troca fala e vibra {v}')
+    em(181)
+    check('Dez segundos.' in p.evaluate('__v') and p.evaluate("__v.filter(x=>x==='Dez segundos.').length") == 1, 'rounds: avisa os 10 segundos finais uma vez')
+    em(200)
+    check(p.inner_text('#tm131s') == 'Pausa' and p.inner_text('#q157') == '0:50' and 'Pausa. 1 minuto.' in p.evaluate('__v') and 'round 2' in p.inner_text('#p157'), f"rounds: pausa {p.evaluate('__v')}")
+    p.click('#v157 [data-c84=pause]')
+    em(500)
+    check('pausado' in p.inner_text('#tm131s') and p.inner_text('#q157') == '0:50' and p.evaluate('__tela.at(-1)') is False, 'rounds: pausado não anda e a tela pode apagar')
+    p.click('#v157 [data-c84=pause]')
+    em(560)
+    check(p.inner_text('#tm131s') == 'Round 2 de 2' and 'Round 2, o último. 3 minutos.' in p.evaluate('__v'), 'rounds: anuncia o último')
+    # fecha o app e volta muito depois: parou no instante em que acabou
+    p.clock.set_fixed_time(t0 + dt.timedelta(seconds=5000))
+    p.reload()
+    until(p, "window.TMR157?.T?.paused===true")
+    p.evaluate("NAV90.go('treinos')")
+    check(p.evaluate('Math.round(TMR157.cru())') == 420, 'rounds: com o app fechado, para quando acabou')
+    check(p.evaluate('__v.length') == 0, 'rounds: na volta, não toca sinal atrasado')
+    p.evaluate("TMR157.view()")
+    check('concluídos' in p.inner_text('#tm131s') and p.inner_text('#q157') == '7:00', 'rounds: mostra o fim')
+    p.click('#v157 [data-c84=end]')
+    check(p.input_value('#tmr84o') == '2 rounds de 3 min, pausa de 1 min' and p.input_value('#tm131m') == '7', 'rounds: a anotação já vem pronta')
+    p.click('[data-c84=save]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(a['moving'] == 420 and a['notes'].startswith('2 rounds') and a['sport'] == 'fight', 'rounds: salva a atividade')
+    check(p.evaluate('[45,60,90,120].map(VOZ157)') == ['45 segundos', '1 minuto', '1 minuto e 30 segundos', '2 minutos'], 'rounds: tempos falados por extenso')
+    # lembra a escolha, e parar no meio conta só o que foi feito
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64dlg').close()}")
+    p.click('#esp101 [data-t157=abre]')
+    check(p.input_value('#n157') == '2', 'rounds: lembra a última escolha')
+    p.click('[data-t157=vai]')
+    em(5000 + 215)
+    check(p.evaluate('NOTA157()') == '1 de 2 rounds de 3 min, pausa de 1 min', 'rounds: parar no meio conta só os feitos')
+    check(p.evaluate("[[1,60,0],[0,60,0],[1,5,0],[2,60,'x'],null].map(r=>TMR157.OK(r))") == [True, False, False, False, False], 'rounds: valor estragado é recusado')
+    c.close()
+
+
+def repetir_recente(b):
+    """Registrar: as atividades que se repetem voltam em um toque, com a data de hoje, para conferir e salvar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 15, 19, 30))
+    p.evaluate("()=>{A64.resetNav();document.getElementById('create').click()}")
+    check(p.locator('.rp158').count() == 0, 'repetir: sem atividade, o formulário fica como antes')
+    p.evaluate("""()=>{document.getElementById('a64dlg').close();const at=(id,sport,name,start,min,dist,src='manual')=>A64.saveAct({id,sport,name,start,src,gear:'',rpe:0,notes:'',dist,moving:min*60,elapsed:min*60,gain:0,splits:[],best:{}});
+      at('a','soccer','Pelada <b>','2026-12-08T18:00:00',60,0);at('b','swim',A64.autoName('swim','2026-12-09T21:00:00'),'2026-12-09T21:00:00',40,1500);at('c','soccer','Pelada <b>','2026-12-01T18:00:00',90,0);
+      at('d','run','Corrida gravada','2026-12-10T07:00:00',30,5000,'gps');at('e','walk','Volta no parque','2026-12-05T07:00:00',50,4250);at('f','yoga','Aula','2026-12-04T07:00:00',50,0)}""")
+    p.wait_for_timeout(300)
+    p.evaluate("()=>{A64.resetNav();document.getElementById('create').click()}")
+    t = p.evaluate("[...document.querySelectorAll('.rp158 button')].map(b=>b.innerText.replace(/\\n+/g,' / '))")
+    check(t == ['Natação / 40 min · 1.500 m', 'Pelada <b> / 60 min', 'Volta no parque / 50 min · 4,25 km'], f'repetir: as 3 últimas diferentes, sem as gravadas com GPS {t}')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.rp158 button')].every(x=>x.getBoundingClientRect().height>=44)})()") and not p.evaluate(AUDIT), 'repetir: acessível em 320 px')
+    v = "['a64msport','a64mdist','a64mmin','a64mnome','a64mdate','a64mhr'].map(i=>document.getElementById(i).value)"
+    p.locator('.rp158 button').nth(2).click()
+    check(p.evaluate(v) == ['walk', '4,25', '50', 'Volta no parque', '2026-12-15', '07:00'], f'repetir: preenche tudo {p.evaluate(v)}')
+    p.locator('.rp158 button').nth(0).click()
+    check(p.evaluate(v) == ['swim', '1500', '40', '', '2026-12-15', ''] and 'metros' in p.inner_text('#a64mdl'), f'repetir: hora que ainda não chegou fica em branco {p.evaluate(v)}')
+    p.locator('.rp158 button').nth(1).click()
+    check(not p.is_visible('#a64mdist') and p.evaluate("state.act64.acts.length") == 6, 'repetir: só preenche, quem salva é a pessoa')
+    p.click('#a64dlg [data-a64=manual]')
+    check(p.evaluate("(a=>[a.sport,a.name,a.start,a.moving])(state.act64.acts.at(-1))") == ['soccer', 'Pelada <b>', '2026-12-15T18:00:00', 3600], 'repetir: salva com a data de hoje')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
