@@ -3867,6 +3867,57 @@ def palavras_inteiras(b):
     c.close()
 
 
+def como_foi_a_prova(b):
+    """Quem correu a prova sem gravar registra o resultado no dia seguinte, em dois campos."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    erros = []
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    dia = lambda *a: (p.clock.set_fixed_time(dt.datetime(*a)), p.evaluate("()=>{render();NAV90.go('inicio')}"))
+    p.clock.set_fixed_time(dt.datetime(2027, 1, 16, 9, 0))
+    p.evaluate("""()=>mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:'2026-12-01'};s.act64=A64.base64(s);
+      s.my82=[{id:'px',nome:'Prova X',data:'2027-01-17',dist:[21.1,5]}];s.dia94={px:{hora:'07:00'}}})""")
+    dia(2027, 1, 17, 6, 0)
+    check(p.locator('#dia94 [data-f159]').count() == 0 and p.locator('#dia94 [data-d94=go]').count() == 1, 'como foi a prova: antes da largada, nada muda')
+    dia(2027, 1, 17, 10, 0)
+    check(p.inner_text('#dia94 [data-f159=abre]') == 'Já corri', 'como foi a prova: depois da largada, dá para dizer que já correu')
+    dia(2027, 1, 18, 10, 0)
+    t = p.inner_text('#dia94')
+    check('Ontem' in t and 'Como foi a prova?' in t and 'Prova X' in t and not p.evaluate(AUDIT), f'como foi a prova: no dia seguinte, pergunta no Início {t!r}')
+    dia(2027, 1, 21, 10, 0)
+    check(p.locator('#dia94').count() == 0, 'como foi a prova: depois de 3 dias, não pergunta mais')
+    dia(2027, 1, 18, 10, 0)
+    # o lembrete do celular diz o mesmo que o Início
+    av = "d=>[WO69.dayText(d,false),LEMBRA154(d,false),atlasDigestExtra.map(f=>f(d,false)).filter(Boolean).join('|')]"
+    p.evaluate("WO69.comeca('10k','2027-01-11',[1,3,5])")
+    t = [p.evaluate(av, d) for d in ('2027-01-18', '2027-01-20')]
+    check(t[0][0] == '' and t[0][2] == 'Como foi a prova? Registre no app o resultado de Prova X.' and t[1][0].startswith('Treino do plano') and t[1][2] == '', f'depois da prova: o lembrete pergunta o resultado a quem não gravou {t}')
+    antes = p.evaluate('JSON.stringify(state)')
+    p.click('#dia94 [data-f159=nao]')
+    check(p.locator('#dia94').count() == 0 and p.evaluate("()=>{validate(JSON.parse(JSON.stringify(state)));return state.act64.acts.length}") == 0, 'como foi a prova: "Não corri" encerra a pergunta sem criar atividade')
+    p.evaluate("t=>{const o=JSON.parse(t);mutate(s=>{s.dia94=o.dia94})}", antes)
+    p.click('#dia94 [data-f159=abre]')
+    check(not p.evaluate(AUDIT) and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth+1})()"), 'como foi a prova: a tela cabe em 320 px e passa na auditoria')
+    p.fill('#t159', '1:58:00')
+    p.click('[data-f159=ok]')
+    check('distância' in p.inner_text('#a64msg') and p.evaluate('state.act64.acts.length') == 0, 'como foi a prova: pede a distância quando há mais de uma')
+    p.click('[data-f159=km][data-v="21.1"]')
+    p.fill('#t159', '5')
+    p.click('[data-f159=ok]')
+    check('1:58:00' in p.inner_text('#a64msg') and p.evaluate('state.act64.acts.length') == 0, 'como foi a prova: não aceita tempo impossível')
+    p.fill('#t159', '1:58:00')
+    p.press('#t159', 'Enter')
+    a = p.evaluate("()=>{validate(JSON.parse(JSON.stringify(state)));const a=state.act64.acts[0];return [state.act64.acts.length,a.name,a.sport,a.start,a.dist,a.moving,a.src]}")
+    t = p.inner_text('#a64body')
+    check(a == [1, 'Prova X', 'run', '2027-01-17T07:00:00', 21098, 7080, 'manual'] and 'Prova concluída' in t and '1:58:00' in t, f'como foi a prova: o resultado vira uma corrida e abre a tela da prova {a}')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();render()}")
+    check(p.locator('#dia94').count() == 0 and 'Recuperação da prova' in p.inner_text('main'), 'como foi a prova: com o resultado, começa a recuperação')
+    t = [p.evaluate(av, d) for d in ('2027-01-18', '2027-01-19', '2027-01-22', '2027-02-01')]
+    check(t[0] == ['', 'Dia de descanso depois da prova. Uma caminhada curta já basta.', ''] and t[1][1] == t[0][1] and 'Faça a versão leve' in t[2][0] and 'só leve' in t[2][1] and t[3][0].startswith('Treino do plano') and 'leve: você' not in t[3][0] and 'prova' not in t[3][1], f'depois da prova: o lembrete respeita o descanso e a fase leve {t}')
+    check(not erros, f'como foi a prova: sem erros {erros}')
+    c.close()
+
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -3882,6 +3933,7 @@ def virada(b):
     p.click('#act64 [data-c84=year]')
     t = lambda: p.inner_text('#a64dlg')
     check('Seu 2026 no esporte' in t() and '12,00' in t() and 'Em 2025: 2 atividades, 10,00 km' in t(), f'virada: em janeiro abre o ano que acabou, comparado com o anterior {t()!r}')
+    until(p, "document.querySelectorAll('.yr84p .i88,.yr84l span .i88').length")  # os ícones entram no próximo quadro
     g = p.evaluate("()=>{const b=[...document.querySelectorAll('.yr84g div')],h=b.map(x=>Math.round(x.querySelector('i').getBoundingClientRect().height));return {n:b.length,h,on:b.findIndex(x=>x.className==='on'),t:document.querySelector('.yr84g').getAttribute('aria-label'),i:document.querySelectorAll('.yr84p .i88,.yr84l span .i88').length,p:document.querySelectorAll('.yr84p,.yr84l li').length,b:document.querySelector('[data-c84=year]:not(.an141 *)').textContent.trim()}}")
     check(g['n'] == 12 and g['on'] == 4 and g['h'][4] > 60 and g['h'][11] == g['h'][4] and g['h'][0] == 0 and 'maio, 1h00; dezembro, 1h00' in g['t'] and g['i'] == g['p'] and g['b'] == 'Seu 2026', f'virada: o ano mostra os 12 meses em barras e ícones do app {g}')
     p.clock.set_fixed_time(dt.datetime(2027, 1, 5, 15, 0))
@@ -5120,7 +5172,7 @@ def colagem(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
