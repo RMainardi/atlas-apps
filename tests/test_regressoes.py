@@ -3224,7 +3224,42 @@ def app_vazio(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, app_vazio]
+def muitos_anos(b):
+    """Cofre grande: 700 corridas com mapa (antes, perto de 450 o app parava de salvar), reabrindo inteiro; o cofre antigo continua abrindo e o cofre pequeno não muda de formato."""
+    c = b.new_context(viewport={'width': 390, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    cofre = "()=>JSON.parse(__cofre('atlas.vault.v2.saude'))"
+    olha = "()=>{const G=Storage.prototype.getItem;window.__cofre=k=>{const f=document.createElement('iframe');document.body.append(f);const v=G.call(f.contentWindow.localStorage,k);f.remove();return v}}"
+    p.evaluate(olha)
+    enche = """async n=>{const mk=k=>{const P=[],t=Date.UTC(2020,0,1)+k*864e5;let la=-29.68,lo=-51.1,a=k,s=k+1;for(let i=0;i<=900;i++){s=s*16807%2147483647;a+=(s/2147483647-.5)*.4;la+=8*Math.cos(a)/111320;lo+=8*Math.sin(a)/96700;P.push([la,lo,t+i*3000,50+20*Math.sin(i/60)])}return A64.buildAct(P,{sport:'run',src:'gps'})};
+      const L=[],de=state.act64?.acts?.length||0;for(let i=0;i<n;i++)L.push(mk(de+i));mutate(s=>{s.act64=A64.base64(s);s.act64.acts.push(...L)});await atlasShell.flush();return [state.act64.acts.length,JSON.stringify(state).length,document.getElementById('atlas-banner')?.textContent||'']}"""
+    r = p.evaluate(enche, 20)
+    check(p.evaluate(cofre)['v'] == 2 and not r[2], f'muitos anos: cofre pequeno continua no formato de sempre {r}')
+    p.reload()
+    until(p, "window.A64&&state.act64?.acts?.length===20", 15)
+    p.evaluate(olha)
+    r = p.evaluate(enche, 680)
+    v = p.evaluate(cofre)
+    check(r[0] == 700 and r[1] > 4.5e6 and not r[2] and v['v'] == 3 and len(v['ct']) < 2.5e6, f"muitos anos: 700 corridas com mapa são salvas, sem aviso de falha {r} cofre {len(v['ct'])}")
+    antes = p.evaluate("()=>JSON.stringify(state.act64)")
+    p.reload()
+    until(p, "window.A64&&state.act64?.acts?.length===700", 20)
+    check(p.evaluate("()=>JSON.stringify(state.act64)") == antes, 'muitos anos: reabre com tudo igual, mapas incluídos')
+    # sem compressão no navegador, o cofre ainda cabe e abre
+    p.evaluate(olha)
+    p.evaluate("async()=>{const C=window.CompressionStream;window.CompressionStream=undefined;mutate(s=>{s.act64.acts[0].name='Marca'});await atlasShell.flush();window.CompressionStream=C}")
+    v = p.evaluate(cofre)
+    p.reload()
+    until(p, "window.A64&&state.act64?.acts?.length===700", 20)
+    check(v['z'] == 0 and p.evaluate("state.act64.acts[0].name") == 'Marca', 'muitos anos: sem compressão no navegador, também salva e reabre')
+    # apagar quase tudo volta ao formato de sempre
+    p.evaluate(olha)
+    p.evaluate("async()=>{mutate(s=>{s.act64.acts=s.act64.acts.slice(0,3)});await atlasShell.flush()}")
+    check(p.evaluate(cofre)['v'] == 2, 'muitos anos: com poucos dados, volta ao formato de sempre')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, app_vazio, muitos_anos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
