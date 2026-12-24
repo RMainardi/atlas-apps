@@ -2,6 +2,7 @@
 // As telas são do próprio app (site/web/saude.html), com dados fictícios criados aqui. O trajeto é uma curva
 // inventada, sem endereço nem mapa. Regras: https://support.google.com/googleplay/android-developer/answer/9866151
 // Uso: python3 tools/build_web.py --repo DONO/REPO && node tools/play_imagens.js [pasta]
+// Também refaz as telas da página do projeto (web/pagina/*.webp), que são estas mesmas pela metade do tamanho.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..'), SITE = path.join(RAIZ, 'site');
@@ -12,14 +13,17 @@ const LARG = 392, ALT = 640, ESCALA = 3;
 // [arquivo, legenda, como chegar na tela]
 const TELAS = [
   ['1-gravando', 'Distância, ritmo e<br>tempo bem grandes', gravando],
-  ['2-inicio', 'Sua semana<br>em um olhar', p => aba(p, 'inicio', 'hoje')],
+  ['2-inicio', 'O treino do dia<br>e a sua semana', inicio],
   ['3-atividade', 'Trajeto, subidas<br>e ritmo por km', p => p.evaluate(() => A64.detail(state.act64.acts.at(-1).id))],
   ['4-planos', 'Planos de treino,<br>de 3 km à maratona', p => p.evaluate(() => { A64.resetNav(); WO69.hub(); })],
   ['5-intervalado', 'A voz avisa<br>cada etapa do treino', intervalado],
-  ['6-provas', 'Provas de rua no RS<br>e grandes maratonas', p => aba(p, 'provas')],
+  ['6-provas', 'Provas de rua no RS<br>e grandes maratonas', provas],
   ['7-evolucao', 'Veja a evolução<br>semana a semana', p => aba(p, 'voce', 'evol')],
   ['8-forca', 'Força para<br>quem corre', p => aba(p, 'treinos', 'forca')],
 ];
+
+// nome da tela na loja → nome na página do projeto
+const PAGINA = { '1-gravando': 'gravando', '2-inicio': 'inicio', '3-atividade': 'atividade', '5-intervalado': 'treino', '6-provas': 'provas', '7-evolucao': 'evolucao' };
 
 const aba = (p, tab, parte) => p.evaluate(([t, g]) => {
   NAV90.go(t);
@@ -59,6 +63,21 @@ async function correr(p, km, ritmo) {
   await p.waitForTimeout(900);
   if (!await p.locator('#a64dlg').isVisible()) await p.click('#nav90 .rec90');
 }
+// plano começando hoje, para a tela abrir com o treino do dia
+async function inicio(p) {
+  await p.evaluate(() => { const d = new Date().getDay(); mutate(s => { s.wo69.plan = { id: '10k', start: today(), dow: [d, (d + 2) % 7, (d + 4) % 7].sort(), manual: {}, skip: {} }; }); render(); });
+  await aba(p, 'inicio', 'hoje');
+}
+// abre no primeiro mês em que a primeira prova da lista tem valor publicado
+async function provas(p) {
+  await aba(p, 'provas'); await p.waitForSelector('.rc81');
+  const n = await p.locator('.rym81').count();
+  for (let i = 0; i < n; i++) {
+    if (await p.evaluate(() => /R\$/.test(document.querySelector('.rc81 .rcp81')?.textContent || ''))) break;
+    const mes = p.locator('.rym81').nth(i);
+    if (await mes.isEnabled()) await mes.click();
+  }
+}
 async function gravando(p) { await p.evaluate(() => A64.startRec('run', '')); await correr(p, 5.4, 352); }
 async function intervalado(p) { await p.evaluate(() => WO69.startWo(state.wo69.custom[0], '', {})); await correr(p, 2.6, 330); }
 
@@ -91,6 +110,16 @@ const pagina = (css, corpo, fontes) => `<!DOCTYPE html><meta charset="utf-8"><st
     await montar.setContent(pagina(`body{width:1080px;height:1920px;background:${FUNDO}}h1{height:330px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:70px;line-height:1.14;font-weight:700;letter-spacing:-.02em}
       img{display:block;width:972px;margin:0 auto;border-radius:44px;border:5px solid #33415c}`, `<h1><span>${legenda}</span></h1><img src="data:image/png;base64,${img}">`, fontes));
     await montar.evaluate(() => document.fonts.ready); await montar.screenshot({ path: path.join(SAIDA, nome + '.png') });
+    if (PAGINA[nome]) {
+      const png = fs.readFileSync(path.join(SAIDA, nome + '.png')).toString('base64');
+      const webp = await montar.evaluate(async b64 => {
+        const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+        const c = document.createElement('canvas'); c.width = 540; c.height = 960;
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 540, 960);
+        return c.toDataURL('image/webp', .84).split(',')[1];
+      }, png);
+      fs.writeFileSync(path.join(RAIZ, 'web', 'pagina', PAGINA[nome] + '.webp'), Buffer.from(webp, 'base64'));
+    }
     console.log(nome);
   }
   // Destaque: sem aparelho desenhado, texto no centro e fundo azul que não some no tema escuro da loja.
