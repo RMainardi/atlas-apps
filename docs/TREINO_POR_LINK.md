@@ -27,15 +27,19 @@ Treinos e planos › **Convidar para um treinão**: nome, esporte, dia, hora, po
 
 Versões até a beta.68 não conhecem o convite e pedem para atualizar.
 
+## Percurso (ciclo 157)
+
+Treinos › Meus percursos › um percurso › **Enviar para alguém**. Código: `[4, nome, esporte, latitudes, longitudes]`, cada lista em inteiros de 1e-5 grau, em diferenças (o mesmo formato das atividades). Veja `docs/MEUS_PERCURSOS.md`. Versões até a beta.69 pedem para atualizar.
+
 ## Ficha de musculação (ciclo 161)
 
-Fichas de treino › **Enviar ficha para alguém**: a pessoa marca de 1 a 6 fichas e escolhe o contato no WhatsApp. Código: `[4, título, [[nome da ficha, [[exercício, séries, repetições], ...]], ...]]`, com até 40 exercícios por ficha, 20 séries e 100 repetições. Cargas, datas e treinos feitos não vão no link.
+Fichas de treino › **Enviar ficha para alguém**: a pessoa marca de 1 a 6 fichas e escolhe o contato no WhatsApp. Código: `[5, título, [[nome da ficha, [[exercício, séries, repetições], ...]], ...]]`, com até 40 exercícios por ficha, 20 séries e 100 repetições. Cargas, datas e treinos feitos não vão no link.
 
 Quem recebe confere os exercícios e desmarca o que não quer. Ficha igual a uma que já existe não é salva de novo; com o mesmo nome e outro conteúdo, ganha um número ("Treino A (2)"). Também dá para colar a mensagem em Fichas de treino › **Recebi uma ficha**.
 
 Versões até a beta.69 não conhecem a ficha e pedem para atualizar.
 
-O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 5 e mantenha a leitura da 1 à 4. Não mude a ordem dos tipos.
+O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 6 e mantenha a leitura da 1 à 5. Não mude a ordem dos tipos.
 
 ## O que chega é conteúdo de fora
 
