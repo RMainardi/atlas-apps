@@ -3376,4 +3376,18 @@ st.textContent=`.pf84new .pf84g{grid-template-columns:repeat(auto-fill,minmax(88
 html body.nav90.novo130[data-t=inicio] main>#summary:not(#_){display:none!important}
 .pf84new .mais84{margin:0}.pf84new .pf84g{margin:8px 0;gap:6px}html body.mr88 .pf84new .pf84g button{min-height:68px}.pf84new .pf84o{margin:0}
 html body .x84[hidden]{display:none!important}#vz130 .primary{margin-top:8px}`;document.head.append(st)}
+// Ciclo 131 — celular deitado: a barra de cima rola com a página, a de baixo fica mais fina e a gravação mostra distância, tempo e ritmo lado a lado, sem rolar.
+// min-width: com o teclado aberto em pé, a tela também fica mais larga que alta, e aí nada disto deve valer.
+{const st=document.createElement('style'),M='html body.mr88',D='#a64dlg:has(.a64-live)';st.textContent=`@media (orientation:landscape) and (max-height:480px) and (min-width:560px){
+${M}>header{position:static;padding-top:6px;padding-bottom:6px}${M}.nav90{padding-bottom:64px}
+#nav90{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}${M} #nav90 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+${M} #nav90 .rec90{margin-top:0;align-content:center}#nav90 .rec90 i{width:40px;height:40px;border-width:0}#nav90 .rec90 .i88{width:22px;height:22px}#nav90 .i88{width:22px;height:22px}
+#a64dlg{max-height:100dvh;margin-top:0;margin-bottom:0;border-radius:0}${M} ${D} .a64-top{padding:4px 0}
+${M} ${D} .a64-live{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:center}${M} ${D} .a64-live>*{grid-column:1/-1;min-width:0}
+${M} ${D} .a64-live:not(.est116)>.a64-big{grid-column:1}${M} ${D} .a64-live:not(.est116)>.a64-grid4{grid-column:2;margin:0;gap:4px 8px}
+${M} ${D} .a64-big b{font-size:min(104px,15vw,30vh)}${M} ${D} .a64-live>.a64-grid4 b{font-size:min(38px,11vh)}${M} ${D} :is(.a64-big,.a64-grid4) small{font-size:14px}
+${M} ${D} .a64-ctl{margin:4px -4px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}${M} ${D}:not(#_) .a64-ctl button{min-height:56px}${M} ${D} .a64-gps{margin:4px 0}
+${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69):not(.est116){grid-template-rows:auto auto}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69):not(.est116)>.a64-grid4{grid-column:1;grid-row:2;grid-template-columns:repeat(4,1fr)}
+${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69):not(.est116)>#a64wo{grid-column:2;grid-row:1/3}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69)>.a64-big b{font-size:min(72px,20vh)}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69)>.a64-grid4 b{font-size:22px}${M} ${D}:not(#_) .a64-live:has(#a64wo .wo69)>.a64-grid4 small{font-size:12px}${M} ${D}:not(#_) #a64wo .wo69{margin:0}}
+@media (min-width:600px){.a64-elev text{font-size:7px;stroke-width:1.5px}#ev109 svg{max-width:460px;display:block}}`;document.head.append(st)}
 </script></body></html>
