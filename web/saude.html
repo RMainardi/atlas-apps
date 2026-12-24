@@ -3907,4 +3907,23 @@ const st=document.createElement('style');st.textContent=`.jo152{margin:14px 0;pa
 // Ciclo 153 — celular estreito ou letra grande: na ficha, o número da carga aparece inteiro (o botão desce para a linha de baixo quando não cabe),
 // e cada exercício fica com os seus botões em uma linha só.
 {const st=document.createElement('style');st.textContent='html body.mr88 .set34{display:flex;flex-wrap:wrap;gap:6px 5px}html body.mr88 .set34>label{flex:1 1 4.2em;min-width:min-content;margin:0}html body.mr88 .set34 input{min-width:calc(5.5ch + 16px);padding-left:8px;padding-right:4px}html body.mr88 .set34 [data-rest]{min-width:76px;margin:0 0 0 auto;padding-left:8px;padding-right:8px}#sheetItems33 p:not(.muted){display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:10px 0;border-top:1px solid var(--mr-line)}#sheetItems33 p>span{flex:1 0 100%;font-weight:600;overflow-wrap:anywhere}html body.mr88 #sheetItems33 p button{margin:0;min-width:44px;min-height:44px}';document.head.append(st)}
+// Ciclo 154 — o lembrete diz algo útil: quanto falta para a meta da semana ou que a ficha está pronta, e não toca em dia já treinado.
+(function(){const dias=()=>{const a=[...(state.act64?.acts||[]).map(x=>x.start.slice(0,10)),...(state.log34||[]).map(x=>x.date),...(state.rows||[]).filter(x=>x.status!=='pending').map(x=>x.date)];return new Set(a.filter(Boolean))};
+const dt=d=>new Date(d+'T12:00:00'),seg=d=>{const t=dt(d);t.setDate(t.getDate()-(t.getDay()+6)%7);return t.toDateString()};
+// metas semanais de cada modalidade, com a de km de corrida que fica nas atividades
+function metas(){const g=window.M85.goals().filter(m=>(m.mp||'w')==='w').map(m=>({sp:m.sp,u:m.mu,v:m.mv})),k=state.act64?.goal?.run||0;if(k>0&&MOD84.show('run'))g.unshift({sp:'run',u:'km',v:k});return g}
+const nome=k=>{const n=A64.SPORTS[k]?.n||'';return n===n.toUpperCase()?n:n.toLowerCase()};
+const conta=(v,u)=>u==='x'?`${v} ${v===1?'treino':'treinos'}`:`${v.toLocaleString('pt-BR',{maximumFractionDigits:1})} ${u}`;
+window.TREINOU154=d=>dias().has(d);
+window.LEMBRA154=(d,hoje)=>{if(hoje&&TREINOU154(d))return '';const G=metas();
+ if(G.length){const nesta=seg(d)===seg(today()),L=G.map(g=>{const f=g.v-(nesta?M85.week(g.sp)[g.u]:0);return {...g,f:g.u==='km'?Math.ceil(f*10-1e-6)/10:Math.ceil(f-1e-6)}}).filter(g=>g.f>0).slice(0,2),t=L.map(g=>`${conta(g.f,g.u)} de ${nome(g.sp)}`).join(' e ');
+  if(!L.length)return 'A meta desta semana já está batida. Se treinar hoje, registre aqui.';
+  // no domingo, com muito por fazer, o aviso não empurra ninguém a compensar tudo em um dia
+  if(nesta&&dt(d).getDay()===0&&L.some(g=>g.u==='x'?g.f>1:g.f>g.v*.4))return 'Último dia da semana. Não precisa compensar tudo hoje: o que der para fazer já conta.';
+  return nesta?`Para a meta da semana, ${L[0].f===1?'falta':'faltam'} ${t}.`:`Meta da semana: ${t}.`}
+ if((MOD84.chosen()||[])[0]==='workout'&&window.FICHA149?.())return 'Dia de musculação: a sua próxima ficha já está pronta no app.';
+ return 'Hora de se movimentar. Registre sua atividade quando terminar.'};
+// dias da semana em que a pessoa mais treina, nas últimas 8 semanas: pelo menos 3 vezes no mesmo dia
+window.DIAS154=()=>{const t=dt(today());t.setDate(t.getDate()-55);const n=Array(7).fill(0);for(const d of dias()){const x=dt(d);if(x>=t&&d<=today())n[x.getDay()]++}return n.map((v,i)=>v>=3?i:-1).filter(i=>i>=0)};
+})();
 </script></body></html>

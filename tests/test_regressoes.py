@@ -4465,7 +4465,53 @@ def ficha_estreita(b):
         c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita]
+def lembrete_util(b):
+    """Lembrete: diz quanto falta para a meta, cala em dia já treinado, respeita a prova e mostra na tela o que vai chegar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    c.add_init_script(GPS + "window.__rem=null;window.AtlasNative.setReminders=x=>{__rem=JSON.parse(x)};window.AtlasNative.requestNotificationPermission=()=>setTimeout(()=>atlasShell.onNotifyPermission(true),20)")
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 7, 0))  # quinta-feira
+    ato = """(L)=>mutate(s=>{const b=s.act64||(s.act64={acts:[],goal:{run:0},gear:[],segs:[]});for(const [i,sp,d,m,km] of L)b.acts.push({id:i,sport:sp,name:'Treino',start:d+'T18:00:00',dist:km*1000,moving:m*60,elapsed:m*60,gain:0,splits:[],rpe:0,notes:'',src:'manual'})})"""
+    diz = "([d,h])=>LEMBRA154(d,h)"
+    check(p.evaluate(diz, ['2026-12-10', True]).startswith('Hora de se movimentar'), 'lembrete: sem meta nem ficha, o convite de sempre')
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini',mu:'x',mv:3}]}})")
+    p.evaluate(ato, [['a1', 'workout', '2026-12-08', 40, 0]])
+    t = [p.evaluate(diz, [d, False]) for d in ['2026-12-11', '2026-12-13', '2026-12-14']]
+    check('Não precisa compensar' in t[1], f'lembrete: no domingo, não manda compensar a semana {t[1]!r}')
+    check( t[0].startswith('Para a meta da semana, faltam 2 treinos de musc'), f'lembrete: quanto falta nesta semana {t[0]!r}')
+    check(t[2].startswith('Meta da semana: 3 treinos de musc'), f'lembrete: na segunda a conta recomeça {t[2]!r}')
+    p.evaluate(ato, [['a2', 'workout', '2026-12-09', 40, 0]])
+    check('falta 1 treino de' in p.evaluate(diz, ['2026-12-11', False]), 'lembrete: singular certo')
+    p.evaluate(ato, [['a3', 'workout', '2026-12-10', 40, 0]])
+    check(p.evaluate(diz, ['2026-12-10', True]) == '' and 'já está batida' in p.evaluate(diz, ['2026-12-11', False]), 'lembrete: não toca no dia já treinado e reconhece a meta batida')
+    # corrida em km, com uma casa e vírgula
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'run',obj:Object.keys(MOD84.objs('run'))[0],lvl:'ini'}]};s.act64.goal.run=20})")
+    p.evaluate(ato, [['a4', 'run', '2026-12-08', 30, 5.55]])
+    check('faltam 14,5 km de corrida' in p.evaluate(diz, ['2026-12-11', False]), 'lembrete: km que faltam')
+    # tela: dias de costume marcados só para quem nunca configurou, e o próximo aviso como vai chegar
+    p.evaluate(ato, [[f'q{i}', 'run', d, 30, 5] for i, d in enumerate(['2026-11-17', '2026-11-24', '2026-12-01', '2026-11-21', '2026-11-28', '2026-12-05'])])
+    check(p.evaluate('DIAS154()') == [2, 6], 'lembrete: dias de costume são terça e sábado')
+    p.evaluate("atlasShell.abreLembretes()")
+    x = p.evaluate("[...document.querySelectorAll('.atlas-day input')].map(i=>i.checked)")
+    check(x == [False, False, True, False, False, False, True] and 'dias em que você mais treina' in p.inner_text('#atlas-overlay') and p.locator('#atlas-rem-prox').is_hidden(), f'lembrete: a tela já vem com os dias de costume {x}')
+    p.check('#atlas-rem-on')
+    p.fill('#atlas-rem-time', '08:30')
+    p.click('#atlas-overlay .atlas-primary')
+    until(p, "/sábado/.test(document.getElementById('atlas-rem-prox').textContent)")
+    t = p.inner_text('#atlas-rem-prox')
+    until(p, 'window.__rem&&__rem.length')
+    check('08:30' in t and p.evaluate('__rem[0].body') in t and p.evaluate('new Date(__rem[0].at).getDay()') == 6, f'lembrete: a tela mostra o aviso que o celular recebeu {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=320'), 'lembrete: sem rolagem lateral')
+    p.evaluate("atlasShell.abreLembretes()")
+    check('dias em que você mais treina' not in p.inner_text('#atlas-overlay') and p.locator('#atlas-rem-prox').is_visible(), 'lembrete: depois de salvo, vale a escolha da pessoa')
+    # dia de prova ou véspera: só a prova
+    p.evaluate("()=>{atlasDigestExtra.push(d=>d==='2026-12-12'?'Amanhã: Prova X':'');mutate(s=>{s.act64.goal.run=21})}")
+    until(p, "__rem[0].body==='Amanhã: Prova X'")
+    check(True, 'lembrete: na véspera da prova, não manda treinar')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
