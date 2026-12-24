@@ -5699,7 +5699,40 @@ def logo_mr(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte]
+def sobre_a_prova(b):
+    """Clima típico, terreno e provas parecidas: folha completa em 320 px, com dado estragado fora e sem consulta a serviço nenhum."""
+    dia = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()
+    L = {'h': 3, 't': [21, 26, 30], 'chuva': 2, 'relevo': 1}
+    base = {'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5, 10], 'fonte': 'Teste', 'lat': -29.68, 'lon': -53.8}
+    R = [{**base, 'id': 'a', 'nome': 'Prova A', 'data': dia(40), 'lugar': L}, {**base, 'id': 'b', 'nome': 'Prova <i>B</i>', 'data': dia(54), 'dist': [10], 'lat': -30.03, 'lon': -51.2, 'cidade': 'Porto Alegre'},
+         {**base, 'id': 'longe', 'nome': 'Longe', 'data': dia(41), 'lat': -3.7, 'lon': -38.5}, {**base, 'id': 'outra', 'nome': 'Outra distância', 'data': dia(41), 'dist': [21]},
+         {**base, 'id': 'trilha', 'nome': 'Trilha', 'data': dia(41), 'tags': ['trilha'], 'lugar': {**L, 't': ['<img src=x onerror=alert(1)>', 1, 2]}}, {**base, 'id': 'tarde', 'nome': 'Tarde', 'data': dia(200), 'dist': [5]}, {**base, 'id': 'cheia', 'nome': 'Cheia', 'data': dia(56), 'inscricao': {'status': 'esgotadas'}}]
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json={'versao': 1, 'atualizado': dia(0), 'corridas': R}, headers={'Access-Control-Allow-Origin': '*'}))
+    fora = []
+    c.on('request', lambda q: None if re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/)', q.url) else fora.append(q.url))
+    p = begin(goto(c, SAUDE))
+    p.locator('#nav90 [data-t90=provas]').click()
+    until(p, "document.querySelectorAll('.rc81').length>=5")
+    check(p.evaluate("['a','b','trilha','outra'].map(i=>document.querySelector(`.rc81 [data-sp180=${i}]`)?.textContent||'')") == ['Clima, terreno e provas parecidas', 'Provas parecidas', '', ''], 'sobre a prova: o botão diz só o que existe')
+    check(p.evaluate("['a','b'].map(i=>SP180.parecidas(RUN81.races().find(r=>r.id===i)).map(o=>o.r.id).join())") == ['b', 'a'], 'sobre a prova: parecida tem a mesma distância e piso, por perto e em data próxima')
+    p.click('.rc81 [data-sp180=a]')
+    dlg = p.locator('dialog[open]')
+    t = dlg.inner_text()
+    check(all(k in t for k in ('Às 3h', 'Às 9h', '26°', 'Às 15h', 'bastante chuva', 'já costuma ser quente', 'não é previsão', 'Com subidas leves', 'pode ser diferente', 'Prova <i>B</i>', '2 semanas depois', 'Copernicus')), 'sobre a prova: clima típico, terreno e parecidas na mesma folha')
+    check(not p.evaluate(AUDIT) and p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.querySelector('dialog[open]'))"), 'sobre a prova: folha cabe em 320 px, com alvos grandes')
+    p.click('[data-sv180=a]')
+    check(p.evaluate("state.fav81") == ['a'] and p.evaluate("document.activeElement.dataset.sv180==='a'&&document.activeElement.textContent.includes('Salva')"), 'sobre a prova: salva sem sair da folha')
+    p.click('.pa180 [data-sp180=b]')
+    check('Porto Alegre' in dlg.inner_text() and 'Voltar para Prova A' in dlg.inner_text(), 'sobre a prova: a parecida abre com volta para a anterior')
+    p.click('[data-vo180]')
+    check('Com subidas leves' in dlg.inner_text() and p.locator('[data-vo180]').count() == 0, 'sobre a prova: volta para a primeira')
+    check(not fora, f'sobre a prova: nenhum serviço de fora é consultado {fora}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

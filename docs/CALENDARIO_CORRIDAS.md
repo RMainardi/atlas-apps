@@ -58,6 +58,13 @@ O corredor abre a prova e já encontra a temperatura na largada e duas horas dep
 - **Atualização:** com prova salva nos próximos 9 dias, a cópia guardada vale 4 horas (nos outros casos, 12), e o app busca o arquivo ao abrir.
 - **Privacidade:** o app só lê o mesmo arquivo público do calendário; não consulta serviço de previsão nem envia cidade ou localização.
 
+## Sobre a prova: clima, terreno e parecidas (beta.71)
+No cartão da prova, **Clima, terreno e provas parecidas** abre uma folha para decidir se a prova serve, meses antes de haver previsão.
+- **Clima típico:** temperatura em três horas do dia e quanto costuma chover no mês da prova, média de 1990 a 2019 (ERA5, Copernicus, pela climatologia pública do WeatherBench 2), corrigida pela altitude da cidade. Conferido com 27 estações brasileiras da NOAA: a temperatura acompanha; a chuva em milímetros sai baixa no litoral do Nordeste, por isso só aparece em três faixas. Nos 9 dias antes, dá lugar à previsão.
+- **Terreno:** inclinação mediana num raio de 1,5 km do centro (SRTM): plano até 1,5%, morros a partir de 4%. É da cidade, não do percurso, e a folha diz isso. Com percurso conhecido, aparece o percurso; prova em trilha fica sem.
+- **Provas parecidas:** mesma distância (até 10%), mesmo tipo de piso, até 300 km da prova e até 4 meses antes ou depois. Calculado no aparelho.
+- **Dados:** `data/lugar_base.json` tem os 5.571 municípios e não vai para o app. `tools/corridas/lugar.py` põe só a linha da cidade, no campo `lugar` de cada prova, sem internet, na coleta semanal e na previsão do tempo.
+
 ## Percurso das provas (beta.53)
 O corredor toca em **Ver percurso e subidas** e encontra tudo pronto: desenho com os quilômetros, altitude, maior subida, ruas em ordem, link para o Google Maps e arquivo GPX para o relógio. Ele não preenche nada.
 - **Quem busca é a MR.** As ruas divulgadas (organização, prefeitura, órgão de trânsito ou imprensa) entram à mão em `data/percursos_base.json`, sempre com a fonte e o ano da edição. Formas: arquivo GPX da organização (`gpx`), lista de ruas (`trajeto`), mapa público do Google da prefeitura ou da organização (`mapa`) ou percurso já desenhado no OpenStreetMap (`relacao`).
