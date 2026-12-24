@@ -3775,6 +3775,35 @@ def palavras_inteiras(b):
     c.close()
 
 
+def virada(b):
+    """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2027, 1, 2, 15, 0))
+    poe = "L=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=L.map(([d,sp,dist],i)=>({id:'v'+i,sport:sp,name:'V',start:d+'T08:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:3600,elapsed:3600,gain:0,splits:[],best:{}}))});render()}"
+    p.evaluate(poe, [['2025-01-01', 'run', 4000], ['2025-06-10', 'run', 6000], ['2026-05-10', 'run', 5000], ['2026-12-30', 'run', 7000]])
+    p.evaluate("NAV90.go('voce')")
+    p.click('#sg101 [data-s101="voce.evol"]')
+    p.evaluate("document.querySelectorAll('.mm86').forEach(d=>d.open=true)")
+    check('Nenhuma atividade neste mês ainda' in p.inner_text('.mm86') and '0,00' not in p.inner_text('.mm86 p'), 'virada: mês que começa vazio não mostra 0 km em 0 atividades')
+    p.evaluate(poe, [['2025-01-01', 'run', 4000], ['2025-06-10', 'run', 6000], ['2026-05-10', 'run', 5000], ['2026-12-30', 'run', 7000], ['2027-01-01', 'run', 3000]])
+    p.click('#act64 [data-c84=year]')
+    t = lambda: p.inner_text('#a64dlg')
+    check('Seu 2026 no esporte' in t() and '12,00' in t() and 'Em 2025: 2 atividades, 10,00 km' in t(), f'virada: em janeiro abre o ano que acabou, comparado com o anterior {t()!r}')
+    p.click('.an141 [data-y="2027"]')
+    check('Seu 2027 no esporte' in t() and '\natividade\n' in t() and '1 dia' not in t().replace('dia ativo', '') and 'Em 2026' not in t(), 'virada: o ano novo fica a um toque')
+    p.click('.an141 [data-y="2025"]')
+    check('Seu 2025 no esporte' in t() and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'virada: anos antigos também, em 320 px')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{s.my82=[{id:'x',nome:'Fui',data:'2026-12-30',dist:[7]},{id:'y',nome:'Não fui',data:'2026-08-30',dist:[5]}]})}")
+    p.click('#act64 [data-c84=year]')
+    check('Provas: 1' in t(), 'retrospectiva: prova salva em que a pessoa não correu não conta')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    p.evaluate(poe, [['2026-12-30', 'workout', 0]])
+    p.click('#act64 [data-c84=year]')
+    check('km' not in t() and '1 semana com atividade' in t(), 'retrospectiva: quem não mede distância não vê 0 km')
+    c.close()
+
+
 def hora_errada(b):
     """Um ponto do GPS com a hora adiantada não interrompe a gravação: ele sai, e o resto da corrida continua entrando."""
     c, p = gravar(b)
@@ -3791,7 +3820,7 @@ def hora_errada(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, hora_errada]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, hora_errada]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
