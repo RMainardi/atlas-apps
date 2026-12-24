@@ -3576,7 +3576,72 @@ def treino_conta(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta]
+def tenis(b):
+    """Equipamentos: conta o que já rodou, entra sozinho nas próximas atividades e pode ser corrigido ou excluído."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:['run','ride'].map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))}});render()}")
+    lista = "()=>{A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=gearv]').click()}"
+    p.evaluate(lista)
+    check(p.input_value('#a64gsport') == 'run' and p.input_value('#a64glim') == '700' and p.locator('#a64gsport option[value=yoga]').count() == 0, 'equipamento: começa no esporte da pessoa, sem yoga na lista')
+    p.select_option('#a64gsport', 'ride')
+    check(p.input_value('#a64glim') == '', 'equipamento: bicicleta não recebe o aviso de 700 km do tênis')
+    p.select_option('#a64gsport', 'run')
+    p.fill('#a64gname', 'Azul')
+    p.fill('#a64gini', '640')
+    p.click('[data-a64=addgear]')
+    check('640 km de 700 km' in p.inner_text('.a64-gear') and 'Perto' in p.inner_text('.a64-gear'), 'equipamento: soma o que já tinha rodado e avisa perto do limite')
+    novo = "([sp,d,km])=>{A64.resetNav();document.getElementById('a64more').click();const v=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};v('a64msport',sp);v('a64mdist',km);v('a64mmin','60');v('a64mdate',shift(today(),d));document.querySelector('[data-a64=manual]').click();return state.act64.acts.at(-1).gear===state.act64.gear[0].id}"
+    check(p.evaluate(novo, ['run', 0, '60']), 'equipamento: a corrida nova já entra com o tênis')
+    check(not p.evaluate(novo, ['ride', 0, '20']) and not p.evaluate(novo, ['run', -9, '7']), 'equipamento: não entra no pedal nem em corrida antiga')
+    check(p.evaluate("(()=>{A64.startRec('run','',{indoor:true});const a=A64.state().gear===state.act64.gear[0].id;A64.pauseRec?.();return a})()"), 'equipamento: gravar com um toque também leva o tênis')
+    p.evaluate("()=>{document.querySelector('#a64dlg [data-a64=discard]')?.click();document.querySelector('#a64dlg [data-a64=discard]')?.click()}")
+    p.evaluate(lista)
+    check('700 km de 700 km' in p.inner_text('.a64-gear') and 'Chegou' in p.inner_text('.a64-gear'), 'equipamento: avisa quando chega ao limite')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'equipamento: acessível e sem rolagem lateral em 320 px')
+    p.click('[data-a64=gearedit]')
+    p.fill('#a64glim', '900')
+    p.click('[data-a64=gearsave]')
+    check('de 900 km' in p.inner_text('.a64-gear'), 'equipamento: dá para corrigir')
+    p.click('[data-a64=gearedit]')
+    p.click('[data-a64=geardel]')
+    p.click('[data-a64=geardel]')
+    check(p.evaluate("state.act64.gear.length===0&&state.act64.acts.length===3&&state.act64.acts.every(a=>!a.gear)"), 'equipamento: excluir não apaga as atividades')
+    c.close()
+
+
+def prova_muda(b):
+    """Prova salva: segue a data nova do calendário e não some quando sai dele."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    dia = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()
+    br = lambda n: (dt.date.today() + dt.timedelta(days=n)).strftime('%d/%m')
+    base = {'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste'}
+    cal = {'versao': 1, 'atualizado': dia(0), 'corridas': [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(5)}, {**base, 'id': 'b', 'nome': '3ª Corrida B 2026', 'data': dia(20)}, {**base, 'id': 'z', 'nome': 'Corrida Z', 'data': dia(30)}]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=cal, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    p.evaluate("async()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'run',obj:'prova',lvl:'ama'}]}});await RUN81.load(true)}")
+    until(p, "RUN81.races().length===3")
+    p.evaluate("()=>{for(const i of ['a','b','z'])RUN81.toggleFav(i);RUN81.setMy('a',x=>({...x,meta:{km:5,t:1500}}))}")
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'b2', 'nome': '3ª Corrida B 2027', 'data': dia(60)}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().length===2")
+    check(p.evaluate("(x=>[x.data,x.meta.t,x.era.de])(RUN81.my('a'))") == [dia(6), 1500, dia(5)], 'prova adiada: a data salva acompanha o calendário e a meta continua')
+    t = p.inner_text('#dia94')
+    check('Faltam 6 dias' in t and f'era {br(5)}, agora é {br(6)}' in t, f'prova adiada: o Início conta certo e avisa {t!r}')
+    check('A data mudou' in p.evaluate("atlasDigestExtra.map(f=>f(today())).join(' ')"), 'prova adiada: o lembrete do dia avisa')
+    p.evaluate("()=>{NAV90.go('provas');RUN81.F.fav=true;RUN81.draw()}")
+    t = p.inner_text('#rl81')
+    check('Rústica A' in t and 'A data mudou' in t and '3ª Corrida B 2026' in t and 'Corrida Z' in t and 'Confirme a data' in t, 'prova fora do calendário: continua em Salvas, com aviso')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'prova fora do calendário: acessível e sem rolagem lateral em 320 px')
+    p.click('[data-k140=troca]')
+    check(p.evaluate("state.fav81.includes('b2')&&!state.fav81.includes('b')&&!RUN81.my('b')") and 'nova data' in p.inner_text('#rm81'), 'prova com nova data: troca com um toque')
+    p.click('[data-s140=z] [data-k140=tira]')
+    check(p.locator('.su140').count() == 0 and p.evaluate("!RUN81.my('z')"), 'prova fora do calendário: dá para remover')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, tenis, prova_muda]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
