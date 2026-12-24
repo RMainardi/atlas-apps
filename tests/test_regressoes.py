@@ -1422,6 +1422,7 @@ def atualizacao(b):
     check(p.evaluate("__consultas") == n == 1, 'atualização: ao voltar logo depois, não consulta de novo')
     p.evaluate("()=>{const r=Date.now;window.__r=r;Date.now=()=>r()+11*6e4;atlasShell.onResume()}")
     check(p.evaluate("__consultas") == 2, 'atualização: ao voltar depois de 10 minutos, procura sozinho')
+    until(p, "JSON.parse(localStorage.getItem('atlas.upd98')).t>__r()+6e5")  # a resposta dessa consulta grava o estado; antes dela, o ajuste abaixo se perderia
     # saiu uma versão logo depois da última consulta: fechar e abrir o app já mostra o ícone, sem procurar
     p.evaluate("()=>{Date.now=window.__r;const k='atlas.upd98',c=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...c,v:'',hide:'',t:Date.now()}))}")
     p.reload()
@@ -3523,6 +3524,11 @@ def deitado(b):
     p.evaluate("()=>{for(let i=0;i<2&&A64.state();i++)document.querySelector('#a64dlg [data-a64=discard]').click();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
     p.set_viewport_size({'width': 390, 'height': 340})
     check(p.evaluate("getComputedStyle(document.querySelector('#nav90 .rec90')).marginTop") == '-22px', 'deitado: em pé com o teclado aberto, a tela continua a de sempre')
+    p.set_viewport_size({'width': 760, 'height': 360})
+    p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());scrollTo(0,0);NAV90.go('treinos');atlasShell.tool(document.getElementById('panel33'))}")
+    p.wait_for_timeout(700)
+    r = p.evaluate("()=>{const b=document.getElementById('atlas-menu-btn').getBoundingClientRect(),e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return [e.id||e.className,getComputedStyle(document.querySelector('body>header')).position]}")
+    check(r[0] != 'atlas-menu-btn' and r[1] == 'relative', f'deitado: o botão de menu não fica por cima da janela aberta {r}')
     c.close()
 
 
@@ -3876,8 +3882,20 @@ def virada(b):
     p.click('#act64 [data-c84=year]')
     t = lambda: p.inner_text('#a64dlg')
     check('Seu 2026 no esporte' in t() and '12,00' in t() and 'Em 2025: 2 atividades, 10,00 km' in t(), f'virada: em janeiro abre o ano que acabou, comparado com o anterior {t()!r}')
+    g = p.evaluate("()=>{const b=[...document.querySelectorAll('.yr84g div')],h=b.map(x=>Math.round(x.querySelector('i').getBoundingClientRect().height));return {n:b.length,h,on:b.findIndex(x=>x.className==='on'),t:document.querySelector('.yr84g').getAttribute('aria-label'),i:document.querySelectorAll('.yr84p .i88,.yr84l span .i88').length,p:document.querySelectorAll('.yr84p,.yr84l li').length,b:document.querySelector('[data-c84=year]:not(.an141 *)').textContent.trim()}}")
+    check(g['n'] == 12 and g['on'] == 4 and g['h'][4] > 60 and g['h'][11] == g['h'][4] and g['h'][0] == 0 and 'maio, 1h00; dezembro, 1h00' in g['t'] and g['i'] == g['p'] and g['b'] == 'Seu 2026', f'virada: o ano mostra os 12 meses em barras e ícones do app {g}')
+    p.clock.set_fixed_time(dt.datetime(2027, 1, 5, 15, 0))
+    p.evaluate('()=>render()')
+    w = p.evaluate("document.getElementById('w73').textContent")
+    check('Nenhuma atividade ainda' in w and '0:00' not in w and '0 ativ' not in w, f'virada: a semana vazia é dita em palavras {w!r}')
+    p.clock.set_fixed_time(dt.datetime(2027, 2, 2, 15, 0))
+    p.evaluate('()=>render()')
+    check(p.evaluate("document.querySelector('#act64 [data-c84=year]').textContent.trim()") == 'Seu ano', 'virada: com o app aberto, o botão troca de nome quando o mês muda')
+    p.clock.set_fixed_time(dt.datetime(2027, 1, 2, 15, 0))
     p.click('.an141 [data-y="2027"]')
     check('Seu 2027 no esporte' in t() and '\natividade\n' in t() and '1 dia' not in t().replace('dia ativo', '') and 'Em 2026' not in t(), 'virada: o ano novo fica a um toque')
+    g = p.evaluate("()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText,k=P.stroke,T=[];let n=0;P.fillText=function(t,...a){T.push(t);return f.call(this,t,...a)};P.stroke=function(...a){if(a[0] instanceof Path2D)n++;return k.apply(this,a)};const c=HTMLAnchorElement.prototype.click;let u='';HTMLAnchorElement.prototype.click=function(){u=this.href};try{document.querySelector('.an141 [data-y=\"2026\"]').click();document.querySelector('[data-c84=yshare]').click()}finally{P.fillText=f;P.stroke=k;HTMLAnchorElement.prototype.click=c}return {T,n,u:u.slice(0,15)}}")
+    check(''.join(x for x in g['T'] if len(x) == 1 and x.isalpha()) == 'JFMAMJJASOND' and 'Corrida' in g['T'] and g['n'] > 0 and not any(ord(ch) > 0x2600 for x in g['T'] for ch in x) and g['u'].startswith('data:image/jpeg'), f'virada: a imagem do ano traz os 12 meses e os ícones do app {g}')
     p.click('.an141 [data-y="2025"]')
     check('Seu 2025 no esporte' in t() and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'virada: anos antigos também, em 320 px')
     p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{s.my82=[{id:'x',nome:'Fui',data:'2026-12-30',dist:[7]},{id:'y',nome:'Não fui',data:'2026-08-30',dist:[5]}]})}")
@@ -4272,6 +4290,22 @@ def plano_4_perguntas(b):
     p.click('[data-q143=abre]')
     check(titulo(p) == 'Pergunta 1 de 4', 'plano em 4 perguntas: com o plano concluído, oferece o próximo')
     check(not erros, f'plano em 4 perguntas: sem erros {erros}')
+    c.close()
+
+    # começar no meio da semana: entra no próximo dia de treino, sem nada para trás
+    c, p = pagina()
+    e = p.evaluate("()=>[['2026-12-24',[1,3,5]],['2026-12-24',[1,2,3]],['2026-12-27',[1,3,0]],['2026-12-27',[1,3,5]],['2026-12-21',[1,3,5]]].map(([i,d])=>{const x=WO69.entrada('10k',i,d);return [x.p.start,Object.keys(x.p.skip||{}).length,x.um.date,x.um.name]})")
+    check(e == [['2026-12-24', 2, '2026-12-25', 'Longo 6 km'], ['2026-12-28', 0, '2026-12-28', 'Leve 30 min'], ['2026-12-27', 2, '2026-12-27', 'Longo 6 km'], ['2026-12-28', 0, '2026-12-28', 'Leve 30 min'], ['2026-12-21', 0, '2026-12-21', 'Leve 30 min']], f'plano no meio da semana: entra no próximo dia de treino ou na segunda {e}')
+    m = p.evaluate("""()=>{const d=new Date(today()+'T12:00:00').getDay(),D=[(d+6)%7,d,(d+1)%7];WO69.comeca('10k',today(),D);validate(JSON.parse(JSON.stringify(state)));const ps=WO69.planState(state);NAV90.go('inicio');WO69.hub();
+      return {tarde:ps.all.filter(x=>!x.done&&!x.skip&&x.date<today()).length,prox:ps.next.date>=today(),aviso:document.querySelectorAll('.bk91').length,antes:document.querySelector('.wk69').textContent}}""")
+    check(m['tarde'] == 0 and m['prox'] and m['aviso'] == 0 and 'antes do começo' in m['antes'] and 'pulado' not in m['antes'], f'plano no meio da semana: não começa com treino para trás {m}')
+    # trocar os dias de treino não cria atraso, com o plano no começo ou já andando
+    t = p.evaluate("""()=>{const d=new Date(today()+'T12:00:00').getDay(),N=[1,2,3],H=[d,(d+1)%7,(d+2)%7],out=[];
+      const troca=()=>{WO69.hub();document.querySelector('[data-g91=adj]').click();for(const v of N){const b=document.querySelector(`[data-g91=dow][data-v="${v}"]`);if(b.getAttribute('aria-pressed')!=='true')b.click()}for(const b of document.querySelectorAll('[data-g91=dow][aria-pressed=true]'))if(!N.includes(+b.dataset.v))b.click();document.querySelector('[data-g91=days]').click();
+        validate(JSON.parse(JSON.stringify(state)));const ps=WO69.planState(state);out.push([[...ps.p.dow].sort().join(),ps.all.filter(x=>!x.done&&!x.skip&&x.date<today()).length,ps.next.date>=today(),ps.next.w,ps.n])};
+      WO69.comeca('10k',today(),H);troca();
+      WO69.comeca('10k',shift(today(),-7),H);mutate(s=>{for(const x of WO69.planState(s).all)if(x.date<today())s.wo69.plan.manual[x.key]=true});troca();return [d,out]}""")
+    check(t[0] in (4, 5, 6) and [x[:3] for x in t[1]] == [['1,2,3', 0, True]] * 2 and t[1][0][3] == 0 and t[1][1][3] == 1 and t[1][1][4] == 3, f'plano: trocar os dias não cria treino para trás {t}')
     c.close()
 
     # maratona: exige o longo recente. Histórico marca a resposta. Permissão negada é avisada
