@@ -3366,7 +3366,78 @@ def treinos_do_esporte(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, treinos_do_esporte]
+def desafios_do_tamanho(b):
+    """Desafios: a meta sugerida segue o que a pessoa fez, e no fim do mês o convite é para o mês seguinte."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 15, 0))
+    perfil = "L=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:L.map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))};s.chal78=[]});render()}"
+    acts = "([sp,km,dias])=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=dias.map((d,i)=>({id:'d'+i,sport:sp,name:'D',start:d+'T08:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:km*1000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}))});render()}"
+    of = "[...document.querySelectorAll('#chal78 [data-join]')].map(e=>e.textContent.trim())"
+    p.evaluate(perfil, ['run'])
+    check(p.evaluate(of) == ['Correr 10 km', '4 dias ativos', '8 dias ativos'], f'desafios: quem está começando recebe metas pequenas {p.evaluate(of)}')
+    p.evaluate(acts, ['run', 8, ['2026-11-%02d' % d for d in (14, 17, 20, 23, 26, 29)] + ['2026-12-02', '2026-12-05', '2026-12-08']])
+    v = p.evaluate(of)
+    check(v == ['Correr 80 km', '12 dias ativos', '16 dias ativos'], f'desafios: quem corre 72 km em 30 dias recebe meta do seu tamanho {v}')
+    p.evaluate("NAV90.go('treinos')")
+    p.click('#sg101 [data-s101="treinos.desafios"]')
+    p.click('#chal78 [data-join^=dist]')
+    t = p.inner_text('#chal78')
+    check('por semana' in t and 'por dia' not in t and 'Correr' not in ' '.join(p.evaluate(of)), 'desafios: o que falta vem por semana, sem mandar treinar todo dia')
+    p.click('.cc78 summary')
+    p.select_option('#ck78', 'days')
+    check(not p.is_visible('#cs78') and p.inner_text('[for=cg78]') == 'Meta em dias', 'desafios: meta em dias não pergunta a modalidade')
+    p.fill('#cg78', '10')
+    p.click('#cj78')
+    check('10 dias ativos' in p.inner_text('.cl78w') and p.locator('#chal78 [data-join]').count() == 0, 'desafios: criar o próprio desafio funciona')
+    p.evaluate(perfil, ['workout'])
+    check(p.evaluate("[...document.querySelectorAll('#ck78 option')].map(o=>o.value).join()") == 'days' and all('dias' in x for x in p.evaluate(of)), 'desafios: só musculação não oferece distância')
+    p.evaluate(perfil, ['run'])
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 26, 15, 0))
+    p.evaluate('render()')
+    check('janeiro' in p.inner_text('.cn78') and p.locator('#chal78 [data-join]').count() == 3, 'desafios: na última semana o convite é para janeiro')
+    p.click('#chal78 [data-join^=dist]')
+    t = p.inner_text('#chal78')
+    check(p.evaluate('state.chal78[0].month') == '2027-01' and 'em janeiro' in t and 'Começa em 1º de janeiro' in t and '1 para janeiro' in t, 'desafios: o de janeiro fica guardado e diz quando começa')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'desafios: cabe em 320 px')
+    p.clock.set_fixed_time(dt.datetime(2027, 1, 2, 15, 0))
+    p.evaluate('render()')
+    check('0 de' in p.inner_text('.cl78w') and 'por semana' in p.inner_text('.cl78w'), 'desafios: em janeiro ele passa a contar')
+    c.close()
+
+
+def ficha_do_zero(b):
+    """Musculação: sem ficha o app mostra só o próximo passo, e todo exercício novo aparece no treino do dia."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});render();NAV90.go('treinos')}")
+    p.click('#sg101 [data-s101="treinos.ferr"]')
+    p.get_by_role('button', name='Treino do dia').click()
+    check(not p.is_visible('#save34') and not p.is_visible('#sheet34') and not p.is_visible('#repeat55'), 'ficha: sem ficha, não mostra um formulário que não dá para usar')
+    p.click('#criar136')
+    check(p.is_visible('#sheetName33') and not p.is_visible('#exName33') and not p.is_visible('#sheetDel33') and not p.is_visible('#nova136>summary'), 'ficha: a primeira ficha pede só o nome')
+    p.fill('#sheetName33', 'Treino A')
+    p.click('#sheetAdd33')
+    check(p.is_visible('#exName33') and not p.is_visible('#ir136') and p.evaluate("document.activeElement.id") == 'exName33', 'ficha: criada, vai direto para os exercícios')
+    for nome in ('Agachamento', 'Remada'):
+        p.fill('#exName33', nome)
+        p.fill('#exSets33', '2')
+        p.fill('#exReps33', '10')
+        p.click('#exAdd33')
+    p.click('#ir136')
+    check(p.locator('#form34 fieldset').count() == 2, 'ficha: os dois exercícios aparecem para registrar')
+    p.locator('#form34 input[data-k=kg]').first.fill('40')
+    p.evaluate("addItem33(state.sheets33[0].id,'Supino',2,10)")
+    check(p.locator('#form34 fieldset').count() == 3 and p.locator('#form34 input[data-k=kg]').first.input_value() == '40', 'ficha: exercício novo entra sem apagar a carga digitada')
+    check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()"), 'ficha: cabe em 320 px')
+    p.click('#save34')
+    check(p.evaluate('state.log34.length===1&&state.log34[0].items.length===3') and p.is_visible('#repeat55') and p.evaluate("/\\d\\d\\/\\d\\d\\/\\d{4}/.test(document.getElementById('hist34').textContent)"), 'ficha: treino salvo com os três, com a data em dia, mês e ano')
+    p.click('.atlas-sheet-x')
+    check(p.evaluate("(()=>{const m=today().slice(0,7),n=activeDays55(state,m).size;const s=structuredClone(state);s.act64=A64.base64(s);s.act64.acts=[{start:m+'-31T08:00:00'}];return n===1&&activeDays55(s,m).size>=1&&activeDays55({rows:[],act64:s.act64},m).size===1})()"), 'calendário do mês: conta também o que foi gravado no app')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
