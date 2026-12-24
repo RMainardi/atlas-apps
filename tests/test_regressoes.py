@@ -4465,7 +4465,139 @@ def ficha_estreita(b):
         c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita]
+def lembrete_util(b):
+    """Lembrete: diz quanto falta para a meta, cala em dia já treinado, respeita a prova e mostra na tela o que vai chegar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    c.add_init_script(GPS + "window.__rem=null;window.AtlasNative.setReminders=x=>{__rem=JSON.parse(x)};window.AtlasNative.requestNotificationPermission=()=>setTimeout(()=>atlasShell.onNotifyPermission(true),20)")
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 7, 0))  # quinta-feira
+    ato = """(L)=>mutate(s=>{const b=s.act64||(s.act64={acts:[],goal:{run:0},gear:[],segs:[]});for(const [i,sp,d,m,km] of L)b.acts.push({id:i,sport:sp,name:'Treino',start:d+'T18:00:00',dist:km*1000,moving:m*60,elapsed:m*60,gain:0,splits:[],rpe:0,notes:'',src:'manual'})})"""
+    diz = "([d,h])=>LEMBRA154(d,h)"
+    check(p.evaluate(diz, ['2026-12-10', True]).startswith('Hora de se movimentar'), 'lembrete: sem meta nem ficha, o convite de sempre')
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini',mu:'x',mv:3}]}})")
+    p.evaluate(ato, [['a1', 'workout', '2026-12-08', 40, 0]])
+    t = [p.evaluate(diz, [d, False]) for d in ['2026-12-11', '2026-12-13', '2026-12-14']]
+    check('Não precisa compensar' in t[1], f'lembrete: no domingo, não manda compensar a semana {t[1]!r}')
+    check( t[0].startswith('Para a meta da semana, faltam 2 treinos de musc'), f'lembrete: quanto falta nesta semana {t[0]!r}')
+    check(t[2].startswith('Meta da semana: 3 treinos de musc'), f'lembrete: na segunda a conta recomeça {t[2]!r}')
+    p.evaluate(ato, [['a2', 'workout', '2026-12-09', 40, 0]])
+    check('falta 1 treino de' in p.evaluate(diz, ['2026-12-11', False]), 'lembrete: singular certo')
+    p.evaluate(ato, [['a3', 'workout', '2026-12-10', 40, 0]])
+    check(p.evaluate(diz, ['2026-12-10', True]) == '' and 'já está batida' in p.evaluate(diz, ['2026-12-11', False]), 'lembrete: não toca no dia já treinado e reconhece a meta batida')
+    # corrida em km, com uma casa e vírgula
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'run',obj:Object.keys(MOD84.objs('run'))[0],lvl:'ini'}]};s.act64.goal.run=20})")
+    p.evaluate(ato, [['a4', 'run', '2026-12-08', 30, 5.55]])
+    check('faltam 14,5 km de corrida' in p.evaluate(diz, ['2026-12-11', False]), 'lembrete: km que faltam')
+    # tela: dias de costume marcados só para quem nunca configurou, e o próximo aviso como vai chegar
+    p.evaluate(ato, [[f'q{i}', 'run', d, 30, 5] for i, d in enumerate(['2026-11-17', '2026-11-24', '2026-12-01', '2026-11-21', '2026-11-28', '2026-12-05'])])
+    check(p.evaluate('DIAS154()') == [2, 6], 'lembrete: dias de costume são terça e sábado')
+    p.evaluate("atlasShell.abreLembretes()")
+    x = p.evaluate("[...document.querySelectorAll('.atlas-day input')].map(i=>i.checked)")
+    check(x == [False, False, True, False, False, False, True] and 'dias em que você mais treina' in p.inner_text('#atlas-overlay') and p.locator('#atlas-rem-prox').is_hidden(), f'lembrete: a tela já vem com os dias de costume {x}')
+    p.check('#atlas-rem-on')
+    p.fill('#atlas-rem-time', '08:30')
+    p.click('#atlas-overlay .atlas-primary')
+    until(p, "/sábado/.test(document.getElementById('atlas-rem-prox').textContent)")
+    t = p.inner_text('#atlas-rem-prox')
+    until(p, 'window.__rem&&__rem.length')
+    check('08:30' in t and p.evaluate('__rem[0].body') in t and p.evaluate('new Date(__rem[0].at).getDay()') == 6, f'lembrete: a tela mostra o aviso que o celular recebeu {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=320'), 'lembrete: sem rolagem lateral')
+    p.evaluate("atlasShell.abreLembretes()")
+    check('dias em que você mais treina' not in p.inner_text('#atlas-overlay') and p.locator('#atlas-rem-prox').is_visible(), 'lembrete: depois de salvo, vale a escolha da pessoa')
+    # dia de prova ou véspera: só a prova
+    p.evaluate("()=>{atlasDigestExtra.push(d=>d==='2026-12-12'?'Amanhã: Prova X':'');mutate(s=>{s.act64.goal.run=21})}")
+    until(p, "__rem[0].body==='Amanhã: Prova X'")
+    check(True, 'lembrete: na véspera da prova, não manda treinar')
+    c.close()
+
+
+def compartilha_esporte(b):
+    """Compartilhar jogo e musculação: placar, gols, exercícios e carga na imagem, no texto e na foto; derrota sem placar não aparece."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{shareText:(t,w)=>__env.push(t),saveImage:()=>{}});window.__tx=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y){if(this.canvas.width===1080)__tx.push([t,x,y,this.measureText(t).width]);return f.apply(this,arguments)}}")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const at=(id,sport,start)=>A64.saveAct({id,sport,name:'Treino '+id,start,src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}});
+      at('j1','soccer','2026-12-08T19:00:00');at('j2','soccer','2026-12-09T19:00:00');at('j3','tennis','2026-12-07T19:00:00');at('m1','workout','2026-12-10T18:00:00');at('m2','workout','2026-12-06T18:00:00');
+      mutate(s=>{const g=i=>s.act64.acts.find(a=>a.id===i);g('j1').jogo={r:'v',p:[3,2],g:2,as:1};g('j2').jogo={r:'d'};g('j3').jogo={r:'d',p:[1,2]}});
+      const n=['Agachamento livre com barra no suporte','Supino','Remada','Rosca','Tríceps','Panturrilha','Prancha','Leg press','Stiff'];
+      logWorkout54('2026-12-10','Treino A',n.map((x,i)=>({name:x,sets:i===6?[{reps:30,kg10:0}]:[{reps:10,kg10:1025},{reps:10,kg10:1025},{reps:i?10:8,kg10:1025}]})))}""")
+    def img(i):
+        return p.evaluate("i=>{__tx.length=0;A64.shareImg(state.act64.acts.find(a=>a.id===i));return __tx}", i)
+    def txt(i):
+        return p.evaluate("i=>EXTRA155(state.act64.acts.find(a=>a.id===i))?.texto??null", i)
+    t = img('j1')
+    x = [q[0] for q in t]
+    check('3 a 2' in x and 'Vitória' in x and x[x.index('Gols') + 1] == '2' and x[x.index('Assistências') + 1] == '1' and '1h00' in x, f'compartilhar jogo: placar em destaque, com gols e tempo {x}')
+    check(txt('j1') == '\nVitória, 3 a 2 · 2 gols · 1 assistência', 'compartilhar jogo: texto')
+    check(txt('j2') is None and 'Derrota' not in [q[0] for q in img('j2')], 'compartilhar jogo: derrota sem placar não aparece')
+    check(txt('j3') == '\nSets: 1 a 2' and 'Derrota' not in [q[0] for q in img('j3')], 'compartilhar jogo: derrota mostra só o placar, com o nome certo no tênis')
+    t2 = img('m1')
+    x = [q[0] for q in t2]
+    check('10, 10, 8 · 102,5 kg' in x and '3 × 10 · 102,5 kg' in x and 'e mais 3 exercícios' in x and x[x.index('Séries') + 1] == '25', f'compartilhar musculação: exercícios, séries e o que não coube {x}')
+    check(all(0 <= q[1] and q[1] + q[3] <= 1081 and q[2] <= 1350 for q in t + t2), 'compartilhar: nada sai da imagem')
+    # nenhum texto por cima de outro
+    def bate(L):
+        L = [q for q in L if q[0]]
+        return [(a[0], z[0]) for i, a in enumerate(L) for z in L[i + 1:] if abs(a[2] - z[2]) < 30 and a[1] < z[1] + z[3] and z[1] < a[1] + a[3]]
+    check(not bate(t) and not bate(t2), f'compartilhar: nenhum texto por cima de outro {bate(t) + bate(t2)}')
+    check(txt('m2') is None, 'compartilhar musculação: treino sem ficha fica como antes')
+    p.evaluate("A64.detail('m1')")
+    p.click('#a64dlg [data-a64=share]')
+    p.click('[data-a64=shtxt]')
+    check('9 exercícios, 25 séries, ' in p.evaluate('__env[0]') and 'Supino: 3 × 10 · 102,5 kg' in p.evaluate('__env[0]'), 'compartilhar musculação: texto do WhatsApp')
+    p.click('[data-a64=shfoto]')
+    y = p.inner_text('#fo92 .cp92')
+    check('Séries' in y and 'Carga total' in y and p.locator('#fo92 [data-v=carga]').get_attribute('aria-pressed') == 'true', f'compartilhar musculação: a foto também leva séries e carga {y!r}')
+    p.click('#fo92 [data-v=carga]')
+    p.click('#fo92 [data-f92=x]')
+    check(p.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('atlas.mr.foto92'));return v.n155===true&&!v.f.includes('carga')&&v.f.includes('series')})()"), 'compartilhar: a foto lembra o que a pessoa tirou')
+    c.close()
+
+
+def corrige_treino(b):
+    """Treino de musculação salvo: aparece na atividade, é corrigido sem apagar, e cópia antiga não desfaz a correção."""
+    c = b.new_context(viewport={'width': 320, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 20, 0))
+    k = p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});const k=createSheet33('Treino A','');addItem33(k,'Agachamento',2,10);addItem33(k,'Remada <b>',1,12);
+      const w=logWorkout54('2026-12-10','Treino A',[{name:'Agachamento',sets:[{reps:10,kg10:9000},{reps:10,kg10:900}]},{name:'Remada <b>',sets:[{reps:12,kg10:400}]}]);ATV138(w,'Treino A','2026-12-10',45);window.__velha=JSON.parse(JSON.stringify(state));return w}""")
+    p.evaluate("k=>A64.detail('f'+k)", k)
+    t = p.inner_text('.tr156')
+    check('Agachamento' in t and '2 × 10 · 900 kg' in t and 'Remada <b>' in t, f'corrigir treino: a atividade mostra os exercícios {t!r}')
+    p.click('.tr156 [data-t156=abre]')
+    e = '.ed156 fieldset:nth-of-type(1) '
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.ed156 :is(input,button)')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'corrigir treino: cabe em 320 px, com alvos de 44 px')
+    p.locator(e + '[data-k=kg]').first.fill('abc')
+    p.click('[data-t156=salva]')
+    check('carga da série 1 de Agachamento' in p.inner_text('#a64msg') and p.evaluate("document.activeElement.dataset.k") == 'kg', 'corrigir treino: o erro diz a série e leva ao campo')
+    p.locator(e + '[data-k=kg]').first.fill('90,5')
+    p.click(e + '[data-t156=mais]')
+    check(p.locator(e + '[data-k=reps]').nth(2).input_value() == '10' and p.locator(e + '[data-k=kg]').nth(2).input_value() == '90', 'corrigir treino: a série nova copia a anterior')
+    p.locator('.ed156 fieldset:nth-of-type(2) [data-k=reps]').fill('')
+    p.fill('#dt156', '2026-12-09')
+    p.click('[data-t156=salva]')
+    w = p.evaluate("state.log34[0]")
+    check(w['date'] == '2026-12-09' and w['items'] == [{'name': 'Agachamento', 'sets': [{'reps': 10, 'kg10': 905}, {'reps': 10, 'kg10': 900}, {'reps': 10, 'kg10': 900}]}], f'corrigir treino: salvou {w}')
+    check(p.evaluate("state.act64.acts.length===1&&state.act64.acts[0].start.startsWith('2026-12-09T')") and '10' in p.inner_text('.tr156') and 'Remada' not in p.inner_text('.tr156'), 'corrigir treino: a atividade acompanha a data, sem duplicar, e a tela volta atualizada')
+    check(p.evaluate("exerciseStats54(state,'Agachamento').best") == 905, 'corrigir treino: o recorde errado sai da conta')
+    r = p.evaluate("()=>{const a=mergeBackup(state,__velha),z=mergeBackup(__velha,state);return [a.log34.length,a.log34[0].items[0].sets[0].kg10,a.log34[0].date,z.log34.length,z.log34[0].items[0].sets[0].kg10,z.act64.acts.map(x=>x.start.slice(0,10))]}")
+    check(r == [1, 905, '2026-12-09', 1, 905, ['2026-12-09']], f'corrigir treino: cópia antiga não desfaz a correção, e a correção chega ao outro celular {r}')
+    check(p.evaluate("()=>{const s=JSON.parse(JSON.stringify(state));s.log34[0].ed='x';try{validate(s);return false}catch{return true}}"), 'corrigir treino: cópia inválida é recusada')
+    # pelo histórico da ficha
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64dlg').close();NAV90.go('treinos')}")
+    p.click('[data-t149=abre]')
+    p.click('#hist34 [data-t156=abre]')
+    for i in range(3):
+        p.locator(e + '[data-k=reps]').nth(i).fill('')
+    p.click('[data-t156=salva]')
+    check('pelo menos uma série' in p.inner_text('#a64msg'), 'corrigir treino: não salva treino vazio')
+    p.locator(e + '[data-k=reps]').first.fill('8')
+    p.click('[data-t156=salva]')
+    check(p.locator('#a64dlg').is_hidden() and p.inner_text('#msg34') == 'Treino corrigido.' and '8×90,5 kg' in p.inner_text('#hist34'), 'corrigir treino: volta para a ficha com o histórico certo')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
