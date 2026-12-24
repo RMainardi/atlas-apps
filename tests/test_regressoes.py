@@ -5770,6 +5770,8 @@ def suas_marcas(b):
     check(x == ['Mais rápida | 2:00 /100 m | 1.000 m em 20/12/2026', 'Ritmo médio | 2:06 /100 m | nas últimas 4 semanas; nas 4 anteriores, 2:26 /100 m'], f'marcas: natação {x}')
     x = p.evaluate(m, ['ride', [['2026-12-20', 30000, 60], ['2026-12-10', 20000, 60], ['2026-12-05', 5000, 8]]])
     check(x == ['Mais rápida | 30 km/h | 30,00 km em 20/12/2026'], f'marcas: pedal curto não vale, e sem período anterior não compara {x}')
+    x = p.evaluate(m, ['hike', [['2026-12-20', 4000, 90], ['2026-12-10', 3000, 150]]])
+    check(x == ['Mais tempo em movimento | 2h30 | em 10/12/2026'], f'marcas: trilha curta tem o maior tempo {x}')
     x = p.evaluate(m, ['yoga', [['2026-12-20', 0, 30], ['2026-12-15', 0, 75], ['2026-12-17', 0, 30], ['2026-12-02', 0, 40]]])
     check(x == ['Sessão mais longa | 1h15 | em 15/12/2026', 'Semana com mais treinos | 3 treinos | a de 15/12/2026'], f'marcas: yoga {x}')
     check(p.evaluate(m, ['run', n]) == [] and p.evaluate(m, ['yoga', [['2026-12-20', 0, 30]]]) == [], 'marcas: corrida tem as próprias, e uma atividade só não é marca')
