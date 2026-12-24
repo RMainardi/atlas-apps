@@ -15,7 +15,7 @@
 body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0c172c;color:#f4f7fc}
 main{max-width:520px;margin:0 auto;padding:28px 18px 48px}
 h1{font-size:1.5rem;line-height:1.25;margin:0 0 4px;overflow-wrap:anywhere}p{margin:0 0 12px}.s{color:#b9c6dc}
-ol{margin:16px 0;padding:14px 16px 14px 36px;border-radius:18px;background:#16233f}li{margin:6px 0}ol:empty{display:none}
+ol{margin:16px 0;padding:14px 16px 14px 36px;border-radius:18px;background:#16233f}li{margin:6px 0}ol:empty{display:none}svg{display:block;width:100%;height:auto;margin:16px 0;border-radius:18px;background:#16233f}
 .b{display:flex;align-items:center;justify-content:center;min-height:52px;box-sizing:border-box;padding:8px 14px;border-radius:14px;margin:0 0 10px;font-weight:700;text-decoration:none;text-align:center;border:1px solid #7cf3e3;color:#7cf3e3}
 .b.p{background:#7cf3e3;color:#08241f}.b:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .n{font-size:14px;color:#b9c6dc;margin-top:16px}[hidden]{display:none!important}
@@ -25,6 +25,7 @@ ol{margin:16px 0;padding:14px 16px 14px 36px;border-radius:18px;background:#1623
 <main>
 <h1 id="t">Treino recebido</h1>
 <p class="s" id="s">Abrindo…</p>
+<svg id="m" viewBox="0 0 320 200" role="img" aria-label="Desenho do percurso" hidden><polyline id="p" fill="none" stroke="#7cf3e3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <ol id="l"></ol>
 <p id="f" role="status" hidden>O app não abriu. Instale ou atualize o Saúde.ia e toque de novo no link que você recebeu.</p>
 <a class="b p" id="a" hidden>Abrir no Saúde.ia</a>
@@ -49,10 +50,14 @@ function draw(){let c='',d;$('l').textContent='';
   const linhas=(s,e)=>{if(!Number.isInteger(s)||!SP[s]||!Array.isArray(e)||!e.length||e.length>40)throw 0;return e.map(a=>{if(!Array.isArray(a[1]))return step(a);if(!Number.isInteger(a[0])||a[0]<1||a[0]>50||a[1].length>40)throw 0;return a[0]+' × '+a[1].map(step).join(' + ')})};
   let L;if(d[0]===1&&d.length===4){L=linhas(d[2],d[3]);$('s').textContent='Treino recebido · '+SP[d[2]]}
   else if(d[0]===2&&d.length===3&&Array.isArray(d[2])&&d[2].length&&d[2].length<=7){let u=-1;L=d[2].map(x=>{if(x.length!==4||!Number.isInteger(x[0])||x[0]<=u||x[0]>6)throw 0;u=x[0];return DIA[u]+': '+limpa(x[1])+' ('+SP[x[2]]+'). '+linhas(x[2],x[3]).join('; ')});$('s').textContent='Semana recebida · '+L.length+(L.length>1?' treinos':' treino')}
-  else if(d[0]===3&&d.length===8&&Array.isArray(d[6])&&d[6].length<=4&&/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(d[3])){const q=new Date(d[3]+':00');if(isNaN(q))throw 0;const tx=(t,n)=>{if(typeof t!=='string'||!t.trim())throw 0;return t.replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim().slice(0,n)};L=['Onde: '+tx(d[4],80),...d[6].map(g=>'Grupo: '+tx(g,40)),...(d[7]?[tx(d[7],140)]:[])];$('s').textContent='Convite para treinão · '+DS[q.getDay()]+', '+d[3].slice(8,10)+'/'+d[3].slice(5,7)+'/'+d[3].slice(0,4)+', às '+d[3].slice(11)}else throw 0;
-  $('t').textContent=limpa(d[1]);$('v').hidden=d[0]<2;$('vq').textContent=d[0]===3?'um convite':'uma semana inteira';document.title=(d[0]===3?'Convite recebido':'Treino recebido')+' · Saúde.ia';$('nt').textContent=d[0]===3?'O convite está dentro do link e não é enviado a nenhum servidor. No app, você confere e decide se salva.':NT;
+  else if(d[0]===3&&d.length===8&&Array.isArray(d[6])&&d[6].length<=4&&/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(d[3])){const q=new Date(d[3]+':00');if(isNaN(q))throw 0;const tx=(t,n)=>{if(typeof t!=='string'||!t.trim())throw 0;return t.replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim().slice(0,n)};L=['Onde: '+tx(d[4],80),...d[6].map(g=>'Grupo: '+tx(g,40)),...(d[7]?[tx(d[7],140)]:[])];$('s').textContent='Convite para treinão · '+DS[q.getDay()]+', '+d[3].slice(8,10)+'/'+d[3].slice(5,7)+'/'+d[3].slice(0,4)+', às '+d[3].slice(11)}
+  else if(d[0]===4&&d.length===5){const nm=['Corrida','Caminhada','Pedal','Trilha'][d[2]],le=t=>{if(typeof t!=='string'||!/^[\x3f-\x7e]+$/.test(t))throw 0;const o=[];let i=0,v=0;while(i<t.length){let r=0,h=0,b;do{b=t.charCodeAt(i++)-63;r|=(b&31)<<h;h+=5}while(b>=32&&i<t.length);v+=r&1?~(r>>1):r>>1;o.push(v/1e5)}return o},a=le(d[3]),b=le(d[4]);
+   if(!nm||a.length<2||a.length!==b.length||a.some(v=>Math.abs(v)>90)||b.some(v=>Math.abs(v)>180))throw 0;const k=Math.cos(a[0]*Math.PI/180),x=b.map(v=>(v-b[0])*k),y=a.map(v=>a[0]-v),x0=Math.min(...x),y0=Math.min(...y),w=Math.max(...x)-x0,h=Math.max(...y)-y0,e=Math.min(300/(w||1e-9),180/(h||1e-9));let m=0;for(let i=1;i<x.length;i++)m+=Math.hypot(x[i]-x[i-1],y[i]-y[i-1])*111.195;
+   $('p').setAttribute('points',x.map((v,i)=>((320-w*e)/2+(v-x0)*e).toFixed(1)+','+((200-h*e)/2+(y[i]-y0)*e).toFixed(1)).join(' '));L=[];$('s').textContent='Percurso recebido · '+nm+', '+m.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km'}
+  else if(d[0]===5&&d.length===3&&Array.isArray(d[2])&&d[2].length&&d[2].length<=6){const n=(v,m)=>{if(!Number.isInteger(v)||v<1||v>m)throw 0;return v};L=d[2].flatMap(f=>{if(!Array.isArray(f)||f.length!==2||!Array.isArray(f[1])||!f[1].length||f[1].length>40)throw 0;return f[1].map(x=>{if(!Array.isArray(x)||x.length!==3)throw 0;return (d[2].length>1?limpa(f[0])+': ':'')+limpa(x[0])+', '+n(x[1],20)+' × '+n(x[2],100)})});$('s').textContent='Ficha de musculação'}else throw 0;
+  $('t').textContent=limpa(d[1]);$('v').hidden=d[0]<2;$('vq').textContent=['uma semana inteira','um convite','um percurso','uma ficha'][d[0]-2]||'';$('m').toggleAttribute('hidden',d[0]!==4);document.title=(['Convite recebido','Percurso recebido','Ficha recebida'][d[0]-3]||'Treino recebido')+' · Saúde.ia';$('nt').textContent=d[0]===3?'O convite está dentro do link e não é enviado a nenhum servidor. No app, você confere e decide se salva.':d[0]===4?'O percurso está dentro do link e não é enviado a nenhum servidor. No app, você confere o caminho e decide se guarda.':d[0]===5?'A ficha está dentro do link e não é enviada a nenhum servidor. No app, você confere e decide se salva.':NT;
   for(const x of L){const li=document.createElement('li');li.textContent=x;$('l').append(li)}
- }catch{$('t').textContent='Link incompleto';$('s').textContent='Este link não traz um treino válido. Peça para enviarem de novo.';$('l').textContent='';$('a').hidden=$('w').hidden=$('f').hidden=$('v').hidden=true;return}
+ }catch{$('t').textContent='Link incompleto';$('s').textContent='Este link não traz um treino válido. Peça para enviarem de novo.';$('l').textContent='';$('m').setAttribute('hidden','');$('a').hidden=$('w').hidden=$('f').hidden=$('v').hidden=true;return}
  const android=/Android/i.test(navigator.userAgent),aqui=location.href.split('#')[0]+'#t='+c;
  $('f').hidden=!/&sem=1$/.test(location.hash);
  $('a').hidden=!android;$('w').hidden=false;$('w').classList.toggle('p',!android);

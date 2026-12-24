@@ -101,6 +101,17 @@ def alive(pkg):
     return adb('shell', 'pidof', pkg, check=False).strip() != ''
 
 
+def skip_tour():
+    """O tour da primeira vez (Saúde.ia, beta.70) abre depois dos termos. Em versões antigas ele não existe e nada acontece."""
+    if wait_for('Pular', 6) is not None:
+        shot('saude-1-tour')
+        for _ in range(3):  # o emulador às vezes perde toques
+            n = next((n for n in nodes() if label(n).strip() == 'Pular'), None)
+            if n is None:
+                break
+            tap(n); time.sleep(2)
+
+
 def accept_consent(pkg=f'{PREFIX}.saude'):
     """Marca as caixas obrigatórias e toca em “Concordo e quero continuar” (com novas tentativas: o emulador às vezes perde toques)."""
     for attempt in range(6):  # o aviso da tela inicial do emulador ("não está respondendo") cobre a janela e consome tentativas
@@ -124,6 +135,8 @@ def accept_consent(pkg=f'{PREFIX}.saude'):
             tap(start)
             time.sleep(1)
         if wait_for(CONSENT, 4) is None:
+            if pkg.endswith('.saude'):
+                skip_tour()
             return True
         adb('shell', 'input', 'swipe', '540', '1600', '540', '900', '300', check=False)  # rola para mostrar caixas abaixo da dobra
         time.sleep(1)
