@@ -4010,6 +4010,15 @@ def plano_4_perguntas(b):
     check(not erros, f'plano em 4 perguntas: sem erros {erros}')
     c.close()
 
+    # começar no meio da semana: entra no próximo dia de treino, sem nada para trás
+    c, p = pagina()
+    e = p.evaluate("()=>[['2026-12-24',[1,3,5]],['2026-12-24',[1,2,3]],['2026-12-27',[1,3,0]],['2026-12-27',[1,3,5]],['2026-12-21',[1,3,5]]].map(([i,d])=>{const x=WO69.entrada('10k',i,d);return [x.p.start,Object.keys(x.p.skip||{}).length,x.um.date,x.um.name]})")
+    check(e == [['2026-12-24', 2, '2026-12-25', 'Longo 6 km'], ['2026-12-28', 0, '2026-12-28', 'Leve 30 min'], ['2026-12-27', 2, '2026-12-27', 'Longo 6 km'], ['2026-12-28', 0, '2026-12-28', 'Leve 30 min'], ['2026-12-21', 0, '2026-12-21', 'Leve 30 min']], f'plano no meio da semana: entra no próximo dia de treino ou na segunda {e}')
+    m = p.evaluate("""()=>{const d=new Date(today()+'T12:00:00').getDay(),D=[(d+6)%7,d,(d+1)%7];WO69.comeca('10k',today(),D);validate(JSON.parse(JSON.stringify(state)));const ps=WO69.planState(state);NAV90.go('inicio');WO69.hub();
+      return {tarde:ps.all.filter(x=>!x.done&&!x.skip&&x.date<today()).length,prox:ps.next.date>=today(),aviso:document.querySelectorAll('.bk91').length,antes:document.querySelector('.wk69').textContent}}""")
+    check(m['tarde'] == 0 and m['prox'] and m['aviso'] == 0 and 'antes do começo' in m['antes'] and 'pulado' not in m['antes'], f'plano no meio da semana: não começa com treino para trás {m}')
+    c.close()
+
     # maratona: exige o longo recente. Histórico marca a resposta. Permissão negada é avisada
     c, p = pagina(mods="[{sp:'run',obj:'prova',lvl:'ama'}]", extra='window.__nega=1;')
     p.evaluate("()=>{A64.saveAct({id:'m1',sport:'run',name:'Meia',start:'2026-11-05T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:21200,moving:7600,elapsed:7600,gain:0,splits:[],best:{}});PL143.abre()}")
