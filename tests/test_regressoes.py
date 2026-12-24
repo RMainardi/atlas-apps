@@ -4403,7 +4403,56 @@ def descanso_da_pessoa(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa]
+def seus_jogos(b):
+    """Esportes de jogo: resultado, placar e gols na atividade, e o retrospecto na Evolução."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 18, 0))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-08-01',mods:['soccer','tennis'].map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ama'}))};s.act64=A64.base64(s);
+      s.act64.acts=[['t1','tennis',9],['f1','soccer',8],['f2','soccer',4],['f3','soccer',1]].map(([id,sport,i])=>({id,sport,name:'Jogo',start:shift(today(),-i)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}}))});render()}""")
+    check('0,00' not in p.evaluate("document.getElementById('a64sub').textContent") and '4h' in p.evaluate("document.getElementById('a64sub').textContent"), 'atividades sem distância: o total sai em tempo')
+    check(p.locator('#re152').count() == 0, 'jogos: sem resultado, não aparece na evolução')
+    abre = "i=>{A64.resetNav();A64.detail(i)}"
+    p.evaluate(abre, 'f1')
+    check(p.locator('.rj152 button').all_inner_texts() == ['Vitória', 'Empate', 'Derrota'], 'futebol: três resultados')
+    p.click('.rj152 [data-v=v]')
+    check(p.evaluate("JSON.stringify(state.act64.acts.find(a=>a.id==='f1').jogo)") == '{"r":"v"}' and 'Vitória' in p.inner_text('.jo152'), 'futebol: um toque já salva o resultado')
+    p.evaluate(abre, 'f2')
+    p.click('.jo152 summary')
+    p.fill('#ja152', '5')
+    p.click('[data-j152=ok]')
+    check('dois lados' in p.inner_text('.jm152') and p.evaluate('document.activeElement.id') == 'jb152', 'placar: pede o outro lado')
+    p.fill('#jb152', '3')
+    p.click('.rj152 [data-v=d]')
+    p.click('[data-j152=ok]')
+    check('seria vitória' in p.inner_text('.jm152'), 'placar: avisa quando não combina com o resultado')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'jogo: acessível e cabe em 320 px')
+    p.click('.rj152 [data-v=v]')
+    p.fill('#jg152', '2')
+    p.fill('#jas152', '1')
+    p.click('[data-j152=ok]')
+    check('Vitória, 5 a 3 · 2 gols · 1 assistência' in p.inner_text('.jo152'), f'jogo: resumo com placar e gols {p.inner_text(".jo152")!r}')
+    p.click('[data-j152=edita]')
+    check(p.input_value('#ja152') == '5' and p.input_value('#jg152') == '2', 'jogo: mudar traz o que foi salvo')
+    p.evaluate(abre, 'f3')
+    p.click('.rj152 [data-v=e]')
+    p.evaluate(abre, 't1')
+    check(p.locator('.rj152 button').count() == 2 and p.locator('#jg152,#jas152').count() == 0, 'tênis: sem empate e sem gols')
+    p.click('.jo152 summary')
+    p.fill('#ja152', '1')
+    p.fill('#jb152', '2')
+    p.click('[data-j152=ok]')
+    check(p.evaluate("state.act64.acts.find(a=>a.id==='t1').jogo.r") == 'd', 'tênis: o placar já diz o resultado')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('voce')}")
+    p.click('#sg101 [data-s101="voce.evol"]')
+    t = p.inner_text('#re152')
+    check('3 jogos: 2 vitórias, 1 empate. 2 gols e 1 assistência' in t and '1 jogo: 1 derrota' in t, f'evolução: retrospecto do ano por esporte {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'retrospecto: acessível e sem rolagem lateral em 320 px')
+    check(p.evaluate("(()=>{const a=structuredClone(state);validate(a);a.act64.acts[0].jogo={r:'x'};try{validate(a);return false}catch(e){return true}})()"), 'jogo: validado')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
