@@ -2825,6 +2825,7 @@ def enxuto(b):
     until(p, "document.getElementById('calc125')?.offsetHeight>0")
     check(p.evaluate("[...document.querySelectorAll('#sg101 .se101 button')].map(b=>b.textContent.trim()).join()") == 'Treinar,Força,Desafios', 'enxuto: quem só grava pelo app não vê ferramentas que mostrariam zero')
     check(p.evaluate("['pr85h','loc112','calc125'].every((k,i,a)=>{const r=document.getElementById(k).getBoundingClientRect();return r.height>=44&&r.height<76&&(!i||r.top>=document.getElementById(a[i-1]).getBoundingClientRect().bottom-1)})"), 'enxuto: previsão, onde treinar e calculadora são linhas curtas, uma embaixo da outra')
+    until(p, "document.querySelector('main').getAnimations().every(a=>a.playState==='finished')")  # mede o layout, sem a animação de entrada
     check(p.evaluate("document.getElementById('act64').getBoundingClientRect().bottom<=800"), 'enxuto: Treinar cabe em uma tela de 800 de altura')
     p.click('#calc125 button')
     until(p, "document.getElementById('atlas-sheet')?.hidden===false")
@@ -3346,11 +3347,11 @@ def treinos_do_esporte(b):
     n = lambda: p.evaluate("document.querySelectorAll('#a64body :is([data-a69=pick],[data-src=tpl])').length")
     p.evaluate(perfil, ['run'])
     tudo = n()
-    check(len(p.evaluate(ve)) == tudo and p.locator('.mais135').count() == 0 and 'Previsões' in p.inner_text('#a64body'), f'treinos: quem corre vê tudo, como antes ({tudo})')
+    check(len(p.evaluate(ve)) == tudo and p.locator('.mais137').count() == 0 and 'Previsões' in p.inner_text('#a64body'), f'treinos: quem corre vê tudo, como antes ({tudo})')
     p.evaluate(perfil, ['ride'])
-    check(p.evaluate(ve) == [] and p.locator('.mais135').count() == 1 and n() == tudo and 'Previsões' not in p.inner_text('#a64body'), 'treinos: quem pedala não recebe plano de corrida como sugestão, mas ainda encontra')
+    check(p.evaluate(ve) == [] and p.locator('.mais137').count() == 1 and n() == tudo and 'Previsões' not in p.inner_text('#a64body'), 'treinos: quem pedala não recebe plano de corrida como sugestão, mas ainda encontra')
     check(p.evaluate("document.getElementById('hMode4').value") == 'Ciclismo', 'calculadora: começa no esporte da pessoa')
-    p.click('.mais135 summary')
+    p.click('.mais137 summary')
     check(len(p.evaluate(ve)) == tudo and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), 'treinos: os planos de corrida abrem e cabem em 320 px')
     p.click('#a64dlg [data-a69=new]')
     check(p.input_value('#sp69') == 'ride', 'treinos: criar treino começa no pedal')
@@ -3437,7 +3438,68 @@ def ficha_do_zero(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero]
+def assessoria(b):
+    """Assessoria em demonstração: avisa que é exemplo, funciona nos dois papéis e não grava nem envia nada."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 700})
+    cabe = "(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))"
+    antes = p.evaluate('JSON.stringify(state)')
+    pedidos = []
+    p.on('request', lambda r: pedidos.append(r.url))
+    p.evaluate("()=>{window.__zap=[];AtlasNative.shareText=(t,w)=>__zap.push(t);NAV90.go('treinos')}")
+    p.click('#ass135 button')
+    check('Em breve' in p.inner_text('.de135') and 'Nada é salvo nem enviado' in p.inner_text('.de135'), 'assessoria: avisa que é demonstração')
+    for papel, abas in (('atleta', ['inicio', 'eventos', 'conversa', 'dados']), ('treinador', ['inicio', 'eventos', 'conversa', 'painel'])):
+        p.click(f'[data-a135=papel][data-k={papel}]')
+        for a in abas:
+            p.click(f'[data-a135=aba][data-k={a}]')
+            check(p.locator('.de135').is_visible() and p.evaluate(cabe) and not p.evaluate(AUDIT), f'assessoria: {papel}, {a}: aviso à vista, acessível e sem rolagem lateral em 320px')
+    p.click('[data-a135=aba][data-k=eventos]')
+    p.locator('[data-a135=vou]').nth(1).click()
+    check(p.locator('[data-a135=vou][aria-pressed=true]').count() == 1 and p.evaluate("document.activeElement.dataset.i==='1'"), 'assessoria: marca presença e mantém o foco')
+    p.click('[data-a135=aba][data-k=conversa]')
+    p.fill('#fa135', '<img src=x onerror=alert(1)>')
+    p.press('#fa135', 'Enter')
+    check(p.locator('#as135 img').count() == 0 and '<img' in p.inner_text('#as135') and 'Ninguém recebeu' in p.inner_text('#a64msg'), 'assessoria: mensagem vira texto e o app diz que ninguém recebeu')
+    p.click('[data-a135=aba][data-k=painel]')
+    p.locator('[data-a135=sim]').first.click()
+    check('Júlia Moreira' in p.inner_text('#as135') and p.locator('[data-a135=sim]').count() == 1, 'assessoria: treinador aprova um pedido')
+    check(p.evaluate('JSON.stringify(state)') == antes and not pedidos and p.evaluate('__zap.length') == 0, f'assessoria: nada gravado nem enviado {pedidos}')
+    p.click('#as135 [data-t114=semana]')
+    p.locator('#ns114').wait_for()
+    p.click('.a64-back')
+    check(p.locator('[data-a135=aba][data-k=painel][aria-pressed=true]').count() == 1, 'assessoria: ao voltar da semana, continua no painel')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('inicio')}")
+    check(not p.locator('#ass135').is_visible(), 'assessoria: a linha só aparece em Treinar')
+    # enviar minha semana: função de verdade, com o texto à vista e só o que a pessoa escolheu
+    p.evaluate("""()=>{NAV90.go('treinos');const M=1/111320,L=n=>Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,n+i*2000,50]);
+      const a=A64.buildAct(L(Date.now()-9e5),{sport:'run',name:'Volta da minha rua',src:'gps'});a.start=today()+'T07:00:00';A64.saveAct(a);
+      const b=JSON.parse(JSON.stringify(a));Object.assign(b,{id:'velha135',start:shift(today(),-7)+'T07:00:00',sport:'walk',hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});mutate(s=>{s.act64.acts.push(b)})}""")
+    p.click('#ass135 button')
+    p.click('[data-a135=sem]')
+    check(p.evaluate(cabe) and not p.evaluate(AUDIT), 'assessoria: Minha semana acessível e sem rolagem lateral em 320px')
+    visto = p.inner_text('.tx135')
+    p.click('[data-a135=whats]')
+    foi = p.evaluate('__zap.at(-1)')
+    check(foi == visto and 'Corrida, 3,20 km em 13:20' in foi and 'Total: 1 atividade' in foi, f'assessoria: vai exatamente o texto mostrado {foi!r}')
+    check('rua' not in foi and '-29' not in foi, 'assessoria: nome e trajeto da atividade não vão')
+    p.uncheck('#nu135')
+    p.click('[data-a135=whats]')
+    foi = p.evaluate('__zap.at(-1)')
+    check('km' not in foi and '13:20' not in foi and ': Corrida' in foi, f'assessoria: sem distância e tempo quando a pessoa desmarca {foi!r}')
+    p.click('[data-a135=qual][data-k="1"]')
+    p.click('[data-a135=whats]')
+    foi = p.evaluate('__zap.at(-1)')
+    check('Caminhada' in foi and 'Corrida' not in foi and '151' not in foi, f'assessoria: semana passada, sem batimentos {foi!r}')
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[]})")
+    p.click('[data-a135=qual][data-k="0"]')
+    check(p.locator('[data-a135=whats]').count() == 0 and 'Nenhuma atividade' in p.inner_text('#se135'), 'assessoria: semana vazia não oferece envio')
+    p.click('.a64-back')
+    check(p.locator('#as135').count() == 1, 'assessoria: volta para a demonstração')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
