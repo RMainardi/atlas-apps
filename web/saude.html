@@ -4716,4 +4716,23 @@ let vez=0;document.addEventListener('invalid',e=>{const c=e.target;if(!c.id||!c.
 for(const t of ['input','change'])document.addEventListener(t,e=>{if(e.target.id)tira(e.target)},true);
 document.addEventListener('reset',e=>{for(const x of e.target.elements)tira(x)},true);
 const st=document.createElement('style');st.textContent='.er174{margin:6px 0 10px;font-weight:600;color:var(--mr-text)}[aria-invalid=true]{border-color:#c62828!important}';document.head.append(st)})();
+// Ciclo 175 — desfazer: quem apaga atividade, treino, ficha, exercício ou foto tem 10 segundos para voltar atrás. Nada extra é gravado: o que saiu fica só na memória da tela.
+(function(){const X=window.A64;if(!X)return;const Q={'[data-a64=del]':'Atividade excluída.','[data-del34]':'Treino excluído.','[data-a33=del]':'Exercício excluído da ficha.','#sheetDel33':'Ficha excluída.','[data-ph81=del]':'Foto removida.'},SEG=10;
+const L={acts:s=>s.act64?.acts||[],fotos:s=>s.aph81||[],fichas:s=>s.sheets33||[],treinos:s=>s.log34||[]};
+let B=null,z=0;const some=()=>{clearTimeout(z);B?.remove();B=null};
+// o que havia antes e não há mais, com a posição que tinha
+const falta=(a,d)=>{const tem=new Set(d.map(x=>x.id));return a.map((x,i)=>[i,x]).filter(([,x])=>!tem.has(x.id))};
+function saiu(antes){const o={};for(const k in L)o[k]=falta(L[k](antes),L[k](state));o.itens=L.fichas(antes).flatMap(f=>{const g=L.fichas(state).find(y=>y.id===f.id);return g?falta(f.items,g.items).map(([i,x])=>[f.id,i,x]):[]});return Object.values(o).some(v=>v.length)?o:null}
+const poe=(l,F)=>{for(const [i,x] of F)if(!l.some(y=>y.id===x.id))l.splice(Math.min(i,l.length),0,x);return l};
+function volta(o){mutate(s=>{if(o.acts.length){s.act64=X.base64(s);poe(s.act64.acts,o.acts);s.act64.acts.sort((a,b)=>a.start.localeCompare(b.start))}
+  if(o.fotos.length)poe(s.aph81??=[],o.fotos);if(o.fichas.length)poe(s.sheets33??=[],o.fichas);if(o.treinos.length)poe(s.log34??=[],o.treinos);
+  for(const [k,i,x] of o.itens){const f=(s.sheets33||[]).find(y=>y.id===k);if(f)poe(f.items,[[i,x]])}})}
+function mostra(t,o){some();B=document.createElement('div');B.id='df175';B.innerHTML='<span role="status"></span><button type="button">Desfazer</button>';(document.querySelector('dialog[open]')||document.body).append(B);const b=B;setTimeout(()=>{b.firstChild.textContent=t});
+ b.lastChild.onclick=e=>{e.stopPropagation();try{volta(o);some();const a=o.acts[0]?.[1].id||o.fotos[0]?.[1].act;if(a&&document.getElementById('a64dlg').open){X.resetNav();X.detail(a)}else for(const i of ['msg33','msg34']){const m=document.getElementById(i);if(m?.offsetParent)m.textContent='Pronto, voltou.'}}catch(x){b.firstChild.textContent=x.message||'Não foi possível desfazer.';b.lastChild.remove()}};
+ z=setTimeout(some,SEG*1000)}
+// na captura da janela, antes de qualquer tela tratar o toque
+addEventListener('click',e=>{const q=e.target instanceof Element&&Object.keys(Q).find(k=>e.target.closest(k));if(!q)return;const antes=state;setTimeout(()=>{if(state===antes)return;const o=saiu(antes);if(o)mostra(Q[q],o)})},true);
+// a tela onde o aviso estava fechou: ele continua na de baixo
+document.addEventListener('close',e=>{if(B&&e.target.contains?.(B))document.body.append(B)},true);
+const st=document.createElement('style');st.textContent='#df175{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:2147483050;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:16px;background:#0f1b33;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}html body.mr88 #df175 button:not(#_){margin:0;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#fff;color:#0f1b33;font-weight:700}';document.head.append(st)})();
 </script></body></html>

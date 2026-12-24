@@ -6140,7 +6140,52 @@ def aviso_no_campo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo]
+def desfazer_exclusao(b):
+    """Apagou sem querer: atividade, treino, ficha, exercício e foto voltam com Desfazer."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const at=(id,d)=>A64.saveAct({id,sport:'soccer',name:'Jogo '+id,start:d+'T19:00:00',src:'manual',gear:'',rpe:3,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}});at('a','2026-12-01');at('b','2026-12-02');at('c','2026-12-03');
+      mutate(s=>{s.aph81=[{id:'f1',act:'b',d:'2026-12-02',data:'data:image/jpeg;base64,/9j/4AAQ'}]});
+      for(const n of ['Treino A','Treino B']){const k=createSheet33(n,'');for(const e of ['Leg press','Remada','Prancha'])addItem33(k,e,3,10)}
+      window.__w=logWorkout54('2026-12-04','Treino A',[{name:'Remada',sets:[{reps:10,kg10:300}]}]);ATV138(__w,'Treino A','2026-12-04',45)}""")
+    p.wait_for_timeout(8500)
+    foto = "JSON.stringify([state.act64.acts,state.aph81,state.sheets33,state.log34])"
+    tudo = p.evaluate(foto)
+    p.evaluate("A64.detail('b')")
+    p.click('#a64dlg [data-a64=del]')
+    p.wait_for_timeout(500)
+    check(not p.locator('#df175').count(), 'desfazer: o primeiro toque só pede confirmação')
+    p.click('#a64dlg [data-a64=del]')
+    until(p, "document.querySelector('#df175 span')?.textContent==='Atividade excluída.'")
+    check(p.evaluate('state.act64.acts.length') == 3, 'desfazer: atividade excluída, com o aviso na tela')
+    check(p.evaluate("(()=>{const r=document.getElementById('df175').getBoundingClientRect(),e=document.getElementById('a64dlg');return r.left>=0&&r.right<=innerWidth&&e.scrollWidth<=e.clientWidth})()") and not p.evaluate(AUDIT), 'desfazer: acessível e cabe em 320 px')
+    p.click('#df175 button')
+    check(p.evaluate(foto) == tudo and 'Jogo b' in p.inner_text('#a64dlg') and not p.locator('#df175').count(), 'desfazer: atividade e foto voltam, e ela abre')
+    p.click('#ph81 [data-ph81=del]')
+    until(p, "document.querySelector('#df175 span')?.textContent==='Foto removida.'")
+    p.click('#df175 button')
+    check(p.evaluate(foto) == tudo and p.locator('#ph81 figure').count() == 1, 'desfazer: foto volta para a atividade')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();atlasShell.tool(document.getElementById('panel33'))}")
+    p.select_option('#sheetSel33', label='Treino A (3)')
+    p.locator('#sheetItems33 [data-m166]').nth(1).click()
+    p.locator('#sheetItems33 [data-a33=del]:visible').click()
+    p.click('#df175 button')
+    check(p.evaluate(foto) == tudo, 'desfazer: exercício volta para o mesmo lugar')
+    p.evaluate("()=>{document.getElementById('nova136').open=true}")
+    p.click('#sheetDel33')
+    until(p, "document.querySelector('#df175 span')?.textContent==='Ficha excluída.'")
+    p.click('#df175 button')
+    check(p.evaluate(foto) == tudo, 'desfazer: ficha volta para o mesmo lugar')
+    p.evaluate("()=>atlasShell.tool(document.getElementById('panel34'))")
+    p.click('[data-del34]')
+    until(p, "document.querySelector('#df175 span')?.textContent==='Treino excluído.'")
+    check(p.evaluate('state.act64.acts.length') == 3, 'desfazer: o treino sai com a atividade dele')
+    p.click('#df175 button')
+    check(p.evaluate(foto) == tudo, 'desfazer: treino e atividade voltam juntos')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
