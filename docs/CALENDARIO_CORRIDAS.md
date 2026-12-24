@@ -82,7 +82,7 @@ O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e 
 - **Prioridade:** o preço lido pelo coletor no próprio site oficial (JSON-LD) não é trocado pelo da lista.
 
 ## Divulgar uma prova (organizadores, sem login)
-1. No app: Calendário → “Divulgar uma prova”. O organizador preenche os dados e o app prepara um e-mail para atlas.ecossistema@gmail.com com um código `ATLAS-PROVA:…`. O envio é feito pelo próprio organizador.
+1. No app: Calendário → “Divulgar uma prova”. O organizador preenche os dados e o app prepara um e-mail para mrgroup.hub@gmail.com com um código `ATLAS-PROVA:…`. O envio é feito pelo próprio organizador.
 2. No computador: `python3 tools/corridas/aprovar.py --ver "<texto do e-mail>"` mostra a prova. Depois de conferir no site ou com o organizador, rode sem `--ver` para gravar em `data/corridas_enviadas.json`. A ferramenta descarta links inválidos e o contato, e recusa município fora da lista do IBGE.
 3. Faça o commit. A prova entra na próxima coleta, ou na hora, se a coleta for rodada manualmente.
 

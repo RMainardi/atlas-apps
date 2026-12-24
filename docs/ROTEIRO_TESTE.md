@@ -23,7 +23,7 @@ Explique que é uma versão de teste e que convém exportar backups.
 
 No Saúde.ia, a pessoa também pode tocar em “Relatar problema ou sugestão”, no fim de cada aba ou no menu ☰. O app monta a mensagem com a versão, o Android e o modelo do celular, mostra tudo antes e abre um e-mail para o contato do projeto. Ela também pode enviar por outro aplicativo. O endereço fica em `privacyEmail`, no `atlas.config.json`.
 
-Receba os retornos pelo e-mail atlas.ecossistema@gmail.com ou pelo WhatsApp. Não peça aos testadores que enviem backups ou dados registrados.
+Receba os retornos pelo e-mail mrgroup.hub@gmail.com ou pelo WhatsApp. Não peça aos testadores que enviem backups ou dados registrados.
 
 ## Leitor de tela (TalkBack) no Saúde.ia
 Ligue em Configurações › Acessibilidade › TalkBack e, sem olhar para a tela:
