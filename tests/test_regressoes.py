@@ -4977,7 +4977,61 @@ def ficha_link(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, recorde_de_carga, suas_marcas, ficha_link]
+def treino_na_hora(b):
+    """Musculação: série extra, trocar e acrescentar exercício só no treino de hoje, sem mudar a ficha."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 18, 0))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});
+      const k=createSheet33('Treino A','');addItem33(k,'Supino reto com barra',3,10);addItem33(k,'Remada baixa',2,12);
+      logWorkout54('2026-12-07','Outra',[{name:'Crucifixo',sets:[{reps:10,kg10:125},{reps:10,kg10:125}]}]);NAV90.go('treinos')}""")
+    ficha = p.evaluate('JSON.stringify(state.sheets33)')
+    p.click('[data-t149=abre]')
+    ex = p.locator('#form34 fieldset')
+    check(ex.nth(0).locator('[data-m162]').all_inner_texts() == ['Mais uma série', 'Trocar'], 'na hora: cada exercício tem série extra e troca')
+    ex.nth(0).locator('[data-k=kg]').first.fill('40')
+    ex.nth(0).locator('[data-rest]').first.click()
+    ex.nth(1).locator('[data-m162=mais]').click()
+    check(ex.nth(1).locator('.set34').count() == 3 and ex.nth(0).locator('[data-k=kg]').first.input_value() == '40' and ex.nth(0).locator('[aria-pressed=true]').count() == 1 and p.is_visible('#des138'), 'série extra: entra sem perder o que já foi feito nem o descanso')
+    ex.nth(0).locator('[data-m162=troca]').click()
+    op = p.locator('.op162 button').all_inner_texts()
+    check(p.evaluate("document.activeElement.id") == 'nm162' and 'Crucifixo' in op and 'Remada curvada' not in op, 'trocar: sugere exercícios do mesmo grupo')
+    check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()") and not p.evaluate(AUDIT), 'trocar: acessível e cabe em 320 px')
+    p.fill('#nm162', 'remada baixa')
+    p.click('[data-m162=ok]')
+    check('já está no treino' in p.inner_text('.er162'), 'trocar: não repete exercício do dia')
+    p.fill('#nm162', '')
+    p.locator('.op162 button', has_text='Crucifixo').first.click()
+    check([t.split(' ·')[0] for t in p.locator('#form34 legend').all_inner_texts()] == ['Supino reto com barra', 'Crucifixo', 'Remada baixa'], 'trocar: a série feita fica no exercício antigo e o resto passa ao novo')
+    check(ex.nth(1).locator('[data-k=kg]').evaluate_all('l=>l.map(e=>e.value)') == ['12,5', '12,5'] and ex.nth(0).locator('.set34').count() == 1, 'trocar: vem com a carga da última vez')
+    p.click('[data-m162=novo]')
+    p.fill('#nm162', 'Prancha')
+    p.press('#nm162', 'Enter')
+    check(ex.count() == 4 and 'A ficha continua igual' in p.inner_text('#pe162'), 'acrescentar: exercício entra no fim e a tela diz que é só hoje')
+    ex.nth(3).locator('[data-m162=tira]').click()
+    check(ex.count() == 3, 'acrescentar: dá para tirar')
+    ex.nth(1).locator('[data-rest]').first.click()
+    until(p, 'state.tr149?.l.filter(x=>x[4]).length===2')
+    p.evaluate('atlasShell.flush()')
+    p.wait_for_timeout(200)
+    p.reload()
+    until(p, "window.FICHA149&&document.querySelector('[data-t149=abre]')")
+    p.evaluate("NAV90.go('treinos')")
+    p.click('[data-t149=abre]')
+    check(ex.count() == 3 and p.locator('#form34 [aria-pressed=true]').count() == 2 and '2 de 6' in p.inner_text('#and149'), 'na hora: a mudança volta depois de fechar o app')
+    p.click('#save34')
+    p.click('[data-t149=so]')
+    check(p.evaluate('JSON.stringify(state.log34.at(-1).items)') == '[{"name":"Supino reto com barra","sets":[{"reps":10,"kg10":400}]},{"name":"Crucifixo","sets":[{"reps":10,"kg10":125}]}]', 'na hora: o treino salvo tem o que foi feito')
+    until(p, 'state.tr149===undefined')
+    check(p.evaluate('JSON.stringify(state.sheets33)') == ficha and ex.count() == 2 and not p.locator('#pe162 p').count(), 'na hora: a ficha não muda e o próximo treino volta a ela')
+    ex.nth(0).locator('[data-m162=mais]').click()
+    ex.nth(0).locator('[data-m162=menos]').click()
+    check(ex.nth(0).locator('.set34').count() == 3 and not ex.nth(0).locator('[data-m162=menos]').count(), 'série extra: dá para tirar, até o tamanho da ficha')
+    check(p.evaluate("""(()=>{const t={k:'x',d:'2026-12-10',i:1,n:'',l:[]};validate({...structuredClone(state),tr149:{...t,x:[['A',1,1]]}});return [[],[['A',0,1]],[['',1,1]],[['A',21,1]],'x'].every(x=>{try{validate({...structuredClone(state),tr149:{...t,x}});return false}catch(e){return true}})})()"""), 'na hora: lista do dia validada')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, recorde_de_carga, suas_marcas, ficha_link, treino_na_hora]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
