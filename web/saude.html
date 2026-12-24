@@ -3825,4 +3825,33 @@ const q=render;render=function(){q();try{escolhe();aviso();mais()}catch(e){conso
 const st=document.createElement('style');st.textContent=`#panel34 :is(#and149,#falta149,[data-t149])[hidden]{display:none!important}#and149,#falta149{margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--mr-tint)}#and149 p,#falta149 p{margin:0 0 8px;font-weight:600}#falta149 button{display:block;width:100%;margin-top:8px}
 html body.mr88 .set34 [data-rest]{min-width:82px}.set34>span{padding-bottom:12px}html body.mr88 .set34 [data-rest][aria-pressed=true]{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}.set34 [data-rest][aria-pressed=true]::before{content:"✓ "/""}.h149{display:grid;gap:2px;justify-items:start;padding:8px 0;border-top:1px solid var(--mr-line);line-height:1.4}.h149 span{font-size:15px;color:var(--mr-soft)}`;document.head.append(st);
 render()})();
+// Ciclo 150 — montar a ficha sem digitar tudo: exercícios comuns por grupo, busca enquanto escreve e o erro no campo certo.
+// A lista é só de nomes. Séries e repetições quem informa é a pessoa, com a orientação que ela tiver.
+(function(){const $=id=>document.getElementById(id),N=$('exName33'),P=$('panel33'),U=$('usar136');if(!N||!P||!U)return;
+const G={Pernas:['Agachamento livre','Agachamento no Smith','Agachamento búlgaro','Leg press','Hack','Cadeira extensora','Mesa flexora','Cadeira flexora','Stiff','Levantamento terra','Afundo','Elevação pélvica','Cadeira abdutora','Cadeira adutora','Panturrilha em pé','Panturrilha sentado'],
+Peito:['Supino reto com barra','Supino reto com halteres','Supino inclinado','Supino declinado','Supino na máquina','Crucifixo','Crucifixo na máquina','Cross over','Flexão de braço'],
+Costas:['Puxada na frente','Puxada com triângulo','Barra fixa','Remada baixa','Remada curvada','Remada unilateral','Remada na máquina','Pulldown','Crucifixo inverso','Extensão lombar'],
+Ombros:['Desenvolvimento com halteres','Desenvolvimento na máquina','Elevação lateral','Elevação frontal','Remada alta','Encolhimento','Face pull'],
+Braços:['Rosca direta','Rosca alternada','Rosca martelo','Rosca Scott','Rosca concentrada','Tríceps na corda','Tríceps na barra','Tríceps testa','Tríceps francês','Mergulho no banco','Rosca de punho'],
+Abdômen:['Abdominal','Abdominal na máquina','Abdominal infra','Abdominal oblíquo','Prancha','Prancha lateral','Elevação de pernas']};
+const k=t=>normalize(t).trim(),todos=Object.values(G).flat();let gr='';
+const box=document.createElement('div');box.id='ex150';box.innerHTML=`<div class="gr150" role="group" aria-label="Escolher por grupo muscular">${Object.keys(G).map(g=>`<button type="button" data-g150="${g}" aria-pressed="false">${g}</button>`).join('')}</div><div id="op150" role="group" aria-label="Exercícios"></div>`;N.after(box);N.autocomplete='off';N.setAttribute('enterkeyhint','next');
+const naFicha=()=>new Set(((state.sheets33||[]).find(f=>f.id===$('sheetSel33').value)?.items||[]).map(x=>k(x.name)));
+// os nomes que a pessoa já usou vêm primeiro na busca, para a evolução da carga continuar no mesmo exercício
+const meus=()=>[...new Map([...(state.sheets33||[]).flatMap(f=>f.items),...(state.log34||[]).flatMap(w=>w.items)].map(x=>[k(x.name),x.name])).values()];
+function pinta(){const q=k(N.value),ja=naFicha();let L=[];if(q.length>=2){const ps=q.split(/\s+/),m=[...new Map([...todos,...meus()].map(t=>[k(t),t])).values()],pri=new Set(meus().map(k));L=m.filter(t=>k(t)!==q&&ps.every(x=>(' '+k(t)).includes(' '+x))).sort((a,b)=>pri.has(k(b))-pri.has(k(a))).slice(0,6)}else if(gr)L=G[gr];L=L.filter(t=>!ja.has(k(t)));
+ for(const b of box.querySelectorAll('[data-g150]'))b.setAttribute('aria-pressed',b.dataset.g150===gr&&q.length<2);
+ const o=$('op150'),h=L.join('|');if(o.dataset.h!==h){o.dataset.h=h;o.replaceChildren(...L.map(t=>Object.assign(document.createElement('button'),{type:'button',textContent:t})))}}
+N.addEventListener('input',pinta);
+box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g150){gr=gr===b.dataset.g150&&k(N.value).length<2?'':b.dataset.g150;if(k(N.value).length>=2)N.value='';return pinta()}N.value=b.textContent;gr='';pinta();$('msg33').textContent='';($('exSets33').value&&$('exReps33').value?($('exSave33').hidden?$('exAdd33'):$('exSave33')):$('exSets33').value?$('exReps33'):$('exSets33')).focus()});
+// Enter segue para o próximo campo e, no último, adiciona
+for(const [a,b] of [['exName33','exSets33'],['exSets33','exReps33'],['exReps33','']])$(a).addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();b?$(b).focus():($('exSave33').hidden?$('exAdd33'):$('exSave33')).click()});
+const foca=()=>{const t=$('msg33').textContent,c=t.startsWith('Informe o exerc')?'exName33':t.startsWith('Séries')?'exSets33':t.startsWith('Repetições')?'exReps33':'';if(c)$(c).focus();else if($('exAdd33')===document.activeElement)N.focus({preventScroll:true});pinta()};
+for(const i of ['exAdd33','exSave33'])$(i).addEventListener('click',foca);$('sheetSel33').addEventListener('change',pinta);
+$('exSets33').placeholder='Ex.: 3';$('exReps33').placeholder='Ex.: 10';
+const lugar=()=>{const m=$('msg33'),a=U.hidden?$('nova136'):$('exSave33');if(a.nextElementSibling!==m)a.after(m)};
+const st=document.createElement('style');st.textContent=`.gr150,#op150{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#op150:empty{display:none}html body.mr88 #panel33 #ex150 button{margin:0;min-height:44px;padding:6px 14px;border-radius:22px;font-size:15px}html body.mr88 #panel33 .gr150 [aria-pressed=true]{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}html body.mr88 #panel33 #op150 button{background:var(--mr-tint)!important;color:var(--mr-text);text-align:left}#msg33:not(:empty){margin:8px 0;font-weight:600}`;document.head.append(st);
+// quem escolheu emagrecer vê o peso no começo da Evolução
+const peso=()=>{const p=$('body71'),a=$('act64');if(!p||!a||p.parentNode!==a.parentNode)return;const quer=(state.prof84?.mods||[]).some(m=>m.obj==='peso')&&(state.body71?.list||[]).length>0,antes=!!(a.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_PRECEDING);if(quer&&!antes)a.before(p)};
+const q=render;render=function(){q();try{pinta();lugar();peso()}catch(e){console.error('v150',e)}};render()})();
 </script></body></html>
