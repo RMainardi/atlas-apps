@@ -3735,7 +3735,7 @@ def tenis(b):
     p.fill('#a64gini', '640')
     p.click('[data-a64=addgear]')
     check('640 km de 700 km' in p.inner_text('.a64-gear') and 'Perto' in p.inner_text('.a64-gear'), 'equipamento: soma o que já tinha rodado e avisa perto do limite')
-    novo = "([sp,d,km])=>{A64.resetNav();document.getElementById('a64more').click();const v=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};v('a64msport',sp);v('a64mdist',km);v('a64mmin','60');v('a64mdate',shift(today(),d));document.querySelector('[data-a64=manual]').click();return state.act64.acts.at(-1).gear===state.act64.gear[0].id}"
+    novo = "([sp,d,km])=>{A64.resetNav();document.getElementById('a64more').click();const v=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};v('a64msport',sp);v('a64mdist',km);v('a64mmin','400');v('a64mdate',shift(today(),d));document.querySelector('[data-a64=manual]').click();return state.act64.acts.at(-1).gear===state.act64.gear[0].id}"
     check(p.evaluate(novo, ['run', 0, '60']), 'equipamento: a corrida nova já entra com o tênis')
     check(not p.evaluate(novo, ['ride', 0, '20']) and not p.evaluate(novo, ['run', -9, '7']), 'equipamento: não entra no pedal nem em corrida antiga')
     check(p.evaluate("(()=>{A64.startRec('run','',{indoor:true});const a=A64.state().gear===state.act64.gear[0].id;A64.pauseRec?.();return a})()"), 'equipamento: gravar com um toque também leva o tênis')
@@ -4365,6 +4365,38 @@ def recorde_sem_carro(b):
     check(set(r) == {'400m', '1k', '3k', '5k'} and r['1k']['t'] > 300, f'recorde sem carro: depois do corte, vale o tempo corrido {r}')
     r = p.evaluate(faz, ['limpa1', '12', False])
     check('1k' in r and p.evaluate(recs)['1k'] == 'limpa1', f'recorde sem carro: corrida normal segue ganhando recorde {r}')
+    c.close()
+
+
+def erro_de_digitacao(b):
+    """Distância e tempo que não combinam com o esporte pedem conferência antes de salvar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    n = '()=>(state.act64?.acts||[]).length'
+    abre = "sp=>{A64.resetNav();openHub64('add');const e=document.getElementById('a64msport');e.value=sp;e.dispatchEvent(new Event('change',{bubbles:true}))}"
+    abre = abre.replace("openHub64('add')", "document.getElementById('a64more').click()")
+    p.evaluate(abre, 'run')
+    p.fill('#a64mdist', '52')
+    p.fill('#a64mmin', '30')
+    p.click('[data-a64=manual]')
+    m = p.inner_text('#a64msg')
+    check(p.evaluate(n) == 0 and '52,00 km em 30:00' in m and p.locator('#a64msg').is_visible() and not p.evaluate(AUDIT), f'digitação: 52 km em 30 min pede conferência {m!r}')
+    p.fill('#a64mdist', '5,2')
+    p.click('[data-a64=manual]')
+    until(p, 'state.act64?.acts?.length===1')
+    check(p.evaluate('state.act64.acts[0].dist') == 5200, 'digitação: valor corrigido salva no primeiro toque')
+    p.evaluate(abre, 'swim')
+    p.fill('#a64mdist', '9000')
+    p.fill('#a64mmin', '60')
+    p.click('[data-a64=manual]')
+    check(p.evaluate(n) == 1, 'digitação: natação confere em metros')
+    p.click('[data-a64=manual]')
+    until(p, 'state.act64.acts.length===2')
+    check(True, 'digitação: o segundo toque salva o que a pessoa confirmou')
+    p.evaluate("()=>{C84.tmrStart('ibike');C84.T().t0-=20*6e4;document.querySelector('.tm131 [data-c84=end]').click()}")
+    p.fill('#tmr84d', '80')
+    p.click('[data-c84=save]')
+    check(p.evaluate(n) == 2 and p.evaluate('!!C84.T()') and 'bike indoor' in p.inner_text('#a64msg'), 'digitação: o cronômetro também confere, sem perder o tempo')
     c.close()
 
 
@@ -5944,7 +5976,7 @@ def exercicio_por_tempo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
