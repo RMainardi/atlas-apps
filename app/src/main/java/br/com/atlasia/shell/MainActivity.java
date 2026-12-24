@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         if ("saude".equals(BuildConfig.PRODUCT)) s.setGeolocationEnabled(true); // calendário: “Usar minha localização” (só com a permissão já dada)
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMediaPlaybackRequiresUserGesture(!"saude".equals(BuildConfig.PRODUCT)); // Saúde.ia: som da corrida na abertura (ver soundOk)
         loader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -811,6 +811,14 @@ public class MainActivity extends Activity {
                     toast("Abra as Configurações do celular.");
                 }
             });
+        }
+
+        /** A abertura pode tocar som? Não com o celular no silencioso ou só vibrando, com música tocando nem durante uma ligação. */
+        @JavascriptInterface
+        public boolean soundOk() {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            return am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL
+                    && am.getMode() == android.media.AudioManager.MODE_NORMAL && !am.isMusicActive();
         }
 
         /** Abre o app de música do celular (ou a escolha entre eles). Não lê o que está tocando e não pede permissão. */

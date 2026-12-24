@@ -801,6 +801,106 @@ def abertura(b):
     c.close()
 
 
+def som_abertura(b):
+    """Som da corrida da abertura: acompanha a animação, para ao pular e respeita o silencioso e a escolha em Aparência."""
+    espia = """window.__s=[];{const o=AudioScheduledSourceNode.prototype,f=o.start;for(const k of [OscillatorNode,AudioBufferSourceNode]){const g=k.prototype.start;k.prototype.start=function(...a){__s.push(performance.now());return g.apply(this,a)}}
+      Object.defineProperty(AudioContext.prototype,'state',{get:()=>'running'});const c=AudioContext.prototype.close;AudioContext.prototype.close=function(){window.__fim=1;return c.call(this)}};"""
+    nativo = "window.AtlasNative={gpsRunning:()=>false,soundOk:()=>%s};"
+    for nome, ini, toca in (('no navegador que permite', '', True), ('com o celular liberado', nativo % 'true', True), ('no silencioso, com música ou em ligação', nativo % 'false', False),
+                            ('no APK antigo, que não sabe do silencioso', 'window.AtlasNative={gpsRunning:()=>false};', False), ('desligado em Aparência', "localStorage.setItem('atlas.abertura.mudo','1');", False)):
+        c = b.new_context(reduced_motion='no-preference')
+        c.add_init_script(espia + ini)
+        p = c.new_page()
+        p.goto(B + SAUDE, wait_until='commit')
+        until(p, "document.getElementById('ab95')")
+        until(p, "!document.getElementById('ab95')")
+        if toca:
+            until(p, 'window.__fim')
+        n = p.evaluate('__s.length')
+        check(n > 15 if toca else n == 0, f'som da abertura: {"toca" if toca else "mudo"} {nome} ({n})')
+        c.close()
+    c = b.new_context(reduced_motion='no-preference')
+    c.add_init_script(espia + "sessionStorage.setItem('tour170','1');")
+    p = c.new_page()
+    p.goto(B + SAUDE, wait_until='commit')
+    until(p, '__s.length>3')
+    p.evaluate("()=>{document.getElementById('ab95').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));window.__n=__s.length}")
+    until(p, 'window.__fim')
+    p.wait_for_timeout(2200)
+    check(p.evaluate('__s.length===__n'), 'som da abertura: pular a corrida também para o som')
+    begin(p)
+    p.click('#apb89')
+    p.click('#ap89 [data-ap=som][data-v=off]')
+    check(p.evaluate("localStorage.getItem('atlas.abertura.mudo')") is None and p.get_attribute('#ap89 [data-ap=som][data-v=off]', 'aria-pressed') == 'true', 'som da abertura: a escolha aparece em Aparência')
+    p.evaluate("()=>{sessionStorage.setItem('ab95','1');return atlasShell.flush()}")
+    p.reload(wait_until='domcontentloaded')
+    until(p, "typeof mutate==='function'")
+    p.click('#apb89')
+    check(p.get_attribute('#ap89 [data-ap=som][data-v=off]', 'aria-pressed') == 'true', 'som da abertura: a escolha continua depois de reabrir')
+    p.evaluate("sessionStorage.clear()")
+    p.reload(wait_until='commit')
+    until(p, "document.getElementById('ab95')")
+    until(p, "!document.getElementById('ab95')")
+    check(p.evaluate('__s.length') == 0, 'som da abertura: desligado, a próxima abertura fica muda')
+    c.close()
+    java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
+    check('setMediaPlaybackRequiresUserGesture(!"saude".equals(BuildConfig.PRODUCT))' in java and 'RINGER_MODE_NORMAL' in java and 'isMusicActive()' in java, 'som da abertura: o Android libera só no Saúde.ia e confere o silencioso e a música')
+
+
+def tour(b):
+    """Tour da primeira vez: abre sozinho uma vez, começa pelo calendário de provas com dados de verdade e não atropela link nem gravação."""
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    c.add_init_script("sessionStorage.removeItem('tour170')")
+    fora = []
+    c.on('request', lambda r: fora.append(r.url) if not r.url.startswith((B, 'data:', 'blob:')) else None)
+    p = begin(goto(c, SAUDE))
+    until(p, "document.querySelector('#tour170[open]')")
+    check(not fora, f'tour: não baixa nada da internet {fora[:2]}')
+    check(p.evaluate("document.activeElement.id") == 'tt170' and p.locator('#tour170 .nm170').count() == 1 and re.search(r'\d+ provas no calendário', p.inner_text('#tour170')), 'tour: começa pelo calendário, com uma prova de verdade')
+    titulos = []
+    for k in range(6):
+        titulos.append(p.inner_text('#tt170'))
+        until(p, "!document.getAnimations().some(a=>a.animationName==='en170')")
+        ruim = p.evaluate(AUDIT)
+        check(not ruim and p.evaluate("(()=>{const m=document.querySelector('.m170');return m.scrollWidth<=m.clientWidth})()"), f'tour: tela {k + 1} acessível e sem rolar para o lado {ruim or ""}')
+        if k == 1:
+            check(p.locator('#tour170 .mp106').count() == 1 and p.locator('#tour170 .ev106').count() == 1, 'tour: mostra o percurso e as subidas de uma prova')
+        if k < 5:
+            p.click('[data-t170=vai]')
+    check(len(set(titulos)) == 6, 'tour: seis telas diferentes')
+    p.click('[data-t170=volta]')
+    check(p.inner_text('#tt170') == titulos[4], 'tour: dá para voltar')
+    p.keyboard.press('ArrowRight')
+    p.click('[data-t170=provas]')
+    until(p, "document.body.dataset.t==='provas'&&!document.querySelector('dialog[open]')")
+    check(True, 'tour: o último botão leva ao calendário de provas')
+    p.evaluate("()=>{sessionStorage.clear();sessionStorage.setItem('ab95','1');return atlasShell.flush()}")
+    p.reload()
+    until(p, "window.TOUR170&&document.getElementById('nav90')")
+    p.wait_for_timeout(1200)
+    check(p.locator('#tour170[open]').count() == 0, 'tour: não abre de novo')
+    p.click('#atlas-menu-btn')
+    p.get_by_role('button', name='Conhecer o app').click()
+    until(p, "document.querySelector('#tour170[open]')")
+    p.click('[data-t170=pula]')
+    check(p.locator('#tour170[open]').count() == 0, 'tour: volta pelo menu e pode ser pulado')
+    c.close()
+    # sem o arquivo do calendário, o tour continua inteiro, só sem os desenhos
+    c = b.new_context(viewport={'width': 320, 'height': 568})
+    c.add_init_script("sessionStorage.removeItem('tour170')")
+    c.route('**/corridas.json', lambda r: r.abort())
+    p = begin(goto(c, SAUDE))
+    until(p, "document.querySelector('#tour170[open]')")
+    check(p.locator('#tour170 .ar170').count() == 0 and 'Um calendário de provas' in p.inner_text('#tour170'), 'tour: funciona sem a cópia do calendário')
+    c.close()
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    c.add_init_script("sessionStorage.removeItem('tour170')")
+    p = begin(goto(c, SAUDE + '#provas'))
+    p.wait_for_timeout(1500)
+    check(p.locator('#tour170[open]').count() == 0, 'tour: não atropela quem abriu por um atalho ou link')
+    c.close()
+
+
 HC = """(()=>{let dada=false;window.__lidos=[];const h=3600e3,t0=Date.now()-30*h;const r=(id,pkg,ini,min,x)=>({id,pkg,app:'App',type:33,title:'',start:t0+ini*h,end:t0+ini*h+min*60e3,off:-10800,...x});
 window.__treinos=[r('g1','com.garmin.android.apps.connectmobile',0,30,{dist:5000,avg:150,max:171,moving:1750e3}),r('s1','com.strava',0.01,30,{dist:5010}),r('x1','com.sec.android.app.shealth',5,40,{type:45,title:'<img src=x onerror="window.__xss=1">'}),r('ruim','com.x',9,0.2,{})];
 window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',deviceLockAvailable:()=>false,deviceLockEnabled:()=>false,setReminders:()=>{},
@@ -5310,7 +5410,7 @@ def suas_marcas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
