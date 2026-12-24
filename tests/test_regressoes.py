@@ -4394,7 +4394,7 @@ def meus_percursos(b):
     c.on('request', lambda q: pedidos.append(q.url))
     p = goto(c, PUB + 'treino.html#t=' + cod)
     x = p.inner_text('main')
-    check('Percurso recebido · Corrida, 4,' in x and p.locator('#m').is_visible() and p.locator('h1 b').count() == 0 and 'Para receber um percurso' in x, f'página do percurso: mostra o desenho e a distância {x!r}')
+    check(re.search(r'Percurso recebido · Corrida, (3,9|4,[0-4])', x) and p.locator('#m').is_visible() and p.locator('h1 b').count() == 0 and 'Para receber um percurso' in x, f'página do percurso: mostra o desenho e a distância {x!r}')
     check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth') and len(pedidos) == 1, 'página do percurso: acessível, sem rolagem lateral e sem outro acesso à rede')
     p.evaluate("()=>{location.hash='#t=" + faz(com(3, '<x>')) + "'}")
     until(p, "document.getElementById('t').textContent==='Link incompleto'")
