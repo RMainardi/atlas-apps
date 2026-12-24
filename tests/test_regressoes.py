@@ -3894,6 +3894,8 @@ def virada(b):
     p.clock.set_fixed_time(dt.datetime(2027, 1, 2, 15, 0))
     p.click('.an141 [data-y="2027"]')
     check('Seu 2027 no esporte' in t() and '\natividade\n' in t() and '1 dia' not in t().replace('dia ativo', '') and 'Em 2026' not in t(), 'virada: o ano novo fica a um toque')
+    g = p.evaluate("()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText,k=P.stroke,T=[];let n=0;P.fillText=function(t,...a){T.push(t);return f.call(this,t,...a)};P.stroke=function(...a){if(a[0] instanceof Path2D)n++;return k.apply(this,a)};const c=HTMLAnchorElement.prototype.click;let u='';HTMLAnchorElement.prototype.click=function(){u=this.href};try{document.querySelector('.an141 [data-y=\"2026\"]').click();document.querySelector('[data-c84=yshare]').click()}finally{P.fillText=f;P.stroke=k;HTMLAnchorElement.prototype.click=c}return {T,n,u:u.slice(0,15)}}")
+    check(''.join(x for x in g['T'] if len(x) == 1 and x.isalpha()) == 'JFMAMJJASOND' and 'Corrida' in g['T'] and g['n'] > 0 and not any(ord(ch) > 0x2600 for x in g['T'] for ch in x) and g['u'].startswith('data:image/jpeg'), f'virada: a imagem do ano traz os 12 meses e os ícones do app {g}')
     p.click('.an141 [data-y="2025"]')
     check('Seu 2025 no esporte' in t() and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), 'virada: anos antigos também, em 320 px')
     p.evaluate("()=>{document.getElementById('a64dlg').close();mutate(s=>{s.my82=[{id:'x',nome:'Fui',data:'2026-12-30',dist:[7]},{id:'y',nome:'Não fui',data:'2026-08-30',dist:[5]}]})}")
