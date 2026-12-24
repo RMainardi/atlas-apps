@@ -641,7 +641,7 @@ def calendario(b):
         p.locator('#nav90 [data-t90=provas]').click()
         until(p, "document.querySelector('#rl81 .rc81,#rl81 [data-todas81]')")  # o calendário já carregou
     p.locator('#nav90 [data-t90=provas]').click()
-    for sair in ('[data-f90=todas]', '[data-todas81]'):
+    for sair in ('[data-f90=todas]', '[data-todas81]', '#lf90 button'):
         p.locator('[data-f90=mais][aria-expanded=false]').click()
         p.select_option('#rfd81', '42')
         reabre()
@@ -650,6 +650,15 @@ def calendario(b):
         until(p, lista + '>=2')
         reabre()
         check(p.evaluate(lista) >= 2 and p.locator('[data-f90=todas]').get_attribute('aria-pressed') == 'true', f'calendário: depois de {sair}, as provas continuam lá ao reabrir o app')
+    check(p.locator('#lf90').count() == 0, 'calendário: sem filtro, o botão Limpar filtros não aparece')
+    p.set_viewport_size({'width': 320, 'height': 700})
+    p.evaluate("()=>{const F=RUN81.F,r=RUN81.races()[0];Object.assign(F,{uf:r.uf,cid:r.cidade,dist:'42',q:'zzz',fav:true,med:true,mes:r.data.slice(0,7)});document.getElementById('rfq81').value='zzz';RUN81.keepF();RUN81.draw()}")
+    until(p, "document.getElementById('lf90')")
+    check('Nenhuma prova com filtro' in p.inner_text('#lf90') and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'calendário: com filtro, mostra quantas provas sobraram e o botão de limpar, sem abrir o painel')
+    p.click('#lf90 button')
+    until(p, lista + '>=2')
+    r = p.evaluate("()=>({f:RUN81.F,g:JSON.parse(localStorage.getItem('atlas.corridas81.f')),q:document.getElementById('rfq81').value,a:document.activeElement.dataset.f90})")
+    check(r['f'] == {'pais': 'BR', 'uf': '', 'cid': '', 'dist': '', 'q': '', 'fav': False, 'mes': '', 'raio': '', 'med': False} and not r['g']['uf'] and r['q'] == '' and r['a'] == 'todas' and p.locator('#lf90').count() == 0, f'calendário: um toque limpa todos os filtros {r}')
     c.close()
     import coletar
     ruim = dict(corridas['corridas'][0])
