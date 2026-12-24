@@ -4597,7 +4597,43 @@ def corrige_treino(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino]
+def medalha_e_campos(b):
+    """O cartão de medalha sai no primeiro toque, que vale para o que está embaixo; nas ferramentas, os campos têm borda, a barra de descanso não cobre o botão em foco e o escuro vale para o calendário."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block', has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});const k=createSheet33('Treino A','');addItem33(k,'Agachamento',3,10);addItem33(k,'Remada',3,10);atlasShell.tool(document.getElementById('panel34'))}""")
+    p.wait_for_timeout(600)
+    m = "R89.party('flag','Volta completa!','Teste')"
+    p.evaluate(m)
+    p.wait_for_timeout(500)
+    check(p.is_visible('#pt89'), 'medalha: o cartão aparece')
+    p.locator('#form34 [data-rest]').first.tap()
+    p.wait_for_timeout(400)
+    check(p.locator('#pt89').count() == 0 and p.locator('#form34 [data-rest]').first.get_attribute('aria-pressed') == 'true', 'medalha: um toque fecha o cartão e já marca a série')
+    p.evaluate(m)
+    p.wait_for_timeout(500)
+    p.keyboard.press('Tab')
+    p.wait_for_timeout(400)
+    check(p.locator('#pt89').count() == 0, 'medalha: o teclado também fecha')
+    r = p.evaluate("[...document.querySelectorAll('#panel34 :is(input,select,textarea)')].filter(e=>e.offsetWidth&&parseFloat(getComputedStyle(e).borderTopWidth)<1).map(e=>e.id)")
+    check(r == [], f'ferramentas: todos os campos têm borda {r}')
+    p.evaluate("()=>document.getElementById('save34').scrollIntoView({block:'end'})")
+    p.wait_for_timeout(300)
+    r = p.evaluate("()=>[document.getElementById('save34').getBoundingClientRect().bottom,document.getElementById('des138').getBoundingClientRect().top].map(Math.round)")
+    check(p.is_visible('#des138') and r[0] <= r[1], f'descanso: a barra não cobre o botão Salvar {r}')
+    e = "getComputedStyle(document.getElementById('date34')).colorScheme"
+    claro = p.evaluate(e)
+    p.emulate_media(color_scheme='dark')
+    check('dark' not in claro and p.evaluate(e) == 'dark', 'escuro: calendário e listas do aparelho também ficam escuros')
+    r = p.evaluate("""()=>{const a={name:'Teste',start:today()+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}};mutate(s=>{s.act64=A64.base64(s);s.act64.acts=[{...a,id:'q1',sport:'soccer'},{...a,id:'q2',sport:'run',dist:5000}]});
+      return ['q1','q2'].map(i=>{A64.resetNav();A64.detail(i);return document.querySelector('#a64dlg .a64-noroute')?.textContent||''})}""")
+    check(r == ['', 'Sem trajeto (registro manual)'], f'detalhe: futebol não fala de trajeto, corrida anotada fala {r}')
+    r = p.evaluate("""()=>{mutate(s=>{s.act64.acts.push({...s.act64.acts[1],id:'q3',sport:'swim',dist:1500})});return ['q1','q2','q3'].map(i=>{A64.resetNav();A64.detail(i);return document.querySelector('#a64dlg .gl91').textContent})}""")
+    check('Tempo em movimento' not in r[0] and 'cada quilômetro' in r[1] and 'cada 100 metros' in r[2] and 'Velocidade' not in r[2], 'entenda os números: explica só o que aparece, e a natação em 100 metros')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
