@@ -287,7 +287,8 @@ def conjunto(b):
     depois = p.evaluate("()=>{mutate(s=>{s.wo69={custom:[{...WO69.buildCustom({name:'Tiros',sport:'run',wu:5,rep:4,by:'time',v:60,rest:60,cd:5,pace:'5:00',zone:''}),id:'x'}],plan:null}});A64.resetNav();WO69.hub();return " + ordem + "}")
     check(antes.index('Treinos prontos') < antes.index('Meus treinos') and depois.index('Meus treinos') < depois.index('Treinos prontos'), 'conjunto: quem montou treinos vê os seus primeiro')
     check(p.evaluate("['[data-a69=new]','[data-t114=cola]','[data-t114=semana]','[data-a73=pred]','[data-a69=voice]'].every(q=>document.querySelector('#a64body '+q))"), 'conjunto: nenhuma função saiu de Treinos e planos')
-    # a volta na pista usa o processador: roda uma vez por abertura do app
+    # a volta na pista usa o processador: roda uma vez por abertura do app (e só aparece depois da primeira atividade)
+    p.evaluate("()=>{const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}")
     p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('inicio');document.querySelector('[data-s101=\"inicio.hoje\"]').click()}")
     until(p, "document.body.classList.contains('deu121')", 12)
     p.evaluate("()=>{NAV90.go('voce');NAV90.go('inicio')}")
@@ -2994,7 +2995,7 @@ def editar_progresso(b):
     check('5 atividades' in t and '—' not in t and p.locator('.a64-fit').count() == 0 and 'Recordes' not in t and 'Mais longas' not in t, 'progresso: sem dados, sem gráfico vazio nem traços')
     p.click('#a64dlg [data-a64=segs]')
     check(p.locator('#a64body [data-a64=mkseg]').count() == 0, 'segmentos: sem mapa não oferece criar')
-    p.evaluate("""()=>{const M=1/111320;for(const d of [30,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
+    p.evaluate("""()=>{const M=1/111320;for(const d of [60,20,12,1]){A64.saveAct({...A64.buildAct(Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,Date.now()-d*864e5+i*2000,50]),{sport:'run',name:'R'+d,src:'gps'}),id:'r'+d})}}""")
     p.click('#a64dlg [data-a64=prog]')
     check(p.locator('.a64-fit').count() == 1 and p.locator('.a64-recs div').count() == 3 and '—' not in p.inner_text('#a64body'), f'progresso: com dados, gráfico e só os recordes que existem')
     p.click('#a64dlg [data-a64=segs]'); p.click('#a64body [data-a64=mkseg]'); p.fill('#a64sname', 'Subida'); p.click('[data-a64=saveseg]')
@@ -3060,6 +3061,49 @@ def registrar_mao(b):
     c.close()
 
 
+def cronometro_visivel(b):
+    """Cronômetro: começar abre a tela dele, dá para sair e voltar, e o tempo para em Concluir."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{window.__d=0;const r=Date.now.bind(Date);Date.now=()=>r()+__d;mutate(s=>{s.prof84={at:'2026-12-22',mods:[{sp:'yoga',obj:Object.keys(MOD84.objs('yoga'))[0],lvl:'ini'}]}})}")
+    rec = '#nav90 .rec90'
+    p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]')
+    check(p.is_visible('#tm131t') and p.inner_text('#tm131s') == 'Contando', 'cronômetro: começar mostra o tempo na tela')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth&&[...document.querySelectorAll('.tm131 button')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)})()"), 'cronômetro: tempo e botões cabem em 320 px')
+    p.evaluate("()=>{__d+=605e3}")
+    until(p, "document.getElementById('tm131t').textContent.startsWith('10:')")
+    p.click('.tm131 [data-c84=pause]')
+    check(p.inner_text('#tm131s') == 'Pausado' and p.evaluate("document.activeElement.textContent") == 'Continuar', 'cronômetro: pausar avisa e mantém o foco')
+    p.evaluate("()=>{__d+=300e3}")
+    p.click('.tm131 [data-c84=pause]')
+    check(p.inner_text('#tm131t').startswith('10:'), 'cronômetro: o tempo pausado não conta')
+    p.click('#a64dlg [data-a64=close]')
+    check(p.inner_text(rec) == 'Gravando' and 'cronômetro' in p.get_attribute(rec, 'aria-label'), 'cronômetro: fora da tela, o botão do rodapé diz Gravando')
+    p.click(rec)
+    check(p.is_visible('#tm131t'), 'cronômetro: Gravando volta para o tempo')
+    t0 = p.evaluate('C84.T().t0')
+    p.evaluate("()=>C84.tmrStart('swim')")
+    check(p.evaluate('[C84.T().sport,C84.T().t0]') == ['yoga', t0], 'cronômetro: começar outro não apaga o que está contando')
+    p.click('.tm131 [data-c84=end]')
+    p.evaluate("()=>{__d+=1200e3}")
+    p.click('[data-c84=save]')
+    a = p.evaluate('state.act64.acts[0]')
+    check(600 <= a['moving'] <= 620 and 900 <= a['elapsed'] <= 930, f"cronômetro: o tempo para em Concluir ({a['moving']} s de {a['elapsed']} s)")
+    check(p.locator('[data-fe93]').count() == 5, 'cronômetro: o esforço é perguntado depois de salvar')
+    p.click('#a64dlg [data-a64=close]')
+    check(p.inner_text(rec) == 'Gravar', 'cronômetro: depois de salvar, o rodapé volta a Gravar')
+    p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]')
+    p.evaluate("()=>{__d+=4*3600e3}")
+    p.click('.tm131 [data-c84=end]'); p.fill('#tm131m', '0'); p.click('[data-c84=save]')
+    check(p.evaluate('state.act64.acts.length') == 1, 'cronômetro: tempo inválido não é salvo')
+    p.fill('#tm131m', '50'); p.click('[data-c84=save]')
+    check(p.evaluate('(a=>[a.moving,a.elapsed])(state.act64.acts[1])') == [3000, 3000], 'cronômetro: quem esqueceu de parar corrige o tempo')
+    p.click('#a64dlg [data-a64=close]'); p.click(rec); p.click('#a64dlg [data-c84=go][data-sport=yoga]'); p.click('.tm131 [data-c84=end]')
+    p.click('[data-c84=discard]'); p.click('[data-c84=discard]')
+    check(p.evaluate('C84.T()') is None and p.inner_text(rec) == 'Gravar', 'cronômetro: descartar limpa o rodapé')
+    c.close()
+
+
 def conta_ao_vivo(b):
     """A conta que acompanha a gravação só refaz o fim do trajeto: tem de dar o mesmo que a conta inteira, e não pesar mais em corrida longa."""
     c = b.new_context(viewport={'width': 390, 'height': 800})
@@ -3076,6 +3120,222 @@ def conta_ao_vivo(b):
       let s;for(const q of L.slice(-200)){viva.push(q);s=A64.aoVivo(viva,'run')}const cada=(performance.now()-t1)/200,t2=performance.now();const w=A64.summarize(A64.clean(viva,'run'),'run');return {cada,inteira:performance.now()-t2,igual:s.dist===w.dist&&s.splits.length===w.splits.length,km:s.splits.length}}""")
     check(r['igual'] and r['km'] == 26 and r['cada'] < r['inteira'] / 4, f"conta ao vivo: em corrida de 2h30 cada ponto custa bem menos que refazer tudo {r}")
     c.close()
+
+
+def peso_treino(b):
+    """Peso: aceita outro dia e não pede dado que o app não usa. Treino criado pela pessoa pode ser corrigido."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    p = begin(goto(c, SAUDE))
+    toca = "a=>{const e=document.createElement('button');Object.assign(e.dataset,a);document.body.append(e);e.click();e.remove()}"
+    p.evaluate("()=>mutate(s=>{s.body71={prof:{h:170,sex:'f',by:1980},list:[],scale:null}})")
+    p.evaluate(toca, {'b71': 'manual'})
+    p.fill('#mk71', '72,4'); p.click('[data-b71=savem]')
+    p.evaluate(toca, {'b71': 'manual'})
+    check('Último: 72,4' in p.inner_text('#a64body'), 'peso: mostra o último registro')
+    p.fill('#mk71', '7x'); p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.length') == 1 and p.evaluate('document.activeElement.id') == 'mk71', 'peso: valor inválido não entra')
+    p.fill('#mk71', '74'); p.fill('#md132', '2099-01-01'); p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.length') == 1, 'peso: não aceita data no futuro')
+    p.fill('#md132', '2026-01-05'); p.click('[data-b71=savem]')
+    check(p.evaluate('state.body71.list.map(m=>[m.at.slice(0,10)==="2026-01-05",m.g])') == [[True, 74000], [False, 72400]], 'peso: aceita outro dia e mantém a ordem')
+    p.evaluate(toca, {'b71': 'hist'})
+    check(p.locator('#sx71,#by71').count() == 0 and p.locator('[data-b71=limpa]').count() == 1, 'perfil: não pede sexo nem ano de nascimento')
+    p.fill('#h71', '171'); p.locator('[data-b71=prof]').click()
+    check(p.evaluate('state.body71.prof') == {'h': 171, 'sex': 'f', 'by': 1980}, 'perfil: salvar não apaga o que já existia')
+    p.locator('[data-b71=limpa]').click()
+    check(p.evaluate('state.body71.prof') == {'h': 171, 'sex': None, 'by': None} and p.locator('#vp132').count() == 0, 'perfil: a pessoa apaga o que não é usado')
+    cu = 'state.wo69.custom'
+    p.evaluate(toca, {'a69': 'new'})
+    p.fill('#n69', 'Tiros'); p.select_option('#wb69', 'time')
+    check('segundos' in p.inner_text('#wl132'), 'treino: o campo diz a unidade')
+    p.fill('#wv69', '90'); p.fill('#tp70', '5:05'); p.select_option('#hz70', '2'); p.locator('[data-a69=savew]').click()
+    a = p.evaluate(cu)
+    p.locator('[data-a69=editw]').click(); p.locator('[data-a69=savew]').click()
+    check(p.evaluate(cu) == a, 'treino: editar e salvar sem mexer não muda nada')
+    p.locator('[data-a69=editw]').click(); p.fill('#rp69', '8'); p.fill('#rs69', '0'); p.fill('#cd69', '0'); p.locator('[data-a69=savew]').click()
+    n = p.evaluate(cu)
+    check(len(n) == 1 and n[0]['id'] == a[0]['id'] and [x.get('rep') for x in n[0]['steps']] == [None, 8] and len(n[0]['steps'][1]['steps']) == 1, 'treino: a correção troca o mesmo treino')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), 'treino: cabe em 320 px')
+    p.evaluate("()=>{mutate(s=>s.wo69.custom.push({id:'cx',name:'Recebido',sport:'run',steps:[{k:'warm',by:'dist',v:1000},{k:'work',by:'time',v:600}]}));WO69.viewWo('my','cx')}")
+    check(p.locator('[data-a69=editw]').count() == 0 and p.locator('[data-a69=delw]').count() == 1, 'treino: o que não cabe no formulário não abre para edição')
+    c.close()
+
+
+def dados_backup(b):
+    """Dados e backup: guardar e trazer à vista, e as perguntas contam o que a pessoa tem de verdade."""
+    c = b.new_context(viewport={'width': 320, 'height': 760}, accept_downloads=True)
+    p = c.new_page()
+    p.set_default_timeout(8000)
+    ditos = []
+    aceita = [True]
+    p.on('dialog', lambda d: (ditos.append(d.message), d.accept() if aceita[0] else d.dismiss()))
+    p.goto(B + SAUDE)
+    begin(p)
+    ato = "(i=>({id:i,sport:'run',name:i,start:'2026-12-0'+i.slice(1)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}))"
+    p.evaluate("()=>{const f=" + ato + ";A64.saveAct(f('a1'));A64.saveAct(f('a2'));mutate(s=>{s.body71={prof:{h:null,sex:null,by:null},list:[{id:'p',at:'2026-12-01T08:00',g:72000,src:'manual'}],scale:null}});NAV90.go('voce');document.getElementById('atlas4Export').closest('details').open=true}")
+    check(p.is_visible('#atlas4Export') and p.is_visible('#atlas4Import') and not p.is_visible('#restore'), 'dados: guardar e trazer à vista, o resto recolhido')
+    p.click('.mais133 summary')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&['atlas4Export','atlas4Import','backup','merge3','restore'].every(i=>document.getElementById(i).getBoundingClientRect().height>=44)"), 'dados: botões cabem em 320 px')
+    arq = lambda t: {'name': 'c.json', 'mimeType': 'application/json', 'buffer': t.encode()}
+    copia = p.evaluate("()=>{const s=JSON.parse(JSON.stringify(state));s.act64.acts.push(" + ato + "('a3'));return JSON.stringify(s)}")
+    p.set_input_files('#file', arq('isto não é uma cópia'))
+    until(p, "document.getElementById('s133').textContent")
+    check(p.is_visible('#s133') and 'não é uma cópia' in p.inner_text('#s133') and p.evaluate('state.act64.acts.length') == 2, 'dados: arquivo errado avisa ali mesmo')
+    aceita[0] = False
+    p.set_input_files('#file', arq(copia))
+    until(p, "document.getElementById('s133').textContent==='Nada foi trocado.'")
+    check('2 atividades e 1 peso' in ditos[-1] and '3 atividades e 1 peso' in ditos[-1] and p.evaluate('state.act64.acts.length') == 2, f'dados: trocar tudo diz o que sai e o que entra {ditos[-1]!r}')
+    aceita[0] = True
+    p.set_input_files('#mergeFile3', arq(copia))
+    until(p, 'state.act64.acts.length===3')
+    check('Juntar 1 atividade aos' in ditos[-1], f'dados: juntar conta só o que é novo {ditos[-1]!r}')
+    # cópia com senha: guarda, apaga uma atividade e traz de volta
+    p.click('#atlas4Export'); p.fill('#atlas4Pass', 'senha ficticia 1'); p.fill('#atlas4Confirm', 'senha ficticia 1')
+    with p.expect_download() as dl:
+        p.click('#atlas4Go')
+    t = Path(dl.value.path()).read_text(encoding='utf-8')
+    p.evaluate("()=>{document.getElementById('atlas4Dialog').close();mutate(s=>{s.act64.acts=s.act64.acts.slice(1)})}")
+    p.click('#atlas4Import'); p.set_input_files('#atlas4File', arq(t)); p.fill('#atlas4Pass', 'senha ficticia 1'); p.click('#atlas4Go')
+    until(p, 'state.act64.acts.length===3', 20)
+    check('1 atividade' in ditos[-1] and '1 atividade' in p.inner_text('#atlas4Message'), 'dados: a cópia com senha diz quantas atividades voltaram')
+    until(p, "!document.getElementById('atlas4Go').disabled")
+    n = len(ditos)
+    p.set_input_files('#atlas4File', arq(t)); p.fill('#atlas4Pass', 'senha ficticia 1'); p.click('#atlas4Go')
+    until(p, "document.getElementById('atlas4Message').textContent.startsWith('Nenhum dado novo')", 20)
+    check(len(ditos) == n, 'dados: sem nada novo, não pergunta')
+    c.close()
+
+
+def leitura(b):
+    """Letras miúdas e links: tamanho mínimo nos gráficos e contraste de 4,5 no claro e no escuro."""
+    for tema in ('light', 'dark'):
+        c = b.new_context(viewport={'width': 360, 'height': 740}, color_scheme=tema)
+        p = begin(goto(c, SAUDE))
+        p.evaluate("""()=>{const M=1/111320;for(const dias of [1,8,15]){const t=Date.now()-dias*864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50+20*Math.sin(i/40)]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}}""")
+        mede = """([sel,min])=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),C=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]},
+          lum=c=>{const f=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+          const E=[...document.querySelectorAll(sel)].filter(e=>e.checkVisibility()),o=[];for(const e of E){const s=getComputedStyle(e),svg=e.closest('svg'),px=parseFloat(s.fontSize)*(svg?e.getScreenCTM().a:1);let n=e;while(n&&C(getComputedStyle(n).backgroundColor)[3]<1)n=n.parentElement;
+           const f=lum(C(svg?s.fill:s.color)),g=lum(n?C(getComputedStyle(n).backgroundColor):[255,255,255]),k=(Math.max(f,g)+.05)/(Math.min(f,g)+.05)*+s.opacity;if(px<min||k<4.5)o.push([e.textContent.slice(0,20),+px.toFixed(1),+k.toFixed(2)])}return [E.length,o]}"""
+        p.evaluate("()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click()}")
+        until(p, "document.querySelector('#ev109 svg text')")
+        r = [p.evaluate(mede, ['#ev109 svg text', 11])]
+        p.evaluate("document.querySelector('[data-a73=prev]').click()")
+        r.append(p.evaluate(mede, ['.wk73 small', 12]))
+        check('1 atividade' in p.inner_text('.wk73') and p.evaluate("document.getElementById('a64dlg').scrollWidth<=document.getElementById('a64dlg').clientWidth"), f'leitura {tema}: semanas anteriores dizem o que o número conta, sem rolar para o lado')
+        p.evaluate("()=>{A64.resetNav();A64.detail(state.act64.acts.at(-1).id)}")
+        r.append(p.evaluate(mede, ['.a64-elev text', 11]))
+        p.evaluate("()=>{A64.resetNav();A64.show('Teste','<p class=\"muted\">Mapa de <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a></p>')}")
+        r.append(p.evaluate(mede, ['#a64body p a', 11]))
+        check(all(n and not ruim for n, ruim in r), f'leitura {tema}: gráficos, semanas e links legíveis {r}')
+        c.close()
+
+
+def gravacao_leve(b):
+    """Gravando, o relógio e o ritmo mudam a cada segundo sem recriar pedaços da página (isso fazia o app rever a tela toda e gastar bateria)."""
+    c = b.new_context(viewport={'width': 390, 'height': 800}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>A64.startRec('run','')")
+    p.wait_for_timeout(1500)
+    r = p.evaluate("""async()=>{const m=[],t=()=>document.getElementById('a64t').textContent,a=t(),d=()=>document.getElementById('a64d').textContent,k0=d(),o=new MutationObserver(L=>L.forEach(x=>m.push(x.target.id||x.target.className)));o.observe(document.getElementById('a64dlg'),{childList:true,subtree:true});
+      const T=Date.now();for(let i=0;i<4;i++){for(let j=0;j<20;j++)A64.feed([-30+(i*20+j)*3/111320,-51,T+(i*20+j)*1000,50,5]);A64.draw();await new Promise(r=>setTimeout(r,700))}o.disconnect();return {recriou:[...new Set(m)],andou:a!==t(),km:[k0,d()]}}""")
+    check(not r['recriou'] and r['andou'] and r['km'][0] != r['km'][1], f'gravação leve: tempo e distância andam sem recriar a tela {r}')
+    p.evaluate("()=>{A64.pauseRec();A64.draw()}")
+    check(p.inner_text('#a64pause').strip() == 'Continuar' and 'Pausado' in p.inner_text('#a64gps'), 'gravação leve: pausar troca o botão e o aviso')
+    p.evaluate("()=>{A64.pauseRec();A64.draw()}")
+    check(p.inner_text('#a64pause').strip() == 'Pausar', 'gravação leve: continuar devolve o botão')
+    c.close()
+
+
+def app_vazio(b):
+    """Quem acabou de instalar: a escolha da modalidade cabe na tela, sem a pista zerada, e Evolução explica o que vai aparecer."""
+    c = b.new_context(viewport={'width': 360, 'height': 760})
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    r = p.evaluate("""()=>[...document.querySelectorAll('#atlas-overlay .atlas-check')].map(d=>{const i=d.querySelector('input').getBoundingClientRect(),g=document.createRange();g.selectNodeContents(d.querySelector('label'));const l=g.getClientRects()[0];return [Math.round((i.top+i.height/2)-(l.top+l.height/2)),d.offsetHeight]})""")
+    check(len(r) == 3 and all(abs(a) <= 3 and h >= 44 for a, h in r), f'app vazio: caixas dos termos alinhadas com o texto e fáceis de tocar {r}')
+    p = begin(p)
+    until(p, "document.querySelector('#prof84 [data-p84=save]')?.offsetHeight>0")
+    p.wait_for_timeout(900)  # a entrada dos cartões desloca alguns pixels
+    r = p.evaluate("()=>({botao:document.querySelector('#prof84 [data-p84=save]').getBoundingClientRect().bottom,barra:document.getElementById('nav90').getBoundingClientRect().top,larga:document.documentElement.scrollWidth,corta:[...document.querySelectorAll('.pf84g:not([hidden]) button')].filter(b=>b.scrollWidth>b.clientWidth).length})")
+    check(r['botao'] <= r['barra'] and r['larga'] <= 360 and not r['corta'], f'app vazio: escolher e começar sem rolar a tela {r}')
+    check(p.locator('#summary').is_hidden(), 'app vazio: sem a pista zerada embaixo da escolha')
+    evol = "()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click()}"
+    p.evaluate(evol)
+    check(p.locator('#vz130').is_visible() and p.locator('[data-c84=year]').is_hidden() and not p.evaluate(AUDIT), 'app vazio: Evolução explica o que vai aparecer, sem botões que abrem telas vazias')
+    p.click('#vz130 button')
+    check(p.inner_text('dialog[open] #a64title') == 'Nova atividade', 'app vazio: o botão leva a gravar')
+    p.evaluate("()=>{document.querySelector('dialog[open]').close();const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}))}")
+    p.evaluate(evol)
+    check(p.locator('#vz130').count() == 0 and p.locator('[data-c84=year]').is_visible(), 'app vazio: com a primeira atividade, a mensagem sai e os botões voltam')
+    c.close()
+
+
+def muitos_anos(b):
+    """Cofre grande: 700 corridas com mapa (antes, perto de 450 o app parava de salvar), reabrindo inteiro; o cofre antigo continua abrindo e o cofre pequeno não muda de formato."""
+    c = b.new_context(viewport={'width': 390, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    cofre = "()=>JSON.parse(__cofre('atlas.vault.v2.saude'))"
+    olha = "()=>{const G=Storage.prototype.getItem;window.__cofre=k=>{const f=document.createElement('iframe');document.body.append(f);const v=G.call(f.contentWindow.localStorage,k);f.remove();return v}}"
+    p.evaluate(olha)
+    enche = """async n=>{const mk=k=>{const P=[],t=Date.UTC(2020,0,1)+k*864e5;let la=-29.68,lo=-51.1,a=k,s=k+1;for(let i=0;i<=900;i++){s=s*16807%2147483647;a+=(s/2147483647-.5)*.4;la+=8*Math.cos(a)/111320;lo+=8*Math.sin(a)/96700;P.push([la,lo,t+i*3000,50+20*Math.sin(i/60)])}return A64.buildAct(P,{sport:'run',src:'gps'})};
+      const L=[],de=state.act64?.acts?.length||0;for(let i=0;i<n;i++)L.push(mk(de+i));mutate(s=>{s.act64=A64.base64(s);s.act64.acts.push(...L)});await atlasShell.flush();return [state.act64.acts.length,JSON.stringify(state).length,document.getElementById('atlas-banner')?.textContent||'']}"""
+    r = p.evaluate(enche, 20)
+    check(p.evaluate(cofre)['v'] == 2 and not r[2], f'muitos anos: cofre pequeno continua no formato de sempre {r}')
+    p.reload()
+    until(p, "window.A64&&state.act64?.acts?.length===20", 15)
+    p.evaluate(olha)
+    r = p.evaluate(enche, 680)
+    v = p.evaluate(cofre)
+    check(r[0] == 700 and r[1] > 4.5e6 and not r[2] and v['v'] == 3 and len(v['ct']) < 2.5e6, f"muitos anos: 700 corridas com mapa são salvas, sem aviso de falha {r} cofre {len(v['ct'])}")
+    antes = p.evaluate("()=>JSON.stringify(state.act64)")
+    p.reload()
+    until(p, "window.A64&&state.act64?.acts?.length===700", 20)
+    check(p.evaluate("()=>JSON.stringify(state.act64)") == antes, 'muitos anos: reabre com tudo igual, mapas incluídos')
+    # sem compressão no navegador, o cofre ainda cabe e abre
+    p.evaluate(olha)
+    p.evaluate("async()=>{const C=window.CompressionStream;window.CompressionStream=undefined;mutate(s=>{s.act64.acts[0].name='Marca'});await atlasShell.flush();window.CompressionStream=C}")
+    v = p.evaluate(cofre)
+    p.reload()
+    until(p, "window.A64&&state.act64?.acts?.length===700", 20)
+    check(v['z'] == 0 and p.evaluate("state.act64.acts[0].name") == 'Marca', 'muitos anos: sem compressão no navegador, também salva e reabre')
+    # apagar quase tudo volta ao formato de sempre
+    p.evaluate(olha)
+    p.evaluate("async()=>{mutate(s=>{s.act64.acts=s.act64.acts.slice(0,3)});await atlasShell.flush()}")
+    check(p.evaluate(cofre)['v'] == 2, 'muitos anos: com poucos dados, volta ao formato de sempre')
+    c.close()
+
+
+def sem_corrida(b):
+    """Quem não corre: musculação conta em tempo, sem 0 km, meta de corrida, mapa de calor nem segmentos."""
+    for sp in ('workout', 'swim', 'run'):
+        c = b.new_context(viewport={'width': 320, 'height': 800})
+        p = begin(goto(c, SAUDE))
+        p.evaluate("""sp=>{for(const d of [0,7,14]){const t=new Date(Date.now()-d*864e5);A64.saveAct({id:'x'+d,sport:sp,name:'T'+d,start:t.toISOString().slice(0,19),src:'manual',gear:'',rpe:0,notes:'',dist:sp==='workout'?0:1500,moving:2700,elapsed:2700,gain:0,splits:[],best:{}})}
+          mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}]}});render()}""", sp)
+        semana = p.evaluate("document.getElementById('w73').textContent")
+        calor = p.evaluate("document.querySelector('[data-c84=heat]').hidden")
+        p.evaluate("()=>{document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}")
+        t = p.inner_text('#a64body')
+        barras = p.evaluate("Math.max(...[...document.querySelectorAll('.a64-wbar i')].map(e=>parseInt(e.style.height)))")
+        check(barras == 100 and calor and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), f'{sp}: o gráfico das semanas tem barras, e mapa de calor só aparece com trajeto')
+        if sp == 'workout':
+            check('km' not in semana and '45:00' in semana and 'Semana passada' in semana, f'musculação: a semana é contada em tempo {semana!r}')
+            check('em minutos' in t and 'corrida' not in t and p.locator('#a64body [data-a64=segs]').count() == 0, 'musculação: progresso em minutos, sem meta de corrida nem segmentos')
+        elif sp == 'swim':
+            check('1,50 km' in semana and 'em km' in t and 'corrida' not in t, 'natação: conta em km, sem meta de corrida')
+            check('1,5' in p.evaluate("document.querySelector('#ev109 svg').textContent"), 'natação: 1,5 km não vira 2 no gráfico')
+        else:
+            check('Meta semanal de corrida' in t and p.locator('#a64body [data-a64=segs]').count() == 1, 'corrida: meta e segmentos continuam')
+        if sp == 'workout':
+            regular = "n=>{mutate(s=>{const m=s.act64.acts[0];s.act64.acts=[];for(let d=n;d>=0;d-=3){const t=new Date(Date.now()-d*864e5);s.act64.acts.push({...m,id:'r'+d,rpe:5,start:t.toISOString().slice(0,19)})}});A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}"
+            p.evaluate(regular, 30)
+            check(p.locator('.a64-fit').count() == 0 and 'ansaço acima' not in p.inner_text('#a64body'), 'condicionamento: um mês de treino regular não vira aviso de cansaço')
+            p.evaluate(regular, 60)
+            check('Treinando bem' in p.inner_text('#a64body'), 'condicionamento: dois meses regulares, treinando bem')
+        p.evaluate("()=>{A64.resetNav();document.querySelector('[data-a73=prev]').click()}")
+        t = p.inner_text('#a64body')
+        check(('km' in t) == (sp != 'workout') and ('Previsões' in t) == (sp == 'run'), f'{sp}: últimas 8 semanas na medida certa')
+        c.close()
 
 
 def assessoria(b):
@@ -3111,10 +3371,35 @@ def assessoria(b):
     check(p.locator('[data-a135=aba][data-k=painel][aria-pressed=true]').count() == 1, 'assessoria: ao voltar da semana, continua no painel')
     p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('inicio')}")
     check(not p.locator('#ass135').is_visible(), 'assessoria: a linha só aparece em Treinar')
+    # enviar minha semana: função de verdade, com o texto à vista e só o que a pessoa escolheu
+    p.evaluate("""()=>{NAV90.go('treinos');const M=1/111320,L=n=>Array.from({length:401},(_,i)=>[-29.68+i*8*M,-53.8,n+i*2000,50]);
+      const a=A64.buildAct(L(Date.now()-9e5),{sport:'run',name:'Volta da minha rua',src:'gps'});a.start=today()+'T07:00:00';A64.saveAct(a);
+      const b=JSON.parse(JSON.stringify(a));Object.assign(b,{id:'velha135',start:shift(today(),-7)+'T07:00:00',sport:'walk',hr:{avg:151,max:178,z:[1,2,3,4,5],n:9,fcmax:190}});mutate(s=>{s.act64.acts.push(b)})}""")
+    p.click('#ass135 button')
+    p.click('[data-a135=sem]')
+    check(p.evaluate(cabe) and not p.evaluate(AUDIT), 'assessoria: Minha semana acessível e sem rolagem lateral em 320px')
+    visto = p.inner_text('.tx135')
+    p.click('[data-a135=whats]')
+    foi = p.evaluate('__zap.at(-1)')
+    check(foi == visto and 'Corrida, 3,20 km em 13:20' in foi and 'Total: 1 atividade' in foi, f'assessoria: vai exatamente o texto mostrado {foi!r}')
+    check('rua' not in foi and '-29' not in foi, 'assessoria: nome e trajeto da atividade não vão')
+    p.uncheck('#nu135')
+    p.click('[data-a135=whats]')
+    foi = p.evaluate('__zap.at(-1)')
+    check('km' not in foi and '13:20' not in foi and ': Corrida' in foi, f'assessoria: sem distância e tempo quando a pessoa desmarca {foi!r}')
+    p.click('[data-a135=qual][data-k="1"]')
+    p.click('[data-a135=whats]')
+    foi = p.evaluate('__zap.at(-1)')
+    check('Caminhada' in foi and 'Corrida' not in foi and '151' not in foi, f'assessoria: semana passada, sem batimentos {foi!r}')
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[]})")
+    p.click('[data-a135=qual][data-k="0"]')
+    check(p.locator('[data-a135=whats]').count() == 0 and 'Nenhuma atividade' in p.inner_text('#se135'), 'assessoria: semana vazia não oferece envio')
+    p.click('.a64-back')
+    check(p.locator('#as135').count() == 1, 'assessoria: volta para a demonstração')
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, assessoria]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

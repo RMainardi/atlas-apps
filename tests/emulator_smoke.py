@@ -83,7 +83,10 @@ def launch(pkg):
 
 def crashed(pkg):
     log = adb('logcat', '-d', '-b', 'crash', check=False) + adb('logcat', '-d', '-s', 'AndroidRuntime:E', check=False)
-    return pkg in log and ('FATAL EXCEPTION' in log or 'Process: ' + pkg in log)
+    hit = pkg in log and ('FATAL EXCEPTION' in log or 'Process: ' + pkg in log)
+    if hit:
+        print(f'--- travamento {pkg} ---'); print('\n'.join(log.splitlines()[:60])); print('--- fim ---', flush=True)
+    return hit
 
 
 def diag(pkg):
