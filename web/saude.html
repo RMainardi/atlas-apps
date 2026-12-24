@@ -4593,4 +4593,19 @@ T.addEventListener('click',e=>{if(e.target.closest('[data-p165]')){const q=c?Mat
  para();stopRest35();$('msg34').textContent='';c={i,j:r.dataset.set,a:l.getAttribute('aria-label'),s,ini:Date.now(),t:setInterval(toca,200)};st.textContent='';B.hidden=false;window.ACESA151?.(true);toca()});
 $('sheet34').addEventListener('change',para);
 const s=document.createElement('style');s.textContent='#seg165{position:sticky;bottom:8px;z-index:3;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--mr-hero,#101c38);color:#fff}#seg165[hidden]{display:none!important}#seg165>div{flex:1;min-width:0}#seg165 small{display:block;color:#fff;font-size:16px}#seg165 b{font:700 40px/1.1 "Saira MR",system-ui,sans-serif;font-variant-numeric:tabular-nums}#panel34 #seg165 button{margin:0;min-height:56px;padding:0 18px}';document.head.append(s)})();
+// Ciclo 166 — ficha compacta: cada exercício em uma linha. Subir, descer, editar e excluir aparecem ao tocar em Mudar, um exercício por vez.
+(function(){const $=id=>document.getElementById(id),L=$('sheetItems33');if(!L)return;let aberto='';
+function pinta(){for(const p of L.querySelectorAll('p:not(.muted)')){const a=[...p.querySelectorAll('[data-a33]')];if(!a.length)continue;const k=a[0].dataset.item,on=k===aberto,x=sheetOf33(state,$('sheetSel33').value).items.find(i=>i.id===k),t=p.querySelector('span');
+  if(!p.querySelector('[data-m166]')){t.replaceChildren(Object.assign(document.createElement('b'),{textContent:x.name}),Object.assign(document.createElement('small'),{textContent:`${x.sets} × ${qt165(x.name,x.reps)}`}));const m=document.createElement('button');m.type='button';m.dataset.m166=k;t.after(m)}
+  const m=p.querySelector('[data-m166]');m.textContent=on?'Fechar':'Mudar';m.setAttribute('aria-expanded',on);m.setAttribute('aria-label',`${on?'Fechar':'Mudar'}: ${x.name}`);
+  const i=[...L.children].indexOf(p);for(const b of a){b.hidden=!on||b.dataset.a33==='up'&&i===0||b.dataset.a33==='down'&&i===L.children.length-1}}}
+const rf=refresh33;refresh33=function(){rf();pinta()};
+const foca=q=>L.querySelector(q)?.focus();
+L.addEventListener('click',e=>{const m=e.target.closest('[data-m166]');if(m){aberto=aberto===m.dataset.m166?'':m.dataset.m166;return pinta()}
+ const b=e.target.closest('[data-a33]');if(!b)return;const a=b.dataset.a33,k=b.dataset.item;
+ // o clique já foi tratado pela lista; aqui só se cuida de onde a pessoa continua
+ if(a==='edit'){aberto='';pinta();$('exName33').focus()}else if(a==='del'){if(![...L.querySelectorAll('[data-m166]')].some(x=>x.dataset.m166===k)){aberto='';(L.querySelector('[data-m166]')||$('exName33')).focus()}}
+ else{const v=L.querySelector(`[data-a33=${a}][data-item="${k}"]`);v&&!v.hidden?v.focus():foca(`[data-m166="${k}"]`)}});
+$('sheetSel33').addEventListener('change',()=>{aberto='';pinta()});
+const st=document.createElement('style');st.textContent='#sheetItems33 [hidden]{display:none!important}#sheetItems33 p:not(.muted){align-items:center;padding:6px 0}#sheetItems33 p>span{flex:1 1 0;min-width:0}#sheetItems33 p>span b,#sheetItems33 p>span small{display:block}#sheetItems33 p>span small{font-size:14px;font-weight:400;color:var(--mr-soft)}#sheetItems33 [data-m166]{margin-left:auto}#sheetItems33 [data-m166]+button::before{content:none}#sheetItems33 p:has([aria-expanded=true])>span{flex-basis:calc(100% - 100px)}';document.head.append(st);refresh33()})();
 </script></body></html>

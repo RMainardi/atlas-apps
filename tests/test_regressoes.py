@@ -5744,7 +5744,32 @@ def exercicio_por_tempo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, treino_na_hora, exercicio_por_tempo]
+def ficha_compacta(b):
+    """Montar ficha: um exercício por linha, com as ações em Mudar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.on('dialog', lambda d: d.accept())
+    p.evaluate("""()=>{const k=createSheet33('Treino A','');for(const n of ['Leg press','Desenvolvimento com halteres','Prancha'])addItem33(k,n,3,12);atlasShell.tool(document.getElementById('panel33'))}""")
+    li = p.locator('#sheetItems33 p')
+    nomes = "[...document.querySelectorAll('#sheetItems33 p b')].map(e=>e.textContent).join()"
+    check(li.count() == 3 and p.locator('#sheetItems33 [data-a33]:visible').count() == 0 and li.nth(0).bounding_box()['height'] < 62, 'ficha compacta: uma linha por exercício')
+    li.nth(0).locator('[data-m166]').click()
+    check(p.locator('#sheetItems33 [data-a33]:visible').all_inner_texts() == ['↓', 'Editar', 'Excluir'], 'ficha compacta: Mudar mostra as ações, e o primeiro não sobe')
+    check(p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth})()") and not p.evaluate(AUDIT), 'ficha compacta: acessível e cabe em 320 px')
+    li.nth(0).locator('[data-a33=down]').click()
+    check(p.evaluate(nomes) == 'Desenvolvimento com halteres,Leg press,Prancha' and p.evaluate("document.activeElement.dataset.a33") == 'down', 'ficha compacta: descer mantém o exercício aberto')
+    p.locator('#sheetItems33 [data-a33=edit]:visible').click()
+    check(p.input_value('#exName33') == 'Leg press' and p.evaluate("document.activeElement.id") == 'exName33' and p.is_visible('#exSave33'), 'ficha compacta: editar leva ao campo')
+    p.fill('#exReps33', '15')
+    p.click('#exSave33')
+    check('3 × 15' in li.nth(1).inner_text(), 'ficha compacta: edição salva')
+    li.nth(2).locator('[data-m166]').click()
+    p.locator('#sheetItems33 [data-a33=del]:visible').click()
+    check(li.count() == 2 and p.locator('#sheetItems33 [data-a33]:visible').count() == 0 and p.evaluate("!!document.activeElement.dataset.m166"), 'ficha compacta: excluir fecha as ações e não perde o foco')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, treino_na_hora, exercicio_por_tempo, ficha_compacta]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
