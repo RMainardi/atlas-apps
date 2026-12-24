@@ -4454,7 +4454,7 @@ def seus_jogos(b):
 
 def ficha_estreita(b):
     """Ficha em celular estreito e com letra grande: a carga aparece inteira e nada sai da tela."""
-    for w, letra in ((280, 1), (320, 1), (360, 1), (360, 1.5)):
+    for w, letra in ((280, 1), (320, 1), (320, 1.1), (320, 1.2), (360, 1), (360, 1.2), (360, 1.5)):
         c = b.new_context(viewport={'width': w, 'height': 800}, service_workers='block')
         p = begin(goto(c, SAUDE))
         p.evaluate("""z=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});const k=createSheet33('Treino A','');addItem33(k,'Agachamento livre',2,10);atlasShell.tool(document.getElementById('panel34'));
