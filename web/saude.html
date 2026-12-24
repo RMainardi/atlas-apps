@@ -374,7 +374,10 @@ function loadOf(a){const rpe=a.rpe||({run:6,ride:5,walk:3,hike:5})[a.sport]||5;r
 function fitness(acts,today,days=90){const byDay=new Map();for(const a of acts){const d=a.start.slice(0,10);byDay.set(d,(byDay.get(d)||0)+loadOf(a))}let ctl=0,atl=0;const out=[];const t=new Date(today+'T12:00:00');t.setDate(t.getDate()-days-120);for(let i=0;i<=days+120;i++){const d=localDay(t),L=byDay.get(d)||0;ctl+=(L-ctl)/42;atl+=(L-atl)/7;if(i>=120)out.push({d,ctl:Math.round(ctl),atl:Math.round(atl),tsb:Math.round(ctl-atl)});t.setDate(t.getDate()+1)}return out}
 function weekStart(d){const t=new Date(d+'T12:00:00'),w=(t.getDay()+6)%7;t.setDate(t.getDate()-w);return localDay(t)}
 function weeks(acts,today,n=12,sport=''){const out=[];let ws=weekStart(today);for(let i=0;i<n;i++){out.unshift({ws,dist:0,n:0,time:0});ws=shift(ws,-7)}const idx=new Map(out.map((w,i)=>[w.ws,i]));for(const a of acts){if(sport&&a.sport!==sport)continue;const i=idx.get(weekStart(a.start.slice(0,10)));if(i!==undefined){out[i].dist+=a.dist;out[i].n++;out[i].time+=a.moving}}return out}
-const B3=new Map();function bestOf(a,k){const v=a.best?.[k];if(v||k!=='3k'||!a.ll||a.dist<3000)return v;const q=a.id+a.ll.length;if(!B3.has(q)){let t=null;try{const p=unpackPts(a);t=bestEffort(p,cum(p),3000)}catch{}B3.set(q,t)}return B3.get(q)||undefined}
+// Ciclo 169 — corrida com trecho de carro (esqueceu de parar a gravação): não vale recorde nem ritmo de treino até a pessoa cortar.
+// Só confere o trajeto quando a velocidade passa da de um corredor de elite; o resultado fica guardado.
+const CARRO=new Map();function deCarro(a){if(a.sport!=='run'||a.cut||!a.ll||!(a.best?.['400m']<62||a.best?.['1k']<154)||!window.CUT110)return false;const q=a.id+a.ll.length;if(!CARRO.has(q))CARRO.set(q,CUT110.sugere(a)?.m==='carro');return CARRO.get(q)}
+const B3=new Map();function bestOf(a,k){if(deCarro(a))return undefined;const v=a.best?.[k];if(v||k!=='3k'||!a.ll||a.dist<3000)return v;const q=a.id+a.ll.length;if(!B3.has(q)){let t=null;try{const p=unpackPts(a);t=bestEffort(p,cum(p),3000)}catch{}B3.set(q,t)}return B3.get(q)||undefined}
 function records(acts){const rec={};for(const [k] of BESTS)for(const a of acts){if(a.sport!=='run')continue;const t=bestOf(a,k);if(t&&(!rec[k]||t<rec[k].t))rec[k]={t,id:a.id,d:a.start.slice(0,10)}}const longest={};for(const a of acts)if(!longest[a.sport]||a.dist>longest[a.sport].dist)longest[a.sport]={dist:a.dist,id:a.id};return {rec,longest}}
 function autoName(sport,iso){const h=+iso.slice(11,13);return SPORTS[sport].n+(h<5?' da madrugada':h<12?' da manhã':h<18?' da tarde':' da noite')}
 function isoNow(t=Date.now()){const d=new Date(t);return localDay(d)+'T'+[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':')}
@@ -395,7 +398,7 @@ function merge64(base,inc){if(!inc.act64)return base.act64;const b=A(inc),a=base
 {const v=validate;validate=function(s){validate64(s);return v(s)}}
 {const m=mergeBackup;mergeBackup=function(base,inc){const r=m(base,inc);validate64(inc);const q=merge64(base,inc);if(q)r.act64=q;return r}}
 function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&[x,x.cut,x.dfix&&{start:x.start,dist:x.dfix.dist}].some(q=>q&&Math.abs(Date.parse(q.start)-t)<120000&&Math.abs(q.dist-a.dist)<=Math.max(30,a.dist*0.03)))}
-function saveAct(a){if(isDup(A(state).acts,a))throw Error('Esta atividade já está registrada (mesmo horário e distância).');let prs=[];mutate(s=>{s.act64=A(s);const before=records(s.act64.acts).rec;s.act64.acts.push(a);if(a.sport==='run')for(const [k] of BESTS)if(a.best[k]&&(!before[k]||a.best[k]<before[k].t))prs.push(k)});return prs}
+function saveAct(a){if(isDup(A(state).acts,a))throw Error('Esta atividade já está registrada (mesmo horário e distância).');let prs=[];mutate(s=>{s.act64=A(s);const before=records(s.act64.acts).rec;s.act64.acts.push(a);if(a.sport==='run'&&!deCarro(a))for(const [k] of BESTS)if(a.best[k]&&(!before[k]||a.best[k]<before[k].t))prs.push(k)});return prs}
 // ---------- gravação ----------
 const N=()=>window.AtlasNative&&window.AtlasNative.gpsStart?window.AtlasNative:null;const REC='atlas.rec64';
 let rec=null,watch=null,tick=null,poll=null;
@@ -3030,7 +3033,7 @@ document.addEventListener('click',e=>{const q=e.target.closest?.('[data-c110]');
  }catch(x){X.msg(x.message)}});
 X.hooks.detail.push(a=>{const B=$('a64body'),r=B.querySelector('.a64-route');if(!r||!a.ll)return;const s=sugere(a);
  if(a.cut)r.insertAdjacentHTML('afterend',`<div class="cx110"><p>Atividade cortada. O registro original tem ${X.km(a.cut.dist)} km em ${X.durStr(a.cut.moving)}.${a.hr?' A frequência cardíaca é a do registro inteiro.':''}</p><button type="button" data-c110="undo" data-id="${esc(a.id)}">Desfazer corte</button></div>`);
- else if(s)r.insertAdjacentHTML('afterend',`<div class="cx110"><p><b>Esqueceu de parar?</b> ${s.m==='carro'?'Um trecho parece ter sido de carro.':'No fim, você ficou parado por alguns minutos.'}</p><button type="button" data-c110="abre" data-id="${esc(a.id)}" data-j="${s.j}">Ver e cortar</button></div>`);
+ else if(s)r.insertAdjacentHTML('afterend',`<div class="cx110"><p><b>Esqueceu de parar?</b> ${s.m==='carro'?`Um trecho parece ter sido de carro.${a.sport==='run'?' Os recordes só contam esta corrida depois do corte.':''}`:'No fim, você ficou parado por alguns minutos.'}</p><button type="button" data-c110="abre" data-id="${esc(a.id)}" data-j="${s.j}">Ver e cortar</button></div>`);
  B.querySelector('.a64-acts [data-a64=edit]')?.insertAdjacentHTML('afterend',`<button type="button" data-c110="abre" data-id="${esc(a.id)}">Cortar início ou fim</button>`)});
 // ---------- validação da cópia original ----------
 function check(s){for(const a of s?.act64?.acts||[]){const c=a?.cut;if(c===undefined)continue;const bad=()=>{throw Error('Atividades inválidas: corte.')};if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!FIELDS.includes(k)))bad();
