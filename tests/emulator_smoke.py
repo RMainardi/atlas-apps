@@ -877,7 +877,7 @@ def upgrade_from_release(app):
     time.sleep(10)
     shot(f'{app}-0-atualizado-da-publicada')
     if crashed(pkg) or not alive(pkg):
-        bad(f'{app}: travou depois de atualizar da versão publicada'); return
+        diag(pkg); bad(f'{app}: travou ou não estava aberto depois de atualizar da versão publicada'); return
     ok(f'{app}: atualizou da versão publicada sem perder a assinatura e abriu')
     if seeded:
         accept_consent()  # a política mudou desde a versão publicada, então o app pede um novo aceite
