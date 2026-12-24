@@ -3337,7 +3337,36 @@ def sem_corrida(b):
         c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida]
+def treinos_do_esporte(b):
+    """Treinos e planos: quem não corre vê primeiro o que pratica, e o aviso de cansaço não freia quem faz pouco."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    perfil = "L=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:L.map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))}});render();A64.resetNav();WO69.hub()}"
+    ve = "[...document.querySelectorAll('#a64body :is([data-a69=pick],[data-src=tpl])')].filter(e=>e.checkVisibility()).map(e=>e.dataset.id)"
+    n = lambda: p.evaluate("document.querySelectorAll('#a64body :is([data-a69=pick],[data-src=tpl])').length")
+    p.evaluate(perfil, ['run'])
+    tudo = n()
+    check(len(p.evaluate(ve)) == tudo and p.locator('.mais135').count() == 0 and 'Previsões' in p.inner_text('#a64body'), f'treinos: quem corre vê tudo, como antes ({tudo})')
+    p.evaluate(perfil, ['ride'])
+    check(p.evaluate(ve) == [] and p.locator('.mais135').count() == 1 and n() == tudo and 'Previsões' not in p.inner_text('#a64body'), 'treinos: quem pedala não recebe plano de corrida como sugestão, mas ainda encontra')
+    check(p.evaluate("document.getElementById('hMode4').value") == 'Ciclismo', 'calculadora: começa no esporte da pessoa')
+    p.click('.mais135 summary')
+    check(len(p.evaluate(ve)) == tudo and p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()"), 'treinos: os planos de corrida abrem e cabem em 320 px')
+    p.click('#a64dlg [data-a69=new]')
+    check(p.input_value('#sp69') == 'ride', 'treinos: criar treino começa no pedal')
+    check(p.evaluate("!document.querySelector('#mis122 [data-a69=hub]')"), 'início: sem corrida nem caminhada, não oferece escolher plano')
+    p.evaluate(perfil, ['walk'])
+    v = p.evaluate(ve)
+    check(v[:2] == ['3k', '5k'] and '42k' not in v and len(v) == 3, f'treinos: quem caminha vê os planos do zero e o treino de caminhada {v}')
+    prog = "([sp,min,rpe])=>{mutate(s=>{s.act64=A64.base64(s);s.act64.acts=[60,45,33,5,3,1].map(d=>({id:'c'+d,sport:sp,name:'C',start:new Date(Date.now()-d*864e5).toISOString().slice(0,19),src:'manual',gear:'',rpe,notes:'',dist:3000,moving:min*60,elapsed:min*60,gain:0,splits:[],best:{}}))});A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}"
+    p.evaluate(prog, ['walk', 40, 0])
+    check('ansaço acima' not in p.inner_text('#a64body'), 'condicionamento: três caminhadas de 40 minutos na semana não viram cansaço')
+    p.evaluate(prog, ['walk', 90, 8])
+    check('Cansaço acima' in p.inner_text('#a64body'), 'condicionamento: três treinos longos e fortes depois de semanas parado, avisa')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, treinos_do_esporte]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
