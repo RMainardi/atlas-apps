@@ -722,7 +722,7 @@ function hub(){const st=state,ps=planState(st),c=B(st).custom,corre=pratica('run
  const meus=`<h3>Meus treinos</h3>${c.length?c.map(t=>woRow(t,'my')).join(''):'<p class="muted">Monte um treino com aquecimento, repetições e descanso.</p>'}<div class="ac121"><button type="button" data-a69="new">Criar treino</button><button type="button" data-t114="cola">Recebi um treino</button><button type="button" data-t114="semana">Montar uma semana para enviar</button></div>`;
  X.show('Treinos e planos',`${ps?planCard(ps):vePl.length?`<div class="pl69"><h3>${corre?'Planos de treino':'Da caminhada à corrida'}</h3><button type="button" class="pc69 primary q143" data-q143="abre"><b>Monte meu plano em 4 perguntas</b><small>O app indica o plano e marca os dias</small></button>${pl(vePl)}</div>`:''}
  ${c.length?meus+prontos:prontos+meus}${mais}
- <div class="ac121">${corre?'<button type="button" data-a73="pred">Previsões de prova e ritmos</button>':''}<button type="button" data-a69="voice">Testar voz</button></div><p class="muted note69">Os avisos de voz usam o volume de mídia. Planos são genéricos: se tiver alguma condição de saúde, converse com um profissional antes de começar.</p>`)}
+ ${window.CV156?.lista()||''}<div class="ac121">${corre?'<button type="button" data-a73="pred">Previsões de prova e ritmos</button>':''}<button type="button" data-a69="voice">Testar voz</button></div><p class="muted note69">Os avisos de voz usam o volume de mídia. Planos são genéricos: se tiver alguma condição de saúde, converse com um profissional antes de começar.</p>`)}
 function woRow(t,src){return `<div class="wr69"><button type="button" class="wb69" data-a69="view" data-src="${src}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><small>${X.SPORTS[t.sport].e} ${totalStr(t.steps)}</small></button></div>`}
 // Ciclo 143: o plano que acabou aponta o próximo passo, e o que ficou para trás aparece no cartão, sem precisar abrir Ajustar plano.
 const DEPOIS={'3k':['5k','3kr'],'3kr':['5k'],'5k':['10k','5kr'],'5kr':['10k'],'10k':['21k','5kr'],'21k':['42k','10k'],'42k':['21k']};
@@ -1803,7 +1803,7 @@ function semana(c){const w0=c.week[0],L=c.L.filter(a=>a.d>=w0&&(a.sp==='other'||
  const m=MOD84.chosen();return {p:l.p,pt:Math.floor(l.p*100)+'%',l:l.l+(m&&m.length>1?`, ${S[l.sp].n.toLowerCase()}`:'')+(l.p>=1?' batida':''),b:`${l.v} <em>de ${l.g}</em>`,s:/semana/.test(l.l)?tot:`Nesta semana: ${n?tot:'nenhuma atividade'}`}}
 function caixa(id,cls,rot){let b=$(id);if(!b){b=document.createElement('section');b.id=id;b.className='card '+cls;b.setAttribute('aria-label',rot)}return b}
 const poe=(b,a,h)=>{if(a.nextElementSibling!==b)a.after(b);if(b.dataset.h!==h){const k=b.contains(document.activeElement)?document.activeElement.dataset.r89:'';b.dataset.h=h;b.innerHTML=h;if(k)(b.querySelector(`[data-r89="${k}"]`)||b.querySelector('button'))?.focus({preventScroll:true})}};
-function paint(){const h=$('summary');if(!h)return;if(!P0()){for(const i of ['mis122','rit89','ano141','mais122'])$(i)?.remove();return}
+function paint(){const h=$('summary');if(!h)return;if(!P0()){for(const i of ['mis122','rit89','cv156','ano141','mais122'])$(i)?.remove();return}
  const c=calc(),l=level(c.total),m=mission(c),md=medals(c),ok=md.filter(x=>x.ok).length,t=now(),nr=near(),w=semana(c),T=TOPO.map($).filter(Boolean),nx=window.WO69?.planState(state)?.next,
  // com treino do plano para hoje ou prova na semana, a missão não aparece; na recuperação ou com o próximo treino em outro dia, vira uma linha no cartão da semana
  hojeTem=!!$('dia94')||!!$('hoje90')&&nx?.date<=t,novo=!!window.INI115?.novo(),so=!T.length&&!novo,linha=!so&&!novo&&!hojeTem,
@@ -1816,7 +1816,7 @@ function paint(){const h=$('summary');if(!h)return;if(!P0()){for(const i of ['mi
  ${linha?`<div class="r89q${m.ok?' ok':''}"><span class="r89i">${svg(m.ok?'check':'target')}</span><div><small>Missão de hoje</small><b>${esc(m.t)}</b>${an?`<small>${an}</small>`:''}</div>${bt}</div>`:''}`);
  const item=(k,i,t,s)=>`<button type="button" class="r89n" data-r89="${k}">${svg(i)}<span><b>${t}</b><small>${s}</small></span><i aria-hidden="true"></i></button>`,naSemana=nr?.r&&$('dia94')?.querySelector('h2')?.textContent===nr.r.nome;
  const pr=!nr||nr.none||naSemana?'':nr.ask?(so||linha)&&!m.ok&&m.b?.[0]==='cal'?'':item('orig','flag','Que provas têm perto de você?','Escolha sua cidade e veja as próximas'):item('cal','flag',esc(nr.r.nome),`${nr.dd===0?'É hoje':nr.dd===1?'É amanhã':`Faltam ${nr.dd} dias`}${nr.km<3?`, em ${esc(nr.r.cidade)}`:`, a ${nr.km} km`}`);
- let c0=novo?a:b;const an141=!novo&&window.ANO141?.html();if(an141){const q=caixa('ano141','ano141','Seu ano no esporte');poe(q,c0,an141);c0=q}else $('ano141')?.remove();
+ let c0=novo?a:b;const cv=window.CV156?.inicio();if(cv){const q=caixa('cv156','cv156','Treinão marcado');poe(q,c0,cv);c0=q}else $('cv156')?.remove();const an141=!novo&&window.ANO141?.html();if(an141){const q=caixa('ano141','ano141','Seu ano no esporte');poe(q,c0,an141);c0=q}else $('ano141')?.remove();
  poe(caixa('mais122','mais122','Próxima prova e nível'),c0,pr+item('med','medal',`Nível ${l.n}, ${l.name}`,`${ok} de ${md.length} medalhas`));celebrate(c,md)}
 const P0=()=>MOD84.prof();
 // ---------- comemoração (não bloqueia a tela) ----------
@@ -1867,7 +1867,7 @@ const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth
 const DW=['dom','seg','ter','qua','qui','sex','sáb'],dm=d=>`${DW[new Date(d+'T12:00:00').getDay()]}, ${d.slice(8,10)}/${d.slice(5,7)}`;
 // ---------- abas ----------
 const TABS={inicio:['Início','home'],provas:['Provas','flag'],treinos:['Treinos','run'],voce:['Você','user']};
-const TR=['a69strip','gd91','fc97','pr85h','chal78','loc112'],VC=['w73','mm86h'],TOP=['upd98','atlas-greet','summary','rit89','dia94','rec108','hoje90','ini115','mis122','ano141','mais122'];
+const TR=['a69strip','gd91','fc97','pr85h','chal78','loc112'],VC=['w73','mm86h'],TOP=['upd98','atlas-greet','summary','rit89','dia94','rec108','hoje90','ini115','mis122','cv156','ano141','mais122'];
 let tab='inicio';const pos={};
 const run=()=>MOD84.show('run'),pv=()=>MOD84.provas();
 function tabOf(e){const m=document.querySelector('main');if(!m||!m.contains(e)||e===m)return null;const a=e.closest('#act64');if(a){if(e===a)return tab==='provas'?'inicio':tab;let k=e;while(k.parentElement!==a)k=k.parentElement;return TR.includes(k.id)?'treinos':VC.includes(k.id)||k.classList.contains('x84')?'voce':k.id==='cal84'?'provas':'inicio'}
@@ -3222,7 +3222,7 @@ function code(w){const c=junta([1,...poe(w)]);if(c.length>MAX)throw Error('Este 
 function read(c){const a=abreCod(c);try{return a?.[0]===1?tira(a.slice(1)):null}catch{return null}}
 function codeSem(s){const c=junta([2,nome(s.name),s.dias.map(x=>[x.dia,...poe(x)])]);if(site().length+14+c.length>URLMAX)throw Error('A semana ficou grande demais para um link. Tire um treino ou use treinos com menos etapas.');return c}
 function readSem(c){const a=abreCod(c);try{if(a?.[0]!==2||a.length!==3||typeof a[1]!=='string'||!Array.isArray(a[2])||!a[2].length||a[2].length>7)return null;let d=-1;const dias=a[2].map(x=>{if(!Array.isArray(x)||!Number.isInteger(x[0])||x[0]<=d||x[0]>6)throw 0;d=x[0];return {dia:d,...tira(x.slice(1))}}),name=nome(a[1]);return name?{name,dias}:null}catch{return null}}
-const futuro=c=>Number.isInteger(abreCod(c)?.[0])&&abreCod(c)[0]>2;
+const futuro=c=>Number.isInteger(abreCod(c)?.[0])&&abreCod(c)[0]>3;
 // aceita o link, a mensagem inteira ou só o código
 const acha=t=>{t=String(t||'').slice(0,12000).trim();return (/#(?:t|treino)=([\w-]{10,})/.exec(t)||/^([\w-]{10,})$/.exec(t)||[])[1]||''};
 const link=w=>site()?`${site()}treino.html#t=${code(w)}`:'';
@@ -3264,7 +3264,7 @@ const marcados=()=>[...document.querySelectorAll('#a64body .cd114 input:checked'
 function conta(){const b=document.querySelector('[data-t114=salvasem]');if(!b)return;const n=marcados().length;b.disabled=!n;b.textContent=n?`Salvar ${n} treino${n>1?'s':''}`:'Nenhum treino para salvar'}
 function salvaSem(){const L=marcados().map(doDia);if(!L.length)return;mutate(s=>{s.wo69=s.wo69||{custom:[],plan:null};const cabe=50-s.wo69.custom.length;if(L.length>cabe)throw Error(cabe>0?`Só cabe${cabe>1?'m':''} mais ${cabe} em Meus treinos. Desmarque alguns ou exclua treinos antigos.`:'Você já tem 50 treinos. Exclua alguns para salvar estes.');for(const w of L)s.wo69.custom.push({id:novoId(),...w})});
  veioSem=null;X.resetNav();W.hub();X.msg(L.length>1?`${L.length} treinos salvos em Meus treinos.`:'Treino salvo em Meus treinos.')}
-function recebe(c){const w=read(c),s=w?null:readSem(c);veio=w;veioSem=null;X.resetNav();if(s)return recebeSem(s);if(!w&&futuro(c))return X.show('Treino recebido','<p>Este link foi feito em uma versão mais nova do Saúde.ia. Atualize o app e toque de novo no link. Nada foi salvo.</p>');if(!w)return X.show('Treino recebido','<p>Este link está incompleto ou não é de um treino do Saúde.ia. Nada foi salvo.</p><p>Peça para enviarem de novo, ou copie a mensagem inteira e cole aqui.</p><button type="button" data-t114="cola">Colar o link</button>');
+function recebe(c){const cv=window.CV156?.read(c);if(cv){veio=veioSem=null;return CV156.recebe(cv)}const w=read(c),s=w?null:readSem(c);veio=w;veioSem=null;X.resetNav();if(s)return recebeSem(s);if(!w&&futuro(c))return X.show('Treino recebido','<p>Este link foi feito em uma versão mais nova do Saúde.ia. Atualize o app e toque de novo no link. Nada foi salvo.</p>');if(!w)return X.show('Treino recebido','<p>Este link está incompleto ou não é de um treino do Saúde.ia. Nada foi salvo.</p><p>Peça para enviarem de novo, ou copie a mensagem inteira e cole aqui.</p><button type="button" data-t114="cola">Colar o link</button>');
  const ja=igual(w);X.show('Treino recebido',`<div class="tr114"><h3>${esc(w.name)}</h3><p class="muted">${X.SPORTS[w.sport].e} ${X.SPORTS[w.sport].n} · ${W.totalStr(w.steps)}</p>${W.stepList(w.steps)}
  <p class="note69">O app não sabe quem montou este treino. Salve só se você conhece quem enviou e se ele combina com o seu preparo.</p><p class="note69 av69">${W.AVISO}</p>
  ${ja?`<p><b>Este treino já está em Meus treinos.</b></p><button type="button" class="primary" data-t114="abre" data-id="${esc(ja.id)}">Abrir treino</button>`:'<button type="button" class="primary" data-t114="salva">Salvar em Meus treinos</button><button type="button" data-t114="nao">Agora não</button>'}</div>`)}
@@ -3273,7 +3273,7 @@ function abre(id){X.resetNav();W.hub();W.viewWo('my',id)}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-t114]');if(!b)return;const k=b.dataset.t114;try{
  if(k==='envia')envia(b.dataset.src,b.dataset.id);else if(k==='whats'){X.sendWhats(texto(pronto()))}
  else if(k==='copia'){const w=pronto();atlasShell.copia(link(w)||code(w)).then(()=>X.msg('Link copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
- else if(k==='cola')cola();else if(k==='ver'){const c=acha($('cl114').value);if(!read(c)&&!readSem(c)&&!futuro(c)){$('cl114').focus();throw Error('Não encontrei um treino nesse texto. Copie a mensagem inteira e cole de novo.')}recebe(c)}
+ else if(k==='cola')cola();else if(k==='ver'){const c=acha($('cl114').value);if(!read(c)&&!readSem(c)&&!window.CV156?.read(c)&&!futuro(c)){$('cl114').focus();throw Error('Não encontrei um treino nem um convite nesse texto. Copie a mensagem inteira e cole de novo.')}recebe(c)}
  else if(k==='semana')monta();else if(k==='confere')confere();else if(k==='salvasem')salvaSem();else if(k==='whatsem')X.sendWhats(textoSem(prontaSem()))
  else if(k==='copiasem'){const c=codeSem(prontaSem());atlasShell.copia(site()?`${site()}treino.html#t=${c}`:c).then(()=>X.msg('Link copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
  else if(k==='nao'){veio=veioSem=null;$('a64dlg').close()}else if(k==='abre')abre(b.dataset.id)
@@ -3287,7 +3287,91 @@ function chega(){clearTimeout(timer);const m=/^#treino=(.*)$/.exec(location.hash
  const c=pend;pend='';$('ab95')?.remove();recebe(c)}
 window.addEventListener('hashchange',chega);setTimeout(chega,300);
 const st=document.createElement('style');st.textContent=`.tr114{display:grid;gap:10px;min-width:0}.tr114>*{margin:0;min-width:0;overflow-wrap:anywhere}.tr114 input,.tr114 textarea{width:100%;box-sizing:border-box}.tr114 .st69{padding-left:22px;margin:0}.tr114 select{width:100%;min-width:0}.cd114{border:1px solid var(--mr-line);border-radius:14px;padding:12px;display:grid;gap:6px}.cd114>*{margin:0;min-width:0}.tr114 .ck114{display:flex;align-items:center;gap:10px;min-height:44px}.tr114 .ck114 input{width:24px;height:24px;min-height:0;flex:0 0 auto;margin:0}.ck114 b{min-width:0;overflow-wrap:anywhere}#a64body>[data-a69=gow]:not([data-indoor]),#a64body>[data-t114=envia]{margin-right:10px}#a64body>[data-a69=gow]:not([data-indoor]){margin-bottom:8px}`;document.head.append(st);
-window.TR114={cola,codeSem,readSem,textoSem,code,read,acha,texto,link,nome};window.R89?.relook?.()})();
+window.TR114={junta,abreCod,site,URLMAX,cola,codeSem,readSem,textoSem,code,read,acha,texto,link,nome};window.R89?.relook?.()})();
+// Ciclo 156 — treinão por link: convite com dia, hora, lugar e ritmo dos grupos, enviado pela pessoa no WhatsApp. Sem conta, sem servidor e sem usar a localização.
+// Usa o mesmo link do treino (TR114), na versão 3. O que chega é conteúdo de fora: é conferido campo a campo e só é salvo com um toque.
+(function(){const X=window.A64,T=window.TR114;if(!X||!T)return;const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// a ordem faz parte do formato: só acrescente no fim
+const SP=['run','walk','ride','hike'],DN=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'],MAX=30,LG=[60,80,40,140];
+const linha=(t,n)=>String(t).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu,' ').trim().slice(0,n).replace(/[\uD800-\uDBFF]$/,'').trim();
+const iso=t=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`,soma=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return iso(t)};
+const quandoOK=q=>{if(typeof q!=='string'||!/^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(q))return false;const t=new Date(q.slice(0,10)+'T12:00:00');return !isNaN(t)&&iso(t)===q.slice(0,10)};
+// só endereços de mapa conhecidos: um convite não pode levar a pessoa a outro site
+function mapaOK(u){if(typeof u!=='string'||u.length>300||!/^https:\/\/[\x21-\x7e]+$/.test(u))return false;try{const x=new URL(u);if(x.username||x.password||x.port)return false;return x.hostname==='maps.app.goo.gl'&&x.pathname.length>1||x.hostname==='goo.gl'&&x.pathname.startsWith('/maps/')||['www.google.com','google.com','www.google.com.br'].includes(x.hostname)&&/^\/maps(\/|$)/.test(x.pathname)||x.hostname==='maps.google.com'&&/^\/(maps(\/.*)?)?$/.test(x.pathname)}catch{return false}}
+const txOK=(t,n)=>typeof t==='string'&&!!t&&t===linha(t,n);
+const vale=c=>!!c&&txOK(c.nome,LG[0])&&SP.includes(c.sport)&&quandoOK(c.quando)&&txOK(c.onde,LG[1])&&(c.mapa===undefined||mapaOK(c.mapa))&&Array.isArray(c.grupos)&&c.grupos.length<=4&&c.grupos.every(g=>txOK(g,LG[2]))&&(c.rec===undefined||txOK(c.rec,LG[3]));
+// ---------- código: [3, nome, esporte, dia e hora, lugar, link do mapa ou 0, [grupos], recado ou 0] ----------
+function code(c){const k=T.junta([3,c.nome,SP.indexOf(c.sport),c.quando,c.onde,c.mapa||0,c.grupos,c.rec||0]);if(T.site().length+14+k.length>T.URLMAX)throw Error('O convite ficou grande demais para um link. Diminua o recado ou os grupos.');return k}
+function read(k){const a=T.abreCod(k);if(a?.[0]!==3||a.length!==8||!Array.isArray(a[6])||a[6].length>4||![a[1],a[4],...a[6]].every(t=>typeof t==='string')||a[5]!==0&&typeof a[5]!=='string'||a[7]!==0&&typeof a[7]!=='string')return null;
+ const rec=a[7]?linha(a[7],LG[3]):'',c={nome:linha(a[1],LG[0]),sport:Number.isInteger(a[2])?SP[a[2]]:'',quando:a[3],onde:linha(a[4],LG[1]),...(a[5]?{mapa:a[5]}:{}),grupos:a[6].map(g=>linha(g,LG[2])),...(rec?{rec}:{})};return vale(c)?c:null}
+// ---------- dados: tre156 guarda os convites aceitos ou criados aqui ----------
+const L=s=>s?.tre156||[];
+function check(s){const l=s?.tre156;if(l===undefined)return;if(!Array.isArray(l)||l.length>MAX||l.some(c=>!vale(c)||typeof c.id!=='string'||!c.id||c.id.length>40)||new Set(l.map(c=>c.id)).size!==l.length)throw Error('Treinões salvos inválidos.')}
+{const v=validate;validate=function(s){check(s);return v(s)}}
+const junta=(a,b)=>{const ks=new Set(a.map(code)),ids=new Set(a.map(c=>c.id));return [...a,...b.filter(c=>!ids.has(c.id)&&!ks.has(code(c)))].sort((x,y)=>y.quando.localeCompare(x.quando)).slice(0,MAX)};
+{const m=mergeBackup;mergeBackup=function(b,i){check(i);const o=m(b,i);if(b.tre156||i.tre156)o.tre156=junta(L(b),L(i));return o}}
+const vem=()=>L(state).filter(c=>c.quando.slice(0,10)>=today()).sort((a,b)=>a.quando.localeCompare(b.quando)),igual=c=>{const k=code(c);return L(state).find(x=>code(x)===k)};
+// um mês depois, o convite sai da lista sozinho
+function guarda(c,id){const velho=igual(c);if(velho&&velho.id!==id)return velho.id;const n=id||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ mutate(s=>{const l=L(s).filter(x=>x.id!==n&&x.quando.slice(0,10)>=soma(today(),-30));if(l.length>=MAX)throw Error(`Você já tem ${MAX} treinões marcados. Remova um para salvar este.`);s.tre156=[...l,{id:n,...c}]});return n}
+// ---------- textos ----------
+const dmy=q=>{const d=q.slice(0,10);return `${DN[new Date(d+'T12:00:00').getDay()]}, ${d.slice(8)}/${d.slice(5,7)}${d.slice(0,4)===today().slice(0,4)?'':'/'+d.slice(0,4)}`},cap=t=>t[0].toUpperCase()+t.slice(1),hora=q=>q.slice(11),passou=c=>new Date(c.quando+':00')<new Date();
+const perto=c=>{const d=c.quando.slice(0,10);return d===today()?'Hoje':d===soma(today(),1)?'Amanhã':cap(dmy(c.quando))};
+const mapa=c=>c.mapa||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.onde);
+function texto(c){const u=T.site(),k=code(c);return [`${X.SPORTS[c.sport].e} ${c.nome}`,`${cap(dmy(c.quando))}, às ${hora(c.quando)}`,`Onde: ${c.onde}`,`Mapa: ${mapa(c)}`,...(c.grupos.length?['Grupos:',...c.grupos.map(g=>'• '+g)]:[]),...(c.rec?[c.rec]:[]),'',u?`Salve no Saúde.ia, com lembrete: ${u}treino.html#t=${k}`:`Código para colar no Saúde.ia, em Treinos e planos: ${k}`].join('\n')}
+const resumo=c=>`<h3>${esc(c.nome)}</h3><dl class="dl156"><dt>Quando</dt><dd><b>${cap(dmy(c.quando))}, às ${hora(c.quando)}</b></dd><dt>Onde</dt><dd>${esc(c.onde)}</dd>${c.grupos.length?`<dt>Grupos</dt><dd>${c.grupos.map(esc).join('<br>')}</dd>`:''}${c.rec?`<dt>Recado</dt><dd>${esc(c.rec)}</dd>`:''}</dl>`;
+const bt=(k,t,x='')=>`<button type="button" ${x} data-c156="${k}">${t}</button>`;
+// ---------- criar ----------
+let F=null,V=null;
+function sabado(){const w=new Date(today()+'T12:00:00').getDay();return soma(today(),(6-w)||7)}
+const esportes=()=>{const l=SP.filter(k=>!window.MOD84||MOD84.show(k));return l.length?l:SP};
+function novo(){const l=esportes();F={id:null,nome:'',sport:l[0],dia:sabado(),hora:'06:30',onde:'',mapa:'',g:['','',''],rec:''};form()}
+function form(){const l=esportes();X.show('Convidar para um treinão',`<div class="tr114 f156"><label for="n156">Nome do treinão</label><input id="n156" maxlength="60" value="${esc(F.nome)}" placeholder="Ex.: Longão de sábado">
+ ${l.length>1?`<label for="s156">Esporte</label><select id="s156">${l.map(k=>`<option value="${k}"${k===F.sport?' selected':''}>${X.SPORTS[k].n}</option>`).join('')}</select>`:''}
+ <div class="a64-row"><div><label for="d156">Dia</label><input type="date" id="d156" min="${today()}" value="${F.dia}"></div><div><label for="h156">Hora</label><input type="time" id="h156" value="${F.hora}"></div></div>
+ <label for="o156">Ponto de encontro</label><input id="o156" maxlength="80" value="${esc(F.onde)}" placeholder="Ex.: Parque Itaimbé, Santa Maria">
+ ${bt('testa','Conferir no mapa')}
+ <details${F.mapa?' open':''}><summary>O mapa não acha o lugar?</summary><label for="m156">Link do Google Maps</label><input id="m156" type="url" inputmode="url" maxlength="300" value="${esc(F.mapa)}" placeholder="https://maps.app.goo.gl/..."><p class="muted note69">No Google Maps, abra o lugar, toque em Compartilhar e copie o link.</p></details>
+ <fieldset class="g156"><legend>Grupos (opcional)</legend>${F.g.map((g,i)=>`<input data-g156="${i}" maxlength="40" aria-label="Grupo ${i+1}" value="${esc(g)}" placeholder="${['Ex.: 5 km a 6:30/km','Ex.: 10 km a 5:30/km','Ex.: Caminhada de 40 min'][i]}">`).join('')}</fieldset>
+ <label for="r156">Recado (opcional)</label><input id="r156" maxlength="140" value="${esc(F.rec)}" placeholder="Ex.: Leve água">
+ ${bt('confere','Conferir convite','class="primary"')}</div>`)}
+function le(){const v=i=>$(i)?.value??'';Object.assign(F,{nome:v('n156'),sport:$('s156')?.value||F.sport,dia:v('d156'),hora:v('h156'),onde:v('o156'),mapa:v('m156').trim(),g:[...document.querySelectorAll('[data-g156]')].map(x=>x.value),rec:v('r156')})}
+const erro=(i,m)=>{const e=$(i);const d=e?.closest('details');if(d)d.open=true;e?.focus();throw Error(m)};
+function pronto(){le();const nome=linha(F.nome,LG[0]),onde=linha(F.onde,LG[1]),q=`${F.dia}T${F.hora}`,rec=linha(F.rec,LG[3]);if(!nome)erro('n156','Dê um nome ao treinão.');if(!quandoOK(q))erro(F.dia?'h156':'d156','Informe o dia e a hora.');if(new Date(q+':00')<new Date())erro('d156','Esse dia e hora já passaram.');if(!onde)erro('o156','Informe o ponto de encontro.');
+ if(F.mapa&&!mapaOK(F.mapa))erro('m156','Use um link do Google Maps, ou deixe em branco.');return {nome,sport:F.sport,quando:q,onde,...(F.mapa?{mapa:F.mapa}:{}),grupos:F.g.map(g=>linha(g,LG[2])).filter(Boolean),...(rec?{rec}:{})}}
+function confere(){const c=pronto();code(c);X.resetNav();WO69.hub();form();V=c;X.show('Enviar convite',`<div class="tr114">${resumo(c)}<p class="note69">Quem receber a mensagem vê o dia, a hora e o lugar, e pode repassar. Prefira um lugar público e não use o endereço da sua casa.</p>${bt('whats','Enviar pelo WhatsApp','class="primary"')}${bt('copia','Copiar convite')}<p class="muted note69">O convite também fica salvo aqui, em Treinos e planos. Se algo mudar, envie outro: o que já foi enviado não se atualiza.</p></div>`)}
+// ---------- receber e ver ----------
+function recebe(c){const ja=igual(c);if(ja)return ver(ja.id,true);V=c;X.show('Convite recebido',`<div class="tr114">${resumo(c)}${bt('mapa','Ver no mapa')}${passou(c)?'<p><b>Este treinão já passou.</b></p>':`${bt('salva','Eu vou: salvar','class="primary"')}${bt('nao','Agora não')}<p class="note69">O app não sabe quem enviou este convite. Vá só se você conhece quem organiza, e avise alguém de onde vai estar.</p>`}</div>`)}
+function ver(id,reset){const c=L(state).find(x=>x.id===id);if(!c)return;V=c;if(reset){X.resetNav();WO69.hub()}const l=window.atlasShell?.lembretes?.();
+ X.show('Treinão',`<div class="tr114">${resumo(c)}${passou(c)?'<p><b>Este treinão já passou.</b></p>':''}${bt('mapa','Ver no mapa','class="primary"')}${passou(c)?'':`${bt('vou','Avisar que eu vou')}${bt('whats','Convidar mais gente')}${bt('agenda','Pôr na agenda do celular')}${l?.pode?l.on?'<p class="muted note69">Seu lembrete avisa na véspera e no dia, se o horário dele for antes do treinão.</p>':bt('lembra','Ativar lembretes'):''}`}${bt('tira','Remover da lista','class="dg69"')}</div>`)}
+// ---------- agenda ----------
+function ics(c){const z=q=>q.replace(/[-:]/g,'')+'00',cl=t=>String(t).replace(/[\\;,]/g,m=>'\\'+m),f=l=>{const o=[];let a='';for(const ch of l){if(new TextEncoder().encode(a+ch).length>73){o.push(a);a=' '}a+=ch}return [...o,a].join('\r\n')};
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ATLAS//saude.ia//PT-BR','BEGIN:VEVENT',`UID:${c.id}@saude.ia`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z`,`DTSTART:${z(c.quando)}`,'DURATION:PT1H30M',`SUMMARY:${cl(c.nome)}`,`LOCATION:${cl(c.onde)}`,`DESCRIPTION:${[...c.grupos,c.rec,mapa(c)].filter(Boolean).map(cl).join('\\n')}`,'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY',`DESCRIPTION:${cl(c.nome)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].map(f).join('\r\n')}
+function agenda(c){const n=window.AtlasNative,t=ics(c),nome='treinao-'+c.quando.slice(0,10)+'.ics';if(n?.saveFile){n.saveFile(nome,'text/calendar',btoa(String.fromCharCode(...new TextEncoder().encode(t))));return X.msg('Escolha onde salvar e depois abra o arquivo para adicionar à sua agenda.')}
+ const a=document.createElement('a');a.download=nome;a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);X.msg('Arquivo de agenda gerado. Abra para adicionar ao seu calendário.')}
+// ---------- onde aparece ----------
+function lista(){const l=vem();return `<h3>Treinão com a turma</h3>${l.map(c=>`<div class="wr69"><button type="button" class="wb69" data-c156="ver" data-id="${esc(c.id)}"><b>${esc(c.nome)}</b><small>${perto(c)}, às ${hora(c.quando)} · ${esc(c.onde)}</small></button></div>`).join('')||'<p class="muted">Marque dia, hora e lugar e chame a turma pelo WhatsApp.</p>'}<div class="ac121">${bt('novo','Convidar para um treinão')}</div>`}
+// no Início, só na semana do treinão
+function inicio(){const c=vem().find(c=>c.quando.slice(0,10)<=soma(today(),6)&&!(new Date()-new Date(c.quando+':00')>3*36e5));return c?`<small>Treinão, ${perto(c).toLowerCase()}, às ${hora(c.quando)}</small><h2>${esc(c.nome)}</h2><p>${esc(c.onde)}</p><div class="a64-row">${bt('abre','Ver convite',`class="primary" data-id="${esc(c.id)}"`)}${bt('mapa','Ver no mapa',`data-id="${esc(c.id)}"`)}</div>`:''}
+(window.atlasRemindDates=window.atlasRemindDates||[]).push(()=>vem().flatMap(c=>[soma(c.quando.slice(0,10),-1),c.quando.slice(0,10)]).filter(d=>d>=today()));
+(window.atlasDigestExtra=window.atlasDigestExtra||[]).push(d=>vem().map(c=>{const q=c.quando.slice(0,10);return q===soma(d,1)?`Amanhã, às ${hora(c.quando)}: ${c.nome}`:q===d&&(window.atlasShell?.lembretes?.().time||'00:00')<hora(c.quando)?`Hoje, às ${hora(c.quando)}: ${c.nome}`:''}).filter(Boolean).join(' · '));
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-c156]');if(!b)return;const k=b.dataset.c156,abre=u=>window.open(u,'_blank','noopener,noreferrer');try{
+ if(k==='novo')return novo();if(k==='ver')return ver(b.dataset.id);if(k==='abre')return ver(b.dataset.id,true);
+ if(k==='mapa'){const c=b.dataset.id?L(state).find(x=>x.id===b.dataset.id):V;if(c)abre(mapa(c));return}
+ if(k==='testa'){le();const onde=linha(F.onde,LG[1]);if(F.mapa){if(!mapaOK(F.mapa))erro('m156','Use um link do Google Maps, ou deixe em branco.')}else if(!onde)erro('o156','Informe o ponto de encontro.');return abre(mapa({onde,mapa:F.mapa}))}
+ if(k==='confere')return confere();
+ if(k==='nao'){V=null;$('a64dlg').close();return}
+ if(!V)return;
+ if(k==='whats'||k==='copia'){const c=V,t=texto(c);if(!c.id&&F)F.id=guarda(c,F.id);if(k==='whats')return X.sendWhats(t);return void atlasShell.copia(t).then(()=>X.msg('Convite copiado. Cole na conversa.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
+ if(k==='salva'){const id=guarda(V);ver(id,true);return X.msg('Treinão salvo. Avise quem convidou que você vai.')}
+ if(k==='vou')return X.sendWhats(`Eu vou no ${V.nome}, ${dmy(V.quando)}, às ${hora(V.quando)}.`);
+ if(k==='agenda')return agenda(V);if(k==='lembra')return atlasShell.abreLembretes();
+ if(k==='tira'){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Toque de novo para remover';return}const id=V.id;mutate(s=>{s.tre156=L(s).filter(x=>x.id!==id);if(!s.tre156.length)delete s.tre156});V=null;X.resetNav();WO69.hub();return X.msg('Treinão removido. Quem recebeu o convite não é avisado.')}
+}catch(x){X.msg(x.message||'Não foi possível concluir.')}});
+const st=document.createElement('style'),M='html body.mr88';st.textContent=`body.nav90[data-t=inicio] main>#cv156{display:block!important}body.nav90:not([data-t=inicio]) main>#cv156{display:none!important}${M} #cv156 h2{margin:2px 0 4px;font-size:22px;line-height:1.2;overflow-wrap:anywhere}#cv156 p{margin:0 0 12px;overflow-wrap:anywhere}#cv156 .a64-row{display:flex;flex-wrap:wrap;gap:8px}${M} #cv156 .a64-row button{flex:1 1 auto;margin:0;min-height:48px}
+.dl156{display:grid;gap:2px}.dl156 dt{font-size:14px;color:var(--mr-soft)}.dl156 dd{margin:0 0 8px;overflow-wrap:anywhere}.g156{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}.g156 legend{padding:0;margin-bottom:6px}.f156 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.f156 .a64-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.f156 .a64-row>div{min-width:0}`;document.head.append(st);
+window.CV156={code,read,recebe,lista,inicio,texto,mapaOK,ics,novo,ver};window.R89?.relook?.()})();
 // Ciclo 115 — primeiros minutos: até a primeira atividade, o Início mostra por onde começar. Some sozinho depois disso ou no Ocultar.
 (function(){const X=window.A64,W=window.WO69;if(!X||!W||!window.MOD84)return;const $=id=>document.getElementById(id),K='atlas.ini115';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3452,7 +3536,7 @@ window.WG123={resumo,manda};manda()})();
 (function(){const R=window.R89;if(!R)return;const st=document.createElement('style');st.textContent=`
 html body.nav90.has88[data-t=inicio] main>:is(#summary,#atlas-greet):not(#_){display:none!important}
 html body.nav90[data-t=inicio] main{padding-top:14px}
-html body.mr88.nav90[data-t=inicio] main>:is(#ini115,#dia94,#rec108,#hoje90,#mis122,#rit89,#ano141,#mais122){margin:0 0 12px}
+html body.mr88.nav90[data-t=inicio] main>:is(#ini115,#dia94,#rec108,#hoje90,#mis122,#rit89,#cv156,#ano141,#mais122){margin:0 0 12px}
 html body.mr88 .mis122{gap:4px}html body.mr88 .mis122 h2{margin:0;font-size:24px;line-height:1.15}.mis122 p{margin:0;color:var(--mr-soft)}.mis122 .a64-row{margin-top:8px}.mis122 h2 .i88{color:var(--mr-link)}
 .s122{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center}.s122>div:last-child{flex:1 1 6.4em;min-width:0}.s122 small{display:block;font-size:14px}html body.mr88 .s122 strong{display:block;font:700 28px/1.15 "Saira MR",system-ui,sans-serif}.s122 em{font-style:normal;font-size:18px;color:var(--mr-soft)}
 .p122{position:relative;flex:none;width:126px;height:84px;border-radius:18px;display:grid;place-items:center;background:var(--mr-hero);color:#fff}.p122 b{position:relative;font:700 20px/1 "Saira MR",system-ui,sans-serif}.p122 .mi122{position:absolute;left:4px;top:4px;width:118px;height:76px}

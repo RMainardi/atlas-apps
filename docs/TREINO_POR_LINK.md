@@ -16,7 +16,18 @@ Treinos e planos › **Montar uma semana para enviar**: um treino por dia, dos p
 
 O link inteiro da semana tem no máximo 2.000 caracteres. Não achei um limite publicado pelo WhatsApp; 2.000 é uma margem de cautela. Sete treinos comuns ficam bem abaixo disso (o teste mede). A beta.59 não conhece a semana e diz que o link está incompleto; a página avisa para atualizar.
 
-O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 3 e mantenha a leitura da 1 e da 2. Não mude a ordem dos tipos.
+## Convite para treinão (ciclo 156)
+
+Treinos e planos › **Convidar para um treinão**: nome, esporte, dia, hora, ponto de encontro, até 3 grupos (texto livre, como "5 km a 6:30/km") e recado. A mensagem do WhatsApp traz tudo por extenso, com o mapa, para quem não tem o app. Código: `[3, nome, esporte, "AAAA-MM-DDTHH:MM", lugar, link do mapa ou 0, [grupos], recado ou 0]`. A hora é a do lugar, sem fuso. Esportes: corrida, caminhada, pedal e trilha, nesta ordem.
+
+- O app não usa a localização: o mapa procura o nome do lugar no Google Maps. Quem quiser o ponto exato cola um link do Google Maps, e só endereços de mapa conhecidos passam.
+- Quem recebe confere e toca em "Eu vou: salvar". Dali avisa quem convidou, põe na agenda do celular (.ics) ou repassa. Não há lista de confirmados, porque não há servidor: a resposta vai pela conversa.
+- Os convites ficam em `tre156` (até 30) e entram na cópia de segurança. O convite aparece no Início na semana do encontro e sai da lista depois do dia. O lembrete, se ligado, avisa na véspera e, se o horário dele for antes do treinão, também no dia.
+- Mudou algo? É preciso enviar outro convite: o que já foi enviado não se atualiza.
+
+Versões até a beta.68 não conhecem o convite e pedem para atualizar.
+
+O primeiro número é a versão do formato. Links já enviados precisam continuar abrindo: para mudar o formato, crie a versão 4 e mantenha a leitura da 1, da 2 e da 3. Não mude a ordem dos tipos.
 
 ## O que chega é conteúdo de fora
 
@@ -29,4 +40,4 @@ O primeiro número é a versão do formato. Links já enviados precisam continua
 
 A página usa um endereço `intent://` com `scheme=saudeia` e o pacote do Saúde.ia. Se o app não estiver instalado ou for antigo, o navegador volta à página, que oferece baixar. Abrir direto do WhatsApp, sem passar pela página, exigiria `/.well-known/assetlinks.json` na raiz do domínio, fora do endereço atual do site.
 
-Testes: bloco `treino_link` em `tests/test_regressoes.py` e `workout_link` em `tests/emulator_smoke.py` (roda ao publicar).
+Testes: blocos `treino_link` e `treinao_link` em `tests/test_regressoes.py` e `workout_link` em `tests/emulator_smoke.py` (roda ao publicar).
