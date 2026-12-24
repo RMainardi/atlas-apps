@@ -4735,4 +4735,14 @@ addEventListener('click',e=>{const q=e.target instanceof Element&&Object.keys(Q)
 // a tela onde o aviso estava fechou: ele continua na de baixo
 document.addEventListener('close',e=>{if(B&&e.target.contains?.(B))document.body.append(B)},true);
 const st=document.createElement('style');st.textContent='#df175{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:2147483050;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:16px;background:#0f1b33;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}html body.mr88 #df175 button:not(#_){margin:0;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#fff;color:#0f1b33;font-weight:700}';document.head.append(st)})();
+// Ciclo 176 — a cópia de segurança antiga volta mesmo que a ficha ou o registro tenha mudado depois dela. Vale o que está no aparelho; a versão da ficha que veio na cópia entra ao lado, como "Treino A (da cópia)".
+{const m=mergeBackup,MAX=20,chave=f=>normalize(f.name.trim()),ex=x=>{const {id,...r}=x;return JSON.stringify(Object.entries(r).sort(([a],[b])=>a<b?-1:1))};
+// tudo o que a ficha da cópia tem já está na do aparelho (mudou só o nome, a ordem ou o que foi acrescentado)
+const contida=(f,g)=>{const L=g.items.map(ex);return f.items.every(x=>{const i=L.indexOf(ex(x));return i>=0&&!!L.splice(i,1)})};
+mergeBackup=function(a,i){validate(i);const q={...i},R=new Map((a.rows||[]).map(r=>[r.id,r]));q.rows=i.rows.map(r=>R.get(r.id)||r);
+ if(i.sheets33){const A=a.sheets33||[],novas=[],extras=[];for(const f of i.sheets33){const g=A.find(x=>x.id===f.id)||A.find(x=>chave(x)===chave(f));if(!g)novas.push(f);else if(!A.some(x=>(x===g||x.name.includes(' (da cópia'))&&contida(f,x)))extras.push(f)}
+  const nomes=new Set([...A,...novas].map(chave)),ids=new Set([...A,...i.sheets33].map(f=>f.id));
+  for(const f of extras){if(A.length+novas.length>=MAX)break;let k=1,name,id;do{name=f.name.trim().slice(0,44).trim()+(k>1?` (da cópia ${k})`:' (da cópia)');id=f.id.slice(0,90)+'-c'+k;k++}while(nomes.has(normalize(name))||ids.has(id));nomes.add(normalize(name));ids.add(id);novas.push({...f,id,name})}
+  q.sheets33=novas}
+ return m(a,q)}}
 </script></body></html>
