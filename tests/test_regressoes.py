@@ -2378,7 +2378,7 @@ def semana_link(b):
              [2, '  ', [dia(0)]], [2, 'x', [dia(0)], 1], [2, 'x', {'0': dia(0)}], [2, 'x', [None]], [2, 'x', [[0, 'x', 5, e]]], [2, 'x', [dia(i) for i in range(7)] + [dia(8)]]]
     r = [p.evaluate('c=>TR114.readSem(c)||TR114.read(c)', faz(x)) for x in ruins]
     check(not any(r), f'semana por link: recusa {len(ruins)} links adulterados')
-    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([5, 'x', []]) + "'}")
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([6, 'x', []]) + "'}")
     until(p, "document.getElementById('a64body').textContent.includes('versão mais nova')")
     check(True, 'semana por link: link de versão futura pede para atualizar')
     p.evaluate("()=>document.getElementById('a64dlg').close()")
@@ -5489,7 +5489,88 @@ def suas_marcas(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo]
+def ficha_link(b):
+    """Ficha de musculação por link: sem cargas, conferida antes de salvar, sem duplicar, e link adulterado não entra."""
+    faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+    larga = "()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth+1}"
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    c.add_init_script(GPS + "window.__zap=[];AtlasNative.shareText=(t,w)=>__zap.push([t,w]);")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ini'}]}});const a=createSheet33('Treino A','');addItem33(a,'Agachamento <b>livre</b>',4,8);addItem33(a,'Supino reto',3,10);const z=createSheet33('Treino B','');addItem33(z,'Remada curvada',3,12);createSheet33('Vazia','');
+      logWorkout54(today(),'Treino A',[{name:'Supino reto',sets:[{reps:10,kg10:777}]}]);document.getElementById('sheetSel33').value=a;NAV90.go('treinos');atlasShell.tool(document.getElementById('panel33'))}""")
+    p.click('[data-f161=envia]')
+    t = p.inner_text('#a64body')
+    check('Vazia' not in t and p.locator('#a64body .cd114 input:checked').count() == 1 and '4 × 8' in t, 'ficha por link: a ficha aberta já vem marcada, e a vazia não aparece')
+    check(p.evaluate(larga) and not p.evaluate(AUDIT), 'ficha por link: envio acessível em 320 px')
+    p.locator('#a64body .cd114 input').nth(0).uncheck()
+    p.click('[data-f161=whats]')
+    check('pelo menos uma' in p.inner_text('#a64msg') and p.evaluate('__zap.length') == 0, 'ficha por link: sem ficha marcada, não envia')
+    p.locator('#a64body .cd114 input').nth(0).check()
+    p.locator('#a64body .cd114 input').nth(1).check()
+    p.click('[data-f161=whats]')
+    m, zap = p.evaluate('__zap[0]')
+    cod = re.search(r'treino\.html#t=([\w-]+)', m)[1]
+    d = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    check(zap and '• Agachamento <b>livre</b>: 4 × 8' in m and 'Treino B' in m and d == [5, '2 fichas', [['Treino A', [['Agachamento <b>livre</b>', 4, 8], ['Supino reto', 3, 10]]], ['Treino B', [['Remada curvada', 3, 12]]]]], f'ficha por link: leva só nomes, séries e repetições {d}')
+    check('77' not in m.split('http')[0], 'ficha por link: a carga não vai')
+    # quem já tem não duplica
+    p.evaluate("c=>{document.getElementById('a64dlg').close();location.hash='#treino='+c}", cod)
+    until(p, "document.querySelector('dialog[open] #a64title')?.textContent==='Fichas recebidas'")
+    check('Você já tem esta ficha' in p.inner_text('#a64body') and p.locator('[data-f161=salva]').is_disabled(), 'ficha por link: não salva de novo o que já existe')
+    c.close()
+    # outra pessoa, sem nenhuma ficha
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>createSheet33('Treino B','')")
+    p.evaluate("c=>{location.hash='#treino='+c}", cod)
+    until(p, "document.querySelector('dialog[open] #a64title')?.textContent==='Fichas recebidas'")
+    check(p.locator('#a64body .fx161 span b').count() == 0 and p.evaluate('state.sheets33.length') == 1 and p.evaluate(larga) and not p.evaluate(AUDIT), 'ficha por link: mostra como texto, e nada é salvo sem toque')
+    p.click('[data-f161=salva]')
+    f = p.evaluate("state.sheets33.map(f=>[f.name,f.items.map(x=>[x.name,x.sets,x.reps])])")
+    check(f == [['Treino B', []], ['Treino A', [['Agachamento <b>livre</b>', 4, 8], ['Supino reto', 3, 10]]], ['Treino B (2)', [['Remada curvada', 3, 12]]]], f'ficha por link: salva, e o nome repetido ganha número {f}')
+    until(p, "document.getElementById('sheetItems33').offsetParent!==null")
+    check('Agachamento' in p.inner_text('#sheetItems33') and '2 fichas salvas' in p.inner_text('#msg33') and p.is_visible('#ir136'), 'ficha por link: abre a ficha salva, pronta para treinar')
+    # colar a mensagem inteira
+    p.click('[data-f161=recebi]')
+    p.fill('#cl114', m)
+    p.click('[data-t114=ver]')
+    check(p.inner_text('#a64title') == 'Fichas recebidas', 'ficha por link: também aceita a mensagem colada')
+    e = ['x', 3, 10]
+    ruins = [[5, 'x', []], [5, 'x', [['a', []]]], [5, 'x', [['a', [['x', 0, 10]]]]], [5, 'x', [['a', [['x', 21, 10]]]]], [5, 'x', [['a', [['x', 3, 101]]]]], [5, 'x', [['a', [['x', 3, '10']]]]], [5, 'x', [['a', [['  ', 3, 10]]]]], [5, 'x', [['', [e]]]], [5, 'x', [['a', [e], 1]]], [5, 'x', [['a', [e]]], 1], [5, 'x', [['a', [e]]] * 7], [5, 'x', [['a', [e] * 41]]], [5, 'x', {'0': ['a', [e]]}], [4, 5, [['a', [e]]]], [5, 'x', [None]]]
+    x = [p.evaluate('c=>FX161.read(c)', faz(q)) for q in ruins]
+    check(not any(x) and p.evaluate('c=>FX161.read(c)', faz([5, 'x', [['a', [e]]]])), f'ficha por link: recusa {len(ruins)} links adulterados')
+    check(p.evaluate("""()=>{const f=(n,q)=>({name:'Ficha '+n,items:Array.from({length:q},(_,i)=>({name:'Elevação lateral com halteres '+i,sets:4,reps:12}))});try{FX161.code([f(1,40),f(2,40)]);return false}catch(e){return /grande demais/.test(e.message)}}""") and p.evaluate("()=>FX161.code(['A','B','C'].map(n=>({name:'Treino '+n,items:Array.from({length:8},(_,i)=>({name:'Supino inclinado halter',sets:4,reps:12}))}))).length<1900"), 'ficha por link: três fichas comuns cabem, e grande demais avisa')
+    c.close()
+    # a página do site
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    check(p.inner_text('h1') == '2 fichas' and 'Treino A: Agachamento <b>livre</b>, 4 × 8' in p.inner_text('ol') and p.locator('ol b').count() == 0 and p.locator('#a').is_visible() and 'uma ficha' in p.inner_text('#v') and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página do treino: mostra a ficha e abre o app')
+    p.evaluate("()=>{location.hash='#t=" + faz(ruins[3]) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(not p.locator('#a').is_visible(), 'página do treino: ficha adulterada não abre o app')
+    c.close()
+
+
+def aviso_ao_atualizar(b):
+    """Atualizar: a permissão do aviso é pedida uma vez, antes de baixar, e a recusa não impede a atualização."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    c.add_init_script(GPS + "window.__ped=0;window.__inst=[];Object.assign(window.AtlasNative,{updateCheck:()=>setTimeout(()=>atlasShell.onUpdate('1.0.0-beta.9999'),30),updateInstall:v=>__inst.push(v),updateApply:()=>{},requestNotificationPermission:()=>{__ped++}});")
+    p = begin(goto(c, SAUDE))
+    p.click('#up98')
+    p.wait_for_timeout(300)
+    check(p.evaluate('[__ped,__inst.length]') == [1, 0], 'aviso ao atualizar: pede a permissão antes de baixar')
+    p.evaluate('()=>atlasShell.onNotifyPermission(false)')
+    check(p.evaluate('__inst') == ['1.0.0-beta.9999'], 'aviso ao atualizar: mesmo com a recusa, a atualização segue')
+    p.evaluate("()=>atlasShell.onUpdateState('rede',0)")
+    p.reload()
+    until(p, "typeof mutate==='function'")
+    p.click('#up98')
+    until(p, '__inst.length===1')
+    check(p.evaluate('__ped') == 0, 'aviso ao atualizar: não pergunta de novo')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

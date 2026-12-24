@@ -2598,7 +2598,10 @@ let faixa=false;
 function mostra(){const anda=roda()||S.s==='confirmar',b=$('ub98');if(!faixa||!anda){b?.remove();if(faixa){faixa=false;panel(true)}else panel();return}
  const t=S.s==='baixando'?`Baixando a versão nova… ${S.p}%`:MSG[S.s];if(b){b.querySelector('progress').value=S.p;const p=b.querySelector('p');if(b.dataset.s!==S.s){b.dataset.s=S.s;p.textContent=t}b.querySelector('span').textContent=S.s==='baixando'?S.p+'%':'';return}
  document.body.insertAdjacentHTML('beforeend',`<div id="ub98" data-s="${S.s}"><div><p role="status">${S.s==='baixando'?'Baixando a versão nova…':t}</p><span aria-hidden="true">${S.s==='baixando'?S.p+'%':''}</span></div><progress max="100" value="${S.p}" aria-label="Andamento da atualização"></progress></div>`);const n=$('nav90');if(n?.offsetHeight)$('ub98').style.bottom=n.offsetHeight+'px'}
-function start(quieto){if(roda())return;said='';faixa=!!quieto;if(treina()){S.s='ocupado';return mostra()}S.s='baixando';S.p=0;C.go=null;keep();vigia();mostra();try{N().updateInstall(C.v)}catch{S.s='erro';mostra()}}
+// Ciclo 171 — depois de instalar, o Android não deixa o app se abrir sozinho: quem chama a pessoa de volta é o aviso. Por isso, a permissão é pedida uma vez, antes de baixar.
+let espera=null;{const v=T.onNotifyPermission;T.onNotifyPermission=ok=>{v?.(ok);const f=espera;espera=null;f?.()}}
+function start(quieto){if(roda()||espera)return;if(!treina()&&N()?.requestNotificationPermission&&!localStorage.getItem('atlas.aviso171')){try{localStorage.setItem('atlas.aviso171','1');espera=()=>start(quieto);return N().requestNotificationPermission()}catch{espera=null}}
+ said='';faixa=!!quieto;if(treina()){S.s='ocupado';return mostra()}S.s='baixando';S.p=0;C.go=null;keep();vigia();mostra();try{N().updateInstall(C.v)}catch{S.s='erro';mostra()}}
 function vigia(){clearTimeout(vig);if(roda())vig=setTimeout(()=>{S.s=S.s==='baixando'?'rede':'erro';mostra()},12e4)}
 T.onUpdateState=(s,p)=>{if(s!=='baixando'&&s!=='permissao'&&!MSG[s])return;const igual=S.s===s;S.s=s;S.p=Math.max(0,Math.min(100,+p||0));vigia();
  // baixado e conferido: só instala se nenhum treino começou enquanto isso, e com tudo salvo
@@ -3429,7 +3432,7 @@ function code(w){const c=junta([1,...poe(w)]);if(c.length>MAX)throw Error('Este 
 function read(c){const a=abreCod(c);try{return a?.[0]===1?tira(a.slice(1)):null}catch{return null}}
 function codeSem(s){const c=junta([2,nome(s.name),s.dias.map(x=>[x.dia,...poe(x)])]);if(site().length+14+c.length>URLMAX)throw Error('A semana ficou grande demais para um link. Tire um treino ou use treinos com menos etapas.');return c}
 function readSem(c){const a=abreCod(c);try{if(a?.[0]!==2||a.length!==3||typeof a[1]!=='string'||!Array.isArray(a[2])||!a[2].length||a[2].length>7)return null;let d=-1;const dias=a[2].map(x=>{if(!Array.isArray(x)||!Number.isInteger(x[0])||x[0]<=d||x[0]>6)throw 0;d=x[0];return {dia:d,...tira(x.slice(1))}}),name=nome(a[1]);return name?{name,dias}:null}catch{return null}}
-const futuro=c=>Number.isInteger(abreCod(c)?.[0])&&abreCod(c)[0]>4;
+const futuro=c=>Number.isInteger(abreCod(c)?.[0])&&abreCod(c)[0]>5;
 // aceita o link, a mensagem inteira ou só o código
 const acha=t=>{t=String(t||'').slice(0,12000).trim();return (/#(?:t|treino)=([\w-]{10,})/.exec(t)||/^([\w-]{10,})$/.exec(t)||[])[1]||''};
 const link=w=>site()?`${site()}treino.html#t=${code(w)}`:'';
@@ -3471,7 +3474,7 @@ const marcados=()=>[...document.querySelectorAll('#a64body .cd114 input:checked'
 function conta(){const b=document.querySelector('[data-t114=salvasem]');if(!b)return;const n=marcados().length;b.disabled=!n;b.textContent=n?`Salvar ${n} treino${n>1?'s':''}`:'Nenhum treino para salvar'}
 function salvaSem(){const L=marcados().map(doDia);if(!L.length)return;mutate(s=>{s.wo69=s.wo69||{custom:[],plan:null};const cabe=50-s.wo69.custom.length;if(L.length>cabe)throw Error(cabe>0?`Só cabe${cabe>1?'m':''} mais ${cabe} em Meus treinos. Desmarque alguns ou exclua treinos antigos.`:'Você já tem 50 treinos. Exclua alguns para salvar estes.');for(const w of L)s.wo69.custom.push({id:novoId(),...w})});
  veioSem=null;X.resetNav();W.hub();X.msg(L.length>1?`${L.length} treinos salvos em Meus treinos.`:'Treino salvo em Meus treinos.')}
-function recebe(c){for(const M of [window.CV156,window.RP157]){const v=M?.read(c);if(v){veio=veioSem=null;return M.recebe(v)}}const w=read(c),s=w?null:readSem(c);veio=w;veioSem=null;X.resetNav();if(s)return recebeSem(s);if(!w&&futuro(c))return X.show('Treino recebido','<p>Este link foi feito em uma versão mais nova do Saúde.ia. Atualize o app e toque de novo no link. Nada foi salvo.</p>');if(!w)return X.show('Treino recebido','<p>Este link está incompleto ou não é de um treino do Saúde.ia. Nada foi salvo.</p><p>Peça para enviarem de novo, ou copie a mensagem inteira e cole aqui.</p><button type="button" data-t114="cola">Colar o link</button>');
+function recebe(c){for(const M of [window.CV156,window.RP157,window.FX161]){const v=M?.read(c);if(v){veio=veioSem=null;return M.recebe(v)}}const w=read(c),s=w?null:readSem(c);veio=w;veioSem=null;X.resetNav();if(s)return recebeSem(s);if(!w&&futuro(c))return X.show('Treino recebido','<p>Este link foi feito em uma versão mais nova do Saúde.ia. Atualize o app e toque de novo no link. Nada foi salvo.</p>');if(!w)return X.show('Treino recebido','<p>Este link está incompleto ou não é de um treino do Saúde.ia. Nada foi salvo.</p><p>Peça para enviarem de novo, ou copie a mensagem inteira e cole aqui.</p><button type="button" data-t114="cola">Colar o link</button>');
  const ja=igual(w);X.show('Treino recebido',`<div class="tr114"><h3>${esc(w.name)}</h3><p class="muted">${X.SPORTS[w.sport].e} ${X.SPORTS[w.sport].n} · ${W.totalStr(w.steps)}</p>${W.stepList(w.steps)}
  <p class="note69">O app não sabe quem montou este treino. Salve só se você conhece quem enviou e se ele combina com o seu preparo.</p><p class="note69 av69">${W.AVISO}</p>
  ${ja?`<p><b>Este treino já está em Meus treinos.</b></p><button type="button" class="primary" data-t114="abre" data-id="${esc(ja.id)}">Abrir treino</button>`:'<button type="button" class="primary" data-t114="salva">Salvar em Meus treinos</button><button type="button" data-t114="nao">Agora não</button>'}</div>`)}
@@ -3480,7 +3483,7 @@ function abre(id){X.resetNav();W.hub();W.viewWo('my',id)}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-t114]');if(!b)return;const k=b.dataset.t114;try{
  if(k==='envia')envia(b.dataset.src,b.dataset.id);else if(k==='whats'){X.sendWhats(texto(pronto()))}
  else if(k==='copia'){const w=pronto();atlasShell.copia(link(w)||code(w)).then(()=>X.msg('Link copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
- else if(k==='cola')cola();else if(k==='ver'){const c=acha($('cl114').value);if(!read(c)&&!readSem(c)&&!window.CV156?.read(c)&&!window.RP157?.read(c)&&!futuro(c)){$('cl114').focus();throw Error('Não encontrei um treino, convite ou percurso nesse texto. Copie a mensagem inteira e cole de novo.')}recebe(c)}
+ else if(k==='cola')cola();else if(k==='ver'){const c=acha($('cl114').value);if(!read(c)&&!readSem(c)&&!window.CV156?.read(c)&&!window.RP157?.read(c)&&!window.FX161?.read(c)&&!futuro(c)){$('cl114').focus();throw Error('Não encontrei treino, ficha, convite nem percurso nesse texto. Copie a mensagem inteira e cole de novo.')}recebe(c)}
  else if(k==='semana')monta();else if(k==='confere')confere();else if(k==='salvasem')salvaSem();else if(k==='whatsem')X.sendWhats(textoSem(prontaSem()))
  else if(k==='copiasem'){const c=codeSem(prontaSem());atlasShell.copia(site()?`${site()}treino.html#t=${c}`:c).then(()=>X.msg('Link copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
  else if(k==='nao'){veio=veioSem=null;$('a64dlg').close()}else if(k==='abre')abre(b.dataset.id)
@@ -4465,4 +4468,42 @@ addEventListener('pointerdown',()=>{n++},true);
 addEventListener('click',e=>{if(!e.isTrusted||e.pointerType!=='touch'||!(e.target instanceof Element)||u&&u.n===n)return;// mouse, teclado, clique do próprio app e o clique que o rótulo repassa ao campo
  const c=cara(e.target),t=e.timeStamp;if(u&&t-u.t<400&&Math.hypot(e.clientX-u.x,e.clientY-u.y)<24&&u.c&&c!==u.c){e.preventDefault();e.stopImmediatePropagation();u={...u,n};return}
  u={n,c,t,x:e.clientX,y:e.clientY}},true)})();
+// Ciclo 161 — ficha de musculação por link: quem monta escolhe as fichas e o contato no WhatsApp; quem recebe confere e decide o que salvar.
+// Usa o mesmo link do treino (TR114), na versão 5: [5, título, [[nome da ficha, [[exercício, séries, repetições], ...]], ...]]. Cargas e treinos feitos não vão.
+(function(){const X=window.A64,T=window.TR114,$=id=>document.getElementById(id),P=$('panel33');if(!X||!T||!P)return;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),um=(n,a,b)=>`${n} ${n===1?a:b}`;
+const ok=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,FMAX=6,EMAX=40;
+const titulo=L=>L.length===1?L[0].name:`${L.length} fichas`,poe=f=>[T.nome(f.name),f.items.map(x=>[T.nome(x.name),x.sets,x.reps])];
+function code(L){if(!L.length)throw Error('Escolha pelo menos uma ficha.');if(L.length>FMAX)throw Error(`Envie até ${FMAX} fichas por vez.`);const g=L.find(f=>f.items.length>EMAX);if(g)throw Error(`A ficha ${g.name} tem mais de ${EMAX} exercícios e não cabe em um link.`);const c=T.junta([5,T.nome(titulo(L)),L.map(poe)]);if(T.site().length+14+c.length>T.URLMAX)throw Error('Ficou grande demais para um link. Envie menos fichas por vez.');return c}
+function read(c){const a=T.abreCod(c);try{if(a?.[0]!==5||a.length!==3||typeof a[1]!=='string'||!Array.isArray(a[2])||!a[2].length||a[2].length>FMAX)return null;
+ return a[2].map(f=>{if(!Array.isArray(f)||f.length!==2||typeof f[0]!=='string'||!Array.isArray(f[1])||!f[1].length||f[1].length>EMAX)throw 0;const name=T.nome(f[0]);if(!name)throw 0;return {name,items:f[1].map(x=>{if(!Array.isArray(x)||x.length!==3||typeof x[0]!=='string'||!ok(x[1],1,20)||!ok(x[2],1,100))throw 0;const n=T.nome(x[0]);if(!n)throw 0;return {name:n,sets:x[1],reps:x[2]}})}})}catch{return null}}
+const lista=f=>`<ul class="fx161">${f.items.map(x=>`<li><span>${esc(x.name)}</span><b>${x.sets} × ${x.reps}</b></li>`).join('')}</ul>`;
+const cheias=()=>(state.sheets33||[]).filter(f=>f.items.length),sel=()=>{const v=[...document.querySelectorAll('#a64body .cd114 input:checked')].map(x=>x.value);return cheias().filter(f=>v.includes(f.id))};
+const texto=L=>{const c=code(L),u=T.site();return [L.length===1?`Ficha: ${T.nome(L[0].name)}`:'Fichas de treino',...L.flatMap(f=>[...(L.length>1?['',T.nome(f.name)]:[]),...f.items.map(x=>`• ${T.nome(x.name)}: ${x.sets} × ${x.reps}`)]),'',u?`Abra no Saúde.ia: ${u}treino.html#t=${c}`:`Código para colar no Saúde.ia, em Fichas de treino: ${c}`].join('\n')};
+function envia(){const L=cheias(),k=$('sheetSel33').value;if(!L.length){$('msg33').textContent='Adicione exercícios à ficha antes de enviar.';return}const um1=L.some(f=>f.id===k)?k:L[0].id;X.resetNav();
+ X.show('Enviar ficha',`<div class="tr114">${L.length>1?'<p>Marque as fichas que vão no link.</p>':''}${L.map(f=>`<div class="cd114"><label class="ck114"><input type="checkbox" value="${esc(f.id)}"${f.id===um1?' checked':''}> <b>${esc(f.name)}</b></label>${lista(f)}</div>`).join('')}
+ <p class="note69">O link leva só os nomes, as séries e as repetições acima. Suas cargas e seus treinos não vão. Não coloque nos nomes dados pessoais ou de saúde de quem vai receber.</p>
+ <button type="button" class="primary" data-f161="whats">Enviar pelo WhatsApp</button><button type="button" data-f161="copia">Copiar link</button><p class="muted note69">Você escolhe o contato no WhatsApp. Quem recebe confere a ficha antes de salvar.</p></div>`)}
+// ---------- receber ----------
+let veio=null;const chave=f=>JSON.stringify(f.items.map(x=>[x.name.trim().toLowerCase(),x.sets,x.reps])),tem=f=>(state.sheets33||[]).find(x=>chave(x)===chave(f));
+function recebe(L){veio=L;X.resetNav();X.show(L.length>1?'Fichas recebidas':'Ficha recebida',`<div class="tr114">${L.length>1?'<p>Desmarque o que você não quer salvar.</p>':''}${L.map((f,i)=>{const j=tem(f);return `<div class="cd114">${j?`<b>${esc(f.name)}</b><p>Você já tem esta ficha, com o nome ${esc(j.name)}.</p>`:`<label class="ck114"><input type="checkbox" value="${i}" checked> <b>${esc(f.name)}</b></label>`}${lista(f)}</div>`}).join('')}
+ <p class="note69">O app não sabe quem montou ${L.length>1?'estas fichas':'esta ficha'}. Salve só se você conhece quem enviou e se ${L.length>1?'elas combinam':'ela combina'} com o seu preparo. Dor não é normal: pare e procure um profissional.</p>
+ <button type="button" class="primary" data-f161="salva"></button><button type="button" data-f161="nao">Agora não</button></div>`);conta()}
+const marcadas=()=>[...document.querySelectorAll('#a64body .cd114 input:checked')].map(x=>veio?.[+x.value]).filter(Boolean);
+function conta(){const b=document.querySelector('[data-f161=salva]');if(!b)return;const n=marcadas().length;b.disabled=!n;b.textContent=n?`Salvar ${um(n,'ficha','fichas')}`:'Nenhuma ficha para salvar'}
+function salva(){const L=marcadas();if(!L.length)return;const ids=[];
+ mutate(s=>{const F=s.sheets33??=[];if(F.length+L.length>20)throw Error(F.length<20?`Só cabe${20-F.length>1?'m':''} mais ${20-F.length}. Desmarque alguma ou exclua fichas antigas.`:'Você já tem 20 fichas. Exclua uma para salvar esta.');
+  for(const f of L){let n=f.name,i=2;while(F.some(x=>normalize(x.name.trim())===normalize(n)))n=`${f.name.slice(0,54).trim()} (${i++})`;const k=id();ids.push(k);F.push({id:k,name:n,items:f.items.map(x=>({id:id(),...x}))})}});
+ veio=null;X.resetNav();$('a64dlg').close();refresh33();$('sheetSel33').value=ids[0];$('sheetSel33').dispatchEvent(new Event('change'));$('msg33').textContent=L.length>1?`${L.length} fichas salvas.`:'Ficha salva.';window.atlasShell?.tool?atlasShell.tool(P):P.open=true}
+document.addEventListener('change',e=>{if(e.target.matches?.('.cd114 input')&&veio)conta()});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-f161]');if(!b)return;const k=b.dataset.f161;try{
+ if(k==='envia')envia();else if(k==='recebi')T.cola();else if(k==='whats')X.sendWhats(texto(sel()));
+ else if(k==='copia'){const c=code(sel()),u=T.site();atlasShell.copia(u?`${u}treino.html#t=${c}`:c).then(()=>X.msg('Link copiado.'),()=>X.msg('Não foi possível copiar. Use Enviar pelo WhatsApp.'))}
+ else if(k==='salva'&&veio)salva();else if(k==='nao'){veio=null;$('a64dlg').close()}
+}catch(x){X.msg(x.message||'Não foi possível concluir.')}});
+// ---------- botões em Fichas de treino ----------
+const d=document.createElement('div');d.id='lk161';d.innerHTML='<button type="button" data-f161="envia">Enviar ficha para alguém</button><button type="button" data-f161="recebi">Recebi uma ficha</button>';$('sheetText33').before(d);
+const q=render,pinta=()=>{d.firstChild.hidden=!cheias().length};render=function(){q();pinta()};pinta();
+const st=document.createElement('style');st.textContent='#lk161{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}html body.mr88 #lk161 button{margin:0}.fx161{list-style:none;margin:0;padding:0}.fx161 li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:6px 0;border-top:1px solid var(--mr-line)}.fx161 li span{min-width:0;overflow-wrap:anywhere}.fx161 b{font-variant-numeric:tabular-nums}';document.head.append(st);
+window.FX161={read,code,recebe,texto}})();
 </script></body></html>
