@@ -2268,7 +2268,7 @@ def semana_link(b):
              [2, '  ', [dia(0)]], [2, 'x', [dia(0)], 1], [2, 'x', {'0': dia(0)}], [2, 'x', [None]], [2, 'x', [[0, 'x', 5, e]]], [2, 'x', [dia(i) for i in range(7)] + [dia(8)]]]
     r = [p.evaluate('c=>TR114.readSem(c)||TR114.read(c)', faz(x)) for x in ruins]
     check(not any(r), f'semana por link: recusa {len(ruins)} links adulterados')
-    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([3, 'x', []]) + "'}")
+    p.evaluate("()=>{document.getElementById('a64dlg').close();location.hash='#treino=" + faz([4, 'x', []]) + "'}")
     until(p, "document.getElementById('a64body').textContent.includes('versão mais nova')")
     check(True, 'semana por link: link de versão futura pede para atualizar')
     p.evaluate("()=>document.getElementById('a64dlg').close()")
@@ -3936,6 +3936,141 @@ def outros_esportes(b):
     c.close()
 
 
+def treinao_link(b):
+    """Convite de treinão por link: quem recebe confere antes de salvar, e o que vem adulterado não entra."""
+    faz = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+    larga = "()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth+1}"
+
+    def pagina(dia='2026-12-24T10:00:00', w=320):
+        c = b.new_context(viewport={'width': w, 'height': 700}, has_touch=True)
+        c.clock.install(time=dt.datetime.fromisoformat(dia))
+        c.add_init_script(GPS + "window.__zap=[];window.__ics=[];window.__abre=[];window.__rem=[];AtlasNative.shareText=(t,w)=>__zap.push([t,w]);AtlasNative.saveFile=(n,m,d)=>__ics.push([n,m,d]);AtlasNative.setReminders=x=>{__rem.push(JSON.parse(x))};AtlasNative.requestNotificationPermission=()=>{};window.open=u=>{__abre.push(u)};")
+        p = begin(goto(c, SAUDE))
+        p.evaluate("()=>{mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}});render()}")
+        return c, p
+
+    c, p = pagina()
+    erros = []
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    msg = lambda: p.inner_text('#a64msg')
+    tit = lambda: p.inner_text('#a64title')
+    tela = lambda: p.evaluate(larga) and not p.evaluate(AUDIT)
+    p.evaluate('()=>WO69.hub()')
+    p.click('[data-c156=novo]')
+    check(p.input_value('#d156') == '2026-12-26' and p.locator('#s156').count() == 0, 'treinão: sugere o próximo sábado e não pergunta o esporte a quem só tem um')
+    ok = [tela()]
+    p.click('[data-c156=confere]')
+    check('nome' in msg() and p.evaluate("document.activeElement.id") == 'n156', 'treinão: pede o nome e leva ao campo')
+    p.fill('#n156', 'Longão <b>da</b> turma')
+    p.click('[data-c156=confere]')
+    check('ponto de encontro' in msg(), 'treinão: pede o ponto de encontro')
+    p.fill('#o156', 'Parque Itaimbé, Santa Maria')
+    p.click('[data-c156=testa]')
+    check(p.evaluate('__abre.at(-1)') == 'https://www.google.com/maps/search/?api=1&query=Parque%20Itaimb%C3%A9%2C%20Santa%20Maria', 'treinão: dá para conferir o lugar no mapa antes de enviar')
+    p.fill('#d156', '2026-12-23')
+    p.click('[data-c156=confere]')
+    check('já passaram' in msg(), 'treinão: não aceita data passada')
+    p.fill('#d156', '2026-12-26')
+    p.click('.f156 summary')
+    p.fill('#m156', 'https://exemplo.com/maps')
+    p.click('[data-c156=confere]')
+    check('Google Maps' in msg(), 'treinão: só aceita link do Google Maps')
+    p.fill('#m156', '')
+    p.fill('[data-g156="0"]', '5 km a 6:30/km')
+    p.fill('[data-g156="2"]', '10 km a 5:30/km')
+    p.fill('#r156', 'Leve água')
+    p.click('[data-c156=confere]')
+    ok.append(tela())
+    check(tit() == 'Enviar convite' and 'Sábado, 26/12, às 06:30' in p.inner_text('#a64body') and p.locator('#a64body h3 b').count() == 0 and p.evaluate('!state.tre156'), 'treinão: mostra o convite antes, sem interpretar o nome como código e sem salvar')
+    p.click('.a64-back')
+    check(p.input_value('#n156') == 'Longão <b>da</b> turma' and p.input_value('[data-g156="2"]') == '10 km a 5:30/km', 'treinão: Voltar mantém o que foi escrito')
+    p.click('[data-c156=confere]')
+    p.click('[data-c156=whats]')
+    t, zap = p.evaluate('__zap[0]')
+    check(zap and all(x in t for x in ['Longão', 'Sábado, 26/12, às 06:30', 'Onde: Parque Itaimbé', 'Mapa: https://www.google.com/maps/', '• 5 km a 6:30/km', '• 10 km a 5:30/km', 'Leve água', '/treino.html#t=']), f'treinão: a mensagem serve também para quem não tem o app {t!r}')
+    cod = t.rsplit('#t=', 1)[1]
+    dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
+    check(dados == [3, 'Longão <b>da</b> turma', 0, '2026-12-26T06:30', 'Parque Itaimbé, Santa Maria', 0, ['5 km a 6:30/km', '10 km a 5:30/km'], 'Leve água'], f'treinão: o link leva só o que a pessoa escreveu {dados}')
+    p.click('.a64-back')
+    p.fill('#h156', '07:00')
+    p.click('[data-c156=confere]')
+    p.click('[data-c156=whats]')
+    check(p.evaluate('state.tre156.length') == 1 and p.evaluate('state.tre156[0].quando') == '2026-12-26T07:00', 'treinão: corrigir e enviar de novo não cria outro')
+    c.close()
+
+    # quem recebe
+    c, p = pagina()
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    p.evaluate("()=>{location.hash='#treino=" + cod + "'}")
+    p.clock.run_for(1000)
+    until(p, "document.getElementById('a64title')?.textContent==='Convite recebido'")
+    ok.append(tela())
+    check(p.evaluate('!state.tre156') and 'conhece quem organiza' in p.inner_text('#a64body'), 'treinão: ao receber, nada é salvo sem o toque')
+    p.click('[data-c156=salva]')
+    ok.append(tela())
+    check(tit() == 'Treinão' and p.evaluate('state.tre156.length') == 1, 'treinão: Eu vou salva o convite')
+    p.click('[data-c156=vou]')
+    check(p.evaluate('__zap.at(-1)[0]') == 'Eu vou no Longão <b>da</b> turma, sábado, 26/12, às 06:30.', 'treinão: avisa quem convidou')
+    p.click('[data-c156=agenda]')
+    n, m, d = p.evaluate('__ics[0]')
+    d = base64.b64decode(d).decode()
+    check(n.endswith('.ics') and m == 'text/calendar' and 'DTSTART:20261226T063000\r\n' in d and 'LOCATION:Parque Itaimbé\\, Santa Maria' in d and all(len(x.encode()) <= 75 for x in d.split('\r\n')), 'treinão: vai para a agenda com hora e lugar')
+    check(all(ok), f'treinão: as telas cabem em 320 px e passam na auditoria {ok}')
+    p.evaluate("c=>TR114.acha('#t='+c)&&(document.getElementById('a64dlg').close(),location.hash='#treino='+c)", cod)
+    p.clock.run_for(1000)
+    until(p, "document.getElementById('a64dlg').open")
+    check(tit() == 'Treinão' and p.evaluate('state.tre156.length') == 1, 'treinão: o mesmo convite não entra duas vezes')
+    p.evaluate("()=>{document.getElementById('a64dlg').close();NAV90.go('inicio');render()}")
+    check(p.locator('#cv156').is_visible() and 'Treinão, sábado, 26/12, às 06:30' in p.inner_text('#cv156') and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'treinão: aparece no Início na semana do encontro')
+    p.evaluate("()=>NAV90.go('treinos')")
+    check(not p.locator('#cv156').is_visible(), 'treinão: fica só no Início')
+    p.evaluate("()=>atlasShell.salvaLembrete('06:00')")
+    p.clock.run_for(2500)
+    av = lambda: p.evaluate("()=>__rem.at(-1).map(x=>[new Date(x.at).getDate(),x.body])")
+    check([25, 'Amanhã, às 06:30: Longão <b>da</b> turma'] in av() and any(x[0] == 26 and 'Hoje, às 06:30' in x[1] for x in av()), f'treinão: o lembrete avisa na véspera e no dia {av()}')
+    p.evaluate("()=>atlasShell.salvaLembrete('08:00')")
+    p.clock.run_for(2500)
+    check(not any('Hoje, às' in x[1] for x in av()), f'treinão: não avisa depois que o treinão começou {av()}')
+    r = p.evaluate("""()=>{const a=JSON.parse(JSON.stringify(state)),b=JSON.parse(JSON.stringify(state));b.tre156=[{...b.tre156[0],id:'outro'},{...b.tre156[0],id:'novo',nome:'Mais um'}];const m=mergeBackup(a,b).tre156.map(x=>x.id);const ruim=x=>{try{validate({...a,tre156:x});return false}catch{return true}};const q=a.tre156[0];return {n:m.length,novo:m.includes('novo'),ruins:[{},[{...q,mapa:'javascript:alert(1)'}],[{...q,quando:'2026-02-31T07:00'}],[q,q],[{...q,sport:'constructor'}]].map(ruim)}}""")
+    check(r['n'] == 2 and r['novo'] and all(r['ruins']), f'treinão: a cópia de segurança junta sem repetir e recusa dados inválidos {r}')
+    p.evaluate("()=>{CV156.ver(state.tre156[0].id,true)}")
+    p.click('[data-c156=tira]')
+    check(p.evaluate('state.tre156.length') == 1, 'treinão: remover pede confirmação')
+    p.click('[data-c156=tira]')
+    check(p.evaluate('!state.tre156') and p.locator('#cv156').count() == 0, 'treinão: removido, sai da lista e do Início')
+
+    bom = [3, 'x', 0, '2026-12-26T06:30', 'Praça', 0, [], 0]
+    def com(i, v):
+        d = list(bom)
+        d[i] = v
+        return d
+    ruins = [com(1, ' \u202e '), com(1, {}), com(2, 9), com(2, 'length'), com(3, '2026-13-01T06:30'), com(3, '2026-02-30T06:30'), com(3, '2026-12-26T25:00'), com(3, 1), com(4, ''), com(6, ['a'] * 5), com(6, [1]), com(6, ['']), com(6, 'abc'), com(7, 5), bom + [1], bom[:7]]
+    ruins += [com(5, u) for u in ['javascript:alert(1)', 'http://www.google.com/maps', 'https://www.google.com/url?q=https://mau.com', 'https://www.google.com.mau.com/maps', 'https://a@www.google.com/maps', 'https://maps.app.goo.gl@mau.com/x', 'https://goo.gl/abc', 'https://www.google.com/mapsx', 'https://www.google.com/maps/../url?q=x', 1]]
+    r = [p.evaluate('c=>CV156.read(c)', faz(x)) for x in ruins]
+    check(p.evaluate('c=>!!CV156.read(c)', faz(bom)) and not any(r), f'treinão: recusa {len(ruins)} convites adulterados {[ruins[i] for i, x in enumerate(r) if x]}')
+    check(all(p.evaluate('u=>CV156.mapaOK(u)', u) for u in ['https://maps.app.goo.gl/AbC123', 'https://www.google.com/maps/place/X/@-29.6,-53.8,17z', 'https://maps.google.com/?q=-29.6,-53.8', 'https://goo.gl/maps/abc']), 'treinão: aceita os formatos comuns de link do Google Maps')
+    p.evaluate('c=>TR114.cola()')
+    p.fill('#cl114', t)
+    p.click('[data-t114=ver]')
+    check(tit() == 'Convite recebido', 'treinão: dá para colar a mensagem inteira')
+    p.evaluate("()=>CV156.recebe({nome:'Velho',sport:'run',quando:'2026-12-01T06:30',onde:'Praça',grupos:[]})")
+    check('já passou' in p.inner_text('#a64body') and p.locator('[data-c156=salva]').count() == 0, 'treinão: convite antigo não é salvo')
+    check(not erros, f'treinão: sem erros {erros}')
+    c.close()
+
+    c = b.new_context(viewport={'width': 320, 'height': 700}, user_agent='Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile')
+    pedidos = []
+    c.on('request', lambda q: pedidos.append(q.url))
+    p = goto(c, PUB + 'treino.html#t=' + cod)
+    x = p.inner_text('main')
+    check(p.inner_text('h1') == 'Longão <b>da</b> turma' and p.locator('h1 b').count() == 0 and 'Sábado, 26/12/2026, às 06:30' in x and 'Onde: Parque Itaimbé' in x and 'Para receber um convite' in x, f'página do convite: mostra dia, hora, lugar e grupos {x!r}')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth') and len(pedidos) == 1, 'página do convite: acessível, sem rolagem lateral e sem outro acesso à rede')
+    p.evaluate("()=>{location.hash='#t=" + faz(com(3, 'amanhã')) + "'}")
+    until(p, "document.getElementById('t').textContent==='Link incompleto'")
+    check(True, 'página do convite: link ruim é avisado')
+    c.close()
+
+
 def plano_4_perguntas(b):
     """Plano em 4 perguntas: a indicação parte do que a pessoa corre hoje, e o lembrete só liga com o pedido dela."""
     def pagina(dia='2026-12-24T10:00:00', mods="[{sp:'run',obj:'cond',lvl:'ini'}]", w=320, extra=''):
@@ -4633,7 +4768,7 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
