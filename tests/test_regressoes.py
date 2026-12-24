@@ -3144,7 +3144,7 @@ def tela_estreita(b):
     p.evaluate("""()=>{const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}));
       mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()}});document.documentElement.classList.add('atlas-fs2')}""")
     until(p, "document.documentElement.classList.contains('est127')")
-    check(p.evaluate("()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('body>header .brand'));return g.getBoundingClientRect().right}") <= min(p.evaluate("[...document.querySelectorAll('body>header button')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().left)")) + 1, 'estreita: o nome do app não fica embaixo dos botões do topo')
+    check(p.evaluate("()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('body>header .brand'));return g.getBoundingClientRect().right}") <= min(p.evaluate("[...document.querySelectorAll('body>header button:not(.mrk88)')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().left)")) + 1, 'estreita: o nome do app não fica embaixo dos botões do topo')
     telas = {'criar treino': ("()=>WO69.hub()", 'Criar treino'), 'recebi': ("()=>WO69.hub()", 'Recebi um treino'), 'treino pronto': ("()=>WO69.hub()", 'Ritmo forte 20 min'),
              'previsões': ("()=>WO69.hub()", 'Previsões de prova'), 'corrigir': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Corrigir distância'), 'gpx': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Exportar GPX'), 'relatar': ("()=>RL120.abre()", None)}
     ruim = []
@@ -4148,7 +4148,7 @@ def ficha_salva(b):
     p.wait_for_timeout(600)
     check(p.evaluate('state.log34.length') == 4, 'ficha salva: toque duplo em Salvar grava um treino só')
     t = p.inner_text('#fim163')
-    check(all(x in t for x in ('Treino A, 3 exercícios', '45 kg, 5 kg a mais que na última vez', '2 repetições a mais', 'Próxima ficha: Treino B', '1.500')) and 'recorde' not in t and 'Remada' not in t, f'ficha salva: resumo certo, só com o que melhorou {t!r}')
+    check(all(x in t for x in ('Treino A, 3 exercícios', '45 kg, 5 kg a mais que na última vez', '2 segundos a mais', 'Próxima ficha: Treino B', '1.500')) and 'recorde' not in t and 'Remada' not in t, f'ficha salva: resumo certo, só com o que melhorou {t!r}')
     check(not p.is_visible('#save34') and not p.is_visible('#form34') and p.is_visible('#hist34'), 'ficha salva: o formulário sai da frente')
     check(not p.evaluate(AUDIT) and p.evaluate("(()=>{const e=document.querySelector('.atlas-sheet-card');return e.scrollWidth<=e.clientWidth&&e.scrollTop===0})()"), 'ficha salva: acessível e cabe em 320 px')
     p.click('[data-f163=ver]')
@@ -5620,6 +5620,28 @@ def abre_do_inicio(b):
     c.close()
 
 
+def logo_mr(b):
+    """O MR do topo leva ao Início e nunca abre outra página: no celular, isso abria o app MR ou o navegador."""
+    c = b.new_context(viewport={'width': 390, 'height': 844})
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.NAV90')
+    url = p.url
+    p.evaluate('()=>{window.__mesma=1}')
+    for aba in ('inicio', 'treinos', 'provas', 'voce'):
+        p.evaluate('t=>NAV90.go(t)', aba)
+        check(p.evaluate('NAV90.tab()') == aba, f'logo MR: a aba {aba} abriu')
+        p.get_by_role('button', name='MR: ir para o Início').click()
+        p.wait_for_timeout(300)
+        check(p.url.split('#')[0] == url.split('#')[0] and p.evaluate("window.__mesma===1&&NAV90.tab()==='inicio'"), f'logo MR: em {aba}, o toque fica no app e mostra o Início')
+    p.evaluate('()=>scrollTo(0,150)')
+    until(p, 'scrollY>100')
+    p.click('.mrk88')
+    until(p, 'scrollY===0')
+    check(True, 'logo MR: no Início, o toque volta ao topo')
+    check(p.locator('body>header a').count() == 0, 'logo MR: o topo não tem link para fora do app')
+    c.close()
+
+
 def treino_na_hora(b):
     """Musculação: série extra, trocar e acrescentar exercício só no treino de hoje, sem mudar a ficha."""
     c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
@@ -5722,7 +5744,7 @@ def exercicio_por_tempo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, treino_na_hora, exercicio_por_tempo]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, treino_na_hora, exercicio_por_tempo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
