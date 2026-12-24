@@ -81,7 +81,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     /** Aviso de atualização concluída: aparece no alto da tela, porque o app acabou de fechar. */
     static void updated(Context context) {
-        show(context, CHANNEL_UPDATE, UPDATE_ID, "Saúde.ia atualizado", "Toque para abrir a versão nova. Seus dados continuam no aparelho.");
+        show(context, CHANNEL_UPDATE, UPDATE_ID, "RUN by MR atualizado", "Toque para abrir a versão nova. Seus dados continuam no aparelho.");
     }
 
     static void clearUpdated(Context context) {

@@ -27,7 +27,7 @@ def open_app(b,file,dark=False):
 def reload(p):
  p.evaluate('atlasShell.flush&&atlasShell.flush()');time.sleep(.4);p.reload();wait_ready(p)
 def parte(p,aba,sub):
- # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ # RUN by MR: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
  if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
@@ -89,11 +89,11 @@ try:
    c.close()
   # R10 Hub com recentes e acessibilidade
   c,p=open_app(b,'index.html')
-  with p.expect_navigation():p.locator('article.atlas-happ',has_text='Saúde.ia').locator('.atlas-hopen').click()
+  with p.expect_navigation():p.locator('article.atlas-happ',has_text='RUN by MR').locator('.atlas-hopen').click()
   p.goto(B+'site/web/index.html');wait_ready(p)
   with p.expect_navigation():p.locator('article.atlas-happ',has_text='foco.ia').locator('.atlas-hopen').click()
   p.goto(B+'site/web/index.html');wait_ready(p)
-  ch=p.locator('.atlas-recent .atlas-recent-c').all_inner_texts();check(ch[:2]==['foco.ia','Saúde.ia'],'Hub: R10 “Continuar” com os apps abertos por último')
+  ch=p.locator('.atlas-recent .atlas-recent-c').all_inner_texts();check(ch[:2]==['foco.ia','RUN by MR'],'Hub: R10 “Continuar” com os apps abertos por último')
   check(p.locator('.atlas-recent-c').first.get_attribute('href').endswith('foco.html'),'Hub: R10 atalho leva ao app')
   css=(ROOT/'shell'/'atlas-shell.css').read_text();check('prefers-reduced-motion' in css and ':focus-visible' in css,'R10 movimento reduzido e foco visível pelo teclado')
   c.close()

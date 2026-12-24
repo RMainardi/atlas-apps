@@ -1,4 +1,4 @@
-# beta.19 — Saúde.ia no app instalado: balança Bluetooth com ponte nativa simulada, acessibilidade e privacidade.
+# beta.19 — RUN by MR no app instalado: balança Bluetooth com ponte nativa simulada, acessibilidade e privacidade.
 import os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -14,7 +14,7 @@ MOCK="""(()=>{window.__scan=[];window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQo
  speak:()=>{},vibrate:()=>{},hrPermission:()=>'granted',hrState:()=>'{"on":true}',scaleScan:a=>{__scan.push(a);return true},scaleStop:()=>{},scaleExplore:()=>true,scaleDisconnect:()=>{}};
  window.__adv=(g,t)=>{const v=Math.round(g/10);atlasShell.onScaleAdv({id:'A1:B2:C3:D4:E5:F6',name:'Chipsea-BLE',rssi:-50,t,m:[[49344,[v>>8,v&255,0,1].map(x=>x.toString(16).padStart(2,'0')).join('')]],s:[]})};})();"""
 def parte(p,aba,sub):
- # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ # RUN by MR: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
  if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 def jc(p,s):p.evaluate("s=>document.querySelector(s).click()",s)

@@ -124,7 +124,7 @@ def print_tela(b):
     check(p.evaluate('!window.PRT116'), 'print: no navegador e em APK antigo, nada muda')
     c.close()
     java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
-    check(java.index('protect(true)') < java.index('new WebView(this)') and java.count('protect(false)') == 1 and '"saude".equals(BuildConfig.PRODUCT)) return;' in java[java.index('void secureScreen'):java.index('protect(false)')], 'print: Android começa bloqueado e só o Saúde.ia libera')
+    check(java.index('protect(true)') < java.index('new WebView(this)') and java.count('protect(false)') == 1 and '"saude".equals(BuildConfig.PRODUCT)) return;' in java[java.index('void secureScreen'):java.index('protect(false)')], 'print: Android começa bloqueado e só o RUN by MR libera')
 
 
 def na_rua(b):
@@ -232,7 +232,7 @@ def relatar(b):
     p.fill('#tx120', 'Queria <b>mais</b> cor')
     v = p.evaluate("document.getElementById('pv120').textContent")
     ver = p.evaluate("JSON.parse(document.getElementById('atlas-config').textContent).versionName")
-    check(v == f'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor\n\nApp: Saúde.ia {ver}\nAndroid: 14\nAparelho: Samsung SM-A075M X\nAba aberta: Provas', f'relatar: a prévia mostra tudo, sem atividade nem lugar {v!r}')
+    check(v == f'RUN by MR: sugestão\n\nQueria <b>mais</b> cor\n\nApp: RUN by MR {ver}\nAndroid: 14\nAparelho: Samsung SM-A075M X\nAba aberta: Provas', f'relatar: a prévia mostra tudo, sem atividade nem lugar {v!r}')
     check(p.evaluate("getComputedStyle(document.querySelector('[data-r120=ideia]')).backgroundColor!==getComputedStyle(document.querySelector('[data-r120=duvida]')).backgroundColor"), 'relatar: o tipo escolhido fica marcado')
     check(not p.evaluate(AUDIT), 'relatar: passa na auditoria')
     check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'relatar: cabe em 360px')
@@ -244,11 +244,11 @@ def relatar(b):
     u = up.urlparse(p.evaluate("__env.pop()[0]"))
     q = up.parse_qs(u.query)
     conf = json.loads((ROOT / 'atlas.config.json').read_text(encoding='utf-8'))['privacyEmail']
-    check((u.scheme, u.path) == ('mailto', conf) and q['subject'] == ['Saúde.ia: sugestão'] and q['body'][0].replace('\r', '') == v, 'relatar: o e-mail sai para o contato do projeto, com o mesmo texto da prévia')
+    check((u.scheme, u.path) == ('mailto', conf) and q['subject'] == ['RUN by MR: sugestão'] and q['body'][0].replace('\r', '') == v, 'relatar: o e-mail sai para o contato do projeto, com o mesmo texto da prévia')
     check((ROOT / 'web/saude.html').read_text(encoding='utf-8').count(conf) == 0, 'relatar: o endereço fica em um só lugar, no atlas.config.json')
     p.uncheck('#ap120')
     p.click('[data-r120=envia]')
-    check(p.evaluate("__env[1][0]") == 'Saúde.ia: sugestão\n\nQueria <b>mais</b> cor', 'relatar: dá para enviar sem os dados do aparelho')
+    check(p.evaluate("__env[1][0]") == 'RUN by MR: sugestão\n\nQueria <b>mais</b> cor', 'relatar: dá para enviar sem os dados do aparelho')
     p.evaluate("document.getElementById('a64dlg').close()")
     p.click('#atlas-menu-btn')
     p.locator('.atlas-menu-item', has_text='Relatar problema ou sugestão').click()
@@ -389,7 +389,7 @@ def begin(p):
         cb.check()
     p.get_by_role('button', name='Concordo e quero continuar').click()
     until(p, "typeof mutate==='function'")
-    if p.locator('#atlas-overlay button', has_text='Começar').is_visible():  # o Saúde.ia não mostra a tela de dicas
+    if p.locator('#atlas-overlay button', has_text='Começar').is_visible():  # o RUN by MR não mostra a tela de dicas
         p.locator('#atlas-overlay button', has_text='Começar').click()
     return p
 
@@ -748,7 +748,7 @@ def localizacao(b):
     toca = "()=>{const q=i=>document.getElementById(i);if(q('rfop81').hidden)q('rfoc81').click();q('rgeo81').click()}"
     p.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(d=>/Calendário/.test(d.querySelector('summary')?.textContent||''));d.open=true;d.dispatchEvent(new Event('toggle'));window.__nega=true}")
     p.evaluate(toca)
-    until(p, "/Saúde.ia está sem permissão/.test(document.getElementById('rom81').textContent)")
+    until(p, "/RUN by MR está sem permissão/.test(document.getElementById('rom81').textContent)")
     check(p.evaluate("__pedidos===1&&!document.getElementById('rgeo81').disabled"), 'usar minha localização: pede a permissão do app e explica se for negada')
     p.evaluate("()=>{window.__nega=false}")
     p.evaluate(toca)
@@ -844,7 +844,7 @@ def som_abertura(b):
     check(p.evaluate('__s.length') == 0, 'som da abertura: desligado, a próxima abertura fica muda')
     c.close()
     java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
-    check('setMediaPlaybackRequiresUserGesture(!"saude".equals(BuildConfig.PRODUCT))' in java and 'RINGER_MODE_NORMAL' in java and 'isMusicActive()' in java, 'som da abertura: o Android libera só no Saúde.ia e confere o silencioso e a música')
+    check('setMediaPlaybackRequiresUserGesture(!"saude".equals(BuildConfig.PRODUCT))' in java and 'RINGER_MODE_NORMAL' in java and 'isMusicActive()' in java, 'som da abertura: o Android libera só no RUN by MR e confere o silencioso e a música')
 
 
 def tour(b):
@@ -2347,7 +2347,7 @@ def treino_link(b):
     p = goto(c, PUB + 'treino.html#t=' + cod)
     check(p.inner_text('h1') == 'Tiros <b>de</b> terça' and p.locator('h1 b').count() == 0 and '5 × Tiro 400 m · alvo 4:50–5:10/km + Recuperação 1 min 30 s' in p.inner_text('ol'), 'página do treino: mostra o nome e as etapas')
     a = p.get_attribute('#a', 'href')
-    check(a.startswith('intent://treino/' + cod + '#Intent;scheme=saudeia;package=br.com.atlasia.saude;') and p.locator('#a').is_visible() and not p.locator('#f').is_visible(), 'página do treino: abre o Saúde.ia no Android')
+    check(a.startswith('intent://treino/' + cod + '#Intent;scheme=saudeia;package=br.com.atlasia.saude;') and p.locator('#a').is_visible() and not p.locator('#f').is_visible(), 'página do treino: abre o RUN by MR no Android')
     check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'página do treino: acessível e sem rolagem lateral em 320px')
     check(len(pedidos) == 1, f'página do treino: nenhum outro acesso à rede {pedidos}')
     p.evaluate("()=>{location.hash+='&sem=1'}")
@@ -2749,7 +2749,7 @@ def promessas(b):
         check(r == 'texto de teste', f'promessas: copiar {onde} funciona mesmo quando o Android nega a área de transferência {r!r}')
     check(p.evaluate("async()=>{const e=document.execCommand;document.execCommand=()=>false;try{await atlasShell.copia('x');return false}catch{return true}finally{document.execCommand=e}}"), 'promessas: se não copiar, a tela não diz que copiou')
     web = (ROOT / 'web/saude.html').read_text(encoding='utf-8')
-    check('clipboard.writeText' not in web, 'promessas: todo copiar do Saúde.ia usa o mesmo caminho')
+    check('clipboard.writeText' not in web, 'promessas: todo copiar do RUN by MR usa o mesmo caminho')
 
     # imagens vão para a galeria, e a mensagem de arquivo não diz "gerado" antes de a pessoa salvar
     p.evaluate("()=>{__e.length=0;A64.resetNav();const M=1/111320,t=Date.now()-9e6,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Rua',src:'gps'}))}")

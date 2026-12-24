@@ -706,7 +706,7 @@ public class MainActivity extends Activity {
                         return;
                     } catch (Exception ignored) { }
                 }
-                toast("Abra Configurações › Apps › Saúde.ia › Bateria.");
+                toast("Abra Configurações › Apps › RUN by MR › Bateria.");
             });
         }
 

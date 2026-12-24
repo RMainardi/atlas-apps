@@ -1,4 +1,4 @@
-# beta.17 — Saúde.ia no app instalado: treino com voz nativa, avanço pelo GPS nativo e cinta cardíaca (pontes simuladas).
+# beta.17 — RUN by MR no app instalado: treino com voz nativa, avanço pelo GPS nativo e cinta cardíaca (pontes simuladas).
 import os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -22,7 +22,7 @@ window.AtlasNative={vaultKey:()=>'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
  hrConnect:id=>{__calls.push('connect');setTimeout(()=>atlasShell.onHrState('connected'),20);return true},hrDisconnect:()=>__calls.push('disc')};
  window.__fix=(n)=>{const last=pts[pts.length-1]||[-29.68,-53.80,Date.now()-1000];for(let i=0;i<n;i++){const q=pts[pts.length-1]||last;pts.push([q[0]+8/111320,q[1],q[2]+2000,60,4])}atlasShell.onGpsFix&&atlasShell.onGpsFix()};})();"""
 def parte(p,aba,sub):
- # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ # RUN by MR: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
  if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
@@ -31,7 +31,7 @@ try:
   c=b.new_context(viewport={'width':390,'height':844});c.add_init_script(MOCK)
   p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.set_default_timeout(10000);p.goto(B+'site/web/saude.html')
   p.wait_for_selector('#atlas-overlay h1')
-  check('Frequência cardíaca (Saúde.ia)' in p.inner_text('#atlas-overlay') or 'Frequência cardíaca (Saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica a cinta cardíaca')
+  check('Frequência cardíaca (RUN by MR)' in p.inner_text('#atlas-overlay') or 'Frequência cardíaca (RUN by MR)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica a cinta cardíaca')
   for cb in p.locator('#atlas-overlay input[type=checkbox]:visible').all():cb.check()
   p.get_by_role('button',name='Concordo e quero continuar').click()
   for _ in range(60):

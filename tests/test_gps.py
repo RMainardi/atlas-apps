@@ -1,4 +1,4 @@
-# beta.12 — Saúde.ia: gravação por GPS com o serviço nativo do Android (simulado): permissão, tela desligada e recuperação.
+# beta.12 — RUN by MR: gravação por GPS com o serviço nativo do Android (simulado): permissão, tela desligada e recuperação.
 import json, math, os, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -27,7 +27,7 @@ def route(t0,n,pace=360,lat0=-29.6842,lon0=-53.8069):
   d=v*2*i;out.append([lat0+d/111320,lon0,t0+i*2000,80,4])
  return out
 def parte(p,aba,sub):
- # Saúde.ia: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
+ # RUN by MR: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
  if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
 srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
@@ -43,8 +43,8 @@ try:
    if bt.count() and bt.is_visible():bt.click();break
    if p.evaluate("!!document.getElementById('act64')"):break
    time.sleep(.1)
-  parte(p,'inicio','ativ');check(p.locator('#act64').is_visible(),'Saúde.ia: painel Atividades no app instalado')
-  check('Localização (Saúde.ia)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica o uso do GPS')
+  parte(p,'inicio','ativ');check(p.locator('#act64').is_visible(),'RUN by MR: painel Atividades no app instalado')
+  check('Localização (RUN by MR)' in Path(ROOT/'site'/'privacidade.html').read_text(),'política de privacidade explica o uso do GPS')
   p.click('#nav90 .rec90');p.locator('#a64dlg [data-sport="run"]').click();p.click('#lj118')
   wait_js(p,"window.__calls.some(c=>c[0]==='gpsStart')")
   calls=[c[0] for c in p.evaluate('window.__calls')]

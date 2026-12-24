@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Ícone do Saúde.ia: pista de atletismo com o sinal do MR. Os PNG gerados ficam no repositório."""
+"""Ícone do RUN by MR: R em forma de pista, com o ponto rosa. Os PNG gerados ficam no repositório."""
 import io
 from pathlib import Path
 import cairosvg
 ROOT = Path(__file__).resolve().parent.parent
+R = '<g fill="none" stroke-linejoin="round" transform="translate(58 0) skewX(-12)"><path stroke="#d7ff3f" stroke-width="100" d="M168 404V108h112c118 0 118 164 0 164H168m118 0l92 132"/><path stroke="#3d0f8f" stroke-width="26" d="M168 404V108h112c118 0 118 164 0 164H168m118 0l92 132"/></g><circle cx="404" cy="404" r="40" fill="#ff4fa3"/>'
 def svg(r):
-    shape = '<circle cx="96" cy="96" r="92" fill="url(#g)"/>' if r else '<rect x="6" y="6" width="180" height="180" rx="42" fill="url(#g)"/>'
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#284a81"/><stop offset="1" stop-color="#0c172c"/></linearGradient></defs>{shape}
-<g fill="none" transform="rotate(-24 96 96)"><path d="M96 132H110A36 36 0 0 0 110 60H82A36 36 0 0 0 82 132Z" stroke="#1a2c50" stroke-width="30"/>
-<path d="M96 147H110A51 51 0 0 0 110 45H82A51 51 0 0 0 82 147Z M96 117H110A21 21 0 0 0 110 75H82A21 21 0 0 0 82 117Z" stroke="#7fa3e0" stroke-width="2.4"/>
-<path d="M96 132H110A36 36 0 0 0 110 60H82A36 36 0 0 0 55 72" stroke="#7cf3e3" stroke-width="13" stroke-linecap="round"/><circle cx="55" cy="72" r="11" fill="#fff"/></g></svg>'''
+    if r:
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><circle cx="256" cy="256" r="246" fill="#3d0f8f"/><g transform="translate(61 61) scale(.76)">{R}</g></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect x="16" y="16" width="480" height="480" rx="112" fill="#3d0f8f"/><g transform="translate(26 26) scale(.9)">{R}</g></svg>'
 d = ROOT / 'app/src/saude/res/mipmap-xxxhdpi'
 for name, r in (('ic_launcher', False), ('ic_launcher_round', True)):
     cairosvg.svg2png(svg(r).encode(), write_to=str(d / f'{name}.png'), output_width=192, output_height=192)
 cairosvg.svg2png(svg(False).encode(), write_to=str(ROOT / 'docs/icone-saude-512.png'), output_width=512, output_height=512)
-print('ícone do Saúde.ia gerado')
+print('ícone do RUN by MR gerado')

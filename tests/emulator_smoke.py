@@ -102,7 +102,7 @@ def alive(pkg):
 
 
 def skip_tour():
-    """O tour da primeira vez (Saúde.ia, beta.70) abre depois dos termos. Em versões antigas ele não existe e nada acontece."""
+    """O tour da primeira vez (RUN by MR, beta.70) abre depois dos termos. Em versões antigas ele não existe e nada acontece."""
     if wait_for('Pular', 6) is not None:
         shot('saude-1-tour')
         for _ in range(3):  # o emulador às vezes perde toques
@@ -476,7 +476,7 @@ def report_problem():
     hide_keyboard()
     text = ' '.join(label(n) for n in nodes())
     want = {k: adb('shell', 'getprop', v).strip() for k, v in (('Android', 'ro.build.version.release'), ('modelo', 'ro.product.model'))}
-    missing = [k for k, v in want.items() if not v or v not in text] + [t for t in ('Aparelho:', 'App: Saúde.ia 1.', 'teste-do-emulador') if t not in text]
+    missing = [k for k, v in want.items() if not v or v not in text] + [t for t in ('Aparelho:', 'App: RUN by MR 1.', 'teste-do-emulador') if t not in text]
     shot('saude-8-relatar'); print('prévia do relato:', re.findall(r'(?:App|Android|Aparelho|Aba aberta): [^\n]{1,60}', text)[:5], want, flush=True)
     if missing:
         bad(f'saude: prévia do relato incompleta, falta {missing}'); return
@@ -681,7 +681,7 @@ def one_tap_update():
         ok(f'saude: um toque no ícone atualizou de {before} para {now} sem a janela do Android')
     time.sleep(8)
     top = adb('shell', 'dumpsys', 'activity', 'activities', check=False).split('topResumedActivity', 1)[-1][:200]
-    note = 'Saúde.ia atualizado' in adb('shell', 'dumpsys', 'notification', '--noredact', check=False)
+    note = 'RUN by MR atualizado' in adb('shell', 'dumpsys', 'notification', '--noredact', check=False)
     print(f'depois de atualizar: reabriu sozinho: {pkg in top}; aviso para abrir: {note}', flush=True)
     report.append(f'INFO saude: depois de atualizar, reabriu sozinho: {pkg in top}; aviso para abrir: {note}')
     adb('uninstall', pkg, check=False)
@@ -838,7 +838,7 @@ def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
     url = f'https://github.com/{REPO}/releases/latest/download/atlas-{app}.apk'
-    if app == 'hub':  # o MR tem releases próprias; a principal pode conter só o Saúde.ia
+    if app == 'hub':  # o MR tem releases próprias; a principal pode conter só o RUN by MR
         try:
             with urllib.request.urlopen(f'https://api.github.com/repos/{REPO}/releases?per_page=100', timeout=30) as r:
                 hubs = [x for x in json.load(r) if x['tag_name'].startswith('hub-v') and not x['draft']]

@@ -1,4 +1,4 @@
-// Imagens da página do Saúde.ia na Google Play: ícone, destaque e telas do celular.
+// Imagens da página do RUN by MR na Google Play: ícone, destaque e telas do celular.
 // As telas são do próprio app (site/web/saude.html), com dados fictícios criados aqui. O trajeto é uma curva
 // inventada, sem endereço nem mapa. Regras: https://support.google.com/googleplay/android-developer/answer/9866151
 // Uso: python3 tools/build_web.py --repo DONO/REPO && node tools/play_imagens.js [pasta]
@@ -81,7 +81,7 @@ async function provas(p) {
 async function gravando(p) { await p.evaluate(() => A64.startRec('run', '')); await correr(p, 5.4, 352); }
 async function intervalado(p) { await p.evaluate(() => WO69.startWo(state.wo69.custom[0], '', {})); await correr(p, 2.6, 330); }
 
-const FUNDO = 'radial-gradient(circle at 78% 0,#2456d6 0,#16307a 24%,#0b1526 58%)';
+const FUNDO = 'radial-gradient(circle at 78% 0,#5b1fd6 0,#2e0d6b 30%,#12032f 62%)';
 const pagina = (css, corpo, fontes) => `<!DOCTYPE html><meta charset="utf-8"><style>${fontes}*{box-sizing:border-box;margin:0}body{overflow:hidden;color:#fff;font-family:Inter,sans-serif}${css}</style>${corpo}`;
 
 (async () => {
@@ -124,14 +124,14 @@ const pagina = (css, corpo, fontes) => `<!DOCTYPE html><meta charset="utf-8"><st
   }
   // Destaque: sem aparelho desenhado, texto no centro e fundo azul que não some no tema escuro da loja.
   await montar.setViewportSize({ width: 1024, height: 500 });
-  await montar.setContent(pagina(`body{width:1024px;height:500px;background:radial-gradient(circle at 74% 18%,#2f63ea 0,#1f49b8 38%,#15307c 100%);display:grid;place-items:center;text-align:center}svg{position:absolute;inset:0}h1{font-size:118px;line-height:1;letter-spacing:-.035em}p{font-size:37px;font-weight:600;margin-top:24px;color:#e4ebff}`,
-    `<svg viewBox="0 0 1024 500" fill="none" stroke-width="3" stroke="#8fb0ff" stroke-opacity=".45"><path d="M512 456H262A206 206 0 0 1 262 44H762A206 206 0 0 1 762 456Z"/><path d="M512 432H262A182 182 0 0 1 262 68H762A182 182 0 0 1 762 432Z"/><path d="M512 444H262A194 194 0 0 1 262 56H700" stroke="#7cf3e3" stroke-opacity="1" stroke-width="14" stroke-linecap="round"/><circle cx="700" cy="56" r="17" fill="#fff" stroke="none"/></svg><div style="position:relative"><h1>Saúde.ia</h1><p>Corrida, treinos e provas, no seu ritmo</p></div>`, fontes));
+  await montar.setContent(pagina(`body{width:1024px;height:500px;background:radial-gradient(circle at 74% 18%,#5b1fd6 0,#3d0f8f 38%,#1b0645 100%);display:grid;place-items:center;text-align:center}svg{position:absolute;inset:0}h1{font-size:118px;line-height:1;letter-spacing:-.035em}p{font-size:37px;font-weight:600;margin-top:24px;color:#e4ebff}`,
+    `<svg viewBox="0 0 1024 500" fill="none" stroke-width="3" stroke="#b79cff" stroke-opacity=".45"><path d="M512 456H262A206 206 0 0 1 262 44H762A206 206 0 0 1 762 456Z"/><path d="M512 432H262A182 182 0 0 1 262 68H762A182 182 0 0 1 762 432Z"/><path d="M512 444H262A194 194 0 0 1 262 56H700" stroke="#d7ff3f" stroke-opacity="1" stroke-width="14" stroke-linecap="round"/><circle cx="700" cy="56" r="17" fill="#fff" stroke="none"/></svg><div style="position:relative"><h1>RUN by MR</h1><p>Corrida, treinos e provas, no seu ritmo</p></div>`, fontes));
   await montar.evaluate(() => document.fonts.ready); await montar.screenshot({ path: path.join(SAIDA, 'destaque-1024x500.png') });
   // Ícone: o mesmo desenho de tools/gen_icon_saude.py, sem cantos (a loja arredonda) e em PNG de 32 bits.
   await montar.setViewportSize({ width: 512, height: 512 });
   await montar.setContent('<canvas width="512" height="512"></canvas>');
   const icone = await montar.evaluate(async () => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#284a81"/><stop offset="1" stop-color="#0c172c"/></linearGradient></defs><rect width="192" height="192" fill="url(#g)"/><g fill="none" transform="rotate(-24 96 96)"><path d="M96 132H110A36 36 0 0 0 110 60H82A36 36 0 0 0 82 132Z" stroke="#1a2c50" stroke-width="30"/><path d="M96 147H110A51 51 0 0 0 110 45H82A51 51 0 0 0 82 147Z M96 117H110A21 21 0 0 0 110 75H82A21 21 0 0 0 82 117Z" stroke="#7fa3e0" stroke-width="2.4"/><path d="M96 132H110A36 36 0 0 0 110 60H82A36 36 0 0 0 55 72" stroke="#7cf3e3" stroke-width="13" stroke-linecap="round"/><circle cx="55" cy="72" r="11" fill="#fff"/></g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#3d0f8f"/><g transform="translate(26 26) scale(.9)"><g fill="none" stroke-linejoin="round" transform="translate(58 0) skewX(-12)"><path stroke="#d7ff3f" stroke-width="100" d="M168 404V108h112c118 0 118 164 0 164H168m118 0l92 132"/><path stroke="#3d0f8f" stroke-width="26" d="M168 404V108h112c118 0 118 164 0 164H168m118 0l92 132"/></g><circle cx="404" cy="404" r="40" fill="#ff4fa3"/></g></svg>`;
     const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await i.decode();
     const c = document.querySelector('canvas'); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/png').split(',')[1];
   });

@@ -103,7 +103,7 @@ TRACK = ('<svg class="mr-track" viewBox="0 0 350 230" aria-hidden="true" focusab
          '<g stroke="#3a5486" stroke-width="1.2"><path d="M175 220H235A105 105 0 0 0 235 10H115A105 105 0 0 0 115 220Z"/><path d="M175 210H235A95 95 0 0 0 235 20H115A95 95 0 0 0 115 210Z"/><path d="M175 200H235A85 85 0 0 0 235 30H115A85 85 0 0 0 115 200Z"/><path d="M175 190H235A75 75 0 0 0 235 40H115A75 75 0 0 0 115 190Z"/></g><path stroke="#f4f7fc" stroke-width="2.4" d="M175 190V220"/>'
          '<path class="mr-lap" pathLength="100" stroke="#7cf3e3" stroke-width="7" stroke-linecap="round" d="M175 205H235A90 90 0 0 0 235 25H128"/></g>'
          '<circle cx="128" cy="25" r="7" fill="#fff" stroke="#7cf3e3" stroke-width="4"/></svg>')
-PAGE_TITLE = "Saúde.ia: corrida, treinos e provas"
+PAGE_TITLE = "RUN by MR: corrida, treinos e provas"
 DESCRIPTION = "Grava sua corrida, avisa por voz e traz planos e provas de rua. Grátis, sem cadastro e sem anúncios. Em teste (beta)."
 FEATURES = {"saude": ["Grava corrida, pedal e trilha por GPS, com ou sem internet", "Calendário de provas, com filtro pela distância de você",
                       "Metas, recordes, segmentos e mapa de calor, sem pagar"]}

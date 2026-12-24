@@ -164,9 +164,9 @@ with sync_playwright() as pw:
  development=[prod for prod in CFG['products'] if prod['id'] not in {'hub','saude'}]
  for path in ('index.html','web/index.html'):
   p=page(c,public+path)
-  check(p.title().startswith('Saúde.ia') and p.locator('h1').inner_text()=='Saúde.ia' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
+  check(p.title().startswith('RUN by MR') and p.locator('h1').inner_text()=='RUN by MR' and p.get_by_role('button',name='Ouvir MR').is_visible(),f'{path}: marca e áudio do MR')
   check(p.locator('.mr-development article').count()==len(development),f'{path}: status dos demais apps')
-  check(p.locator('main .actions a').count()==2 and p.locator('main a[href$=".apk"]').count()==1 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de Saúde.ia')
+  check(p.locator('main .actions a').count()==2 and p.locator('main a[href$=".apk"]').count()==1 and p.get_by_role('link',name='Baixar para Android').get_attribute('href')==INFO['apkBase']+'atlas-saude.apk',f'{path}: somente o download de RUN by MR')
   check(p.locator('.mr-development a, .mr-development button').count()==0,f'{path}: apps em desenvolvimento sem ações')
   p.get_by_role('link',name='Usar no navegador').click()
   p.wait_for_url(B+public+'web/saude.html')
@@ -185,8 +185,8 @@ with sync_playwright() as pw:
  begin(p)
  p.click('#atlas-menu-btn')
  p.get_by_role('button',name='Convidar pelo WhatsApp').click()
- check(p.locator('.atlas-check input').count()==1 and p.locator('#inv-saude').is_checked(),'Saúde.ia: convite público limitado ao app disponível')
- check(INFO['publicApks']==['atlas-saude.apk'],'release: somente o APK de Saúde.ia')
+ check(p.locator('.atlas-check input').count()==1 and p.locator('#inv-saude').is_checked(),'RUN by MR: convite público limitado ao app disponível')
+ check(INFO['publicApks']==['atlas-saude.apk'],'release: somente o APK de RUN by MR')
  c.close()
  b.close()
 srv.shutdown()
