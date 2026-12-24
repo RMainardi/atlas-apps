@@ -5016,7 +5016,35 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, toque_duplo, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+def abre_do_inicio(b):
+    """Início > Atividades: tocar no cartão abre a atividade, com ou sem foto, na foto ou no texto."""
+    c = b.new_context(viewport={'width': 360, 'height': 800}, has_touch=True)
+    p = begin(goto(c, SAUDE))
+    erros = []
+    p.on('pageerror', lambda e: erros.append(str(e)))
+    p.evaluate("""()=>{const a=(id,n,h)=>({id,sport:'run',name:n,start:shift(today(),-1)+'T'+h+':00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}),k=document.createElement('canvas');k.width=k.height=40;
+      mutate(s=>{s.act64=A64.base64(s);s.act64.acts=[a('sem1','Sem foto','07'),a('com1','Com foto','08')];s.aph81=[{id:'foto1',act:'com1',d:today(),data:k.toDataURL('image/jpeg')}]});NAV90.go('inicio');render()}""")
+    p.click('[data-s101="inicio.ativ"]')
+    p.locator('#a64recent [data-id=com1] img.ph81t').wait_for()
+    aberta = "[!!document.getElementById('a64dlg')?.open,document.getElementById('a64title')?.textContent,document.querySelector('#a64dlg .a64-back')?.hidden]"
+    for i, nome in (('com1', 'Com foto'), ('sem1', 'Sem foto')):
+        for parte in ('.a64-thumb', '.a64-itxt'):
+            p.locator(f'#a64recent [data-id={i}] {parte}').tap()
+            r = p.evaluate(aberta)
+            check(r == [True, nome, True], f'início: tocar em {parte} abre "{nome}" {r}')
+            p.click('#a64dlg [data-a64=close]')
+            p.wait_for_timeout(500)
+    p.focus('#a64recent [data-id=com1]')
+    p.keyboard.press('Enter')
+    check(p.evaluate(aberta)[:2] == [True, 'Com foto'], 'início: o teclado também abre a atividade')
+    p.click('#a64dlg [data-a64=close]')
+    fora = p.evaluate("[...document.querySelectorAll('[data-a64]')].filter(e=>!e.closest('#a64dlg,#a64recent')).map(e=>e.dataset.a64)")
+    check(fora == [], f'início: nenhum outro botão da janela ficou fora dela, sem ação {fora}')
+    check(not erros, f'início: abrir atividade sem erros {erros}')
+    c.close()
+
+
+BLOCOS = [abre_do_inicio, abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, toque_duplo, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
