@@ -5884,7 +5884,46 @@ def evolucao_exercicio(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, ficha_compacta, evolucao_exercicio]
+def conta_piscinas(b):
+    """Natação: contar as travessias da piscina em vez de fazer a conta dos metros."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:['swim','run'].map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))}});document.getElementById('create').click()}")
+    p.select_option('#a64msport', 'run')
+    check(not p.is_visible('.pi168'), 'piscinas: só aparece na natação')
+    p.select_option('#a64msport', 'swim')
+    p.fill('#pn168', '40')
+    check(p.input_value('#a64mdist') == '1000' and '40 × 25 m = 1.000 m' in p.inner_text('#pc168'), 'piscinas: 40 de 25 m são 1.000 m')
+    p.select_option('#pt168', '50')
+    check(p.input_value('#a64mdist') == '2000' and p.evaluate('state.pisc168') == 50, 'piscinas: trocar o tamanho refaz a conta e fica guardado')
+    check(p.evaluate("(()=>{const e=document.getElementById('a64dlg');return e.scrollWidth<=e.clientWidth})()") and not p.evaluate(AUDIT), 'piscinas: acessível e cabe em 320 px')
+    p.fill('#a64mdist', '1900')
+    check(p.input_value('#pn168') == '' and p.input_value('#a64mdist') == '1900', 'piscinas: digitar os metros vale mais que a conta')
+    p.fill('#pn168', '30')
+    p.fill('#a64mmin', '40')
+    p.click('[data-a64=manual]')
+    until(p, '(state.act64?.acts||[]).length===1')
+    check(p.evaluate('state.act64.acts[0].dist') == 1500, 'piscinas: atividade salva com 1.500 m')
+    p.evaluate("()=>{A64.resetNav();A64.detail(state.act64.acts[0].id)}")
+    p.click('#a64dlg [data-c116=abre]')
+    check(p.input_value('#pt168') == '50', 'piscinas: lembra o tamanho')
+    antes = p.inner_text('#dp116')
+    p.fill('#pn168', '32')
+    check(p.input_value('#di116') == '1600' and p.inner_text('#dp116') != antes, 'piscinas: ao corrigir, o ritmo acompanha')
+    p.click('#a64dlg [data-c116=salva]')
+    check(p.evaluate('state.act64.acts[0].dist') == 1600, 'piscinas: correção salva')
+    p.evaluate("()=>{A64.resetNav();C84.tmrStart('swim');C84.T().start-=3e6;document.querySelector('[data-c84=end]').click()}")
+    p.fill('#pn168', '20')
+    check(p.input_value('#tmr84d') == '1000', 'piscinas: também ao concluir o cronômetro')
+    p.fill('#tm131m', '25')
+    p.click('[data-c84=save]')
+    until(p, 'state.act64.acts.length===2')
+    check(p.evaluate('state.act64.acts.map(a=>a.dist).sort().join()') == '1000,1600', 'piscinas: cronômetro salva a distância')
+    check(p.evaluate("(()=>{const s=structuredClone(state),z={...s};delete z.pisc168;if(mergeBackup(z,s).pisc168!==50||mergeBackup({...s,pisc168:20},s).pisc168!==20)return false;try{validate({...s,pisc168:33});return false}catch(e){return true}})()"), 'piscinas: tamanho validado e levado na cópia')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, ficha_compacta, evolucao_exercicio, conta_piscinas]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
