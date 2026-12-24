@@ -3399,7 +3399,48 @@ def assessoria(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria]
+def deitado(b):
+    """Celular deitado: gravando, distância, tempo, ritmo e botões cabem juntos na tela; em pé com o teclado aberto nada muda."""
+    c = b.new_context(viewport={'width': 760, 'height': 360}, permissions=['geolocation'], geolocation={'latitude': -30, 'longitude': -51})
+    p = begin(goto(c, SAUDE))
+    livre = "()=>document.getElementById('nav90').getBoundingClientRect().height+document.querySelector('body>header').getBoundingClientRect().height"
+    r = p.evaluate(livre)
+    check(r <= 120 and p.evaluate("[...document.querySelectorAll('#nav90 button')].every(b=>b.offsetHeight>=44)") and not p.evaluate(AUDIT), f'deitado: as barras ocupam no máximo um terço da tela {r}')
+    p.evaluate("()=>{A64.startRec('run','');const T=Date.now();A64.state().t0=T-4e6;for(let j=0;j<700;j++)A64.feed([-30+j*18/111320,-51,T-39e5+j*5000,50,5]);A64.draw()}")
+    p.wait_for_timeout(700)
+    cabe = """()=>{const o={},d=document.getElementById('a64dlg').getBoundingClientRect(),pe=document.querySelector('.a64-ctl').getBoundingClientRect();for(const q of ['a64d','a64t','a64c','a64p','a64g']){const g=document.createRange();g.selectNodeContents(document.getElementById(q));const r=g.getBoundingClientRect();o[q]=r.top>=d.top&&r.bottom<=pe.top+8&&r.left>=d.left&&r.right<=d.right}o.pe=pe.bottom<=innerHeight+1;o.larga=document.getElementById('a64dlg').scrollWidth<=document.getElementById('a64dlg').clientWidth;return o}"""
+    r = p.evaluate(cabe)
+    check(all(r.values()) and p.inner_text('#a64d').startswith('12,'), f'deitado: gravação inteira à vista, sem rolar {r}')
+    p.evaluate("()=>document.documentElement.classList.add('atlas-fs1')")
+    p.wait_for_timeout(300)
+    r = p.evaluate(cabe)
+    check(r['larga'] and r['pe'] and r['a64d'] and r['a64t'], f'deitado: com letra maior, distância, tempo e botões continuam à vista {r}')
+    p.evaluate("()=>{document.documentElement.classList.remove('atlas-fs1');for(let i=0;i<2&&A64.state();i++)document.querySelector('#a64dlg [data-a64=discard]').click();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    p.evaluate("()=>{WO69.startWo(WO69.TPL[0],null,{});const T=Date.now();A64.feed([-30,-51,T,50,5]);A64.draw()}")
+    p.wait_for_timeout(700)
+    r = p.evaluate("()=>{const w=document.querySelector('#a64wo .wo69').getBoundingClientRect(),g=document.querySelector('.a64-grid4').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return [w.left>=g.right-1,w.top<c.top-120,g.bottom<=c.top+8]}")
+    check(all(r), f'deitado: no treino, a etapa fica ao lado da distância {r}')
+    p.evaluate("()=>{for(let i=0;i<2&&A64.state();i++)document.querySelector('#a64dlg [data-a64=discard]').click();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    p.set_viewport_size({'width': 390, 'height': 340})
+    check(p.evaluate("getComputedStyle(document.querySelector('#nav90 .rec90')).marginTop") == '-22px', 'deitado: em pé com o teclado aberto, a tela continua a de sempre')
+    c.close()
+
+
+def janelas_estreitas(b):
+    """Aparência e Divulgar uma prova em 320 px, com letra normal e maior: nada rola para o lado nem corta nome."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    p = begin(goto(c, SAUDE))
+    ruim = []
+    for fs in ('', 'atlas-fs2'):
+        for q in ('#apb89', '#rdv81'):
+            p.evaluate("([q,f])=>{document.documentElement.classList.toggle('atlas-fs2',!!f);document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(q==='#rdv81')NAV90.go('provas');document.querySelector(q).click()}", [q, fs])
+            p.wait_for_timeout(300)
+            ruim += p.evaluate("([q,f])=>{const d=[...document.querySelectorAll('dialog[open]')].pop(),o=[];if(d.scrollWidth>d.clientWidth+1)o.push(q+f+' rola '+d.scrollWidth);for(const e of d.querySelectorAll('.bg89 button'))if(e.scrollWidth>e.clientWidth+1)o.push(f+e.textContent.trim()+' cortado');return o}", [q, fs])
+    check(not ruim, f'janelas estreitas: Aparência e Divulgar uma prova cabem em 320 px {ruim or ""}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
