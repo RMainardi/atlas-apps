@@ -687,6 +687,44 @@ def landscape():
         bad(f'saude: gravação com o celular deitado (botões: {found}; página: {page[0]}; seguiu ao voltar: {back})')
 
 
+def music_and_lock():
+    """Com a gravação aberta: o botão de música não pode parar a gravação, e a tela travada só destrava ao segurar."""
+    pkg = f'{PREFIX}.saude'
+    button = lambda text: next((n for n in nodes() if (n.get('class') or '').endswith('Button') and text in label(n)), None)
+    music = button('Abrir o app de música')
+    if music is None:
+        report.append('AVISO saude: botão de música não encontrado, não testado'); print(report[-1], flush=True)
+    else:
+        tap(music); time.sleep(4)
+        left, died = not on_top(pkg), crashed(pkg)  # antes de launch(), que limpa o registro
+        shot('saude-4-musica')
+        if left:
+            launch(pkg); time.sleep(3)
+        if died:
+            diag(pkg); bad('saude: travou ao abrir o app de música'); return
+        if wait_for('Gravando', 15) is not None:
+            ok(f'saude: o botão de música não para a gravação (abriu outro app: {left})')
+        else:
+            diag(pkg); bad('saude: a gravação não estava na tela depois do botão de música')
+    lock = button('Travar a tela')
+    if lock is None:
+        report.append('AVISO saude: botão de travar a tela não encontrado, não testado'); print(report[-1], flush=True); return
+    tap(lock); time.sleep(2)
+    hold = button('Segure para destravar')
+    if hold is None:
+        shot('saude-4-travada'); bad('saude: a tela da gravação não travou'); return
+    tap(hold); time.sleep(4)
+    shot('saude-4-travada')
+    held, hidden = button('Segure para destravar') is not None, button('Pausar') is None
+    a, b, c, d = box(hold); x, y = str((a + c) // 2), str((b + d) // 2)
+    adb('shell', 'input', 'swipe', x, y, x, y, '2000'); time.sleep(2)
+    free = button('Pausar') is not None
+    if held and hidden and free:
+        ok('saude: a tela travada ignora o toque curto e destrava ao segurar')
+    else:
+        bad(f'saude: tela travada (continuou travada no toque curto: {held}; botões escondidos: {hidden}; destravou ao segurar: {free})')
+
+
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
     pkg = f'{PREFIX}.saude'
@@ -725,6 +763,7 @@ def record_screen_off():
         print('com o provedor de teste:', gps_note(), flush=True)
     shot('saude-4-gravando')
     landscape()
+    music_and_lock()
     adb('shell', 'input', 'keyevent', '223', check=False)  # apaga a tela
     time.sleep(2)
     asleep = 'Awake' not in adb('shell', 'dumpsys', 'power', check=False).split('mWakefulness=')[1][:12]
