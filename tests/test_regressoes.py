@@ -4070,6 +4070,32 @@ def toque_duplo(b):
     c.close()
 
 
+def icones_registros(b):
+    """Registros: todo esporte aparece com o ícone do app, sem emoji, e o filtro de mês cabe inteiro."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const K=Object.keys(A64.SPORTS);mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'yoga',obj:'saude',lvl:'ini'}]};s.act64=A64.base64(s);
+      s.act64.acts=K.map((k,i)=>({id:'x'+i,sport:k,name:'Aula',start:shift(today(),i-K.length)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3000,elapsed:3000,gain:0,splits:[],best:{}}))});render()}""")
+    emoji = """()=>{const L=[],w=document.createTreeWalker(document.body,4);while(w.nextNode()){const t=w.currentNode,e=t.parentElement;if(/\\p{Extended_Pictographic}/u.test(t.nodeValue)&&e.offsetHeight&&!e.closest('script,style'))L.push(t.nodeValue.trim().slice(0,30))}return L}"""
+    vaza = "id=>{const e=document.getElementById(id),x=document.createElement('canvas').getContext('2d'),s=getComputedStyle(e);x.font=s.font;return x.measureText(e.selectedOptions[0].text).width+parseFloat(s.paddingLeft)+22>e.clientWidth}"
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.reg\"]').click()}")
+    until(p, "document.querySelectorAll('.rt109 svg').length===8")
+    check(p.evaluate(emoji) == [], f'registros: ícones do app no lugar dos emojis {p.evaluate(emoji)}')
+    check(not p.evaluate(vaza, 'fm125') and not p.evaluate(vaza, 'fs125'), 'registros: os filtros cabem inteiros em 320 px')
+    p.evaluate("A64.detail('x0')")
+    until(p, "document.querySelector('.ph81add svg')")
+    check(p.evaluate(emoji) == [], f'atividade: sem emoji {p.evaluate(emoji)}')
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64dlg').close();mutate(s=>{for(const a of s.act64.acts)a.sport='yoga'});render()}")
+    check(p.evaluate("document.getElementById('fs125').hidden&&document.getElementById('fm125').offsetWidth===document.getElementById('fq125').offsetWidth"), 'registros: com um esporte só, o filtro de mês ocupa a linha')
+    p.evaluate("()=>{mutate(s=>{s.act64.acts=s.act64.acts.slice(-3).map((a,i)=>({...a,sport:['run','walk','yoga'][i]}))});render()}")
+    n = "()=>[document.querySelectorAll('.rt109').length,document.querySelector('#rec108,#act64')?1:0,(document.body.textContent.match(/3 atividades/)||[]).length]"
+    check(p.evaluate(n)[0] == 3 and p.evaluate(n)[2] == 1, f'registros: o que foi feito fora do perfil também aparece e conta {p.evaluate(n)}')
+    check(p.evaluate("!MOD84.show('run')"), 'registros: mas as ferramentas de outro esporte continuam de fora')
+    p.evaluate("()=>{mutate(s=>{s.arq84=['walk']});render()}")
+    check(p.evaluate(n)[0] == 2, 'registros: esporte arquivado continua fora da lista')
+    c.close()
+
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -5016,7 +5042,7 @@ def medalha_e_campos(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, toque_duplo, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, como_foi_a_prova, volta_da_pausa, volta_na_ficha, ficha_salva, toque_duplo, icones_registros, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
