@@ -33,7 +33,7 @@ Treinos › Meus percursos › um percurso › **Enviar para alguém**. Código:
 
 ## Ficha de musculação (ciclo 161)
 
-Fichas de treino › **Enviar ficha para alguém**: a pessoa marca de 1 a 6 fichas e escolhe o contato no WhatsApp. Código: `[5, título, [[nome da ficha, [[exercício, séries, repetições], ...]], ...]]`, com até 40 exercícios por ficha, 20 séries e 100 repetições. Cargas, datas e treinos feitos não vão no link.
+Fichas de treino › **Enviar ficha para alguém**: a pessoa marca de 1 a 6 fichas e escolhe o contato no WhatsApp. Código: `[5, título, [[nome da ficha, [[exercício, séries, repetições], ...]], ...]]`, com até 40 exercícios por ficha, 20 séries e 100 repetições. Em prancha e isometria, o número é de segundos, até 200: o nome do exercício diz a unidade (`porTempo`, em `web/saude.html` e `shell/treino.html`). Cargas, datas e treinos feitos não vão no link.
 
 Quem recebe confere os exercícios e desmarca o que não quer. Ficha igual a uma que já existe não é salva de novo; com o mesmo nome e outro conteúdo, ganha um número ("Treino A (2)"). Também dá para colar a mensagem em Fichas de treino › **Recebi uma ficha**.
 
