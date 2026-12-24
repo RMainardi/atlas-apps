@@ -1,6 +1,6 @@
 # Meus percursos (Saúde.ia, ciclo 157)
 
-Guardar um caminho, dar nome, seguir de novo com seta e voz e mandar para alguém. Fica em **Treinos › Meus percursos**, para quem corre, caminha, pedala ou faz trilha.
+Guardar um caminho, dar nome, seguir de novo com seta e voz e mandar para alguém. Abre em **Treinos › Onde treinar › Meus percursos**, para quem corre, caminha, pedala ou faz trilha. Depois do primeiro percurso guardado, ganha uma linha própria na aba Treinos.
 
 - **Entra por três lados:** "Guardar percurso" no detalhe de uma atividade com GPS, um arquivo GPX (gravado ou só desenhado, trilha ou rota) ou um link recebido.
 - **Seguir** usa o acompanhamento do ciclo 136. "Seguir ao contrário" inverte a ordem dos pontos.

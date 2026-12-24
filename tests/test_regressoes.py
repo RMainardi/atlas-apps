@@ -3954,8 +3954,9 @@ def meus_percursos(b):
     msg = lambda: p.inner_text('#a64msg')
     tela = lambda: p.evaluate("()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth+1}") and not p.evaluate(AUDIT)
     p.evaluate("()=>NAV90.go('treinos')")
-    check(p.locator('#per157 button').is_visible(), 'percursos: a linha aparece na aba Treinos')
-    p.click('#per157 button')
+    check(p.locator('#per157').count() == 0, 'percursos: sem nenhum guardado, a aba Treinos não ganha mais uma linha')
+    p.click('#loc112 button')
+    p.click('#lo112 [data-p157=abre]')
     ok.append(tela())
     check(tit() == 'Meus percursos' and 'Guardar percurso' in p.inner_text('#a64body'), 'percursos: vazio, explica como guardar')
     # quadra de 1,2 km de lado, com pontos a cada 6 m
@@ -4014,6 +4015,7 @@ def meus_percursos(b):
     check(not p.is_checked('#h157'), 'percursos: rota desenhada vai inteira, a não ser que a pessoa peça')
     p.evaluate('()=>RP157.abre()')
     ok.append(tela())
+    check(p.evaluate("()=>{const e=document.getElementById('per157');return !!e&&getComputedStyle(e).display==='block'}"), 'percursos: com um guardado, a linha aparece na aba Treinos')
     check(p.locator('.l157 li').count() == 2, 'percursos: a lista mostra os dois')
     for corpo, diz in (('<x/>', 'não tem um percurso'), ('<rte>' + '<rtept lat="95" lon="0"/>' * 3 + '</rte>', 'fora do mapa'), ('<rte>' + pt('rtept', 1) * 5 + '</rte>', 'curto demais'), ('<rte', 'inválido')):
         p.set_input_files('#g157', gpx(corpo))
