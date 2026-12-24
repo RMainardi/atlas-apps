@@ -4493,6 +4493,11 @@ def medalha_e_campos(b):
     claro = p.evaluate(e)
     p.emulate_media(color_scheme='dark')
     check('dark' not in claro and p.evaluate(e) == 'dark', 'escuro: calendário e listas do aparelho também ficam escuros')
+    r = p.evaluate("""()=>{const a={name:'Teste',start:today()+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}};mutate(s=>{s.act64=A64.base64(s);s.act64.acts=[{...a,id:'q1',sport:'soccer'},{...a,id:'q2',sport:'run',dist:5000}]});
+      return ['q1','q2'].map(i=>{A64.resetNav();A64.detail(i);return document.querySelector('#a64dlg .a64-noroute')?.textContent||''})}""")
+    check(r == ['', 'Sem trajeto (registro manual)'], f'detalhe: futebol não fala de trajeto, corrida anotada fala {r}')
+    r = p.evaluate("""()=>{mutate(s=>{s.act64.acts.push({...s.act64.acts[1],id:'q3',sport:'swim',dist:1500})});return ['q1','q2','q3'].map(i=>{A64.resetNav();A64.detail(i);return document.querySelector('#a64dlg .gl91').textContent})}""")
+    check('Tempo em movimento' not in r[0] and 'cada quilômetro' in r[1] and 'cada 100 metros' in r[2] and 'Velocidade' not in r[2], 'entenda os números: explica só o que aparece, e a natação em 100 metros')
     c.close()
 
 
