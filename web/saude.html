@@ -3852,7 +3852,7 @@ L.before(X);X.querySelector('label').textContent='Arquivo da cópia';const d=X.q
 $('atlas4ConfirmBox').insertAdjacentHTML('afterend','<label class="a64-chk ver143"><input type="checkbox" id="ver143"> Mostrar senha</label>');
 const ver=v=>{S.type=C.type=v?'text':'password'};$('ver143').onchange=e=>ver(e.target.checked);$('atlas4Dialog').addEventListener('close',()=>ver(false));
 const T={export:['Guardar cópia com senha','Crie uma senha para o arquivo e anote em um lugar seguro. Sem ela, ninguém abre a cópia, nem você.','Senha (12 caracteres ou mais)','Guardar cópia'],import:['Trazer seus dados','Escolha o arquivo que você guardou no outro celular e digite a senha dele. O que já está neste aparelho continua.','Senha da cópia','Trazer dados']};
-const a=atlas4Show;atlas4Show=function(m){if(atlas4Busy)return;const t=T[m];h.textContent=t[0];p.textContent=t[1];L.textContent=t[2];$('atlas4Go').textContent=t[3];S.autocomplete=m==='export'?'new-password':'current-password';ver(false);a(m);(m==='import'?$('atlas4File'):S).focus()};
+const a=atlas4Show;atlas4Show=function(m){if(atlas4Busy)return;const t=T[m];h.textContent=t[0];p.textContent=t[1];L.textContent=t[2];$('atlas4Go').textContent=t[3];S.autocomplete=m==='export'?'new-password':'current-password';ver(false);a(m);$('atlas4File').required=m==='import';(m==='import'?$('atlas4File'):S).focus()};
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-t143=in]'))atlas4Show('import')});
 const st=document.createElement('style');st.textContent='.ver143{display:flex;align-items:center;gap:10px;min-height:44px}';document.head.append(st)})();
 // Ciclo 145 — cargas em Evolução: do primeiro ao último treino de cada exercício. Treinos anotados sem duração podem passar a contar, só se a pessoa tocar.
@@ -4704,4 +4704,16 @@ const st=document.createElement('style');st.textContent='.pi168{margin:8px 0;pad
 (function(){const $=id=>document.getElementById(id);window.JA169=(k='')=>`<button type="button" class="lnk81 ja169" data-m169="${k}">Já treinou? Registre aqui</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-m169]');if(!b)return;const k=b.dataset.m169;$('create').click();const s=$('a64msport');if(k&&s&&[...s.options].some(o=>o.value===k)){s.value=k;s.dispatchEvent(new Event('change',{bubbles:true}));CAMPO158()}});
 const st=document.createElement('style');st.textContent='html body.mr88 .ja169{grid-column:1/-1;justify-self:start;display:block;min-height:44px;margin:8px 0 0;padding:8px 0;text-align:left}';document.head.append(st);render()})();
+// Ciclo 174 — campo que falta ou não serve: o aviso fica embaixo dele, em português, até ser corrigido. O do navegador sai no idioma do aparelho, some sozinho e cobre a tela.
+(function(){const num=v=>Number(v).toLocaleString('pt-BR');
+function motivo174(c){const v=c.validity;if(v.badInput)return c.type==='date'?'Confira a data.':'Use só números.';if(v.valueMissing)return c.type==='file'?'Escolha o arquivo.':c.type==='date'?'Escolha a data.':'Preencha este campo.';
+ if(v.tooShort)return `Use ${c.minLength} caracteres ou mais. Até agora são ${c.value.length}.`;if(v.rangeUnderflow)return c.type==='date'?'A data é antiga demais.':`O mínimo é ${num(c.min)}.`;if(v.rangeOverflow)return c.type==='date'?'A data não pode ser depois do limite.':`O máximo é ${num(c.max)}.`;if(v.stepMismatch)return +c.step<1?'Use até duas casas decimais.':'Use um número inteiro.';return 'Confira este campo.'}
+const tira=c=>{const e=c.id&&document.getElementById('e174-'+c.id);if(!e)return;e.remove();c.removeAttribute('aria-invalid');const d=c.dataset.d174;if(d)c.setAttribute('aria-describedby',d);else c.removeAttribute('aria-describedby');delete c.dataset.d174};
+let vez=0;document.addEventListener('invalid',e=>{const c=e.target;if(!c.id||!c.form)return;e.preventDefault();
+ // um aviso por vez, no primeiro campo com problema
+ if(vez)return;vez=1;setTimeout(()=>{vez=0});for(const x of c.form.elements)tira(x);if(!c.offsetParent)return;
+ const p=document.createElement('p');p.id='e174-'+c.id;p.className='er174';p.setAttribute('role','alert');p.textContent=motivo174(c);c.after(p);c.dataset.d174=c.getAttribute('aria-describedby')||'';c.setAttribute('aria-describedby',p.id);c.setAttribute('aria-invalid','true');c.focus()},true);
+for(const t of ['input','change'])document.addEventListener(t,e=>{if(e.target.id)tira(e.target)},true);
+document.addEventListener('reset',e=>{for(const x of e.target.elements)tira(x)},true);
+const st=document.createElement('style');st.textContent='.er174{margin:6px 0 10px;font-weight:600;color:var(--mr-text)}[aria-invalid=true]{border-color:#c62828!important}';document.head.append(st)})();
 </script></body></html>
