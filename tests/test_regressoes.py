@@ -4152,6 +4152,13 @@ def plano_4_perguntas(b):
     m = p.evaluate("""()=>{const d=new Date(today()+'T12:00:00').getDay(),D=[(d+6)%7,d,(d+1)%7];WO69.comeca('10k',today(),D);validate(JSON.parse(JSON.stringify(state)));const ps=WO69.planState(state);NAV90.go('inicio');WO69.hub();
       return {tarde:ps.all.filter(x=>!x.done&&!x.skip&&x.date<today()).length,prox:ps.next.date>=today(),aviso:document.querySelectorAll('.bk91').length,antes:document.querySelector('.wk69').textContent}}""")
     check(m['tarde'] == 0 and m['prox'] and m['aviso'] == 0 and 'antes do começo' in m['antes'] and 'pulado' not in m['antes'], f'plano no meio da semana: não começa com treino para trás {m}')
+    # trocar os dias de treino não cria atraso, com o plano no começo ou já andando
+    t = p.evaluate("""()=>{const d=new Date(today()+'T12:00:00').getDay(),N=[1,2,3],H=[d,(d+1)%7,(d+2)%7],out=[];
+      const troca=()=>{WO69.hub();document.querySelector('[data-g91=adj]').click();for(const v of N){const b=document.querySelector(`[data-g91=dow][data-v="${v}"]`);if(b.getAttribute('aria-pressed')!=='true')b.click()}for(const b of document.querySelectorAll('[data-g91=dow][aria-pressed=true]'))if(!N.includes(+b.dataset.v))b.click();document.querySelector('[data-g91=days]').click();
+        validate(JSON.parse(JSON.stringify(state)));const ps=WO69.planState(state);out.push([[...ps.p.dow].sort().join(),ps.all.filter(x=>!x.done&&!x.skip&&x.date<today()).length,ps.next.date>=today(),ps.next.w,ps.n])};
+      WO69.comeca('10k',today(),H);troca();
+      WO69.comeca('10k',shift(today(),-7),H);mutate(s=>{for(const x of WO69.planState(s).all)if(x.date<today())s.wo69.plan.manual[x.key]=true});troca();return [d,out]}""")
+    check(t[0] in (4, 5, 6) and [x[:3] for x in t[1]] == [['1,2,3', 0, True]] * 2 and t[1][0][3] == 0 and t[1][1][3] == 1 and t[1][1][4] == 3, f'plano: trocar os dias não cria treino para trás {t}')
     c.close()
 
     # maratona: exige o longo recente. Histórico marca a resposta. Permissão negada é avisada
