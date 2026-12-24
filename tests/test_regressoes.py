@@ -88,7 +88,7 @@ def print_tela(b):
     p.evaluate("()=>mutate(s=>{s.prof84.mods[0].obj='peso'})")
     p.evaluate("()=>NAV90.go('voce')")
     p.click('[data-s101="voce.perfil"]')
-    p.click('#prof84 [data-p84=cancel]')
+    until(p, "!document.querySelector('#prof84 [data-p84=cancel]')&&document.querySelector('#prof84 [data-p84=edit]')")  # ciclo 143: o formulário do primeiro uso fecha sozinho
     preso('perfil com objetivo de emagrecer')
     p.click('#prof84 [data-p84=edit]')
     p.select_option('#prof84 [data-p84=obj]', 'cond')
@@ -3979,7 +3979,34 @@ def fim_do_plano(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, fim_do_plano]
+def celular_novo(b):
+    """Trocar de celular: o primeiro uso leva à cópia, a tela explica em palavras simples e o perfil antigo volta."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    antigo = {'version': 1, 'kind': 'health', 'rows': [], 'prof84': {'at': '2026-12-01', 'mods': [{'sp': 'run', 'obj': 'prova', 'lvl': 'ama', 'mv': 30, 'mu': 'km', 'mp': 'w'}, {'sp': 'swim', 'obj': 'saude', 'lvl': 'ini'}]}, 'arq84': ['ride']}
+    selada = p.evaluate("async d=>JSON.stringify(await atlas4Seal(d,'senha ficticia 1'))", antigo)
+    junto = p.evaluate("""d=>{const b={version:1,kind:'health',rows:[],prof84:{at:'2026-12-24',mods:[{sp:'run',obj:'saude',lvl:'ini'},{sp:'volley',obj:'saude',lvl:'ini'}]}},
+      cheio={...b,body71:{prof:{h:null,sex:null,by:null},scale:null,list:[{id:'x',at:'2026-12-20T09:00',g:70000,src:'manual'}]}},f=x=>mergeBackup(x,d).prof84.mods.map(m=>m.sp+m.lvl+(m.mv||'')).join();return [f(b),mergeBackup(b,d).arq84,f(cheio)]}""", antigo)
+    check(junto == ['runama30,swimini,volleyini', ['ride'], 'runini,volleyini'], f'celular novo: vale o perfil da cópia, e quem já tem registros mantém o seu {junto}')
+    p.click('[data-t143=in]')
+    t = p.inner_text('#atlas4Dialog')
+    check('Trazer seus dados' in t and 'outro celular' in t and 'conflito' not in t.lower() and not p.evaluate(AUDIT), f'trazer dados: explica em palavras simples {t!r}')
+    p.fill('#atlas4Pass', 'senha ficticia 1')
+    p.check('#ver143')
+    check(p.get_attribute('#atlas4Pass', 'type') == 'text', 'trazer dados: dá para ver a senha digitada')
+    p.set_input_files('#atlas4File', {'name': 'c.atlasbackup', 'mimeType': 'application/json', 'buffer': selada.encode()})
+    p.click('#atlas4Go')
+    until(p, 'state.prof84?.mods.length===2', 20)
+    p.click('#atlas4Cancel')
+    until(p, "document.getElementById('atlas4Pass').type==='password'")
+    check(p.locator('[data-t143=in]').count() == 0, 'trazer dados: perfil de volta, convite some e a senha volta a ficar escondida')
+    p.evaluate("atlas4Show('export')")
+    t = p.inner_text('#atlas4Dialog')
+    check('Guardar cópia com senha' in t and 'Repita a senha' in t and 'Arquivo da cópia' not in t and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'guardar cópia: textos próprios e cabe em 320 px')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, fim_do_plano, celular_novo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
