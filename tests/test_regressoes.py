@@ -4511,7 +4511,50 @@ def lembrete_util(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util]
+def compartilha_esporte(b):
+    """Compartilhar jogo e musculação: placar, gols, exercícios e carga na imagem, no texto e na foto; derrota sem placar não aparece."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{shareText:(t,w)=>__env.push(t),saveImage:()=>{}});window.__tx=[];{const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y){if(this.canvas.width===1080)__tx.push([t,x,y,this.measureText(t).width]);return f.apply(this,arguments)}}")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const at=(id,sport,start)=>A64.saveAct({id,sport,name:'Treino '+id,start,src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:3600,elapsed:3600,gain:0,splits:[],best:{}});
+      at('j1','soccer','2026-12-08T19:00:00');at('j2','soccer','2026-12-09T19:00:00');at('j3','tennis','2026-12-07T19:00:00');at('m1','workout','2026-12-10T18:00:00');at('m2','workout','2026-12-06T18:00:00');
+      mutate(s=>{const g=i=>s.act64.acts.find(a=>a.id===i);g('j1').jogo={r:'v',p:[3,2],g:2,as:1};g('j2').jogo={r:'d'};g('j3').jogo={r:'d',p:[1,2]}});
+      const n=['Agachamento livre com barra no suporte','Supino','Remada','Rosca','Tríceps','Panturrilha','Prancha','Leg press','Stiff'];
+      logWorkout54('2026-12-10','Treino A',n.map((x,i)=>({name:x,sets:i===6?[{reps:30,kg10:0}]:[{reps:10,kg10:1025},{reps:10,kg10:1025},{reps:i?10:8,kg10:1025}]})))}""")
+    def img(i):
+        return p.evaluate("i=>{__tx.length=0;A64.shareImg(state.act64.acts.find(a=>a.id===i));return __tx}", i)
+    def txt(i):
+        return p.evaluate("i=>EXTRA155(state.act64.acts.find(a=>a.id===i))?.texto??null", i)
+    t = img('j1')
+    x = [q[0] for q in t]
+    check('3 a 2' in x and 'Vitória' in x and x[x.index('Gols') + 1] == '2' and x[x.index('Assistências') + 1] == '1' and '1h00' in x, f'compartilhar jogo: placar em destaque, com gols e tempo {x}')
+    check(txt('j1') == '\nVitória, 3 a 2 · 2 gols · 1 assistência', 'compartilhar jogo: texto')
+    check(txt('j2') is None and 'Derrota' not in [q[0] for q in img('j2')], 'compartilhar jogo: derrota sem placar não aparece')
+    check(txt('j3') == '\nSets: 1 a 2' and 'Derrota' not in [q[0] for q in img('j3')], 'compartilhar jogo: derrota mostra só o placar, com o nome certo no tênis')
+    t2 = img('m1')
+    x = [q[0] for q in t2]
+    check('10, 10, 8 · 102,5 kg' in x and '3 × 10 · 102,5 kg' in x and 'e mais 3 exercícios' in x and x[x.index('Séries') + 1] == '25', f'compartilhar musculação: exercícios, séries e o que não coube {x}')
+    check(all(0 <= q[1] and q[1] + q[3] <= 1081 and q[2] <= 1350 for q in t + t2), 'compartilhar: nada sai da imagem')
+    # nenhum texto por cima de outro
+    def bate(L):
+        L = [q for q in L if q[0]]
+        return [(a[0], z[0]) for i, a in enumerate(L) for z in L[i + 1:] if abs(a[2] - z[2]) < 30 and a[1] < z[1] + z[3] and z[1] < a[1] + a[3]]
+    check(not bate(t) and not bate(t2), f'compartilhar: nenhum texto por cima de outro {bate(t) + bate(t2)}')
+    check(txt('m2') is None, 'compartilhar musculação: treino sem ficha fica como antes')
+    p.evaluate("A64.detail('m1')")
+    p.click('#a64dlg [data-a64=share]')
+    p.click('[data-a64=shtxt]')
+    check('9 exercícios, 25 séries, ' in p.evaluate('__env[0]') and 'Supino: 3 × 10 · 102,5 kg' in p.evaluate('__env[0]'), 'compartilhar musculação: texto do WhatsApp')
+    p.click('[data-a64=shfoto]')
+    y = p.inner_text('#fo92 .cp92')
+    check('Séries' in y and 'Carga total' in y and p.locator('#fo92 [data-v=carga]').get_attribute('aria-pressed') == 'true', f'compartilhar musculação: a foto também leva séries e carga {y!r}')
+    p.click('#fo92 [data-v=carga]')
+    p.click('#fo92 [data-f92=x]')
+    check(p.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('atlas.mr.foto92'));return v.n155===true&&!v.f.includes('carga')&&v.f.includes('series')})()"), 'compartilhar: a foto lembra o que a pessoa tirou')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
