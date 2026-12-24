@@ -4510,6 +4510,13 @@ def imagens_com_a_marca(b):
     p.evaluate("R89.setLook({cor:'pink',bg:'menta'})")
     check(px(a, 0, 0, 9, 9)['topo'] == topo, 'imagem da atividade: a marca não muda com a Aparência')
     check(p.evaluate("FOTO92.prefs().rc") == 'limao', 'foto com dados: o percurso começa na cor da marca')
+    # abertura, barras do sistema e widget do Android acompanham o fundo do app
+    app = Path(__file__).resolve().parents[1]
+    fundo = '#1b0645'
+    cores = lambda q: dict(re.findall(r'<color name="(\w+)">(#\w+)<', (app / q).read_text(encoding='utf-8').lower()))
+    dia, noite = cores('app/src/saude/res/values/colors.xml'), cores('app/src/saude/res/values-night/colors.xml')
+    barra = next(q for q in json.loads((app / 'atlas.config.json').read_text(encoding='utf-8'))['products'] if q['id'] == 'saude')['bar']
+    check(dia['atlas_splash'] == dia['atlas_bg'] == noite['w_fundo'] == barra == fundo, 'Android: abertura, barras e widget com o fundo do app')
     p.evaluate("localStorage.setItem('atlas.mr.foto92',JSON.stringify({rc:'laranja'}))")
     p.reload()
     until(p, 'window.FOTO92')

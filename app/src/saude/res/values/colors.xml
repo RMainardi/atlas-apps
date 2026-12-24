@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Cores do RUN by MR: abertura, barra de baixo do sistema e widget. A barra de cima vem do "bar" do atlas.config.json. -->
 <resources>
-    <color name="atlas_splash">#0C172C</color>
+    <color name="atlas_splash">#1B0645</color>
+    <color name="atlas_bg">#1B0645</color>
+    <color name="w_texto">#1B0645</color>
+    <color name="w_suave">#5A4A7D</color>
+    <color name="w_botao">#5B1FD6</color>
 </resources>
