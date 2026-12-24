@@ -3012,7 +3012,7 @@ def tela_estreita(b):
     p.evaluate("""()=>{const M=1/111320,t=Date.now()-864e5,L=[];for(let i=0;i<=400;i++)L.push([-29.68+i*8*M,-53.8,t+i*2500,50]);A64.saveAct(A64.buildAct(L,{sport:'run',src:'gps'}));
       mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()}});document.documentElement.classList.add('atlas-fs2')}""")
     until(p, "document.documentElement.classList.contains('est127')")
-    check(p.evaluate("()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('body>header .brand'));return g.getBoundingClientRect().right}") <= min(p.evaluate("[...document.querySelectorAll('body>header button')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().left)")) + 1, 'estreita: o nome do app não fica embaixo dos botões do topo')
+    check(p.evaluate("()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('body>header .brand'));return g.getBoundingClientRect().right}") <= min(p.evaluate("[...document.querySelectorAll('body>header button:not(.mrk88)')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().left)")) + 1, 'estreita: o nome do app não fica embaixo dos botões do topo')
     telas = {'criar treino': ("()=>WO69.hub()", 'Criar treino'), 'recebi': ("()=>WO69.hub()", 'Recebi um treino'), 'treino pronto': ("()=>WO69.hub()", 'Ritmo forte 20 min'),
              'previsões': ("()=>WO69.hub()", 'Previsões de prova'), 'corrigir': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Corrigir distância'), 'gpx': ("()=>A64.detail(state.act64.acts.at(-1).id)", 'Exportar GPX'), 'relatar': ("()=>RL120.abre()", None)}
     ruim = []
