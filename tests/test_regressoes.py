@@ -3735,7 +3735,7 @@ def tenis(b):
     p.fill('#a64gini', '640')
     p.click('[data-a64=addgear]')
     check('640 km de 700 km' in p.inner_text('.a64-gear') and 'Perto' in p.inner_text('.a64-gear'), 'equipamento: soma o que já tinha rodado e avisa perto do limite')
-    novo = "([sp,d,km])=>{A64.resetNav();document.getElementById('a64more').click();const v=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};v('a64msport',sp);v('a64mdist',km);v('a64mmin','60');v('a64mdate',shift(today(),d));document.querySelector('[data-a64=manual]').click();return state.act64.acts.at(-1).gear===state.act64.gear[0].id}"
+    novo = "([sp,d,km])=>{A64.resetNav();document.getElementById('a64more').click();const v=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};v('a64msport',sp);v('a64mdist',km);v('a64mmin','400');v('a64mdate',shift(today(),d));document.querySelector('[data-a64=manual]').click();return state.act64.acts.at(-1).gear===state.act64.gear[0].id}"
     check(p.evaluate(novo, ['run', 0, '60']), 'equipamento: a corrida nova já entra com o tênis')
     check(not p.evaluate(novo, ['ride', 0, '20']) and not p.evaluate(novo, ['run', -9, '7']), 'equipamento: não entra no pedal nem em corrida antiga')
     check(p.evaluate("(()=>{A64.startRec('run','',{indoor:true});const a=A64.state().gear===state.act64.gear[0].id;A64.pauseRec?.();return a})()"), 'equipamento: gravar com um toque também leva o tênis')
@@ -4255,6 +4255,177 @@ def outro_esporte(b):
     p.fill('#tm131m', '30')
     p.click('[data-c84=save]')
     check(p.evaluate("state.act64.acts.map(a=>a.sport+a.moving).join()") == 'swim1800' and p.evaluate("state.prof84.mods.length") == 1, 'cronômetro: salva sem mudar o perfil')
+    c.close()
+
+
+def em_andamento(b):
+    """Início: o treino em andamento fica no topo, com GPS ou cronômetro, e some quando acaba."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 800})
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:['run','yoga'].map(sp=>({sp,obj:'saude',lvl:'ini'}))}});render()}")
+    fecha = "()=>{A64.resetNav();document.getElementById('a64dlg').close();NAV90.go('inicio')}"
+    check(p.locator('#and167').count() == 0 and p.is_visible('#ini115'), 'em andamento: sem treino, o Início convida a começar')
+    p.evaluate("C84.tmrStart('yoga')")
+    p.evaluate(fecha)
+    until(p, "document.getElementById('and167')?.offsetHeight>0")
+    t = p.inner_text('#and167')
+    check('Yoga' in t and 'em andamento' in t and not p.is_visible('#ini115') and not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'em andamento: o cronômetro aparece no topo, acessível em 320 px {t!r}')
+    p.click('#sg101 [data-s101="inicio.ativ"]')
+    check(not p.is_visible('#and167'), 'em andamento: fica só na parte Hoje')
+    r = p.evaluate("()=>{const q=e=>document.querySelector('#tmr84 '+e).getBoundingClientRect(),t=q('#tmr84t');return [t.height<40,q('[data-c84=pause]').top>=t.bottom-1]}")
+    check(r == [True, True], f'em andamento: no cartão do cronômetro, o tempo cabe em uma linha e os botões ficam embaixo {r}')
+    p.click('#sg101 [data-s101="inicio.hoje"]')
+    p.click('#and167 button')
+    p.click('.tm131 [data-c84=pause]')
+    p.evaluate(fecha)
+    until(p, "document.getElementById('and167')?.innerText.includes('pausado')")
+    p.evaluate("()=>{C84.tmrStart('yoga')}")
+    p.click('.tm131 [data-c84=end]')
+    p.fill('#tm131m', '20')
+    p.click('[data-c84=save]')
+    p.evaluate(fecha)
+    check(p.locator('#and167').count() == 0 and p.evaluate("!document.body.classList.contains('anda167')"), 'em andamento: some quando o treino é salvo')
+    p.click('#nav90 .rec90')
+    p.click('#a64dlg [data-a64=start][data-sport=run]')
+    p.click('#lj118')
+    p.evaluate('a=>__push(a)', pontos(int(time.time() * 1000) - 500000, 200))
+    until(p, 'A64.state().pts.length===200')
+    p.evaluate('A64.pauseRec()')
+    na_tela = p.inner_text('#a64t')
+    p.evaluate(fecha)
+    until(p, "document.getElementById('and167')?.innerText.includes('Corrida')")
+    t = p.inner_text('#and167')
+    check('pausado' in t and na_tela in t, f'em andamento: a corrida com GPS mostra o mesmo tempo da gravação {na_tela} {t!r}')
+    p.click('#and167 button')
+    check(p.is_visible('#a64dlg') and p.inner_text('#a64title') == 'Gravando', 'em andamento: o botão volta à gravação')
+    c.close()
+
+
+def cronometro_esquecido(b):
+    """Cronômetro ligado por 4 horas ou mais: o tempo só é salvo depois que a pessoa escreve ou confirma."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    abre = """h=>{if(!C84.T())C84.tmrStart('yoga');C84.T().t0=Date.now()-h*36e5;TMR157.keep();TMR157.view(true);document.querySelector('.tm131 [data-c84=end]').click()}"""
+    acts = "()=>(state.act64?.acts||[]).map(a=>a.moving)"
+    p.evaluate(abre, 3)
+    check(p.input_value('#tm131m') == '180' and p.locator('#esq168').count() == 0, 'cronômetro esquecido: com 3 horas, nada muda')
+    p.evaluate(abre, 9)
+    check(p.input_value('#tm131m') == '' and '9h00' in p.inner_text('#esq168') and not p.evaluate(AUDIT), 'cronômetro esquecido: com 9 horas, pergunta quanto durou')
+    p.click('[data-c84=save]')
+    check(p.is_visible('#tm131m') and p.evaluate(acts) == [], 'cronômetro esquecido: sem resposta, nada é salvo')
+    p.fill('#tm131m', '40')
+    p.click('[data-c84=save]')
+    until(p, 'state.act64?.acts?.length===1')
+    check(p.evaluate(acts) == [2400], 'cronômetro esquecido: salva os 40 minutos escritos')
+    p.evaluate(abre, 5)
+    p.click('[data-e168]')
+    check(p.input_value('#tm131m') == '300', 'cronômetro esquecido: dá para confirmar um treino longo')
+    p.click('[data-c84=save]')
+    until(p, 'state.act64?.acts?.length===2')
+    p.evaluate(abre, 60)
+    check(p.locator('[data-e168]').count() == 0, 'cronômetro esquecido: acima de 48 horas não oferece confirmar')
+    p.fill('#tm131m', '3600')
+    p.click('[data-c84=save]')
+    check(p.is_visible('#tm131m') and len(p.evaluate(acts)) == 2, 'cronômetro esquecido: acima de 48 horas não salva')
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64dlg').close();NAV90.go('inicio')}")
+    until(p, "document.getElementById('and167')?.innerText.includes('mais de 4 horas')")
+    check(True, 'cronômetro esquecido: o Início avisa')
+    p.evaluate("()=>{document.querySelector('#and167 button').click();document.querySelector('.tm131 [data-c84=end]').click()}")
+    p.click('[data-c84=discard]')
+    if p.locator('[data-c84=discard]').is_visible():
+        p.click('[data-c84=discard]')
+    until(p, '!C84.T()')
+    p.evaluate("()=>{A64.startRec('run','',{indoor:true});A64.state().t0-=10*36e5;A64.store();document.querySelector('#a64dlg [data-a64=finish]').click()}")
+    check(p.is_visible('#esq168') and p.input_value('#tm131m') == '' and p.evaluate('!!A64.state()'), 'cronômetro esquecido: a esteira também pergunta, sem perder a gravação')
+    p.click('#a64dlg [data-a64=finish]')
+    check(p.is_visible('#tm131m') and len(p.evaluate(acts)) == 2, 'cronômetro esquecido: na esteira, sem resposta nada é salvo')
+    p.fill('#tm131m', '35')
+    p.click('#a64dlg [data-a64=finish]')
+    until(p, 'state.act64?.acts?.length===3')
+    r = p.evaluate("()=>{const a=state.act64.acts.find(a=>a.sport==='run');return [a.moving,a.elapsed]}")
+    check(r == [2100, 2100], f'cronômetro esquecido: a esteira salva os 35 minutos escritos {r}')
+    c.close()
+
+
+def recorde_sem_carro(b):
+    """Quem esquece de parar a corrida e volta de carro não ganha recorde; depois do corte, a corrida conta."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    faz = """([id,dia,carro])=>{const pts=[];let la=-29.68,t=Date.parse('2026-06-'+dia+'T07:00:00');const go=(s,v)=>{for(let i=0;i<s;i++){la+=v/111320;t+=1000;pts.push([la,-53.8,t,100,5])}};
+      go(1800,carro?2.8:3);if(carro){go(120,0);go(500,11)}const a=A64.buildAct(pts,{sport:'run',src:'gps'});a.id=id;return A64.saveAct(a)}"""
+    r = p.evaluate(faz, ['carro1', '10', True])
+    recs = "()=>{const r=A64.records(state.act64.acts).rec;return Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.id]))}"
+    check(r == [] and p.evaluate(recs) == {}, f'recorde sem carro: trecho de carro não vira recorde {r}')
+    p.evaluate("A64.detail('carro1')")
+    check(p.locator('.a64-pr').count() == 0 and 'depois do corte' in p.inner_text('.cx110') and not p.evaluate(AUDIT), 'recorde sem carro: a tela explica e não comemora')
+    p.click('.cx110 [data-c110=abre]')
+    p.click('[data-c110=save]')
+    until(p, 'state.act64.acts[0].cut')
+    r = p.evaluate('A64.records(state.act64.acts).rec')
+    check(set(r) == {'400m', '1k', '3k', '5k'} and r['1k']['t'] > 300, f'recorde sem carro: depois do corte, vale o tempo corrido {r}')
+    r = p.evaluate(faz, ['limpa1', '12', False])
+    check('1k' in r and p.evaluate(recs)['1k'] == 'limpa1', f'recorde sem carro: corrida normal segue ganhando recorde {r}')
+    c.close()
+
+
+def erro_de_digitacao(b):
+    """Distância e tempo que não combinam com o esporte pedem conferência antes de salvar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    n = '()=>(state.act64?.acts||[]).length'
+    abre = "sp=>{A64.resetNav();openHub64('add');const e=document.getElementById('a64msport');e.value=sp;e.dispatchEvent(new Event('change',{bubbles:true}))}"
+    abre = abre.replace("openHub64('add')", "document.getElementById('a64more').click()")
+    p.evaluate(abre, 'run')
+    p.fill('#a64mdist', '52')
+    p.fill('#a64mmin', '30')
+    p.click('[data-a64=manual]')
+    m = p.inner_text('#a64msg')
+    check(p.evaluate(n) == 0 and '52,00 km em 30:00' in m and p.locator('#a64msg').is_visible() and not p.evaluate(AUDIT), f'digitação: 52 km em 30 min pede conferência {m!r}')
+    p.fill('#a64mdist', '5,2')
+    p.click('[data-a64=manual]')
+    until(p, 'state.act64?.acts?.length===1')
+    check(p.evaluate('state.act64.acts[0].dist') == 5200, 'digitação: valor corrigido salva no primeiro toque')
+    p.evaluate(abre, 'swim')
+    p.fill('#a64mdist', '9000')
+    p.fill('#a64mmin', '60')
+    p.click('[data-a64=manual]')
+    check(p.evaluate(n) == 1, 'digitação: natação confere em metros')
+    p.click('[data-a64=manual]')
+    until(p, 'state.act64.acts.length===2')
+    check(True, 'digitação: o segundo toque salva o que a pessoa confirmou')
+    p.evaluate("()=>{C84.tmrStart('ibike');C84.T().t0-=20*6e4;document.querySelector('.tm131 [data-c84=end]').click()}")
+    p.fill('#tmr84d', '80')
+    p.click('[data-c84=save]')
+    check(p.evaluate(n) == 2 and p.evaluate('!!C84.T()') and 'bike indoor' in p.inner_text('#a64msg'), 'digitação: o cronômetro também confere, sem perder o tempo')
+    c.close()
+
+
+def conferir_carga(b):
+    """Musculação: carga muito acima do máximo da pessoa pede conferência antes de virar recorde."""
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'workout',obj:Object.keys(MOD84.objs('workout'))[0],lvl:'ama'}]}});const k=createSheet33('Treino A','');addItem33(k,'Rosca direta',2,10);
+      logWorkout54(shift(today(),-3),'Treino A',[{name:'Rosca direta',sets:[{reps:10,kg10:200},{reps:10,kg10:200}]}]);render();NAV90.go('treinos')}""")
+    p.click('[data-t149=abre]')
+    kg = p.locator('#form34 [data-k=kg]')
+    kg.nth(1).fill('225')
+    p.click('#save34')
+    m = p.inner_text('#msg34')
+    check(p.evaluate('state.log34.length') == 1 and '225 kg na série 2' in m and '20 kg' in m and kg.nth(1).evaluate('e=>e===document.activeElement'), f'conferir carga: 225 kg pede conferência e leva ao campo {m!r}')
+    check(not p.evaluate(AUDIT), 'conferir carga: acessível')
+    kg.nth(1).fill('22,5')
+    p.click('#save34')
+    until(p, 'state.log34.length===2')
+    check(p.evaluate('state.log34[1].items[0].sets[1].kg10') == 225, 'conferir carga: valor corrigido salva no primeiro toque')
+    p.click('[data-f163=ver]')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.click('[data-t149=abre]')
+    kg.nth(0).fill('100')
+    p.click('#save34')
+    check(p.evaluate('state.log34.length') == 2, 'conferir carga: 100 kg com máximo de 22,5 pede conferência')
+    p.click('#save34')
+    until(p, 'state.log34.length===3')
+    check(True, 'conferir carga: o segundo toque confirma')
     c.close()
 
 
@@ -5834,7 +6005,7 @@ def exercicio_por_tempo(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
