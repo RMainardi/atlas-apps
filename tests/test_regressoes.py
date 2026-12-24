@@ -3745,7 +3745,30 @@ def guia_a_vista(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista]
+def palavras_inteiras(b):
+    """Com a letra muito grande em 320 px, botões da prova e campos da meta não partem palavras nem passam da borda."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 640})
+    p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.documentElement.classList.add('atlas-fs2');mutate(s=>{s.prof84={mods:[{sp:'run',lvl:'ama',obj:Object.keys(MOD84.objs('run'))[0]}],at:today()}});render()}")
+    partidas = """q=>{const L=[...document.querySelectorAll(q)].filter(e=>e.offsetWidth),ruim=[];for(const e of L){if(e.getBoundingClientRect().right>innerWidth+1)ruim.push('borda '+e.textContent);const w=document.createTreeWalker(e,4);let n;while(n=w.nextNode())for(const m of n.data.matchAll(/[\\p{L}-]{4,}/gu)){const g=document.createRange();g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);if(new Set([...g.getClientRects()].filter(r=>r.width>1).map(r=>Math.round(r.top/6))).size>1)ruim.push(m[0])}}return [L.length,[...new Set(ruim)]]}"""
+    p.evaluate("()=>NAV90.go('provas')")
+    p.wait_for_timeout(900)
+    r = p.evaluate(partidas, '.rca81 button')
+    check(r[0] >= 3 and not r[1], f'letra muito grande: botões da prova com palavras inteiras {r}')
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.perfil\"]')?.click();}")
+    p.wait_for_timeout(400)
+    p.evaluate("()=>{document.querySelector('#prof84 [data-p84=cancel]')?.click();document.querySelector('#prof84 [data-p84=edit]').click()}")
+    p.wait_for_timeout(600)
+    r = p.evaluate(partidas, '.pf84w3 label')
+    check(r[0] >= 2 and not r[1], f'letra muito grande: campos da meta com palavras inteiras {r}')
+    p.evaluate("()=>{WO69.startWo(WO69.TPL[0],null,{});A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
+    p.wait_for_timeout(600)
+    r = p.evaluate("()=>[...document.querySelectorAll('#nav90 button')].map(b=>{const g=document.createRange();g.selectNodeContents([...b.childNodes].filter(n=>n.textContent.trim()).pop());const q=g.getBoundingClientRect();return [q.left,q.right]})")
+    check(len(r) == 5 and all(b[0] - a[1] >= 2 for a, b in zip(r, r[1:])), f'letra muito grande: gravando, os nomes da barra de baixo não encostam {[[round(x) for x in q] for q in r]}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
