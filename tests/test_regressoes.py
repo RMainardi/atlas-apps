@@ -3712,7 +3712,40 @@ def seguir_percurso(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda]
+def guia_a_vista(b):
+    """Seguindo um percurso ou voltando ao início, seta, distância que falta e desenho ficam acima dos botões, em pé e deitado, sem recriar a tela a cada segundo."""
+    c, p = gravar(b)
+    p.evaluate("""()=>{const o=[-29.68,-51.13],T=Date.now(),F=(x,y,t)=>[o[0]+y/111195,o[1]+x/96600,t,20,5];const L=[];for(const [a,b,c,d] of [[0,0,0,600],[0,600,600,600],[600,600,600,0],[600,0,0,0]])for(let k=1;k<=100;k++)L.push(F(a+(c-a)*k/100,b+(d-b)*k/100,T-864e5+L.length*2000));
+      const a=A64.buildAct(L,{sport:'run',name:'Quadra',src:'gps'});A64.saveAct(a);A64.resetNav();A64.detail(a.id);document.querySelector('[data-r136=refaz]').click();document.getElementById('lj118')?.click();A64.state().t0=T-6e5;for(let k=1;k<=60;k++)A64.feed(F(0,k*8,T-6e5+k*3000));A64.draw()}""")
+    visto = "q=>{const g=document.querySelector(q).getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect(),d=document.getElementById('a64dlg');return [Math.round(c.top-g.bottom),g.top>=0&&g.height>20&&d.scrollWidth<=d.clientWidth+1]}"
+    for w, h in ((360, 740), (320, 640), (760, 360)):
+        p.set_viewport_size({'width': w, 'height': h})
+        p.wait_for_timeout(400)
+        r = p.evaluate(visto, '#rt136 .mp136')
+        check(r[0] >= 0 and r[1], f'guia à vista: percurso inteiro acima dos botões em {w} x {h} {r}')
+    m = p.evaluate("()=>new Promise(ok=>{const m=[],o=new MutationObserver(L=>L.forEach(x=>m.push(x.target.tagName+x.target.id)));o.observe(document.getElementById('rt136'),{childList:true,subtree:true});for(let i=0;i<5;i++)A64.draw();setTimeout(()=>{o.disconnect();ok(m)},50)})")
+    check(not m, f'guia à vista: redesenhar não recria o percurso {m}')
+    p.evaluate("()=>{document.querySelector('[data-r136=para]').click();document.querySelector('[data-v111=liga]').click();A64.draw()}")
+    for w, h in ((360, 740), (760, 360)):
+        p.set_viewport_size({'width': w, 'height': h})
+        p.wait_for_timeout(400)
+        r = p.evaluate(visto, '#vt111 p')
+        check(r[0] >= 0 and r[1], f'guia à vista: volta ao início acima dos botões em {w} x {h} {r}')
+    p.evaluate("()=>{const r=A64.state(),d=WO69.TPL[1];r.wo={name:d.name,steps:WO69.expand(d.steps),i:0,laps:[],started:false,done:false};A64.draw()}")
+    acima = "L=>{const c=document.querySelector('.a64-ctl').getBoundingClientRect().top;return L.map(q=>Math.round(c-document.querySelector(q).getBoundingClientRect().bottom))}"
+    for w, h in ((360, 740), (760, 360)):
+        p.set_viewport_size({'width': w, 'height': h})
+        p.wait_for_timeout(400)
+        r = p.evaluate(acima, ['#vt111 p', '#a64wo .wo69', '.a64-grid4'])
+        check(min(r) >= 0, f'guia à vista: com treino, a volta e a etapa aparecem juntas em {w} x {h} {r}')
+    p.evaluate("()=>{document.documentElement.classList.add('atlas-fs2');A64.draw()}")
+    p.wait_for_timeout(400)
+    r = p.evaluate(acima, ['#vt111 b', '.a64-grid4'])
+    check(min(r) >= 0, f'guia à vista: letra muito grande, deitado, tempo e distância até o início à vista {r}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
