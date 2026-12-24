@@ -3399,7 +3399,78 @@ def assessoria(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria]
+def seguir_percurso(b):
+    """Refazer um percurso: começo longe, curvas, fora da rota, sentido contrário, ida e volta e chegada."""
+    c, p = gravar(b)
+    p.evaluate("""()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);const o=[-29.68,-51.13],ll=(x,y)=>[o[0]+y/111195,o[1]+x/(111195*Math.cos(o[0]*Math.PI/180))];
+      window.__linha=(W,t0)=>{let t=t0;const L=[];for(let i=1;i<W.length;i++){const [a,b]=[W[i-1],W[i]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6);for(let k=1;k<=n;k++)L.push([...ll(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n),t+=2000,20,5])}return L};
+      window.__salva=(W,n)=>{const a=A64.buildAct(__linha(W,Date.now()-864e5),{sport:'run',name:n,src:'gps'});A64.saveAct(a);return a.id};
+      window.__anda=W=>{for(const q of __linha(W,window.__t)){window.__t=q[2];A64.feed(q)}};
+      window.__segue=id=>{A64.resetNav();A64.detail(id);document.querySelector('[data-r136=refaz]').click();document.getElementById('lj118')?.click();window.__t=Date.now()-36e5;A64.state().t0=__t;__said.length=0};
+      window.__fim=()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}}""")
+    quad = '[[0,0],[0,600],[600,600],[600,0],[0,0]]'
+    p.evaluate(f"window.__q=__salva({quad},'Quadra')")
+    p.evaluate("__segue(__q)")
+    check(p.locator('#rt136').is_visible() and p.evaluate("!!JSON.parse(localStorage.getItem('atlas.rec64')).rt136"), 'percurso: a gravação começa com o percurso na tela e guardado')
+    p.evaluate("__anda([[-300,0],[-100,0]])")
+    d = ' '.join(p.evaluate('__said'))
+    check('O percurso está a' in d and 'em frente' in d and 'saiu' not in d, f'percurso: quem começa longe ouve onde ele está {d!r}')
+    p.evaluate("()=>{__said.length=0;__anda([[-100,0],[0,0],[0,500]])}")
+    d = p.evaluate('__said')
+    check(any('Você está no percurso. São 2,4 quilômetros' in x for x in d) and not any('saiu' in x or 'contrário' in x or 'completo' in x for x in d), f'percurso: começa no início, sem aviso à toa {d}')
+    check(not p.evaluate(AUDIT), 'percurso: auditoria de acessibilidade na gravação')
+    p.evaluate("()=>{__said.length=0;__anda([[0,500],[0,600],[200,600]])}")
+    d = p.evaluate('__said')
+    check(any('vire à direita' in x for x in d) and not any('saiu' in x for x in d), f'percurso: avisa a curva {d}')
+    p.evaluate("()=>{__said.length=0;__anda([[200,600],[200,800]])}")
+    d = p.evaluate('__said')
+    check(sum('Você saiu do percurso' in x for x in d) == 1 and 'Fora do percurso: ele está a' in p.inner_text('#rt136'), f'percurso: avisa uma vez quem saiu {d}')
+    p.evaluate("()=>{__said.length=0;__anda([[200,800],[200,600],[500,600]])}")
+    check(any('De volta ao percurso' in x for x in p.evaluate('__said')), 'percurso: avisa a volta')
+    p.evaluate("()=>{__said.length=0;__anda([[500,600],[200,600]])}")
+    d = p.evaluate('__said')
+    check(any('sentido contrário' in x for x in d) and not any('saiu' in x for x in d), f'percurso: avisa o sentido contrário {d}')
+    p.evaluate("()=>{__said.length=0;__anda([[200,600],[600,600],[600,0],[300,0]])}")
+    d = p.evaluate('__said')
+    check(any('Faltam 500 metros' in x for x in d) and not any('completo' in x for x in d), f'percurso: diz quanto falta {d}')
+    p.evaluate("()=>{__said.length=0;__anda([[300,0],[0,0]])}")
+    check('Percurso completo.' in p.evaluate('__said') and p.evaluate("!!A64.state()&&!A64.state().rt136") and p.locator('#rt136').count() == 0, 'percurso: avisa o fim e a gravação continua')
+    p.evaluate("__fim()")
+    # volta fechada feita ao contrário: não pode dar o percurso como completo
+    p.evaluate("()=>{__segue(__q);__anda([[0,0],[600,0],[600,300]])}")
+    d = p.evaluate('__said')
+    check(any('sentido contrário' in x for x in d) and not any('completo' in x for x in d), f'percurso: volta ao contrário não conta como completa {d}')
+    p.locator('#rt136 [data-r136=para]').click()
+    check(p.locator('#rt136').count() == 0 and p.evaluate("!!A64.state()&&!A64.state().rt136"), 'percurso: dá para parar de seguir sem parar de gravar')
+    p.evaluate("__fim()")
+    # ida e volta pela mesma rua
+    p.evaluate("()=>{window.__r=__salva([[0,0],[0,900],[0,0]],'Ida e volta');__segue(__r);__anda([[0,0],[0,600]])}")
+    f = p.evaluate("RT136.G().falta")
+    check(abs(f - 1200) < 60, f'percurso: em ida e volta, não pula para a volta ({f:.0f} m)')
+    p.evaluate("__anda([[0,600],[0,900],[0,300]])")
+    f, d = p.evaluate("RT136.G().falta"), p.evaluate('__said')
+    check(abs(f - 300) < 60 and any('faça o retorno' in x for x in d) and not any('contrário' in x or 'saiu' in x for x in d), f'percurso: avisa o retorno e acompanha a volta ({f:.0f} m) {d}')
+    p.evaluate("()=>A64.pauseRec()")
+    p.evaluate("()=>A64.pauseRec()")
+    p.reload()
+    until(p, "window.RT136&&A64.state()?.rt136")
+    check(p.evaluate("(A64.state().rt136.k||0)>100"), 'percurso: continua de onde estava se o app for fechado')
+    p.evaluate("()=>A64.finishRec()")
+    c.close()
+    # percurso de uma prova do calendário
+    c, p = gravar(b)
+    cal = json.loads((ROOT / 'data/corridas.json').read_text(encoding='utf-8'))
+    p.evaluate("d=>{const q=JSON.parse(JSON.stringify(d.corridas.filter(r=>r.percurso)));window.__p=q;RUN81.races=()=>q}", cal)
+    ruins = p.evaluate("()=>window.__p.flatMap(r=>PC106.of(r).map(q=>[r.nome,q.km,(RT136.linha(PC106.pts(q.ll))?.tot||0)/1000])).filter(x=>Math.abs(x[2]/x[1]-1)>.06)")
+    check(not ruins, f'percurso: todos os percursos do calendário dão para seguir {ruins}')
+    r = p.evaluate("""()=>{const r=RUN81.races().find(r=>PC106.of(r).length);if(!r)return null;PC106.open(r.id);document.querySelector('[data-r136=prova]').click();document.getElementById('lj118')?.click();
+      const P=PC106.pts(PC106.at().p.ll),v=A64.state(),t0=Date.now()-36e5;v.t0=t0;const q=RT136.linha(P);let t=t0;for(let i=0;i<60;i++){const [x,y]=q.T[i];A64.feed([q.o[0]+y/111195,q.o[1]+x/(111195*Math.cos(q.o[0]*Math.PI/180)),t+=4000,20,5])}
+      return {n:v.rt136.n===r.nome,tot:q.tot/1000,km:PC106.at().p.km,falta:RT136.G().falta/1000,off:!!v.rt136.off}}""")
+    check(r and r['n'] and abs(r['tot'] - r['km']) < r['km'] * .06 and abs(r['tot'] - r['falta'] - .6) < .1 and not r['off'], f'percurso: segue o desenho de uma prova {r}')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, seguir_percurso]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

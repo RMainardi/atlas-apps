@@ -389,7 +389,7 @@ let mudo=false;function say(t,ja){if(mudo||A(state).prefs?.voice===false)return;
 function cala(){try{window.AtlasNative?.hush?.()}catch{}try{window.speechSynthesis?.cancel()}catch{}}
 function buzz(p){if(mudo)return;const n=window.AtlasNative;try{if(n&&n.vibrate){n.vibrate(String(p.join(',')));return}}catch{}try{navigator.vibrate&&navigator.vibrate(p)}catch{}}
 function recLoad(){try{return JSON.parse(localStorage.getItem(REC)||'null')}catch{return null}}
-function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{})}));else localStorage.removeItem(REC)}catch{}}
+function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{}),...(rec.rt136?{rt136:rec.rt136}:{})}));else localStorage.removeItem(REC)}catch{}}
 // muitos pontos de uma vez (app reaberto no meio da gravação): as contas saem a cada 10 pontos, não a cada um
 let pula=false;function lote(L){const k=L.length>120?10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);try{feed(p)}finally{pula=false}})}
 function feed(p){if(!rec)return;if(p[2]>(rec.seen||0))rec.seen=+p[2];if(rec.esp&&window.LARG118?.segura(rec,p))return;if(rec.paused){hook('idle',rec,p);return}const q=rec.pts[rec.pts.length-1];if(q&&p[2]<=q[2])return;rec.pts.push([+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0)]);rec.fix=p;rec.err='';/* no Android o serviço já guarda cada ponto; com muito histórico, gravar o cofre a cada 10 s gastaria bateria */if(rec.pts.length%(N()?60:10)===0)recStore();if(pula)return;
@@ -537,7 +537,7 @@ function onClick(e){const b=e.target.closest('[data-a64]');if(!b)return;const k=
  }catch(x){msg(x.message)}}
 function toastA(t){const p=$('a64sub');if(p){p.textContent=t}}
 // retoma gravação interrompida (app fechado no meio)
-function resume(){const r=recLoad(),n=N();let nativeRun=false;try{nativeRun=!!(n&&n.gpsRunning&&n.gpsRunning())}catch{}if(!r&&!nativeRun)return;rec={sport:r?.sport||'run',gear:r?.gear||'',pts:r?.pts||[],paused:!!r?.paused,pausedMs:r?.pausedMs||0,t0:r?.t0||Date.now(),kmSaid:0,sum:null,fix:null,wo:r?.wo||null,hr:r?.hr||null,indoor:!!r?.indoor,idist:r?.idist||0};if(r?.dia94)rec.dia94=r.dia94;if(r?.ag108)rec.ag108=r.ag108;if(r?.vt111)rec.vt111=r.vt111;if(r?.auto93)rec.auto93=r.auto93;rec.pauseAt=r?.pauseAt||0;rec.skipTo=r?.skipTo||(rec.paused&&rec.pts.length?rec.pts[rec.pts.length-1][2]:0);rec.seen=Math.max(rec.skipTo,rec.pts.length?rec.pts[rec.pts.length-1][2]:0);if(rec.pts.length){rec.sum=summarize(clean(rec.pts,rec.sport),rec.sport);rec.kmSaid=rec.sum.splits.length}hook('start',rec);if(rec.indoor)keepOn(true);
+function resume(){const r=recLoad(),n=N();let nativeRun=false;try{nativeRun=!!(n&&n.gpsRunning&&n.gpsRunning())}catch{}if(!r&&!nativeRun)return;rec={sport:r?.sport||'run',gear:r?.gear||'',pts:r?.pts||[],paused:!!r?.paused,pausedMs:r?.pausedMs||0,t0:r?.t0||Date.now(),kmSaid:0,sum:null,fix:null,wo:r?.wo||null,hr:r?.hr||null,indoor:!!r?.indoor,idist:r?.idist||0};if(r?.dia94)rec.dia94=r.dia94;if(r?.ag108)rec.ag108=r.ag108;if(r?.vt111)rec.vt111=r.vt111;if(r?.rt136)rec.rt136=r.rt136;if(r?.auto93)rec.auto93=r.auto93;rec.pauseAt=r?.pauseAt||0;rec.skipTo=r?.skipTo||(rec.paused&&rec.pts.length?rec.pts[rec.pts.length-1][2]:0);rec.seen=Math.max(rec.skipTo,rec.pts.length?rec.pts[rec.pts.length-1][2]:0);if(rec.pts.length){rec.sum=summarize(clean(rec.pts,rec.sport),rec.sport);rec.kmSaid=rec.sum.splits.length}hook('start',rec);if(rec.indoor)keepOn(true);
  else if(n){/* o serviço devolve o trajeto desde o início: pula o que veio até a última pausa ou retomada, já guardado em rec.pts */let from=0;const pull=()=>{try{const arr=JSON.parse(n.gpsPoints(from)||'[]');from+=arr.length;lote(arr.filter(p=>p[2]>rec.skipTo))}catch{}};const liga=()=>{try{return (!n.gpsPermission||n.gpsPermission()==='granted')&&n.gpsStart(P_NAME())!==false}catch{return false}},parou='A gravação parou. Ative a localização em Configurações › Apps › Saúde.ia › Permissões e reabra o app.';window.atlasShell=window.atlasShell||{};
   /* "Apenas esta vez" perde a validade quando o Android fecha o app: dá para permitir de novo aqui, sem perder a corrida */
   if(!liga()){rec.err=parou;let p='';try{p=n.gpsPermission()}catch{}if(p==='ask'){rec.nega=1;rec.err='A gravação parou: o app está sem permissão de localização. O que já foi gravado está guardado. Permita para continuar.';window.atlasShell.onGpsPermission=(ok,fechada)=>{if(!rec)return;rec.nega=ok?0:fechada?2:1;if(ok)rec.err=liga()?'':parou;draw()}}}
@@ -2512,7 +2512,7 @@ function draw(){const {r,p}=at,L=of(r),ano=+r.data.slice(0,4),u=subida(p),dif=p.
  <h3>Subidas e descidas</h3>${!p.alt?'<p>Ainda não temos uma medida confiável das subidas desta prova. Túneis, prédios e morros ao lado da rua confundem a medição por satélite.</p>':`${perfil(p)}<div class="st106"><div><small>Sobe</small><b>${Math.round(p.sobe)} m</b></div><div><small>Desce</small><b>${Math.round(p.desce)} m</b></div><div><small>Mais alto</small><b>${Math.max(...p.alt)} m</b></div></div>
  <p>${u?`<b>Maior subida:</b> do km ${n1(u.a)} ao ${n1(u.b)}, ${u.g} metros.`:dif<25?'Percurso quase plano.':'Sem subida longa.'} <span class="muted">Altitude estimada por satélite.</span></p>`}
  ${p.ruas?.length?`<h3>O caminho</h3><ol class="ru106">${p.ruas.map(x=>`<li><b>km ${n1(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ol>`:p.passa?.length?`<h3>Por onde passa</h3><p>${p.passa.map(esc).join(', ')}.</p>`:''}
- <div class="bt106"><button type="button" class="primary" data-p106="maps">Abrir no Google Maps</button><button type="button" data-p106="gpx">Arquivo para o relógio (GPX)</button></div><p class="muted a64-small">O Google Maps pode sugerir ruas um pouco diferentes.</p>
+ <div class="bt106"><button type="button" class="primary" data-r136="prova">Treinar neste percurso</button><p class="muted a64-small">O app grava e avisa as curvas e se você sair do caminho. No dia da prova, siga a sinalização e os fiscais.</p><button type="button" data-p106="maps">Abrir no Google Maps</button><button type="button" data-p106="gpx">Arquivo para o relógio (GPX)</button></div><p class="muted a64-small">O Google Maps pode sugerir ruas um pouco diferentes.</p>
  <p class="muted a64-small">Fontes: ${p.fonte.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.nome)}</a>`).join(', ')}. Mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.</p>`)}
 function open(id,km){const r=R.races().find(x=>x.id===id),L=of(r);if(!L.length)return;at={r,p:L.find(p=>p.km===km)||L[0]};draw()}
 document.addEventListener('click',e=>{const o=e.target.closest?.('[data-pc106]');if(o)return open(o.dataset.pc106);const b=e.target.closest?.('[data-p106]');if(!b||!at)return;const k=b.dataset.p106;if(k==='km'){at.p=of(at.r)[+b.dataset.i]||at.p;draw();document.querySelector(`[data-p106=km][data-i="${b.dataset.i}"]`)?.focus()}else if(k==='maps')window.open(maps(at.p),'_blank','noopener,noreferrer');else if(k==='gpx'){baixa(at.r,at.p);X.msg((window.AtlasNative?.saveFile?'Escolha onde salvar o percurso.':'Arquivo do percurso gerado.')+' Depois, abra-o no aplicativo do seu relógio.')}});
@@ -2520,7 +2520,7 @@ const st=document.createElement('style');st.textContent=`.mp106,.ev106{display:b
 .lg106{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:0 0 6px;color:var(--mr-soft)}.lg106 i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.ev106 .a{fill:var(--mr-tint)}.ev106 .l{fill:none;stroke:var(--mr-link);stroke-width:2.5;stroke-linejoin:round}.ev106 .u{fill:none;stroke:#e07b1a;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}.ev106 text{font:600 11px system-ui,sans-serif;fill:var(--mr-soft)}
 .st106{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.st106 div{border:1px solid var(--mr-line);border-radius:14px;padding:8px 10px}.st106 small{display:block;color:var(--mr-soft);font-size:13px}.st106 b{font-size:19px}.av106{background:var(--mr-tint);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14.5px}.ru106{list-style:none;padding:0;margin:6px 0 12px}.ru106 li{display:grid;grid-template-columns:70px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--mr-line)}.ru106 li:last-child{border:0}.ru106 b{color:var(--mr-link);font-variant-numeric:tabular-nums}
 .bt106{display:grid;gap:8px;margin:12px 0 4px}.ch106{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}html body.mr88 .ch106 button{min-height:44px;border-radius:14px;border:1px solid var(--mr-line);background:var(--mr-paper);color:var(--mr-text)}html body.mr88 .ch106 button[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent);color:#fff!important}.pn106{font-size:13px;color:var(--mr-soft);margin:6px 0 0}`;document.head.append(st);
-window.PC106={of,open,pts,subida,maps,gpx};R.draw()})();
+window.PC106={at:()=>at,of,open,pts,subida,maps,gpx};R.draw()})();
 // Ciclo 107 — tempo no dia da prova. A previsão da cidade da prova vem pronta no arquivo público do calendário (tools/corridas/tempo.py); nada é enviado.
 (function(){const X=window.A64,R=window.RUN81,SY=window.WX87?.sym;if(!X||!R||!SY)return;const DIAS=9;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2929,7 +2929,66 @@ function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!liv
 X.hooks.live.push(pinta);
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-v111]');if(!b)return;X.msg('');if(b.dataset.v111==='liga')liga();else para()});
 const st=document.createElement('style');st.textContent=`#vt111{display:grid;grid-template-columns:72px 1fr;gap:4px 14px;align-items:center;text-align:left;margin:0 0 12px;padding:14px;border-radius:18px;background:var(--mr-tint)}#vt111 svg{width:72px;height:72px;fill:var(--mr-link)}#vt111 svg.sem111{opacity:.3}#vt111 small{display:block;font-size:14px;color:var(--mr-soft)}#vt111 b{display:block;font:700 34px/1.1 "Saira MR",system-ui,sans-serif;font-variant-numeric:tabular-nums}#vt111 p{grid-column:1/-1;margin:4px 0;font-size:17px;font-weight:600;line-height:1.35}html body.mr88 #vt111 button{grid-column:1/-1;min-height:46px}html body.mr88 #a64dlg #vb111{margin-bottom:10px}#vb111[hidden]{display:none}`;document.head.append(st);
-window.VT111={trilha,curvas,liga,para,passo,G:()=>G};window.R89?.relook?.()})();
+window.VT111={geo:{xy,D,brg,rel,lado,fala,tela,vira,STEP},trilha,curvas,liga,para,passo,G:()=>G};window.R89?.relook?.()})();
+// Ciclo 136 — seguir um percurso: refaz uma atividade gravada ou treina no percurso de uma prova, com seta, desenho e voz, sem internet.
+// O percurso vai em rec.rt136 {la, lo, n, ini, k, off…} e some com a gravação. As contas são as da volta ao início (ciclo 111).
+(function(){const X=window.A64,V=window.VT111;if(!X||!V?.geo)return;const {xy,D,brg,rel,lado,fala,tela,vira,STEP}=V.geo,$=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ponto a cada 10 m, da largada à chegada
+function linha(P){if(P.length<2)return null;const o=P[0],A=P.map(p=>xy(p,o)),T=[A[0]];let q=A[0];for(let i=1;i<A.length;i++){let d=D(q,A[i]);while(d>=STEP){const f=STEP/d;q=[q[0]+(A[i][0]-q[0])*f,q[1]+(A[i][1]-q[1])*f];T.push(q);d=D(q,A[i])}}
+ if(T.length<10)return null;const L=T.map((_,i)=>i*STEP);return {o,T,L,tot:L[L.length-1],C:V.curvas(T,L)}}
+let G=null;
+function monta(r){const v=r.rt136;let t=null;try{const a=X.decInts(v.la),b=X.decInts(v.lo);t=linha(a.map((x,i)=>[x/1e5,b[i]/1e5]))}catch{}if(!t){delete r.rt136;return null}const k=Math.min(t.T.length-1,Math.max(0,+v.k||0));return G={r,v,...t,k,max:k,hist:[],fora:0,contra:0,ang:null,falta:t.tot-t.L[k]}}
+const g=r=>!r?.rt136?null:G&&G.r===r&&G.v===r.rt136?G:monta(r);
+const rota=(q,i)=>{const j=Math.min(q.T.length-1,i+3);return brg(q.T[Math.max(0,j-3)],q.T[j])};
+function rumo(q){const H=q.hist,z=H[H.length-1];for(let i=H.length-2;i>=0;i--){if(z.t-H[i].t>40000)break;if(D(H[i].p,z.p)>=12)return brg(H[i].p,z.p)}return null}
+// o mais perto de onde a pessoa estava; em rua de ida e volta, não pula para a volta antes da hora
+function perto(q,p,a,b){let m=null;for(let i=Math.max(0,a);i<=Math.min(q.T.length-1,b);i++){const d=D(q.T[i],p),c=d+Math.abs(i-q.k)*.5;if(!m||c<m.c)m={i,d,c}}return m}
+const acha=(q,p,de,h,ok)=>{for(let i=de;i<q.T.length;i++)if(D(q.T[i],p)<=25&&(h===null||ok(Math.abs(rel(rota(q,i),h)))))return i;return -1};
+function passo(r,p){const q=g(r);if(!q||r.vt111||!p||p[4]>40)return;const v=r.rt136,a=xy(p,q.o),n=q.T.length;q.hist.push({p:a,t:p[2]});if(q.hist.length>40)q.hist.shift();const h=rumo(q);let x='';
+ if(!v.ini){let m=null,f=-1;for(let i=0;i<n;i++){const d=D(q.T[i],a);if(d<=40&&f<0)f=i;if(!m||d<m.d)m={i,d}}
+  q.ang=h===null?null:rel(brg(a,q.T[f<0?m.i:Math.min(n-1,f+3)]),h);
+  if(f>=0){v.ini=1;q.k=q.max=D(q.T[0],a)<=60?0:f;q.falta=q.tot-q.L[q.k];v.d0=q.falta;v.km=Math.ceil(q.falta/1000);q.and=0;x=`Você está no percurso. São ${fala(q.falta)}.`}
+  else if(!v.la0&&h!==null){v.la0=1;x=`O percurso está a ${fala(m.d)}, ${lado(q.ang)}.`}
+  q.longe=f<0?m.d:0}
+ else{let m=perto(q,a,q.k-6,q.k+25);
+  if(m.d>30&&q.fora>=3||m.i<q.max-10){const j=acha(q,a,q.max,h,d=>d<60);if(j>=0){m={i:j,d:D(q.T[j],a)};q.max=j}}
+  const dentro=m.d<=(v.off?30:50);if(dentro){q.k=m.i;q.max=Math.max(q.max,q.k);q.fora=0}else q.fora++;
+  q.falta=q.tot-q.L[q.k];q.longe=dentro?0:m.d;const alvo=dentro?q.T[Math.min(n-1,q.k+3)]:q.T[m.i];q.ang=h===null?null:rel(brg(a,alvo),h);
+  // sentido contrário: em cima do percurso, mas andando para trás
+  const re=h!==null&&(dentro?q.k<q.max-10:q.fora>=3)&&acha(q,a,0,h,d=>d>120)>=0;
+  if(dentro&&q.k>=n-3&&D(a,q.T[n-1])<=30){delete r.rt136;G=null;X.store();X.buzz([200,100,200]);X.say('Percurso completo.',1);some('Percurso completo. A gravação continua até você concluir.');return}
+  if(re){if(p[2]-(v.re||0)>120000){v.re=p[2];x='Você está no sentido contrário do percurso. Para seguir, dê meia-volta.'}if(!dentro)v.off=v.off||p[2]}
+  else if(!dentro){if(q.fora>=3&&(!v.off||p[2]-v.off>120000&&(v.vz||0)<3)){v.vz=v.off?(v.vz||0)+1:1;v.off=p[2];x=`Você saiu do percurso. Ele está a ${fala(m.d)}${q.ang===null?'':', '+lado(q.ang)}.`}}
+  else if(v.off){delete v.off;delete v.vz;delete v.re;x=`De volta ao percurso. Faltam ${fala(q.falta)}.`}
+  else if(q.k>=q.max-3){const d=q.L[q.k],c=q.C.find(c=>c.d>d-5&&c.d-d<=45&&c.d>(v.c||0)+1);
+   if(c){v.c=c.d;const z=Math.round((c.d-d)/10)*10;x=(z>=20?`Em ${z} metros, `:'Agora, ')+vira(c.a)+'.'}
+   else{const z=Math.ceil(q.falta/1000);if(q.falta>1000&&z<v.km){v.km=z;x=`Faltam ${fala(q.falta)} do percurso.`}else if(q.falta<=500&&!v.m5&&v.d0>700){v.m5=1;x='Faltam 500 metros do percurso.'}}}}
+ v.k=q.k;q.p=a;q.t=p[2];if(x){q.msg=x;q.mt=p[2];X.store();X.buzz([60,60,60]);X.say(x,1)}pinta(r)}
+X.hooks.feed.push(r=>passo(r,r.pts[r.pts.length-1]));
+// ---------- tela da gravação ----------
+const W=300,H=130;
+function mapa(q){const x=q.T.map(p=>p[0]),y=q.T.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y),s=Math.min((W-28)/Math.max(b-a,1),(H-28)/Math.max(d-c,1)),ox=(W-(b-a)*s)/2,oy=(H-(d-c)*s)/2;return p=>[ox+(p[0]-a)*s,H-oy-(p[1]-c)*s]}
+const risca=(q,a,b)=>{const e=Math.max(1,Math.ceil(q.T.length/300)),o=[];for(let i=a;i<b;i+=e)o.push(q.T[i]);if(b>a)o.push(q.T[b-1]);return o.map(p=>q.f(p).map(v=>v.toFixed(1)).join()).join(' ')};
+function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!live||!r)return;let b=$('rt136');const q=r.vt111?null:g(r);if(!q){b?.remove();return}q.f=q.f||mapa(q);
+ if(!b||b.q!==q){b?.remove();b=document.createElement('section');b.id='rt136';b.q=q;b.setAttribute('aria-label','Percurso');const [x,y]=q.f(q.T[q.T.length-1]);
+  b.innerHTML=`<svg class="se136" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5L39 41L24 33L9 41Z"/></svg><div><small></small><b></b></div><p></p><svg class="mp136" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline class="t" points="${risca(q,0,q.T.length)}"/><polyline class="f"/><circle class="c" r="6" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"/><circle class="v" r="7"/></svg><button type="button" data-r136="para">Parar de seguir</button>`;const a=$('a64wo');a?a.before(b):live.prepend(b)}
+ const s=b.querySelector('.se136');s.classList.toggle('sem136',q.ang==null);if(q.ang!=null)s.style.transform=`rotate(${Math.round(q.ang)}deg)`;
+ const ini=r.rt136.ini;b.querySelector('small').textContent=ini?'Faltam do percurso':'Até o percurso';b.querySelector('b').textContent=ini?tela(q.falta):q.p?tela(q.longe||0):'—';
+ const v=b.querySelector('.v');v.style.display=q.p?'':'none';if(q.p){const [x,y]=q.f(q.p);v.setAttribute('cx',Math.max(7,Math.min(W-7,x)).toFixed(1));v.setAttribute('cy',Math.max(7,Math.min(H-7,y)).toFixed(1))}
+ if(q.kd!==q.k){q.kd=q.k;b.querySelector('.f').setAttribute('points',ini?risca(q,0,q.k+1):'')}
+ const t=!q.p?'Esperando o GPS.':q.msg&&q.t-q.mt<20000?q.msg:q.ang==null?'Ande alguns metros para a seta se orientar.':q.longe>0&&ini?`Fora do percurso: ele está a ${tela(q.longe)}.`:'Siga a seta.',e=b.querySelector('p');if(e.textContent!==t)e.textContent=t}
+X.hooks.live.push(pinta);
+function some(t){$('rt136')?.remove();const r=X.state();if(r)X.draw();if(t)X.msg(t)}
+function para(){const r=X.state();if(r){delete r.rt136;X.store()}G=null;some('')}
+// ---------- começar ----------
+function comeca(P,sport,n){if(X.state())return X.jaGrava();if(!linha(P))return X.msg('Este percurso é curto demais para seguir.');X.resetNav();X.startRec(sport,'',{esp:true});const r=X.state();if(!r)return;r.rt136={la:X.encInts(P.map(p=>Math.round(p[0]*1e5))),lo:X.encInts(P.map(p=>Math.round(p[1]*1e5))),n};G=null;X.store();X.draw()}
+X.hooks.detail.push(a=>{if(!a.ll||a.dist<300||X.SPORTS[a.sport]?.gps===false)return;const c=document.querySelector('#a64body .a64-acts');if(c&&!c.querySelector('[data-r136]'))c.insertAdjacentHTML('afterbegin',`<button type="button" data-r136="refaz" data-id="${esc(a.id)}">Refazer este percurso</button>`)});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-r136]');if(!b)return;const k=b.dataset.r136;if(k==='para'){X.msg('');return para()}
+ if(k==='refaz'){const a=(state.act64?.acts||[]).find(x=>x.id===b.dataset.id);if(a)comeca(X.unpackPts(a),a.sport,a.name)}
+ else if(k==='prova'){const t=window.PC106?.at();if(t)comeca(PC106.pts(t.p.ll),'run',t.r.nome)}});
+const st=document.createElement('style');st.textContent=`#rt136{display:grid;grid-template-columns:56px 1fr;gap:4px 14px;align-items:center;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:18px;background:var(--mr-tint)}#rt136 .se136{width:56px;height:56px;fill:var(--mr-link)}#rt136 .sem136{opacity:.3}#rt136 small{display:block;font-size:14px;color:var(--mr-soft)}#rt136 b{display:block;font:700 32px/1.1 "Saira MR",system-ui,sans-serif;font-variant-numeric:tabular-nums}#rt136 p{grid-column:1/-1;margin:2px 0;font-size:17px;font-weight:600;line-height:1.35}
+.mp136{grid-column:1/-1;display:block;width:100%;height:auto;max-height:130px;background:var(--mr-paper);border-radius:12px}.mp136 polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}.mp136 .t{stroke:var(--mr-soft);stroke-width:3;opacity:.6}.mp136 .f{stroke:var(--mr-link);stroke-width:5}.mp136 .c{fill:#b3261e}.mp136 .v{fill:var(--mr-link);stroke:var(--mr-paper);stroke-width:3}html body.mr88 #rt136 button{grid-column:1/-1;min-height:46px}`;document.head.append(st);
+window.RT136={linha,passo,comeca,para,G:()=>G};window.R89?.relook?.()})();
 // Ciclo 116 — esteira sem plano e distância corrigida: o corredor informa o que a esteira ou a prova marcou. O registro
 // original fica em a.dfix {dist, splits, best}, e "Desfazer" devolve tudo. a.est marca atividade gravada na esteira.
 (function(){const X=window.A64,CUT=window.CUT110;if(!X||!CUT)return;const S=X.SPORTS,$=id=>document.getElementById(id);
