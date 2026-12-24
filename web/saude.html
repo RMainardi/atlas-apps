@@ -3620,7 +3620,7 @@ window.ASS135={abre};window.R89?.relook?.();try{render()}catch{}})();
 // Ciclo 131 — celular deitado: a barra de cima rola com a página, a de baixo fica mais fina e a gravação mostra distância, tempo e ritmo lado a lado, sem rolar.
 // min-width: com o teclado aberto em pé, a tela também fica mais larga que alta, e aí nada disto deve valer.
 {const st=document.createElement('style'),M='html body.mr88',D='#a64dlg:has(.a64-live)';st.textContent=`@media (orientation:landscape) and (max-height:480px) and (min-width:560px){
-${M}>header{position:static;padding-top:6px;padding-bottom:6px}${M}.nav90{padding-bottom:64px}
+${M}>header{position:relative;top:auto;/* e não static: sem a camada própria, o botão de menu ficava por cima das janelas */padding-top:6px;padding-bottom:6px}${M}.nav90{padding-bottom:64px}
 #nav90{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}${M} #nav90 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
 ${M} #nav90 .rec90{margin-top:0;align-content:center}#nav90 .rec90 i{width:40px;height:40px;border-width:0}#nav90 .rec90 .i88{width:22px;height:22px}#nav90 .i88{width:22px;height:22px}
 #a64dlg{max-height:100dvh;margin-top:0;margin-bottom:0;border-radius:0}${M} ${D} .a64-top{padding:4px 0}

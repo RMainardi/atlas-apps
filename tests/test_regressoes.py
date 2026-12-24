@@ -1422,6 +1422,7 @@ def atualizacao(b):
     check(p.evaluate("__consultas") == n == 1, 'atualização: ao voltar logo depois, não consulta de novo')
     p.evaluate("()=>{const r=Date.now;window.__r=r;Date.now=()=>r()+11*6e4;atlasShell.onResume()}")
     check(p.evaluate("__consultas") == 2, 'atualização: ao voltar depois de 10 minutos, procura sozinho')
+    until(p, "JSON.parse(localStorage.getItem('atlas.upd98')).t>__r()+6e5")  # a resposta dessa consulta grava o estado; antes dela, o ajuste abaixo se perderia
     # saiu uma versão logo depois da última consulta: fechar e abrir o app já mostra o ícone, sem procurar
     p.evaluate("()=>{Date.now=window.__r;const k='atlas.upd98',c=JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify({...c,v:'',hide:'',t:Date.now()}))}")
     p.reload()
@@ -3523,6 +3524,11 @@ def deitado(b):
     p.evaluate("()=>{for(let i=0;i<2&&A64.state();i++)document.querySelector('#a64dlg [data-a64=discard]').click();document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
     p.set_viewport_size({'width': 390, 'height': 340})
     check(p.evaluate("getComputedStyle(document.querySelector('#nav90 .rec90')).marginTop") == '-22px', 'deitado: em pé com o teclado aberto, a tela continua a de sempre')
+    p.set_viewport_size({'width': 760, 'height': 360})
+    p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());scrollTo(0,0);NAV90.go('treinos');atlasShell.tool(document.getElementById('panel33'))}")
+    p.wait_for_timeout(700)
+    r = p.evaluate("()=>{const b=document.getElementById('atlas-menu-btn').getBoundingClientRect(),e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return [e.id||e.className,getComputedStyle(document.querySelector('body>header')).position]}")
+    check(r[0] != 'atlas-menu-btn' and r[1] == 'relative', f'deitado: o botão de menu não fica por cima da janela aberta {r}')
     c.close()
 
 
