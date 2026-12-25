@@ -6347,6 +6347,12 @@ def aviso_no_campo(b):
     until(p, "document.getElementById('atlas4Pass').value===''")
     p.evaluate("atlas4Show('export')")
     check(not p.locator('.er174').count(), 'aviso no campo: abrir de novo começa limpo')
+    # o "close" do diálogo chega depois: reabrir logo em seguida não pode apagar o que já foi digitado
+    p.evaluate("atlas4Show('export');atlas4Dialog.close();atlas4Show('export');document.getElementById('atlas4Pass').value='abc'")
+    p.wait_for_timeout(100)
+    check(p.input_value('#atlas4Pass') == 'abc', 'aviso no campo: reabrir em seguida não apaga a senha digitada')
+    p.evaluate("atlas4Dialog.close();atlas4Show('export')")
+    check(not p.locator('.er174').count() and p.input_value('#atlas4Pass') == '', 'aviso no campo: abrir de novo começa limpo')
     p.type('#atlas4Pass', 'uma senha bem grande')
     p.click('#atlas4Go')
     check('não coincidem' in p.inner_text('#atlas4Message') and not p.locator('.er174').count(), 'aviso no campo: guardar cópia não pede arquivo')
