@@ -416,7 +416,7 @@ function say(t,ja){if(mudo)return;if(A(state).prefs?.voice===false){window.LT119
 function cala(){try{window.AtlasNative?.hush?.()}catch{}try{window.speechSynthesis?.cancel()}catch{}}
 function buzz(p){if(mudo)return;const n=window.AtlasNative;try{if(n&&n.vibrate){n.vibrate(String(p.join(',')));return}}catch{}try{navigator.vibrate&&navigator.vibrate(p)}catch{}}
 function recLoad(){try{return JSON.parse(localStorage.getItem(REC)||'null')}catch{return null}}
-function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{}),...(rec.rt136?{rt136:rec.rt136}:{})}));else localStorage.removeItem(REC)}catch{}}
+function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{}),...(rec.rt136?{rt136:rec.rt136}:{}),...(rec.mt184?{mt184:rec.mt184}:{})}));else localStorage.removeItem(REC)}catch{}}
 // muitos pontos de uma vez (app reaberto no meio da gravação): as contas saem a cada 10 pontos, não a cada um
 let pula=false;function lote(L){const k=L.length>120?10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);try{feed(p)}finally{pula=false}})}
 // Um ponto com a hora adiantada faria a gravação recusar todos os seguintes, porque eles pareceriam antigos. Quando chega um ponto com a hora certa, o adiantado sai.
@@ -4831,6 +4831,33 @@ body.h136 .atlas-bk-a button{border-radius:999px;padding:0 20px;font-weight:700}
 .a64-wbar:not(:last-child) i{background:color-mix(in srgb,var(--accent) 45%,var(--mr-paper))}body.e136 .a64-wbar:not(:last-child) i{background:#7d5cd0}
 #a64body :is(.a64-weeks,.a64-form,.a64-recs)+*,#a64body :is(#mes182,.lg184)+h3{margin-top:22px}
 .mt86 li{align-items:baseline}:is(.lg184,.mt86>p) .i88{margin-right:6px;vertical-align:-.2em}`;document.head.append(st)}
+// Ciclo 184 — meta de hoje: ao gravar, a pessoa escolhe uma distância ou um tempo. A tela mostra quanto falta, e a voz avisa na metade, perto do fim e ao cumprir.
+// Vive só na gravação (rec.mt184 {k:'d'|'t', v, m, p, f}). Com treino guiado, prova ou percurso, quem conduz são eles, e a meta não aparece.
+(function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id);
+const KM={run:[2,3,5,8,10,15,21],walk:[2,3,5,8,10],hike:[3,5,8,10,15],ride:[10,20,30,40,60],row:[2,5,10]},MIN=[15,20,30,45,60,90];
+const nd=m=>m<1000?`${Math.round(m)} metros`:`${(Math.round(m/100)/10).toLocaleString('pt-BR')} ${m<1950?'quilômetro':'quilômetros'}`,nt=t=>{const m=Math.round(t/60),h=m/60|0,z=m%60;return m<60?`${m} minuto${m===1?'':'s'}`:`${h} hora${h>1?'s':''}${z?` e ${z}`:''}`};
+const nome=g=>g.k==='d'?`${g.v/1000} km`:nt(g.v),livre=r=>r&&!r.wo&&!r.dia94&&!r.rt136&&!r.vt111;
+const tempo=r=>Math.max(0,(Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000),feito=(r,g)=>g.k==='d'?r.sum?.dist||0:tempo(r);
+function passo(r=X.state()){const g=r?.mt184;if(!g||g.f||r.esp||r.paused||!livre(r))return;const a=feito(r,g),falta=g.v-a,d=g.k==='d';let x='';
+ if(falta<=0){g.f=g.m=g.p=1;x=`Meta cumprida: ${d?`${nd(g.v)} em ${nt(tempo(r))}`:nt(g.v)+(r.sum?.dist>=100?`, com ${nd(r.sum.dist)}`:'')}. Conclua ou continue, como preferir.`;X.buzz([200,100,200,100,400])}
+ else if(!g.p&&(d?g.v>=2000&&falta<=500:g.v>=1200&&falta<=300)){g.p=g.m=1;x=`Falta pouco: ${d?'500 metros':'5 minutos'} para a sua meta.`}
+ else if(!g.m&&a>=g.v/2){g.m=1;x=`Metade da meta. ${d&&falta>=1950||!d?'Faltam':'Falta'} ${d?nd(falta):nt(falta)}.`}
+ if(x){X.store();X.say(x,1)}}
+const ops=r=>{const g=r.mt184,k=r.indoor?[]:KM[r.sport]||[],o=(v,t)=>`<option value="${v}"${g&&g.k+g.v===v?' selected':''}>${t}</option>`;return o('','Sem meta')+k.map(n=>o('d'+n*1000,n+' km')).join('')+MIN.map(n=>o('t'+n*60,nt(n*60))).join('')};
+function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!live||!r)return;let b=$('mt184'),q=$('mp184');if(!livre(r)){b?.remove();q?.remove();return}
+ if(!b){const s=document.querySelector('#a64body [data-a64=safety]');if(!s)return;s.insertAdjacentHTML('beforebegin',`<div id="mt184" class="vt113"><label for="ms184">Meta de hoje</label><select id="ms184">${ops(r)}</select></div>`);b=$('mt184')}
+ const g=r.mt184;if(!g||r.esp){q?.remove();return}
+ if(!q){const a=$('a64wo');if(!a)return;a.insertAdjacentHTML('beforebegin','<div id="mp184"><i aria-hidden="true"><u></u></i><p></p></div>');q=$('mp184')}
+ const a=feito(r,g),f=Math.max(0,g.v-a),d=g.k==='d';q.querySelector('u').style.width=Math.min(100,a/g.v*100).toFixed(1)+'%';q.classList.toggle('ok184',!!g.f);
+ X.tx(q.querySelector('p'),g.f?`Meta de ${nome(g)} cumprida`:`Meta de ${nome(g)}: ${d?`${f>=1950?'faltam':'falta'} ${f<1000?Math.ceil(f/10)*10+' m':(f/1000).toFixed(1).replace('.',',')+' km'}`:`${f>=120?'faltam':'falta'} ${f<60?'menos de 1 min':Math.ceil(f/60)+' min'}`}`)}
+X.hooks.live.push(r=>{passo(r);pinta(r)});X.hooks.feed.push(r=>passo(r));
+{const S=window.atlasShell=window.atlasShell||{},v=S.onGpsTick;S.onGpsTick=()=>{v?.();try{passo()}catch(e){console.error('meta184',e)}}}
+document.addEventListener('change',e=>{if(e.target.id!=='ms184')return;const r=X.state(),v=e.target.value;if(!r)return;if(!v){delete r.mt184;X.store();return pinta(r)}
+ const g={k:v[0],v:+v.slice(1)},a=r.esp?0:feito(r,g);if(a>=g.v){e.target.value=r.mt184?r.mt184.k+r.mt184.v:'';return X.msg(`Você já passou de ${nome(g)}. Escolha uma meta maior.`)}
+ if(a>=g.v/2)g.m=1;r.mt184=g;X.msg('');X.store();pinta(r)});
+const st=document.createElement('style');st.textContent=`html body.mr88 .esp118>#mt184:not(#_){display:flex!important}#mp184{margin:0 0 10px}#mp184 i{display:block;height:8px;border-radius:8px;overflow:hidden;background:var(--mr-line)}#mp184 u{display:block;height:100%;border-radius:8px;background:var(--accent)}#mp184 p{margin:4px 0 0;font-size:16px;font-weight:650;color:var(--mr-text)}#mp184.ok184 p{color:var(--mr-link)}
+html body.mr88 #a64dlg:has(#a64d) button.primary:not(.a64-finish):not(#_){color:var(--mr-on,#fff)}`;document.head.append(st);
+window.MT184={passo};window.R89?.relook?.()})();
 // Ciclo 186 — acertos vistos numa volta por 78 telas: botões das janelas na largura toda, controles e trecho do mapa na cor do app, seta igual em tudo que abre, botão desativado sem ficar oliva e menu com ícones.
 {const st=document.createElement('style');st.textContent=`html body.mr88 #a64body>button:not(.lnk81){display:flex;align-items:center;justify-content:center;width:100%;margin-inline:0}
 html body.mr88 :is(#hCalc4,#hSave4){display:block;width:100%;min-height:48px;margin:10px 0 0;border-radius:999px;font-size:16px}html body.mr88 #hCalc4{background:var(--accent);color:var(--mr-on,#fff);border-color:transparent;font-weight:700}
