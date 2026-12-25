@@ -1,19 +1,19 @@
-# Saúde.ia na Google Play: textos, respostas e chave
+# RUN by MR na Google Play: textos, respostas e chave
 
-Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. Criar a conta, pagar, aceitar os termos e enviar o app são passos do Régis.
+Atualizado em 25/12/2026. O app se chamava Saúde.ia; o pacote continua `br.com.atlasia.saude`. Os textos estão prontos para colar na Play Console. Criar a conta, pagar, aceitar os termos e enviar o app são passos do Régis.
 
 ## 1. Página da loja
 
-- **Nome (até 30):** Saúde.ia: corrida e treinos
+- **Nome (até 30):** RUN by MR: corrida e treinos
 - **Descrição breve (até 80):** Grave corridas por GPS, siga planos com avisos por voz e veja sua evolução.
 - **Categoria:** Saúde e fitness. **Tipo:** app, gratuito.
-- **E-mail de contato:** mrgroup.hub@gmail.com (**vai mudar**, ver abaixo)
+- **E-mail de contato:** mrgroup.hub@gmail.com
 - **Site:** https://rmainardi.github.io/atlas-apps/
 - **Política de privacidade:** https://rmainardi.github.io/atlas-apps/privacidade.html
 
 **Descrição completa (até 4.000):**
 
-> O Saúde.ia acompanha suas corridas, caminhadas e pedaladas, com os registros guardados no seu celular. Não precisa criar conta e não há anúncios.
+> O RUN by MR acompanha suas corridas, caminhadas e pedaladas, com os registros guardados no seu celular. Não precisa criar conta e não há anúncios.
 >
 > GRAVE SUA ATIVIDADE
 > Distância, tempo e ritmo em letras grandes, com avisos por voz. A gravação continua com a tela apagada, e uma notificação mostra que ela está ativa.
@@ -36,13 +36,13 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 > REQUISITOS
 > A gravação por trajeto precisa de GPS. A leitura do relógio precisa do Android 14 ou mais novo. Cinta cardíaca e balança são opcionais e precisam ser Bluetooth.
 >
-> O Saúde.ia não é um dispositivo médico. Ele não diagnostica, trata, cura nem previne doenças. As estimativas são informativas e não substituem a orientação de um profissional de saúde ou de educação física. Procure um médico antes de começar a treinar se tiver alguma condição de saúde.
+> O RUN by MR não é um dispositivo médico. Ele não diagnostica, trata, cura nem previne doenças. As estimativas são informativas e não substituem a orientação de um profissional de saúde ou de educação física. Procure um médico antes de começar a treinar se tiver alguma condição de saúde.
 
-**Imagens** (pasta `saude-ia/play-store/final` dos arquivos do projeto): ícone 512×512, destaque 1024×500 e 8 telas 1080×1920. As telas são do próprio app, com dados fictícios. Para gerar de novo: `python3 tools/build_web.py --repo RMainardi/atlas-apps && node tools/play_imagens.js`. Refazer antes da produção, porque o topo ainda diz "versão beta".
+**Imagens** (pasta `saude-ia/play-store/beta82` dos arquivos do projeto): ícone 512×512, destaque 1024×500 e 8 telas 1080×1920. As telas são do próprio app, com dados fictícios. Para gerar de novo: `python3 tools/build_web.py --repo RMainardi/atlas-apps && node tools/play_imagens.js`. Refazer antes da produção, porque o topo ainda diz "versão beta".
 
 | Arquivo | Texto alternativo |
 |---|---|
-| destaque-1024x500 | Saúde.ia: corrida, treinos e provas, no seu ritmo |
+| destaque-1024x500 | RUN by MR: corrida, treinos e provas, no seu ritmo |
 | 1-gravando | Gravação de corrida com distância, tempo, ritmo e botão Pausar |
 | 2-inicio | Início com o treino do dia, o botão Começar e os dias ativos da semana |
 | 3-atividade | Corrida concluída com trajeto, subidas e parciais por km |
@@ -52,13 +52,9 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 | 7-evolucao | Gráfico de quilômetros por semana |
 | 8-forca | Treinos de força para quem corre, sem equipamento |
 
-**Troca do e-mail do projeto.** O Régis vai mudar o endereço. Fazer antes do envio, só quando o novo já existir e receber mensagens:
-1. `privacyEmail` em `atlas.config.json`. Vale para a política de privacidade, o menu do app, o site, "Divulgar uma prova" e a identificação enviada ao serviço de clima.
-2. `policyVersion` no mesmo arquivo, porque a política muda e o app precisa pedir novo aceite.
-3. E-mail de contato na página da loja e, na conta de desenvolvedor, o e-mail público do desenvolvedor.
-4. Fora do app: `tools/corridas/coletar.py`, `docs/ROTEIRO_TESTE.md`, `docs/CALENDARIO_CORRIDAS.md`, `web/estudo.html`, `tests/test_shell.py` e a autoria em `.github/workflows/corridas.yml` e `tempo.yml`.
+**E-mail do projeto.** `mrgroup.hub@gmail.com` é o contato no app, na política, no site e na página da loja, e é também o e-mail da conta de desenvolvedor, que será pessoal. Manter o antigo (`atlas.ecossistema@gmail.com`) ativo por um tempo, porque versões já instaladas ainda mostram ele.
 
-Manter o endereço antigo ativo por um tempo, porque versões já instaladas continuam mostrando ele.
+**A decidir:** se a versão da loja sai com a Turma. Os textos e as respostas abaixo valem para a versão sem ela. Com a Turma mudam "Não precisa criar conta" na descrição, a classificação indicativa (há troca entre usuários), a segurança dos dados (há envio a servidor) e a forma de pedir a exclusão.
 
 ## 2. Conteúdo do app
 
@@ -109,7 +105,7 @@ Os dados são lidos com o app aberto, ficam no aparelho, não são enviados, ven
 - **Bluetooth:** só para cinta cardíaca e balança, com `neverForLocation`.
 
 **Roteiro do vídeo (até 1 minuto):**
-1. Abrir o Saúde.ia e tocar em Gravar.
+1. Abrir o RUN by MR e tocar em Gravar.
 2. Escolher Corrida, começar e permitir a localização.
 3. Mostrar a distância andando na tela e a notificação da gravação.
 4. Apagar a tela, andar um pouco e acender de novo.
@@ -145,7 +141,7 @@ O Google recomenda que a chave de envio seja diferente da chave do app. Hoje o G
 O `atlas-saude.aab` sai do CI no artefato `atlas-aab-play-store`, com `-Ploja`:
 - não tem a permissão nem o código de baixar e instalar atualização (`app/src/direto` fica de fora e entra `app/src/loja`); o CI reprova se aparecer;
 - não mostra a parte de atualização no menu;
-- o convite leva à página da Play Store, só com o Saúde.ia.
+- o convite leva à página da Play Store, só com o RUN by MR.
 
 Antes da produção, trocar o nome da versão de `1.0.0-beta.N` para `1.0.0` e rever o aviso de versão beta na política de privacidade.
 
