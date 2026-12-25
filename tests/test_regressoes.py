@@ -5338,9 +5338,9 @@ def grade_ferramentas(b):
     # Uma palavra partida ocupa mais de uma linha: o trecho dela tem mais de um retângulo.
     parte = """()=>{const r=[];document.querySelectorAll('#atlas-tools .atlas-tname').forEach(e=>{if(!e.offsetWidth)return;const n=e.firstChild;for(const m of n.data.matchAll(/\\S+/g)){const g=document.createRange();g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);if(new Set([...g.getClientRects()].map(q=>Math.round(q.top))).size>1)r.push(m[0])}if(e.scrollWidth>e.clientWidth+1)r.push(n.data)});return r}"""
     abas = """()=>{const s=document.querySelector('#sg101 .se101'),q=s.getBoundingClientRect(),r=[];s.querySelectorAll('button').forEach(d=>{const b=d.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(d);const x=g.getBoundingClientRect();if(b.right>q.right+.5||b.left<q.left-.5||x.left<b.left-.5||x.right>b.right+.5)r.push(d.textContent)});return r}"""
-    for largura, fs2, fonte in ((320, False, ''), (360, False, 'DejaVu Sans'), (320, True, '')):
+    for largura, fs2, fonte in ((320, False, ''), (320, False, 'DejaVu Sans'), (360, False, 'DejaVu Sans'), (320, True, ''), (320, True, 'DejaVu Sans')):
         p.set_viewport_size({'width': largura, 'height': 700})
-        p.evaluate("([g,f])=>{document.documentElement.classList.toggle('atlas-fs2',g);document.getElementById('zz321')?.remove();if(f){const s=document.createElement('style');s.id='zz321';s.textContent=`.atlas-tname{font-family:'${f}',Verdana,sans-serif!important}`;document.head.append(s)}}", [fs2, fonte])
+        p.evaluate("([g,f])=>{document.documentElement.classList.toggle('atlas-fs2',g);document.getElementById('zz321')?.remove();if(f){const s=document.createElement('style');s.id='zz321';s.textContent=`body *{font-family:'${f}',Verdana,sans-serif!important}`;document.head.append(s)}}", [fs2, fonte])
         p.evaluate(abre)
         nome = f'{largura} px{", letra grande" if fs2 else ""}{", fonte larga" if fonte else ""}'
         r = p.evaluate(parte)
@@ -5393,10 +5393,10 @@ def series_em_linha(b):
     p.fill('#form34 [data-k=kg][data-ex="0"][data-set="0"]', '102,5')
     med = """()=>[...document.querySelectorAll('#form34 .set34')].map(l=>{const f=l.closest('.ex34').getBoundingClientRect(),q=[...l.querySelectorAll('input,[data-rest]')].map(e=>e.getBoundingClientRect()),i=[...l.querySelectorAll('input')];
       return {linha:q.every(r=>Math.abs(r.bottom-q[0].bottom)<=2),dentro:q.every((r,k)=>r.right<=f.right&&(!k||r.left>=q[k-1].right)),cabe:i.every(e=>e.scrollWidth<=e.clientWidth+1),toque:q.every(r=>r.height>=44&&r.width>=44),titulo:parseFloat(getComputedStyle(l.querySelector('label')).fontSize)>0,nome:i.every(e=>/série \\d+ de/.test(e.getAttribute('aria-label')))}})"""
-    for g in (False, True):
-        p.evaluate("g=>document.documentElement.classList.toggle('atlas-fs2',g)", g)
+    for g, larga in ((False, False), (True, False), (False, True), (True, True)):  # a fonte do sistema muda de um celular para outro
+        p.evaluate("([g,l])=>{document.documentElement.classList.toggle('atlas-fs2',g);document.getElementById('zz323')?.remove();if(l){const s=document.createElement('style');s.id='zz323';s.textContent=`body *{font-family:'DejaVu Sans',Verdana,sans-serif!important}`;document.head.append(s)}}", [g, larga])
         r = p.evaluate(med)
-        nome = 'letra grande' if g else 'letra normal'
+        nome = ('letra grande' if g else 'letra normal') + (', fonte larga' if larga else '')
         check(len(r) == 5 and all(x['linha'] and x['dentro'] and x['cabe'] and x['toque'] for x in r), f'séries: uma linha por série, com 102,5 kg cabendo ({nome}) {r}')
         check([x['titulo'] for x in r] == [True, False, False, True, False] and all(x['nome'] for x in r), f'séries: título só na primeira, e o leitor de tela continua dizendo qual é cada campo ({nome})')
     barra = lambda: float(p.evaluate("()=>document.getElementById('and149').style.getPropertyValue('--p323')"))
