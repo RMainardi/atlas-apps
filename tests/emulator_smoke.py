@@ -101,6 +101,12 @@ def alive(pkg):
     return adb('shell', 'pidof', pkg, check=False).strip() != ''
 
 
+def morto_pelo_play(pkg):
+    """O Android encerra quem usa as fontes do Google Play Services quando o próprio Play Services reinicia. Não é travamento do app."""
+    log = adb('logcat', '-d', check=False)
+    return re.search(r'Killing \d+:' + re.escape(pkg) + r'/\S+ .*depends on provider com\.google\.android\.gms/.* in dying proc com\.google\.android\.gms', log)
+
+
 def skip_tour():
     """O tour da primeira vez (RUN by MR, beta.70) abre depois dos termos. Em versões antigas ele não existe e nada acontece."""
     if wait_for('Pular', 6) is not None:
@@ -881,7 +887,11 @@ def upgrade_from_release(app):
     launch(pkg)
     time.sleep(10)
     shot(f'{app}-0-atualizado-da-publicada')
-    if crashed(pkg) or not alive(pkg):
+    travou = crashed(pkg)
+    if not travou and not alive(pkg) and (m := morto_pelo_play(pkg)):  # abre de novo uma vez só; travamento de verdade continua reprovando
+        print('reabrindo:', m.group(0), flush=True)
+        launch(pkg); time.sleep(10); travou = crashed(pkg)
+    if travou or not alive(pkg):
         diag(pkg); bad(f'{app}: travou ou não estava aberto depois de atualizar da versão publicada'); return
     ok(f'{app}: atualizou da versão publicada sem perder a assinatura e abriu')
     if seeded:
