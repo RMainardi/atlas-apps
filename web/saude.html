@@ -2722,8 +2722,8 @@ const C3=(()=>{const LK='atlas.f390',AZ={frente:0,lado:80,costas:180};let S=null
   marca();pinta();if(!raf){s.last=performance.now();raf=requestAnimationFrame(roda)}}
  const monta=(h,e,l,full,play=true)=>{if(F3D.ok())return poe(h,e,l,full,play);F3D.load().then(a=>{if(a&&h.isConnected&&!S?.cv.isConnected)poe(h,e,l,full,play)})};
  // miniaturas das listas: desenhadas uma vez, na posição do exercício
- function minis(){if(busy||th&&tq===q)return;busy=1;F3D.load().then(a=>{if(!a)return;const cv=document.createElement('canvas');cv.width=220;cv.height=176;cv.keep=1;const X=F3D.ctx(cv);if(!X)return;const cor=pal(document.body),o={};for(const e in K3){F3D.paint(X,cv,{e,t:1,az:K3[e].az*Math.PI/180,el:.16,q,cor,so:1});o[e]=cv.toDataURL()}X.g.getExtension('WEBGL_lose_context')?.loseContext();th=o;tq=q;document.querySelectorAll('.ls97 [data-e390]').forEach(f=>{f.outerHTML=mini(f.dataset.e390)})}).catch(e=>console.error('f390',e)).finally(()=>{busy=0})}
- const mini=e=>th?`<img class="fg97" data-e390="${e}" src="${th[e]}" alt="" width="110" height="88">`:fig(e).replace('<svg ',`<svg data-e390="${e}" `);
+ function minis(){if(busy||th&&tq===q)return;busy=1;F3D.load().then(a=>{if(!a)return;const cv=document.createElement('canvas');cv.width=220;cv.height=176;cv.keep=1;const X=F3D.ctx(cv);if(!X)return;const cor=pal(document.body),o={};for(const e in K3){F3D.paint(X,cv,{e,t:1,az:K3[e].az*Math.PI/180,el:.16,q,cor,so:1});o[e]=cv.toDataURL()}X.g.getExtension('WEBGL_lose_context')?.loseContext();th=o;tq=q;document.querySelectorAll('.ls97 [data-ex390]').forEach(f=>{f.outerHTML=mini(f.dataset.ex390)})}).catch(e=>console.error('f390',e)).finally(()=>{busy=0})}
+ const mini=e=>th?`<img class="fg97" data-ex390="${e}" src="${th[e]}" alt="" width="110" height="88">`:fig(e).replace('<svg ',`<svg data-ex390="${e}" `);
  document.addEventListener('click',ev=>{const k=ev.target.closest?.('[data-c390]')?.dataset.c390;if(!k||!S)return;if(k in AZ){S.vista=k;S.el=.16;S.go=AZ[k]*Math.PI/180;if(S.st){S.az=S.go;S.go=null}}else if(k==='play')S.play=!S.play;else if(k==='lento')S.lento=!S.lento;else if(k==='corpo'){q=q?0:1;try{localStorage.setItem(LK,String(q))}catch{}minis()}marca();pinta()});
  const io=window.IntersectionObserver&&new IntersectionObserver(L=>{if(L.some(x=>x.isIntersecting)){io.disconnect();minis()}});
  return{monta,minis,mini,ve:b=>{if(!th)io?.observe(b)},st:()=>S}})();
@@ -6079,13 +6079,13 @@ window.DT380={traje,moldura,agora,pinta,fixas,pascoa,TE,CI,opcao:()=>`<h3>Temas 
 (function(){const X=window.A64;if(!X||!window.NAV90)return;const $=id=>document.getElementById(id),K='atlas.nov234';
 const L=[
 ['1.0.0-beta.81',[
- ['Avatar na sua imagem','Ao compartilhar uma atividade, o seu avatar aparece ao lado do trajeto. Dá para tirar.'],
- ['Número de peito da prova','Na semana de uma prova salva, o avatar corre com o nome dela no peito.'],
+ ['Boneco em 3D na força','Gire o boneco para ver cada exercício de frente, de lado e de costas, com o músculo em destaque.'],
+ ['Avatar nas suas imagens','O seu avatar aparece ao lado do trajeto. Em semana de prova, corre com o nome dela no peito.'],
  ['Imagem sem fundo','Em Compartilhar, escolha um modelo sem fundo para pôr sobre a sua foto no Stories, ou copie a imagem.'],
  ['Datas especiais','O app se veste para o Ano Novo, o Carnaval e as maiores provas. Dá para desligar em Aparência.'],
  ['Lembrete para voltar','Depois de gravar, escolha dias e horário. Na segunda, o app mostra como foi a sua semana.'],
- ['Desafios no ritmo','Uma barra mostra se você está no ritmo da meta do mês e quantos dias faltam para o próximo desafio.'],
- ['Menu por assunto','O menu ☰ agora separa os itens em Aplicativo, Seus dados e Ajuda.']]],
+ ['Registrar mais rápido','Escolha o esporte e o esforço em um toque.'],
+ ['Provas ainda abertas','Um toque leva às provas com inscrição aberta, e o cartão avisa quantos dias faltam.']]],
 ['1.0.0-beta.80',[
  ['Seu avatar','Monte o seu em Você › Perfil, com cabelo, roupa e acessórios. Ele corre o trajeto no lugar do Zippi.'],
  ['Provas mais fáceis de achar','A busca vem primeiro, e as telas da prova mostram quantos dias faltam.'],
