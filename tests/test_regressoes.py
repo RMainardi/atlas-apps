@@ -4007,6 +4007,68 @@ def marcar_volta(b):
     c.close()
 
 
+def historico_do_percurso(b):
+    """Mesmo percurso é o mesmo caminho; em Meus percursos aparece quantas vezes, a melhor e a última."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const o=[-29.68,-51.13];window.__f=(W,dia,ms,j=0,sport='run')=>{const L=[];let t=Date.now()-dia*864e5;for(let i=1;i<W.length;i++){const [a,b]=[W[i-1],W[i]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6);for(let k=1;k<=n;k++)L.push([o[0]+(a[1]+(b[1]-a[1])*k/n+j)/111195,o[1]+(a[0]+(b[0]-a[0])*k/n)/(111195*Math.cos(o[0]*Math.PI/180)),t+=ms,20])}
+        const a=A64.buildAct(L,{sport,name:'Dia '+dia,src:'gps'});mutate(s=>{s.act64=A64.base64(s);s.act64.acts.push(a);s.act64.acts.sort((x,y)=>x.start.localeCompare(y.start))});return a.id};
+      const N=[[0,0],[0,700],[700,700],[700,0],[0,0]],S=[[0,0],[0,-700],[-700,-700],[-700,0],[0,0]];
+      __f(N,30,2200);__f(N,20,1900,12);window.__a=__f(N,10,2000,-10);window.__s=__f(S,5,1500);__f(N,3,2500,0,'walk')}""")
+    p.evaluate("A64.detail(__a)")
+    t = p.inner_text('.mt86')
+    check('2ª mais rápida de 3 vezes' in t, f'percurso: outra volta saindo do mesmo lugar não conta como a mesma {t[:120]!r}')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__s)}")
+    check(not p.locator('.mt86').count(), 'percurso: a volta diferente não ganha uma melhor vez falsa')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__a)}")
+    p.click('[data-p157=novo]')
+    p.click('[data-p157=guarda]')
+    t = p.inner_text('#a64body')
+    check('Você já fez 3 vezes' in t and p.locator('.vz189 li').count() == 3 and p.locator('.vz189 li', has_text='melhor tempo').inner_text().find('14:4') > 0, f"percurso: vezes, a melhor e as últimas {p.inner_text('.vz189')!r}")
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('.vz189 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'percurso: acessível em 320 px')
+    p.click('.vz189 button >> nth=0')
+    check('Dia 10' in p.inner_text('#a64title'), 'percurso: tocar abre a atividade')
+    p.evaluate("()=>document.querySelector('#a64dlg .a64-back').click()")
+    check(p.locator('.vz189').count() == 1, 'percurso: voltar mostra o percurso de novo')
+    p.evaluate("()=>document.querySelector('#a64dlg .a64-back').click()")
+    p.evaluate("()=>{A64.resetNav();document.querySelector('#per157 button').click()}")
+    check('3 vezes' in p.inner_text('.l157'), 'percurso: a lista diz quantas vezes')
+    n = p.evaluate("()=>{const L=state.act64.acts,b=L[0];for(let i=0;i<300;i++)L.push({...b,id:'x'+i});const t=performance.now();A64.detail(b.id);return performance.now()-t}")
+    check(n < 1500, f'percurso: 300 atividades no mesmo lugar abrem sem demora ({n:.0f} ms)')
+    c.close()
+
+
+def meta_com_tempo(b):
+    """5 km em 30 min: à frente ou atrás a cada km; e a meta e as voltas sobrevivem ao app fechado."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 640})
+    prep = """()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);const D=Date.now.bind(Date);window.__mais=0;Date.now=()=>D()+__mais;
+      window.__anda=(m,ms)=>{for(let k=0;k<m/5;k++){window.__y=(window.__y||0)+5;__mais+=ms;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}}"""
+    p.evaluate(prep)
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, "document.getElementById('lj118')")
+    check(not p.locator('#ms190').count(), 'meta com tempo: só aparece depois de escolher a distância')
+    p.select_option('#ms184', 'd3000')
+    check('18:00 (6:00 /km)' in p.inner_text('#ms190') and p.locator('#ms190').is_visible() and not p.evaluate(AUDIT), 'meta com tempo: os tempos dizem o ritmo')
+    p.select_option('#ms190', '1080')
+    p.click('#lj118')
+    p.evaluate("__anda(1050,1700)")
+    t, d = p.inner_text('#mp184'), p.evaluate('__said')
+    n = re.search(r'· (\d+) s à frente', t)
+    check(n and 12 <= int(n[1]) <= 30, f'meta com tempo: mostra quanto está à frente {t!r}')
+    i = [k for k, x in enumerate(d) if 'à frente do tempo que escolheu' in x]
+    check(len(i) == 1 and any(x.startswith('1 quilômetro') for x in d[:i[0]]), f'meta com tempo: a voz diz a cada km, depois do aviso de sempre {d}')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),q=document.getElementById('mp184').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&q.bottom<=c.top&&q.height<48})()") and not p.evaluate(AUDIT), 'meta com tempo: uma linha só, acima dos botões, em 320 px')
+    p.click('#vb188')
+    # o Android fecha o app no meio: a gravação volta com a meta, o tempo e as voltas
+    p.reload()
+    until(p, "window.A64?.state()?.pts?.length>50")
+    check(p.evaluate("(({mt184:g,vm})=>g?.v===3000&&g.a===1080&&vm?.length===1)(A64.state())"), f"gravação retomada: meta e voltas continuam {p.evaluate('[A64.state().mt184,A64.state().vm]')}")
+    p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}")
+    c.close()
+
+
 def meta_de_hoje(b):
     """Meta ao gravar: distância ou tempo, com voz na metade, perto do fim e ao cumprir."""
     c, p = gravar(b)
@@ -4022,10 +4084,10 @@ def meta_de_hoje(b):
     p.select_option('#ms184', 'd3000')
     p.click('#lj118')
     p.evaluate("()=>{window.__t=Date.now()-36e5;A64.state().t0=__t;__anda(1400,2000)}")
-    check('Meta de 3 km: falta 1,6 km' in p.inner_text('#mp184') and p.evaluate('__meta()') == [], f"meta: mostra quanto falta {p.inner_text('#mp184')!r}")
+    check('Falta 1,6 km · termina em ' in p.inner_text('#mp184') and p.evaluate('__meta()') == [], f"meta: mostra quanto falta {p.inner_text('#mp184')!r}")
     check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),q=document.getElementById('mp184').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&q.bottom<=c.top})()") and not p.evaluate(AUDIT), 'meta: acima dos botões e acessível em 320 px')
     p.evaluate("__anda(200,2000)")
-    check(p.evaluate('__meta()') == ['Metade da meta. Falta 1,5 quilômetro.'], f"meta: avisa na metade {p.evaluate('__meta()')}")
+    check(re.match(r'Metade da meta\. Falta 1,5 quilômetro\. Neste ritmo, você termina em .+\.$', p.evaluate('__meta()')[0]) and len(p.evaluate('__meta()')) == 1, f"meta: avisa na metade {p.evaluate('__meta()')}")
     check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).mt184.v") == 3000, 'meta: guardada com a gravação')
     p.evaluate("__anda(1000,2000)")
     p.evaluate("__anda(600,2000)")
@@ -4792,7 +4854,7 @@ def percurso_se_desenha(b):
     anim = """()=>['.mp106 .l','.ev106 .l'].map(q=>{const e=document.querySelector('#a64body '+q);return e?getComputedStyle(e).animationName:'falta'})"""
     rid = p.evaluate(abre)
     r = p.evaluate(anim)
-    check(r == ['tr190', 'tr190'], f'percurso: mapa e altimetria se desenham ao abrir {r}')
+    check(r == ['tr192', 'tr192'], f'percurso: mapa e altimetria se desenham ao abrir {r}')
     p.evaluate("()=>document.getAnimations().forEach(a=>{try{a.finish()}catch{}})")
     d = p.evaluate("()=>getComputedStyle(document.querySelector('#a64body .mp106 .l')).strokeDasharray")
     check(d == 'none', f'percurso: a linha fica inteira no fim {d}')
@@ -4801,7 +4863,7 @@ def percurso_se_desenha(b):
     r = p.evaluate(anim)
     check(r == ['none', 'none'], f'percurso: parado com o movimento reduzido {r}')
     p.evaluate("id=>{A64.resetNav();DIA94.openPlan(id)}", rid)
-    r = p.evaluate("()=>[...document.querySelectorAll('.op190 button')].map(b=>{const q=b.getBoundingClientRect();return [Math.round(q.top),Math.round(q.width)]})")
+    r = p.evaluate("()=>[...document.querySelectorAll('.op192 button')].map(b=>{const q=b.getBoundingClientRect();return [Math.round(q.top),Math.round(q.width)]})")
     check(len(r) == 2 and r[0] == r[1], f'estratégia: opções lado a lado e do mesmo tamanho {r}')
     c.close()
 
@@ -6654,7 +6716,7 @@ def seus_dias(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, percurso_se_desenha]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha]
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
 
 
