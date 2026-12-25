@@ -4098,6 +4098,66 @@ def gravacao_tudo_cabe(b):
     c.close()
 
 
+def gravacao_esquecida(b):
+    """Parado há 10 minutos ou de carro: avisa uma vez e oferece concluir na hora em que parou."""
+    prep = """()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);const D=Date.now.bind(Date);window.__mais=0;Date.now=()=>D()+__mais;
+      window.__anda=(n,m,ms)=>{for(let k=0;k<n;k++){window.__y=(window.__y||0)+m;__mais+=ms;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()};
+      window.__alerta=()=>__said.filter(x=>/parado há|Rápido demais/.test(x))}"""
+
+    def comeca():
+        c, p = gravar(b)
+        p.set_viewport_size({'width': 320, 'height': 640})
+        p.evaluate(prep)
+        p.click('#nav90 .rec90')
+        p.locator('#a64dlg [data-sport="run"]').click()
+        until(p, "document.getElementById('lj118')")
+        p.click('#lj118')
+        p.evaluate("__anda(200,6,2000)")
+        return c, p
+
+    c, p = comeca()
+    p.evaluate("document.getElementById('vb188').click()")
+    p.evaluate("__anda(50,6,2000)")
+    p.evaluate("__anda(18,0,30000)")
+    check(p.evaluate('__alerta()') == [] and not p.locator('#gv192').count(), 'esquecida: 9 minutos parado ainda não avisa')
+    p.evaluate("__anda(4,0,30000)")
+    p.evaluate("()=>{atlasShell.onGpsTick();atlasShell.onGpsTick()}")
+    check(len(p.evaluate('__alerta()')) == 1 and 'Já terminou?' in p.inner_text('#gv192'), f"esquecida: avisa uma vez {p.evaluate('__alerta()')}")
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),b=document.getElementById('gv192').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&b.bottom<=c.top+1})()") and not p.evaluate(AUDIT), f'esquecida: inteiro acima dos botões em 320 px {p.evaluate(AUDIT)}')
+    p.click('[data-g192=segue]')
+    p.evaluate("__anda(20,0,30000)")
+    check(len(p.evaluate('__alerta()')) == 1 and not p.locator('#gv192').count(), 'esquecida: quem toca em Continuo não é avisado de novo no mesmo lugar')
+    p.evaluate("()=>{__anda(50,6,2000);__anda(24,0,30000)}")
+    check(len(p.evaluate('__alerta()')) == 2, 'esquecida: parou em outro lugar, avisa de novo')
+    p.evaluate("__anda(3,6,2000)")
+    p.evaluate("__anda(20,6,2000)")
+    check(not p.locator('#gv192').count(), 'esquecida: voltou a andar, o aviso some')
+    p.evaluate("()=>{A64.pauseRec();for(let i=0;i<24;i++){__mais+=3e4;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}")
+    check(len(p.evaluate('__alerta()')) == 3, 'esquecida: na pausa também avisa')
+    d = p.evaluate("A64.state().sum.dist")
+    p.click('[data-g192=fim]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(abs(a['dist'] - d) <= 20 and len(a['vm']) == 2 and p.evaluate('!A64.state()') and p.locator('.vm188').count() == 1, f"esquecida: conclui e abre a atividade {a['dist']} {d} {a['vm']}")
+    c.close()
+
+    c, p = comeca()
+    p.evaluate("__anda(24,0,30000)")
+    p.click('[data-g192=fim]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(395 <= a['elapsed'] <= 402 and abs(a['dist'] - 1200) < 25, f"esquecida: os 12 minutos parados não entram {a['elapsed']} {a['dist']}")
+    c.close()
+
+    c, p = comeca()
+    p.evaluate("__anda(60,14,1000)")
+    check(p.evaluate('__alerta()') == [], 'esquecida: um minuto rápido não é carro')
+    p.evaluate("__anda(60,14,1000)")
+    check(len(p.evaluate('__alerta()')) == 1 and 'Está de carro?' in p.inner_text('#gv192'), 'esquecida: percebe o carro')
+    p.click('[data-g192=fim]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(1150 <= a['dist'] <= 1650, f"esquecida: o trecho de carro fica de fora {a['dist']}")
+    c.close()
+
+
 def meta_de_hoje(b):
     """Meta ao gravar: distância ou tempo, com voz na metade, perto do fim e ao cumprir."""
     c, p = gravar(b)
@@ -6723,7 +6783,7 @@ def seus_dias(b):
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, gravacao_tudo_cabe]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, gravacao_tudo_cabe, gravacao_esquecida]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
