@@ -6158,6 +6158,13 @@ def cabecalho_da_prova(b):
             x = p.inner_text('dialog[open]')
             check(tit in x and p.locator('dialog[open] .tp354').count() == 1 and 'Faltam 90 dias' in x, n + f': o mesmo em {tit}')
             p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        k = p.locator('.rc81[data-r=d90]')
+        check(k.locator('.fa354').inner_text() == 'Faltam 90 dias' and p.locator('.rc81[data-r=d1] .fa354').count() == 0, n + ': a salva mostra os dias que faltam')
+        check(p.evaluate("(c=>[...c.querySelectorAll('.sv355 button')].map(b=>b.textContent).join()==='Meta,Treinar,Estratégia'&&[...c.querySelectorAll('.sv355 button')].every(b=>b.offsetHeight>=43&&b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().right<=c.getBoundingClientRect().right))(document.querySelector('.rc81[data-r=d90]'))"), n + ': meta, treino e estratégia cabem no cartão')
+        k.locator('[data-g=open]').click()
+        k.locator('[data-g=t]').fill('55:00')
+        k.locator('[data-g=ok]').click()
+        check('55:00' in k.locator('.rgm82').inner_text() and p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), n + ': a meta salva aparece no cartão, sem passar da largura')
         c.close()
 
 
