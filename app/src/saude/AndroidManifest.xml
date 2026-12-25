@@ -36,6 +36,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="saudeia" android:host="treino" />
             </intent-filter>
+            <!-- Arquivo de treino pelo botão Compartilhar de outro app (GPX, TCX ou FIT). Lido só no aparelho, e nada é salvo sem a pessoa tocar em Importar. -->
+            <intent-filter android:label="Importar treino">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/vnd.garmin.tcx+xml" />
+                <data android:mimeType="application/tcx+xml" />
+                <data android:mimeType="application/vnd.ant.fit" />
+                <data android:mimeType="application/fit" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
         <activity
             android:name="br.com.atlasia.shell.PrivacyActivity"

@@ -2702,6 +2702,15 @@ window.ARQ229=async L=>{if(L.length>50)throw erro('Escolha até 50 arquivos por 
   await new Promise(ok=>setTimeout(ok,0))}
  const t=[n&&pl(n,'atividade adicionada.','atividades adicionadas.'),mapa&&pl(mapa,'atividade do relógio ganhou o mapa.','atividades do relógio ganharam o mapa.'),rep&&(n+mapa+rep+falhas.length===1?'Esta atividade já está registrada (mesmo horário e distância).':pl(rep,'já estava no app.','já estavam no app.')),falhas.length&&(n+mapa+rep+falhas.length===1?falhas[0]:pl(falhas.length,'arquivo não entrou','arquivos não entraram')+`: ${falhas[0]}`)].filter(Boolean).join(' ');
  if(n+mapa===1&&!rep&&!falhas.length)return ult;X.msg(t);return ''};
+// ---------- Ciclo 230: arquivo recebido pelo Compartilhar de outro app. Espera os termos, o desbloqueio, outra janela aberta e o fim de uma gravação; só entra com o toque ----------
+{let espera=0,avisou=false;const Q=()=>window.AtlasNative,quantos=()=>{try{return Q()?.sharedCount?.()||0}catch{return 0}},limpa=()=>{try{Q().sharedClear()}catch{}};
+function recebidos(){clearTimeout(espera);const n=quantos();if(!n)return;const rec=X.state();if(rec&&!avisou&&$('a64dlg')?.open){avisou=true;X.msg('Arquivo recebido. Ele aparece quando você terminar esta gravação.')}
+ if(rec||document.body.classList.contains('atlas-locked')||!$('nav90')||document.querySelector('dialog[open]')){espera=setTimeout(recebidos,700);return}
+ avisou=false;$('ab95')?.remove();X.resetNav();X.show('Importar treino',`<p><b>${n===1?'Você recebeu um arquivo de outro app.':`Você recebeu ${n} arquivos de outro app.`}</b></p><p class="muted">O app lê GPX, TCX e FIT aqui mesmo, no celular. Nada é enviado.</p><div class="a64-row"><button type="button" class="primary" data-a230="traz">Importar</button><button type="button" data-a230="nao">Agora não</button></div>`)}
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-a230]');if(!b||b.disabled)return;if(b.dataset.a230==='nao'){limpa();$('a64dlg').close();return}
+ b.disabled=true;X.msg('Lendo…');await new Promise(ok=>setTimeout(ok,30));const L=[],n=quantos();let ruins=0;for(let i=0;i<n;i++){let t='';try{t=Q().sharedFile(i)}catch{}if(!t){ruins++;continue}const q=atob(t),u=new Uint8Array(q.length);for(let k=0;k<q.length;k++)u[k]=q.charCodeAt(k);L.push(new File([u],'treino'))}limpa();
+ if(!L.length)return X.msg('Não foi possível ler o arquivo. Salve-o no celular e use Importar arquivo do relógio.');try{const id=await ARQ229(L);if(id){X.resetNav();X.detail(id)}else if(ruins)X.msg($('a64msg')?.textContent+` ${pl(ruins,'arquivo não abriu.','arquivos não abriram.')}`)}catch(x){X.msg(x.message)}});
+(window.atlasShell=window.atlasShell||{}).onShared=recebidos;setTimeout(recebidos,400)}
 window.ST113={card,csv,data,tipo,lista,fit,tcx,gpx,cabe,peso,usado,LIM,zip,estado:()=>E}})();
 // Ciclo 98 — aviso de versão nova para quem instalou o APK pelo site. O Android pergunta ao GitHub qual é o APK publicado (só isso) e
 // o botão instala por aqui (Ciclo 103) ou abre o download oficial no navegador. Quem usa pelo navegador ou pela loja não vê nada: lá a atualização já é automática.

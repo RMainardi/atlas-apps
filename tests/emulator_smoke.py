@@ -327,6 +327,25 @@ def workout_link():
         report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
 
 
+def shared_file():
+    """Arquivo de treino pelo Compartilhar de outro app: o app pergunta antes de importar. Se o emulador não colaborar, avisa e não reprova a versão."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'am', 'force-stop', pkg)
+    opened = False
+    for _ in range(2):
+        adb('shell', 'am', 'start', '-a', 'android.intent.action.SEND', '-t', 'application/fit', '--eu', 'android.intent.extra.STREAM', 'content://media/external/file/1', '-p', pkg, check=False)
+        opened = wait_for('Agora não', 30) is not None
+        if opened:
+            break
+    shot('saude-4-arquivo-compartilhado')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao receber um arquivo de treino'); return
+    if opened:
+        ok('saude: arquivo de treino compartilhado abre o app e pede a confirmação')
+    else:
+        report.append('AVISO saude: arquivo de treino compartilhado não confirmado'); print(report[-1], flush=True)
+
+
 def bars():
     """Fim da barra de status, começo da barra de navegação e começo do teclado (None se escondido), em pixels."""
     log = adb('shell', 'dumpsys', 'window', check=False)
@@ -965,6 +984,7 @@ def main():
                 report_problem()
                 shortcut()
                 workout_link()
+                shared_file()
                 placed = widget_place()
                 record_screen_off()
                 share_image()

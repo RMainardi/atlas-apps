@@ -1,5 +1,6 @@
 # Ciclo 113 — histórico do Strava (.zip) com dados fictícios: leitura no aparelho, sem duplicar e sem estourar o espaço.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio
+import base64
 import datetime as dt, functools, gzip, http.server, io, math, os, struct, sys, tempfile, threading, time, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -281,6 +282,33 @@ with sync_playwright() as pw:
     A, txt = solta(arq('e.fit', fit(pontos(T(7), 400), sport=1, dist=6000)))
     r = p.evaluate(f"()=>{{const a={acts}[0];validate(JSON.parse(JSON.stringify(state)));return [a.id,a.name,a.rpe,a.hr.avg,a.dist,a.splits.length]}}")
     check(len(A) == 1 and A[0][4] and r == ['hc1', 'Do relógio', 7, 151, 5900, 5], f'relógio: a atividade do Health Connect ganha o mapa e guarda o resto {A} {r}')
+    c.close()
+    # Ciclo 230: arquivo recebido pelo Compartilhar de outro app do Android
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
+    p = abre_app(c)
+    b64 = lambda x: base64.b64encode(x if isinstance(x, bytes) else x.encode()).decode()
+    manda = "L=>{window.__s=L;window.AtlasNative={sharedCount:()=>__s.length,sharedFile:i=>__s[i]||'',sharedClear:()=>{__s=[]}};atlasShell.onShared()}"
+    P = pontos(T(1), 400)
+    p.evaluate(manda, [b64(fit(P, sport=1, dist=6010))])
+    p.wait_for_selector('[data-a230=traz]')
+    check(p.evaluate(acts + '.length') == 0 and p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'compartilhar: nada entra sem o toque em Importar')
+    p.click('[data-a230=nao]')
+    check(p.evaluate(acts + ".length===0&&__s.length===0&&!document.querySelector('#a64dlg').open"), 'compartilhar: Agora não esquece o arquivo')
+    p.evaluate(manda, [b64(fit(P, sport=1, dist=6010))])
+    p.click('[data-a230=traz]')
+    until(p, acts + ".length===1&&/Frequência cardíaca/.test(document.getElementById('a64dlg').textContent)")
+    check(p.evaluate('__s.length') == 0, 'compartilhar: a corrida entra e abre na tela')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate("()=>A64.startRec('run','')")
+    p.evaluate(manda, [b64(gpx(pontos(T(3), 400))), '', b64('nada')])
+    p.wait_for_timeout(1000)
+    check(p.evaluate("!document.querySelector('[data-a230]')&&!!A64.state()"), 'compartilhar: espera o fim da gravação')
+    p.evaluate("()=>{A64.state().pts=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.state=()=>null}")
+    p.wait_for_selector('[data-a230=traz]')
+    p.click('[data-a230=traz]')
+    until(p, acts + ".length===2&&/1 arquivo não abriu/.test(document.getElementById('a64msg').textContent)")
+    t = p.inner_text('#a64msg')
+    check('1 atividade adicionada.' in t and '1 arquivo não entrou' in t, f'compartilhar: com vários, diz o que entrou e o que não {t}')
     c.close()
     b.close()
 srv.shutdown()

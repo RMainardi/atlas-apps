@@ -103,6 +103,10 @@ public class MainActivity extends Activity {
     private boolean authPending;
     private boolean enablingLock;
     private boolean loaded;
+    /** Arquivos de treino recebidos pelo Compartilhar de outro app, à espera do toque em Importar (protegido por si mesmo). */
+    private final ArrayList<Uri> shared = new ArrayList<>();
+    private static final int MAX_SHARED = 50;
+    private static final int MAX_SHARED_BYTES = 20 * 1024 * 1024;
     private long pausedAt;
     private static final long RENDERER_RETRY_MS = 60 * 1000L;
     private static long rendererGoneAt;
@@ -148,6 +152,7 @@ public class MainActivity extends Activity {
             if (web != null) web.evaluateJavascript("window.atlasShell&&atlasShell.onUpdateState&&atlasShell.onUpdateState(" + org.json.JSONObject.quote(st) + "," + pct + ")", null);
         });
         if (state != null) saveAt = state.getLong("save_at");
+        else takeShared(getIntent());
         if (lockActive()) {
             web.setVisibility(View.INVISIBLE);
             // Tela recriada com o pedido de PIN ainda aberto: espera o resultado dele em vez de pedir outra vez.
@@ -470,12 +475,44 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (takeShared(intent)) {
+            if (web != null && loaded) web.evaluateJavascript("window.atlasShell&&atlasShell.onShared&&atlasShell.onShared()", null);
+            return; // ainda bloqueado: a página pergunta quando abrir
+        }
         if (hash(intent) != null) {
             setIntent(intent);
             if (web == null || !loaded) return; // ainda na tela de bloqueio: loadApp usa este pedido depois do desbloqueio
             web.evaluateJavascript("window.atlasShell&&atlasShell.flush()", null);
             web.loadUrl(startUrl(intent));
             intent.setData(null); // link usado uma vez só
+        }
+    }
+
+    /** Guarda os endereços do que outro app compartilhou. Só content:// de fora: nunca um arquivo do próprio app. O conteúdo é lido depois, se a pessoa quiser. */
+    private boolean takeShared(Intent intent) {
+        if (intent == null || !"saude".equals(BuildConfig.PRODUCT) || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        ArrayList<Object> found = new ArrayList<>();
+        try {
+            if (Intent.ACTION_SEND.equals(intent.getAction())) {
+                Object one = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (one != null) found.add(one);
+            } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+                ArrayList<?> many = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (many != null) found.addAll(many);
+            } else return false;
+            intent.removeExtra(Intent.EXTRA_STREAM); // usado uma vez só
+        } catch (RuntimeException e) { // extras malformados vindos de fora
+            return false;
+        }
+        synchronized (shared) {
+            shared.clear();
+            for (Object o : found) {
+                if (!(o instanceof Uri) || shared.size() >= MAX_SHARED) continue;
+                Uri u = (Uri) o;
+                String host = u.getAuthority();
+                if ("content".equals(u.getScheme()) && host != null && !host.contains(getPackageName())) shared.add(u);
+            }
+            return !shared.isEmpty();
         }
     }
 
@@ -614,6 +651,39 @@ public class MainActivity extends Activity {
 
     private class Bridge extends UpdateBridge {
         Bridge() { super(MainActivity.this); }
+
+        /** RUN by MR: quantos arquivos de treino chegaram pelo Compartilhar de outro app. */
+        @JavascriptInterface
+        public int sharedCount() {
+            synchronized (shared) { return shared.size(); }
+        }
+
+        /** Conteúdo do arquivo recebido, em Base64; vazio se não der para ler ou se passar do limite. */
+        @JavascriptInterface
+        public String sharedFile(int i) {
+            Uri u;
+            synchronized (shared) {
+                if (i < 0 || i >= shared.size()) return "";
+                u = shared.get(i);
+            }
+            try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+                if (in == null) return "";
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                for (int n; (n = in.read(b)) > 0; ) {
+                    if (out.size() + n > MAX_SHARED_BYTES) return "";
+                    out.write(b, 0, n);
+                }
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (IOException | RuntimeException e) { // arquivo apagado ou sem permissão
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void sharedClear() {
+            synchronized (shared) { shared.clear(); }
+        }
 
         /** Saúde.ia: clima no fim de uma atividade (recurso opcional, ligado pela pessoa). Busca no MET Norway
          *  com identificação, coordenadas arredondadas de 0,02 em 0,02 grau (≈2 km, localização aproximada para a Play Store) e uma única chamada; o resultado volta por atlasShell.onWeather. */
