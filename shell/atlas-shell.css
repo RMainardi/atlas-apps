@@ -87,7 +87,7 @@ html body main .tabs button{flex:1;border:0;background:transparent;color:inherit
 html body main .tabs button[aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 html body main .notice{background:color-mix(in srgb,var(--accent) 8%,#fff);color:#3a4654;border:0;border-radius:14px}
 html body main .card{border:0;border-radius:var(--atlas-radius);box-shadow:var(--atlas-shadow)}
-html body main #filters label{font-size:13px;color:#5b6670;margin-top:6px}
+html body main #filters label{font-size:13px;color:var(--mr-soft,#5b6670);margin-top:6px}
 @media (prefers-color-scheme:dark){html body main .tabs button[aria-pressed=true]{background:#2a3644;color:#fff}html body main .notice{background:#1f2a36;color:#c9d4df}}
 @media (prefers-color-scheme:dark){:root{--atlas-donut-hole:#1b2430}}
 /* ---------- beta.8: visual limpo ---------- */
