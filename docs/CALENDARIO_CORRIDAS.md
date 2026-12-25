@@ -112,6 +112,9 @@ O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e 
 2. **Prova importante sem fonte automática:** inclua-a em `data/corridas_base.json` com data confirmada e o campo `ref` (de onde veio a informação). Atualize o campo `revisado`.
 3. **Cobertura mundial completa e valores de todas as provas:** exige uma fonte licenciada, como a API do Ahotu (paga, com contrato). O coletor está pronto para receber outra fonte.
 
+## Prova que muda de data ou de nome
+O identificador usa o ano, o mês, o nome e a cidade. Se um deles mudar, a prova ganha outro identificador e quem a salvou ficaria com a antiga. Ao corrigir a base, ponha em `antes` a lista dos identificadores que a prova já teve (`"antes": ["2027-03-…"]`). O app leva para a prova certa o que a pessoa salvou, a meta, os preparativos e o plano de treino, e avisa que a data mudou.
+
 ## Limitações conhecidas
 - Valores e situação das inscrições só aparecem quando a base curada ou o site oficial informam. Nos outros casos, o app orienta a consultar o site.
 - Datas podem mudar. O app sempre avisa para conferir no site oficial.
@@ -119,11 +122,11 @@ O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e 
 
 ## Santa Maria e região (pesquisa de 21/12/2026)
 - 14 provas a até 150 km na base curada, cada uma com link de origem.
-- **Datas divergentes do Circuito Sesc 2027:** Santa Maria aparece em 07/03 no site e em 28/02 no regulamento em PDF; Guaíba, em 06/06 e 20/06. O app mostra a data do site e avisa para confirmar.
+- **Data divergente do Circuito Sesc 2027 (visto em 25/12/2026):** Guaíba aparece em 06/06 no site e em 20/06 no regulamento em PDF. O app mostra a data do site e avisa para confirmar.
 - **Corridas de Rua RS (corridasderuars.com.br, @corridasderuars):** calendário com mais de 140 provas. Usado como referência para 12 provas, com link para a página de cada uma. Não é copiado automaticamente: o caminho é propor uma parceria.
 - **União dos Corredores de Santa Maria (ucrsm.com.br, @ucrsm_oficial):** organizadora local; boa candidata a enviar provas pelo "Divulgar uma prova".
 - **Instagram:** a busca mostra só os perfis; as publicações exigem login e os termos não permitem coleta automática. Serve para consulta manual.
-- **Prefeitura de Santa Maria:** publica o calendário homologado do ano em notícia; o de 2027 ainda não foi encontrado.
+- **Prefeitura de Santa Maria:** divulgou o calendário de 2027 em 24/12/2026. As provas entraram pela notícia do santamaria24horas.com.br, porque o site da prefeitura não respondeu à consulta.
 
 ## Mais provas gaúchas (pesquisa de 23/12/2026)
 - 14 provas novas na base, todas com data vista na página do organizador, na página de inscrição ou no cartaz da UCRSM.

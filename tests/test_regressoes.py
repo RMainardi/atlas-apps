@@ -3826,6 +3826,27 @@ def prova_muda(b):
     check(p.evaluate("state.fav81.includes('b2')&&!state.fav81.includes('b')&&!RUN81.my('b')") and 'nova data' in p.inner_text('#rm81'), 'prova com nova data: troca com um toque')
     p.click('[data-s140=z] [data-k140=tira]')
     check(p.locator('.su140').count() == 0 and p.evaluate("!RUN81.my('z')"), 'prova fora do calendário: dá para remover')
+    # a mesma prova ganhou outro identificador (mudou de mês ou de número de etapa): tudo o que a pessoa salvou acompanha
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'v1', 'nome': 'Circuito – 5ª etapa', 'data': dia(90)}, {**base, 'id': 'w1', 'nome': '1ª Meia W', 'data': dia(40)}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().length===3")
+    p.evaluate("()=>{for(const i of ['v1','w1'])RUN81.toggleFav(i);RUN81.setMy('v1',x=>({...x,meta:{km:5,t:1500}}));const r=RUN81.my('v1'),f=R90.fit(r,5,false);mutate(s=>{s.dia94={v1:{chk:['kit']}};s.wo69={custom:[],plan:{id:f.id,start:f.start,dow:[2,4,6],manual:{},skip:{},race:{id:'v1',nome:r.nome,data:r.data,km:5}}}})}")
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'v2', 'nome': 'Circuito – 8ª etapa', 'data': dia(120), 'antes': ['v1']}, {**base, 'id': 'w2', 'nome': '2ª Meia W', 'data': dia(40), 'antes': ['w1']}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().some(r=>r.id==='v2')")
+    check(p.evaluate("(x=>[x.data,x.meta.t,x.era.de,x.nome])(RUN81.my('v2'))") == [dia(120), 1500, dia(90), 'Circuito – 8ª etapa'] and p.evaluate("state.fav81.includes('v2')&&state.fav81.includes('w2')&&!state.fav81.includes('v1')&&!state.fav81.includes('w1')&&!RUN81.my('v1')&&!RUN81.my('w1')&&!RUN81.my('w2').era"), 'prova com outro identificador: continua salva, com a meta e a data nova')
+    check(p.evaluate("JSON.stringify(state.dia94)") == '{"v2":{"chk":["kit"]}}' and p.evaluate("(r=>[r.id,r.data,r.era.de])(state.wo69.plan.race)") == ['v2', dia(120), dia(90)], 'prova com outro identificador: preparativos e plano de treino acompanham')
+    p.evaluate("()=>{RUN81.F.fav=true;RUN81.draw()}")
+    check(p.locator('[data-s140=v1],[data-s140=w1],[data-s140=v2],[data-s140=w2]').count() == 0 and 'Circuito – 8ª etapa' in p.inner_text('#rl81'), 'prova com outro identificador: não aparece como fora do calendário')
+    p.evaluate("()=>NAV90.go('inicio')")
+    t = p.inner_text('#hoje90')
+    check('A data da prova mudou' in t and 'Faltam 120 dias' in t, f'plano: avisa que a prova mudou de data {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'plano com data nova: acessível e sem rolagem lateral em 320 px')
+    p.click('[data-e90=refaz]')
+    check('Treinar para a prova' in p.inner_text('dialog[open]') and 'faltam 120 dias' in p.inner_text('dialog[open]'), 'plano: refazer abre com a data nova')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.click('[data-e90=fica]')
+    check(p.locator('[data-e90]').count() == 0 and p.evaluate("!state.wo69.plan.race.era&&state.wo69.plan.race.data") == dia(120), 'plano: manter tira o aviso e guarda a data nova')
     c.close()
 
 
@@ -4119,30 +4140,30 @@ def gravacao_esquecida(b):
     p.evaluate("document.getElementById('vb188').click()")
     p.evaluate("__anda(50,6,2000)")
     p.evaluate("__anda(18,0,30000)")
-    check(p.evaluate('__alerta()') == [] and not p.locator('#gv192').count(), 'esquecida: 9 minutos parado ainda não avisa')
+    check(p.evaluate('__alerta()') == [] and not p.locator('#gv194').count(), 'esquecida: 9 minutos parado ainda não avisa')
     p.evaluate("__anda(4,0,30000)")
     p.evaluate("()=>{atlasShell.onGpsTick();atlasShell.onGpsTick()}")
-    check(len(p.evaluate('__alerta()')) == 1 and 'Já terminou?' in p.inner_text('#gv192'), f"esquecida: avisa uma vez {p.evaluate('__alerta()')}")
-    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),b=document.getElementById('gv192').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&b.bottom<=c.top+1})()") and not p.evaluate(AUDIT), f'esquecida: inteiro acima dos botões em 320 px {p.evaluate(AUDIT)}')
-    p.click('[data-g192=segue]')
+    check(len(p.evaluate('__alerta()')) == 1 and 'Já terminou?' in p.inner_text('#gv194'), f"esquecida: avisa uma vez {p.evaluate('__alerta()')}")
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),b=document.getElementById('gv194').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&b.bottom<=c.top+1})()") and not p.evaluate(AUDIT), f'esquecida: inteiro acima dos botões em 320 px {p.evaluate(AUDIT)}')
+    p.click('[data-g194=segue]')
     p.evaluate("__anda(20,0,30000)")
-    check(len(p.evaluate('__alerta()')) == 1 and not p.locator('#gv192').count(), 'esquecida: quem toca em Continuo não é avisado de novo no mesmo lugar')
+    check(len(p.evaluate('__alerta()')) == 1 and not p.locator('#gv194').count(), 'esquecida: quem toca em Continuo não é avisado de novo no mesmo lugar')
     p.evaluate("()=>{__anda(50,6,2000);__anda(24,0,30000)}")
     check(len(p.evaluate('__alerta()')) == 2, 'esquecida: parou em outro lugar, avisa de novo')
     p.evaluate("__anda(3,6,2000)")
     p.evaluate("__anda(20,6,2000)")
-    check(not p.locator('#gv192').count(), 'esquecida: voltou a andar, o aviso some')
+    check(not p.locator('#gv194').count(), 'esquecida: voltou a andar, o aviso some')
     p.evaluate("()=>{A64.pauseRec();for(let i=0;i<24;i++){__mais+=3e4;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}")
     check(len(p.evaluate('__alerta()')) == 3, 'esquecida: na pausa também avisa')
     d = p.evaluate("A64.state().sum.dist")
-    p.click('[data-g192=fim]')
+    p.click('[data-g194=fim]')
     a = p.evaluate("state.act64.acts.at(-1)")
     check(abs(a['dist'] - d) <= 20 and len(a['vm']) == 2 and p.evaluate('!A64.state()') and p.locator('.vm188').count() == 1, f"esquecida: conclui e abre a atividade {a['dist']} {d} {a['vm']}")
     c.close()
 
     c, p = comeca()
     p.evaluate("__anda(24,0,30000)")
-    p.click('[data-g192=fim]')
+    p.click('[data-g194=fim]')
     a = p.evaluate("state.act64.acts.at(-1)")
     check(395 <= a['elapsed'] <= 402 and abs(a['dist'] - 1200) < 25, f"esquecida: os 12 minutos parados não entram {a['elapsed']} {a['dist']}")
     c.close()
@@ -4151,8 +4172,8 @@ def gravacao_esquecida(b):
     p.evaluate("__anda(60,14,1000)")
     check(p.evaluate('__alerta()') == [], 'esquecida: um minuto rápido não é carro')
     p.evaluate("__anda(60,14,1000)")
-    check(len(p.evaluate('__alerta()')) == 1 and 'Está de carro?' in p.inner_text('#gv192'), 'esquecida: percebe o carro')
-    p.click('[data-g192=fim]')
+    check(len(p.evaluate('__alerta()')) == 1 and 'Está de carro?' in p.inner_text('#gv194'), 'esquecida: percebe o carro')
+    p.click('[data-g194=fim]')
     a = p.evaluate("state.act64.acts.at(-1)")
     check(1150 <= a['dist'] <= 1650, f"esquecida: o trecho de carro fica de fora {a['dist']}")
     c.close()
@@ -4931,6 +4952,31 @@ def festa_sai_no_toque(b):
     check(r['card'] and r['v'] == 1, f'resumo: um Compartilhar só depois de salvar {r}')
     check(r['salto'] < 2, f'altimetria: sem degraus {r}')
     c.close()
+
+def percurso_se_desenha(b):
+    """O percurso da prova se desenha ao abrir, fica inteiro no fim e não anima com o movimento reduzido."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.PC106&&window.RUN81&&window.DIA94')
+    cal = json.load(open(os.path.join(ROOT, 'data', 'corridas.json'), encoding='utf-8'))
+    p.evaluate("d=>{window.__p=d.corridas.filter(r=>r.percurso);RUN81.races=()=>window.__p}", cal)
+    abre = """()=>{A64.resetNav();const r=window.__p.find(r=>r.nome.includes('Silvestre'));PC106.open(r.id);return r.id}"""
+    anim = """()=>['.mp106 .l','.ev106 .l'].map(q=>{const e=document.querySelector('#a64body '+q);return e?getComputedStyle(e).animationName:'falta'})"""
+    rid = p.evaluate(abre)
+    r = p.evaluate(anim)
+    check(r == ['tr192', 'tr192'], f'percurso: mapa e altimetria se desenham ao abrir {r}')
+    p.evaluate("()=>document.getAnimations().forEach(a=>{try{a.finish()}catch{}})")
+    d = p.evaluate("()=>getComputedStyle(document.querySelector('#a64body .mp106 .l')).strokeDasharray")
+    check(d == 'none', f'percurso: a linha fica inteira no fim {d}')
+    p.evaluate("()=>document.body.classList.add('still89')")
+    p.evaluate(abre)
+    r = p.evaluate(anim)
+    check(r == ['none', 'none'], f'percurso: parado com o movimento reduzido {r}')
+    p.evaluate("id=>{A64.resetNav();DIA94.openPlan(id)}", rid)
+    r = p.evaluate("()=>[...document.querySelectorAll('.op192 button')].map(b=>{const q=b.getBoundingClientRect();return [Math.round(q.top),Math.round(q.width)]})")
+    check(len(r) == 2 and r[0] == r[1], f'estratégia: opções lado a lado e do mesmo tamanho {r}')
+    c.close()
+
 
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
@@ -6781,9 +6827,7 @@ def seus_dias(b):
 
 
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
-
-
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, gravacao_tudo_cabe, gravacao_esquecida]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, gravacao_esquecida]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
