@@ -4510,6 +4510,10 @@ def imagens_com_a_marca(b):
     p.evaluate("R89.setLook({cor:'pink',bg:'menta'})")
     check(px(a, 0, 0, 9, 9)['topo'] == topo, 'imagem da atividade: a marca não muda com a Aparência')
     check(p.evaluate("FOTO92.prefs().rc") == 'limao', 'foto com dados: o percurso começa na cor da marca')
+    # etapa forte do treino guiado: rosa sobre roxo, e não vermelho translúcido, que ficava marrom
+    p.evaluate("R89.setLook({bg:'impacto',cor:'auto',mode:'dark'})")
+    etapa = p.evaluate("""()=>{const e=document.createElement('div');document.body.append(e);const f=k=>{e.className='wo69 k69-'+k;return getComputedStyle(e).backgroundColor};const r=[f('work'),f('rest'),f('walk')];e.remove();return r}""")
+    check(etapa == ['rgb(88, 26, 112)', 'rgb(63, 27, 140)', 'rgb(63, 27, 140)'], f'treino guiado: etapas nas cores do Impacto {etapa}')
     # abertura, barras do sistema e widget do Android acompanham o fundo do app
     app = Path(__file__).resolve().parents[1]
     fundo = '#1b0645'
@@ -6320,6 +6324,7 @@ def folhas_no_tema(b):
     check(p.evaluate("cor('.atlas-sheet-card','backgroundColor')===tema('--mr-bg')&&cor('#exName33','backgroundColor')===tema('--mr-bg')&&cor('#sheetItems33 [data-m166]','backgroundColor')===tema('--mr-paper')"), 'tema: folha, campos e botões da ficha na cor do tema')
     p.locator('#sheetItems33 [data-m166]').first.click()
     p.locator('#sheetItems33 [data-a33=del]:visible').click()
+    until(p, "document.querySelector('#df175 span')?.textContent")
     check(p.evaluate("cor('#df175','backgroundColor')===tema('--mr-text')") and not p.evaluate(AUDIT), 'tema: aviso Desfazer se destaca da folha, com contraste')
     p.reload()
     p.wait_for_timeout(900)
