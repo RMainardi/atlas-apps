@@ -8630,7 +8630,83 @@ def zippi_trajeto(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova]
+def volta_ao_app(b):
+    """Ciclo 370: convite único para o lembrete, aviso com 10 e 21 dias sem abrir e resumo da semana na segunda."""
+    c = b.new_context(viewport={'width': 320, 'height': 760}, service_workers='block')
+    c.add_init_script(GPS + "window.__rem=null;window.__nega=false;Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},setReminders:x=>{__rem=JSON.parse(x)},requestNotificationPermission:()=>setTimeout(()=>atlasShell.onNotifyPermission(!window.__nega),20)})")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.SEM370')
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 18, 40))  # quinta-feira
+    corre = """atras=>{A64.startRec('run','');const r=A64.state(),t=Date.now()-1300000-atras;r.t0=t;r.pausedMs=atras;
+      for(let i=0;i<=1200;i++)A64.feed([-29.68+i*3/111320,-53.8,t+i*1000,20,5]);document.querySelector('#a64dlg [data-a64=finish]').click()}"""
+    lista = "__rem.map(x=>{const d=new Date(x.at);return [d.getDate(),d.getMonth()+1,x.body]})"
+    cfg = "(()=>{const f=document.createElement('iframe');document.body.append(f);const v=f.contentWindow.localStorage.getItem('atlas.reminders.v1.saude');f.remove();return JSON.parse(v)})()"
+    p.evaluate(corre, 0)
+    until(p, "!A64.state()&&document.querySelector('#lb370')")
+    until(p, '__rem')
+    check(p.evaluate('__rem.length') == 0 and p.evaluate(cfg) is None, 'volta: sem aceitar o convite, nenhum aviso é agendado')
+    check(p.evaluate("[...document.querySelectorAll('.ld370 input')].map(x=>x.checked)") == [False, True, False, False, True, False, True] and p.input_value('#lh370') == '17:30', f"volta: sugere três dias a partir de hoje e meia hora antes {p.input_value('#lh370')}")
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('#lb370 button,.ld370 label,#lh370')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'volta: o convite cabe em 320 px, com alvos de 44 px')
+    p.evaluate("document.querySelectorAll('.ld370 input:checked').forEach(x=>x.click())")
+    p.click('[data-c370=sim]')
+    check('ao menos um dia' in p.inner_text('#le370') and p.evaluate(cfg) is None, 'volta: sem nenhum dia, nada é ligado')
+    p.evaluate("document.querySelector('.ld370 input[value=\"6\"]').click()")
+    p.evaluate('__nega=true')
+    p.click('[data-c370=sim]')
+    until(p, "/não permitiu/.test(document.querySelector('#lb370').textContent)")
+    check(not p.evaluate('atlasShell.lembretes().on') and 'Plano criado' not in p.inner_text('#a64msg'), 'volta: sem permissão, a tela diz que ficou desligado e não fala em plano')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.evaluate(corre, 7200000)
+    until(p, "!A64.state()&&document.querySelector('#fm122')")
+    check(p.locator('#lb370').count() == 0, 'volta: o convite aparece uma vez só')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    # aceito: sábado, resumo da semana na segunda (dia não escolhido), e os dois convites para voltar
+    p.evaluate("()=>{__nega=false;__rem=null;atlasShell.salvaLembrete('17:30',{days:[6],sem:true,volta:true})}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check([x[:2] for x in r] == [[12, 12], [14, 12], [20, 12], [31, 12]], f'volta: sábado, segunda, e 10 e 21 dias depois, sem mais nada {r}')
+    check(r[1][2].startswith('Semana passada: 1 dia ativo, ') and '15 minutos' in r[2][2] and 'perd' not in str(r).lower(), f'volta: textos sem cobrança {r}')
+    # segunda escolhida: um aviso só, com as duas coisas; dia de prova: só a prova
+    p.evaluate("()=>{__rem=null;atlasShell.salvaLembrete('17:30',{days:[1]})}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check([x[:2] for x in r] == [[14, 12], [20, 12], [31, 12]] and 'Semana passada' in r[0][2] and 'Hora de se movimentar' in r[0][2], f'volta: na segunda sai um aviso só {r}')
+    p.evaluate("()=>{atlasDigestExtra.push(d=>['2026-12-14','2026-12-20'].includes(d)?'Dia de prova: X':'');atlasRemindDates.push(()=>['2026-12-20']);__rem=null;atlasShell.salvaLembrete('17:30')}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check(r[0][2] == 'Dia de prova: X' and [x[2] for x in r if x[0] == 20] == ['Dia de prova: X'], f'volta: em dia de prova, só a prova {r}')
+    # a tela de lembretes desliga cada um
+    p.evaluate('atlasShell.abreLembretes()')
+    check(p.is_checked('#atlas-rem-sem') and p.is_checked('#atlas-rem-volta') and p.evaluate('document.documentElement.scrollWidth<=320'), 'volta: a tela de lembretes mostra os dois ligados')
+    p.uncheck('#atlas-rem-sem')
+    p.uncheck('#atlas-rem-volta')
+    p.evaluate('__rem=null')
+    p.click('#atlas-overlay .atlas-primary')
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check(not any('Semana passada' in x[2] or '15 minutos' in x[2] for x in r), f'volta: desmarcados, os dois param {r}')
+    p.evaluate("document.getElementById('atlas-overlay').hidden=true;document.body.classList.remove('atlas-locked')")
+    # quem ligou pelo plano recebe só os treinos do plano; quem já usava não ganha aviso novo sem pedir
+    p.evaluate("()=>{const f=document.createElement('iframe');document.body.append(f);f.contentWindow.localStorage.setItem('atlas.reminders.v1.saude','{\"on\":true,\"time\":\"17:30\",\"days\":[6],\"before\":60}');f.remove();__rem=null;atlasShell.salvaLembrete('17:30')}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check(not any('Semana passada' in x[2] or '15 minutos' in x[2] for x in r), f'volta: quem já usava lembretes não recebe aviso novo sem aceitar {r}')
+    # cartão no Início, de segunda a quarta
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'run',obj:Object.keys(MOD84.objs('run'))[0],lvl:'ini'}]};for(const [i,d] of [['w1','2026-12-02'],['w2','2026-12-08'],['w3','2026-12-09']])s.act64.acts.push({id:i,sport:'run',name:'Treino',start:d+'T18:00:00',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],rpe:0,notes:'',src:'manual'})})")
+    check(p.locator('#sem370').count() == 0, 'volta: na quinta não há cartão da semana passada')
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 14, 7, 0))
+    p.evaluate('render()')
+    t = p.inner_text('#sem370')
+    check('3 dias ativos' in t and '2 dias a mais' in t and p.evaluate("document.documentElement.scrollWidth<=320"), f'volta: na segunda, o cartão resume a semana {t!r}')
+    p.click('#sem370 [data-c370=ok]')
+    check(p.locator('#sem370').count() == 0 and p.evaluate("SEM370.aviso('2026-12-14',true)") == '', 'volta: Entendi fecha o cartão e cala o aviso do dia')
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 28, 7, 0))
+    p.evaluate('render()')
+    check(p.locator('#sem370').count() == 0 and p.evaluate("SEM370.aviso('2026-12-28',false)") == '', 'volta: semana vazia não vira cartão nem aviso')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, volta_ao_app]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:

@@ -8,6 +8,12 @@
 - **Seu ano no Início (ciclo 142):** em dezembro (o ano atual) e janeiro (o ano que passou), um cartão leva à retrospectiva, com pelo menos 3 atividades no ano. "Ocultar" vale até o ano seguinte.
 - **Zippi em movimento (ciclo 350, teste):** no detalhe de corrida, caminhada, trilha e pedal com trajeto, "Ver o Zippi no trajeto" mostra o mascote percorrendo o mapa em 6 a 12 segundos, no ritmo gravado, sem contar pausas. Ele também se mexe no cartão de medalha, no visual Impacto. É desenhado na hora, no aparelho, sem vídeo, imagem ou internet. Com movimento reduzido, o botão não aparece e a medalha fica parada. Um personagem mais realista fica para depois do teste.
 
+- **Volta ao app (ciclo 370):** só para quem aceita, e tudo se desliga em ☰ › Lembretes.
+  - Depois de concluir uma gravação, um convite único para o lembrete, com dias e horário sugeridos. Quem já usa lembretes recebe só a oferta do resumo e do convite para voltar.
+  - Na segunda-feira, o resumo da semana que passou vai junto do aviso do dia. Não sai em véspera ou dia de prova, nem depois de semana vazia. No Início, o cartão fica de segunda a quarta, ou até "Entendi".
+  - Com 10 e com 21 dias sem abrir o app, um convite leve para voltar. Depois, silêncio até a pessoa abrir de novo.
+  - Quem liga o lembrete pelo plano em 4 perguntas continua recebendo só os treinos do plano.
+
 ## Referências e escolhas
 | Referência | O que mostra | Como usamos |
 |---|---|---|
@@ -20,7 +26,7 @@
 - O objetivo é a pessoa voltar com frequência e se mexer, não ficar horas olhando a tela.
 - Depois de três dias seguidos de treino, a missão sugere descanso.
 - Distância e velocidade não dão pontos, para não incentivar exagero.
-- Sem mensagem de culpa, sem contagem regressiva falsa e sem notificação extra.
+- Sem mensagem de culpa, sem contagem regressiva falsa e sem notificação que a pessoa não aceitou.
 
 ## Pontos (mesma regra prevista para o ranking PRO)
 10 por dia ativo, 5 por atividade (até 2 por dia), 20 por semana com 3 dias ativos, 15 por prova salva concluída. Atividade digitada à mão vale cerca de metade.
