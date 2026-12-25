@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         recentsPreview();
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web = new WebView(this);
-        if ("saude".equals(BuildConfig.PRODUCT)) web.setBackgroundColor(0xFF0C172C); // sem clarão antes da animação de abertura
+        if ("saude".equals(BuildConfig.PRODUCT)) web.setBackgroundColor(getColor(R.color.atlas_splash)); // sem clarão antes da animação de abertura
         setContentView(Edge.wrap(this, web));
         back = Edge.back(this, () -> {
             if (web != null && web.canGoBack()) web.goBack();

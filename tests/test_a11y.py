@@ -13,13 +13,13 @@ def check(c,l):
 def parte(p,aba,sub):
  # RUN by MR: chega ao bloco como uma pessoa faria, pela barra de baixo e pelas partes da tela
  if p.locator('#nav90').count():p.click(f'#nav90 [data-t90={aba}]');p.click(f'.se101 [data-s101="{aba}.{sub}"]')
-srv=subprocess.Popen([sys.executable,'-m','http.server','8775','-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+srv=subprocess.Popen([sys.executable,'-m','http.server','8778','-d',str(ROOT)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
   for dark in (False,True):
    for prod in CFG['products']:
-    c=b.new_context(viewport={'width':390,'height':844},color_scheme='dark' if dark else 'light');p=c.new_page();p.goto('http://127.0.0.1:8775/site/web/'+prod['file'])
+    c=b.new_context(viewport={'width':390,'height':844},color_scheme='dark' if dark else 'light');p=c.new_page();p.goto('http://127.0.0.1:8778/site/web/'+prod['file'])
     if prod['id']!='hub':
      p.wait_for_selector('#atlas-overlay h1')
      for cb in p.locator('#atlas-overlay input[type=checkbox]:visible').all():cb.check()
@@ -43,7 +43,7 @@ try:
     check(not r,('escuro ' if dark else 'claro ')+prod['id']+': sem problemas de acessibilidade '+json.dumps(r[:5],ensure_ascii=False))
     c.close()
   # teclado: Hub
-  c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();p.goto('http://127.0.0.1:8775/site/web/index.html');time.sleep(.6)
+  c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();p.goto('http://127.0.0.1:8778/site/web/index.html');time.sleep(.6)
   bt=p.locator('#atlas-overlay button',has_text='Começar')
   if bt.count() and bt.is_visible():bt.click()
   found=False
@@ -56,7 +56,7 @@ try:
   check(p.url.endswith('financas.html'),'Hub: Enter abre o app')
   c.close()
   # teclado: folha de ferramentas devolve o foco
-  c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();p.goto('http://127.0.0.1:8775/site/web/foco.html');p.wait_for_selector('#atlas-overlay h1')
+  c=b.new_context(viewport={'width':390,'height':844});p=c.new_page();p.goto('http://127.0.0.1:8778/site/web/foco.html');p.wait_for_selector('#atlas-overlay h1')
   for cb in p.locator('#atlas-overlay input[type=checkbox]:visible').all():cb.check()
   p.get_by_role('button',name='Concordo e quero continuar').click();time.sleep(1)
   bt=p.locator('#atlas-overlay button',has_text='Começar')

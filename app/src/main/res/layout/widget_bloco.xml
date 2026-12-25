@@ -13,5 +13,5 @@
     </LinearLayout>
     <TextView android:id="@+id/w_gravar" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"
         android:minHeight="48dp" android:gravity="center" android:background="@drawable/w_botao" android:text="Gravar"
-        android:contentDescription="Gravar atividade" android:textColor="#FFFFFF" android:textSize="16sp" />
+        android:contentDescription="Gravar atividade" android:textColor="@color/w_botao_texto" android:textSize="16sp" />
 </LinearLayout>

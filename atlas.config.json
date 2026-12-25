@@ -1,6 +1,6 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.73",
+  "versionName": "1.0.0-beta.74",
   "baseVersionCode": 100,
   "controller": "MR, de Régis Mainardi",
   "privacyEmail": "mrgroup.hub@gmail.com",
@@ -80,8 +80,8 @@
       "file": "saude.html",
       "name": "RUN by MR",
       "short": "Treinos, provas e recordes",
-      "color": "#2456d6",
-      "bar": "#0c172c",
+      "color": "#5b1fd6",
+      "bar": "#1b0645",
       "letter": "S",
       "vault": true,
       "sensitive": true,
