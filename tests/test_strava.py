@@ -1,5 +1,6 @@
 # Ciclo 113 — histórico do Strava (.zip) com dados fictícios: leitura no aparelho, sem duplicar e sem estourar o espaço.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio
+import base64
 import datetime as dt, functools, gzip, http.server, io, math, os, struct, sys, tempfile, threading, time, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -248,6 +249,71 @@ with sync_playwright() as pw:
     # sem espaço: guarda as mais recentes e avisa
     r = p.evaluate("()=>{const L=JSON.parse(JSON.stringify(state.act64.acts)),a=ST113.cabe(L,200000),s=a.L.reduce((n,x)=>n+ST113.peso(x),0);return [a.mapa,a.fora>0,a.L.length+a.fora,s<=200000,a.L[0].start>a.L.at(-1).start]}")
     check(r == ['recentes', True, N, True, True], f'grande: com pouco espaço ficam as mais recentes {r}')
+    c.close()
+    # Ciclo 229: arquivos do relógio, direto no app, sem passar pelo Strava
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
+    p = abre_app(c)
+    T = lambda d: dt.datetime(2026, 11, d, 10, 0, 0, tzinfo=UTC)
+    arq = lambda n, x: {'name': n, 'mimeType': 'application/octet-stream', 'buffer': x if isinstance(x, bytes) else x.encode()}
+
+    def solta(*L):
+        painel(p)
+        p.set_input_files('#a64file', list(L))
+        until(p, "document.getElementById('a64file')?.value===''||!document.getElementById('a64file')")
+        p.wait_for_timeout(300)
+        return p.evaluate(f"()=>[{acts}.map(a=>[a.sport,a.dist,a.moving,a.hr?.avg||0,!!a.ll,a.src]),document.getElementById('a64dlg').textContent]")
+    P = pontos(T(1), 400)
+    A, txt = solta(arq('treino', fit(P, sport=1, dist=6010)))
+    check(len(A) == 1 and A[0][:3] == ['run', 6010, 1995] and A[0][3] >= 140 and A[0][4] and 'Frequência cardíaca' in txt and 'Defina sua FC' not in txt, f'relógio: FIT sem extensão entra com mapa, batimentos e a distância do relógio {A}')
+    A, txt = solta(arq('a.fit', fit(P, sport=1, dist=6010)))
+    check(len(A) == 1 and 'já está registrada' in txt, 'relógio: o mesmo arquivo não entra duas vezes')
+    A, txt = solta(arq('b.tcx', tcx(pontos(T(2), 400, v=7.0))), arq('c.gpx', gpx(pontos(T(3), 400))), arq('d.fit.gz', gzip.compress(fit(pontos(T(4), 400), sport=2))), arq('x.pdf', b'%PDF-1.4 nada'))
+    check(sorted(a[0] for a in A) == ['ride', 'ride', 'run', 'run'] and all(a[3] >= 140 for a in A) and '3 atividades adicionadas. 1 arquivo não entrou: Este arquivo não é GPX, TCX nem FIT.' in txt, f'relógio: vários de uma vez, e o que não serve é explicado {A}')
+    check(p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'relógio: a tela não alarga')
+    z1 = Path(tempfile.gettempdir()) / 'garmin.zip'
+    with zipfile.ZipFile(z1, 'w', zipfile.ZIP_DEFLATED) as k:
+        k.writestr('123_ACTIVITY.fit', fit(pontos(T(5), 400), sport=1, gps=False, dist=5000))
+    A, txt = solta(arq('garmin.zip', z1.read_bytes()))
+    check(len(A) == 5 and ['run', 5000, 1995, 150, False, 'manual'] in A, f'relógio: o .zip da Garmin abre, e a corrida na esteira entra sem mapa {A}')
+    A, txt = solta(arq('s.zip', Path(pacote('strava4.zip', [linha(1, T(6), 'x', 'Corrida', 600, 2)], {})).read_bytes()))
+    check(len(A) == 5 and 'Histórico do Strava' in txt, 'relógio: o .zip do Strava é mandado para o lugar certo')
+    # a atividade que veio do Health Connect sem mapa ganha o trajeto, e não uma cópia
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[{id:'hc1',sport:'run',name:'Do relógio',start:'2026-11-07T07:00:10',src:'manual',hc:'Garmin',gear:'',rpe:7,notes:'boa',dist:5900,moving:1990,elapsed:1990,gain:0,splits:[],best:{},hr:{avg:151,max:170,z:[0,0,0,0,0],n:0,fcmax:0}}]})")
+    A, txt = solta(arq('e.fit', fit(pontos(T(7), 400), sport=1, dist=6000)))
+    r = p.evaluate(f"()=>{{const a={acts}[0];validate(JSON.parse(JSON.stringify(state)));return [a.id,a.name,a.rpe,a.hr.avg,a.dist,a.splits.length]}}")
+    check(len(A) == 1 and A[0][4] and r == ['hc1', 'Do relógio', 7, 151, 5900, 5], f'relógio: a atividade do Health Connect ganha o mapa e guarda o resto {A} {r}')
+    # Ciclo 232: com a FC máxima definida, vem o tempo em cada zona (140 a 159 bpm de 200: zonas 2 e 3)
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[];s.hr69={...(s.hr69||{}),max:200}})")
+    solta(arq('g.gpx', gpx(pontos(T(8), 400))), arq('t.tcx', tcx(pontos(T(9), 400))), arq('f.fit', fit(pontos(T(10), 400), sport=1)))
+    r = p.evaluate(f"()=>{{validate(JSON.parse(JSON.stringify(state)));return {acts}.map(a=>[a.hr.fcmax,a.hr.z.reduce((x,y)=>x+y,0),a.hr.z])}}")
+    check(len(r) == 3 and all(x[0] == 200 and abs(x[1] - 2000) <= 10 for x in r) and r[0][2] == r[1][2] == r[2][2], f'relógio: GPX, TCX e FIT trazem o mesmo tempo em cada zona {r}')
+    c.close()
+    # Ciclo 230: arquivo recebido pelo Compartilhar de outro app do Android
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
+    p = abre_app(c)
+    b64 = lambda x: base64.b64encode(x if isinstance(x, bytes) else x.encode()).decode()
+    manda = "L=>{window.__s=L;window.AtlasNative={sharedCount:()=>__s.length,sharedFile:i=>__s[i]||'',sharedClear:()=>{__s=[]}};atlasShell.onShared()}"
+    P = pontos(T(1), 400)
+    p.evaluate(manda, [b64(fit(P, sport=1, dist=6010))])
+    p.wait_for_selector('[data-a230=traz]')
+    check(p.evaluate(acts + '.length') == 0 and p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'compartilhar: nada entra sem o toque em Importar')
+    p.click('[data-a230=nao]')
+    check(p.evaluate(acts + ".length===0&&__s.length===0&&!document.querySelector('#a64dlg').open"), 'compartilhar: Agora não esquece o arquivo')
+    p.evaluate(manda, [b64(fit(P, sport=1, dist=6010))])
+    p.click('[data-a230=traz]')
+    until(p, acts + ".length===1&&/Frequência cardíaca/.test(document.getElementById('a64dlg').textContent)")
+    check(p.evaluate('__s.length') == 0, 'compartilhar: a corrida entra e abre na tela')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.evaluate("()=>A64.startRec('run','')")
+    p.evaluate(manda, [b64(gpx(pontos(T(3), 400))), '', b64('nada')])
+    p.wait_for_timeout(1000)
+    check(p.evaluate("!document.querySelector('[data-a230]')&&!!A64.state()"), 'compartilhar: espera o fim da gravação')
+    p.evaluate("()=>{A64.state().pts=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.state=()=>null}")
+    p.wait_for_selector('[data-a230=traz]')
+    p.click('[data-a230=traz]')
+    until(p, acts + ".length===2&&/1 arquivo não abriu/.test(document.getElementById('a64msg').textContent)")
+    t = p.inner_text('#a64msg')
+    check('1 atividade adicionada.' in t and '1 arquivo não entrou' in t, f'compartilhar: com vários, diz o que entrou e o que não {t}')
     c.close()
     b.close()
 srv.shutdown()
