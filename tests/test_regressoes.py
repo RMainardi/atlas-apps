@@ -658,7 +658,7 @@ def calendario(b):
     p.click('#lf90 button')
     until(p, lista + '>=2')
     r = p.evaluate("()=>({f:RUN81.F,g:JSON.parse(localStorage.getItem('atlas.corridas81.f')),q:document.getElementById('rfq81').value,a:document.activeElement.dataset.f90})")
-    check(r['f'] == {'pais': 'BR', 'uf': '', 'cid': '', 'dist': '', 'q': '', 'fav': False, 'mes': '', 'raio': '', 'med': False} and not r['g']['uf'] and r['q'] == '' and r['a'] == 'todas' and p.locator('#lf90').count() == 0, f'calendário: um toque limpa todos os filtros {r}')
+    check(r['f'] == {'pais': 'BR', 'uf': '', 'cid': '', 'dist': '', 'q': '', 'fav': False, 'mes': '', 'raio': '', 'med': False, 'ab': False} and not r['g']['uf'] and r['q'] == '' and r['a'] == 'todas' and p.locator('#lf90').count() == 0, f'calendário: um toque limpa todos os filtros {r}')
     c.close()
     import coletar
     ruim = dict(corridas['corridas'][0])
@@ -670,6 +670,39 @@ def calendario(b):
         aceitou = False
     coletar.validar(corridas['corridas'][1])
     check(not aceitou, 'coletor: recusa preço que não é número')
+
+
+def situacao_inscricao(b):
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    dia = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()
+    base = {'data': dia(60), 'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste', 'site': 'https://example.com/prova'}
+    f = {'origem': {'nome': 'Regulamento <b>x</b>', 'url': 'https://example.com/r.pdf'}, 'visto': dia(-1)}
+    I = {'aberta': {'status': 'abertas', 'prazo': dia(9), **f}, 'hoje': {'prazo': dia(0)}, 'vencida': {'status': 'abertas', 'prazo': dia(-1)}, 'abre': {'abre': dia(5), 'prazo': dia(9)},
+         'esgotada': {'status': 'esgotadas', 'prazo': dia(9)}, 'nada': None, 'ruim': {'prazo': '<img src=x onerror="window.__xss=1">'}}
+    corridas = {'versao': 1, 'atualizado': dia(0), 'corridas': [{**base, 'id': k, 'nome': f'Prova {k}', **({'inscricao': v} if v else {})} for k, v in I.items()]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=corridas, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    until(p, "document.querySelector('#nav90 [data-t90=provas]')")
+    p.locator('#nav90 [data-t90=provas]').click()
+    until(p, "document.querySelector('.rc81')")
+    p.evaluate("()=>{while(!document.getElementById('rmore81').hidden)document.getElementById('rmore81').click()}")
+    t = p.evaluate("Object.fromEntries([...document.querySelectorAll('.rc81')].map(x=>[x.dataset.r,x.querySelector('.rcs81').textContent+'|'+x.querySelector('[data-ra=go]').textContent]))")
+    ddmm = lambda n: f'{dia(n)[8:]}/{dia(n)[5:7]}'
+    check(t == {'aberta': f'Inscrições abertas até {ddmm(9)}|Inscrever-se', 'hoje': f'Inscrições até {ddmm(0)}|Inscrever-se', 'vencida': 'Inscrições encerradas|Ver site da prova', 'abre': f'Inscrições abrem em {ddmm(5)}|Inscrever-se',
+                'esgotada': 'Inscrições esgotadas|Ver site da prova', 'nada': 'Situação da inscrição não informada|Inscrever-se', 'ruim': 'Situação da inscrição não informada|Inscrever-se'}, f'inscrição: mostra a situação certa em cada caso {t}')
+    check(p.evaluate("([d])=>RUN81.sit(RUN81.races().find(r=>r.id==='aberta'),d).k==='no'", [dia(10)]), 'inscrição: encerra sozinha no dia seguinte ao prazo')
+    d = p.locator('[data-r=aberta] details')
+    d.locator('summary').click()
+    check('Regulamento <b>x</b>' in d.inner_text() and 'enquanto houver vagas' in d.inner_text() and p.evaluate('!window.__xss'), 'inscrição: mostra a fonte e o dia em que foi vista, sem executar código')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'inscrição: cabe em 320px')
+    p.locator('[data-f90=mais]').click()
+    p.check('#rfa81')
+    ids = p.evaluate("[...document.querySelectorAll('.rc81')].map(x=>x.dataset.r).sort()")
+    check(ids == ['aberta', 'hoje'] and '2 provas com filtro' in p.inner_text('#lf90'), f'inscrição: o filtro deixa só as abertas {ids}')
+    p.click('#lf90 button')
+    check(not p.is_checked('#rfa81') and p.evaluate("!RUN81.F.ab&&!JSON.parse(localStorage.getItem('atlas.corridas81.f')).ab"), 'inscrição: Limpar filtros tira também o de abertas')
+    c.close()
 
 
 def valores_inscricao(b):
@@ -3793,6 +3826,27 @@ def prova_muda(b):
     check(p.evaluate("state.fav81.includes('b2')&&!state.fav81.includes('b')&&!RUN81.my('b')") and 'nova data' in p.inner_text('#rm81'), 'prova com nova data: troca com um toque')
     p.click('[data-s140=z] [data-k140=tira]')
     check(p.locator('.su140').count() == 0 and p.evaluate("!RUN81.my('z')"), 'prova fora do calendário: dá para remover')
+    # a mesma prova ganhou outro identificador (mudou de mês ou de número de etapa): tudo o que a pessoa salvou acompanha
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'v1', 'nome': 'Circuito – 5ª etapa', 'data': dia(90)}, {**base, 'id': 'w1', 'nome': '1ª Meia W', 'data': dia(40)}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().length===3")
+    p.evaluate("()=>{for(const i of ['v1','w1'])RUN81.toggleFav(i);RUN81.setMy('v1',x=>({...x,meta:{km:5,t:1500}}));const r=RUN81.my('v1'),f=R90.fit(r,5,false);mutate(s=>{s.dia94={v1:{chk:['kit']}};s.wo69={custom:[],plan:{id:f.id,start:f.start,dow:[2,4,6],manual:{},skip:{},race:{id:'v1',nome:r.nome,data:r.data,km:5}}}})}")
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'v2', 'nome': 'Circuito – 8ª etapa', 'data': dia(120), 'antes': ['v1']}, {**base, 'id': 'w2', 'nome': '2ª Meia W', 'data': dia(40), 'antes': ['w1']}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().some(r=>r.id==='v2')")
+    check(p.evaluate("(x=>[x.data,x.meta.t,x.era.de,x.nome])(RUN81.my('v2'))") == [dia(120), 1500, dia(90), 'Circuito – 8ª etapa'] and p.evaluate("state.fav81.includes('v2')&&state.fav81.includes('w2')&&!state.fav81.includes('v1')&&!state.fav81.includes('w1')&&!RUN81.my('v1')&&!RUN81.my('w1')&&!RUN81.my('w2').era"), 'prova com outro identificador: continua salva, com a meta e a data nova')
+    check(p.evaluate("JSON.stringify(state.dia94)") == '{"v2":{"chk":["kit"]}}' and p.evaluate("(r=>[r.id,r.data,r.era.de])(state.wo69.plan.race)") == ['v2', dia(120), dia(90)], 'prova com outro identificador: preparativos e plano de treino acompanham')
+    p.evaluate("()=>{RUN81.F.fav=true;RUN81.draw()}")
+    check(p.locator('[data-s140=v1],[data-s140=w1],[data-s140=v2],[data-s140=w2]').count() == 0 and 'Circuito – 8ª etapa' in p.inner_text('#rl81'), 'prova com outro identificador: não aparece como fora do calendário')
+    p.evaluate("()=>NAV90.go('inicio')")
+    t = p.inner_text('#hoje90')
+    check('A data da prova mudou' in t and 'Faltam 120 dias' in t, f'plano: avisa que a prova mudou de data {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'plano com data nova: acessível e sem rolagem lateral em 320 px')
+    p.click('[data-e90=refaz]')
+    check('Treinar para a prova' in p.inner_text('dialog[open]') and 'faltam 120 dias' in p.inner_text('dialog[open]'), 'plano: refazer abre com a data nova')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.click('[data-e90=fica]')
+    check(p.locator('[data-e90]').count() == 0 and p.evaluate("!state.wo69.plan.race.era&&state.wo69.plan.race.data") == dia(120), 'plano: manter tira o aviso e guarda a data nova')
     c.close()
 
 
@@ -3901,6 +3955,170 @@ def contra_o_tempo(b):
     c.close()
 
 
+def juntar_atividades(b):
+    """Gravação partida em duas vira uma só, sem somar o intervalo, e dá para separar de novo."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const D=864e5,B=Date.now()-D;window.__f=(m0,m,t0,ms,sport='run',x)=>{const L=[];for(let k=0;k<=m/6;k++)L.push([-29.68+(m0+k*6)/111195,-51.13,t0+k*ms,20]);const a=A64.buildAct(L,{sport,name:'Corrida '+m0,src:'gps'});Object.assign(a,x);mutate(s=>{s.act64=A64.base64(s);s.act64.acts.push(a)});return a.id};
+      window.__a=__f(0,2400,B,2000,'run',{notes:'Vento',hr:{avg:140,max:160,z:[1,2,3,4,5],n:10,fcmax:190},cad:160});
+      window.__b=__f(2500,3000,B+800e3+24e4,2000,'run',{rpe:6,notes:'Calor',hr:{avg:150,max:170,z:[1,1,1,1,1],n:10,fcmax:190},cad:170});
+      __f(0,3000,B+6*36e5,2000);__f(3100,3000,B+7*36e5,2000,'walk');
+      mutate(s=>{s.aph81=[{id:'f1',act:__b,d:'2026-12-02',data:'data:image/jpeg;base64,/9j/4AAQ'}]})}""")
+    foto = "JSON.stringify([state.act64.acts,state.aph81].flat().map(x=>JSON.stringify(Object.entries(x).sort((a,b)=>a[0]<b[0]?-1:1))))"
+    antes = p.evaluate(foto)
+    p.evaluate("()=>{window.__velha=JSON.parse(JSON.stringify(state));A64.detail(state.act64.acts[2].id)}")
+    check(not p.locator('#jt187').count(), 'juntar: outro esporte ou horas depois não é oferecido')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__b)}")
+    t = p.inner_text('#jt187')
+    check('2,40 km' in t.replace('2,4 km', '2,40 km') and '4 minutos antes desta' in t, f'juntar: a segunda parte aponta a primeira {t!r}')
+    p.click('[data-j187=ver]')
+    t = p.inner_text('#jt187')
+    check('em 30:0' in t and '4 minutos e os 100 m entre uma e outra não entram' in t and p.evaluate(foto) == antes, f'juntar: mostra o resultado antes de mudar {t!r}')
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('#jt187 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), f'juntar: acessível em 320 px {p.evaluate(AUDIT)}')
+    p.evaluate("()=>mutate(s=>{for(const i of [2,3,4])s.aph81.push({...s.aph81[0],id:'f'+i,act:__a})})")
+    p.click('[data-j187=junta]')
+    check('mais de 3 fotos' in p.inner_text('#a64msg') and p.evaluate('state.act64.acts.length') == 4, 'juntar: avisa quando as fotos passam do limite')
+    p.evaluate("()=>mutate(s=>{s.aph81.length=1})")
+    p.click('[data-j187=junta]')
+    r = p.evaluate("(()=>{const a=state.act64.acts.find(x=>x.id===__a);return {n:state.act64.acts.length,d:a.dist,sp:a.splits,el:a.elapsed,b:a.best,hr:a.hr,cad:a.cad,rpe:a.rpe,no:a.notes,ph:state.aph81[0].act===__a,p:A64.unpackPts(a).every((q,i,l)=>!i||q[2]>=l[i-1][2])}})()")
+    check(r['n'] == 3 and abs(r['d'] - 5400) < 25 and len(r['sp']) == 5 and all(325 <= x <= 342 for x in r['sp']) and 2035 <= r['el'] <= 2045, f'juntar: soma distância, parciais e tempo total {r}')
+    check(r['b']['5k'] >= 1660 + 235 and 320 <= r['b']['1k'] <= 340, f"juntar: recorde que atravessa o intervalo conta o tempo parado {r['b']}")
+    check(r['hr']['max'] == 170 and 144 <= r['hr']['avg'] <= 147 and r['hr']['z'] == [2, 3, 4, 5, 6] and 164 <= r['cad'] <= 167 and r['rpe'] == 6 and r['no'] == 'Vento\nCalor' and r['ph'] and r['p'], 'juntar: batimentos, passos, esforço, notas e fotos vão junto')
+    check(p.evaluate("()=>{const q=mergeBackup(state,__velha);return q.act64.acts.length}") == 3, 'juntar: cópia antiga não traz a segunda parte de volta')
+    check(p.evaluate("()=>{const q=JSON.parse(JSON.stringify(state));validate(q);q.act64.acts.find(a=>a.jt).jt.b.dist='x';try{validate(q)}catch(e){return e.message}}") == 'Atividades inválidas: junção.', 'juntar: cópia com junção estragada é recusada')
+    check(p.evaluate("()=>{try{A64.saveAct({...__velha.act64.acts[1],id:'zz'})}catch(e){return e.message}}").startswith('Esta atividade já está'), 'juntar: a parte importada de novo é reconhecida')
+    p.click('[data-j187=separa]')
+    check(p.evaluate(foto) == antes and p.locator('[data-j187=ver]').count() == 1, 'juntar: separar devolve as duas como eram')
+    c.close()
+
+
+def marcar_volta(b):
+    """Volta marcada à mão ao gravar: tempo e ritmo de cada uma, na voz, na tela e na atividade."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 640})
+    p.evaluate("""()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);const D=Date.now.bind(Date);window.__mais=0;Date.now=()=>D()+__mais;
+      window.__anda=(m,ms)=>{for(let k=0;k<m/5;k++){window.__y=(window.__y||0)+5;__mais+=ms;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}}""")
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, "document.getElementById('lj118')")
+    check(not p.locator('#vb188:visible').count(), 'volta: não aparece enquanto o GPS se prepara')
+    p.click('#lj118')
+    p.evaluate("__anda(400,1200)")
+    check(p.evaluate("(()=>{const b=document.getElementById('vb188'),c=document.querySelector('.a64-ctl');return !!(c.compareDocumentPosition(b)&4)})()"), 'volta: antes de usar, o botão fica embaixo dos principais')
+    p.click('#vb188')
+    p.evaluate("()=>document.getElementById('vb188').click()")
+    d = [x for x in p.evaluate('__said') if x.startswith('Volta')]
+    check(len(d) == 1 and re.match(r'Volta 1: 1 minuto e 3[5-9] segundos\.$', d[0]), f'volta: a voz diz o tempo, e o toque duplo não conta {d}')
+    p.evaluate("__anda(200,1200)")
+    t = p.inner_text('#vb188')
+    check(re.search(r'1ª: 1:3\d · agora 0:4\d · (19|20|21)\d m', t), f'volta: mostra a última e a que está correndo {t!r}')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),b=document.getElementById('vb188').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&b.height>=44&&b.bottom<=c.top+1})()") and not p.evaluate(AUDIT), f'volta: depois de usar, fica acima dos botões e acessível em 320 px {p.evaluate(AUDIT)}')
+    p.evaluate("()=>{A64.pauseRec();__mais+=6e4;A64.draw()}")
+    p.evaluate("document.getElementById('vb188').click()")
+    check(p.evaluate('A64.state().vm.length') == 1, 'volta: na pausa não marca')
+    p.evaluate("()=>{A64.pauseRec();__anda(200,1200)}")
+    p.click('#vb188')
+    check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).vm.length") == 2, 'volta: guardada com a gravação')
+    p.evaluate("__anda(100,1200)")
+    v = p.evaluate("()=>{const q=A64.finishRec();window.__a=q.a.id;return {v:q.a.vm,d:q.a.dist}}")
+    check(len(v['v']) == 3 and abs(sum(x['d'] for x in v['v']) - v['d']) <= 1 and 92 <= v['v'][1]['t'] <= 102, f'volta: a pausa não entra no tempo, e o resto vira a última {v}')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__a)}")
+    t = p.inner_text('.vm188')
+    check('Volta 3' in t and '/km' in t and p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320") and not p.evaluate(AUDIT), f'volta: a atividade mostra cada volta {t!r}')
+    c.close()
+
+
+def historico_do_percurso(b):
+    """Mesmo percurso é o mesmo caminho; em Meus percursos aparece quantas vezes, a melhor e a última."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const o=[-29.68,-51.13];window.__f=(W,dia,ms,j=0,sport='run')=>{const L=[];let t=Date.now()-dia*864e5;for(let i=1;i<W.length;i++){const [a,b]=[W[i-1],W[i]],n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6);for(let k=1;k<=n;k++)L.push([o[0]+(a[1]+(b[1]-a[1])*k/n+j)/111195,o[1]+(a[0]+(b[0]-a[0])*k/n)/(111195*Math.cos(o[0]*Math.PI/180)),t+=ms,20])}
+        const a=A64.buildAct(L,{sport,name:'Dia '+dia,src:'gps'});mutate(s=>{s.act64=A64.base64(s);s.act64.acts.push(a);s.act64.acts.sort((x,y)=>x.start.localeCompare(y.start))});return a.id};
+      const N=[[0,0],[0,700],[700,700],[700,0],[0,0]],S=[[0,0],[0,-700],[-700,-700],[-700,0],[0,0]];
+      __f(N,30,2200);__f(N,20,1900,12);window.__a=__f(N,10,2000,-10);window.__s=__f(S,5,1500);__f(N,3,2500,0,'walk')}""")
+    p.evaluate("A64.detail(__a)")
+    t = p.inner_text('.mt86')
+    check('2ª mais rápida de 3 vezes' in t, f'percurso: outra volta saindo do mesmo lugar não conta como a mesma {t[:120]!r}')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__s)}")
+    check(not p.locator('.mt86').count(), 'percurso: a volta diferente não ganha uma melhor vez falsa')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__a)}")
+    p.click('[data-p157=novo]')
+    p.click('[data-p157=guarda]')
+    t = p.inner_text('#a64body')
+    check('Você já fez 3 vezes' in t and p.locator('.vz189 li').count() == 3 and p.locator('.vz189 li', has_text='melhor tempo').inner_text().find('14:4') > 0, f"percurso: vezes, a melhor e as últimas {p.inner_text('.vz189')!r}")
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('.vz189 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'percurso: acessível em 320 px')
+    p.click('.vz189 button >> nth=0')
+    check('Dia 10' in p.inner_text('#a64title'), 'percurso: tocar abre a atividade')
+    p.evaluate("()=>document.querySelector('#a64dlg .a64-back').click()")
+    check(p.locator('.vz189').count() == 1, 'percurso: voltar mostra o percurso de novo')
+    p.evaluate("()=>document.querySelector('#a64dlg .a64-back').click()")
+    p.evaluate("()=>{A64.resetNav();document.querySelector('#per157 button').click()}")
+    check('3 vezes' in p.inner_text('.l157'), 'percurso: a lista diz quantas vezes')
+    n = p.evaluate("()=>{const L=state.act64.acts,b=L[0];for(let i=0;i<300;i++)L.push({...b,id:'x'+i});const t=performance.now();A64.detail(b.id);return performance.now()-t}")
+    check(n < 1500, f'percurso: 300 atividades no mesmo lugar abrem sem demora ({n:.0f} ms)')
+    c.close()
+
+
+def meta_com_tempo(b):
+    """5 km em 30 min: à frente ou atrás a cada km; e a meta e as voltas sobrevivem ao app fechado."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 640})
+    prep = """()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);const D=Date.now.bind(Date);window.__mais=0;Date.now=()=>D()+__mais;
+      window.__anda=(m,ms)=>{for(let k=0;k<m/5;k++){window.__y=(window.__y||0)+5;__mais+=ms;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}}"""
+    p.evaluate(prep)
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, "document.getElementById('lj118')")
+    check(not p.locator('#ms190').count(), 'meta com tempo: só aparece depois de escolher a distância')
+    p.select_option('#ms184', 'd3000')
+    check('18:00 (6:00 /km)' in p.inner_text('#ms190') and p.locator('#ms190').is_visible() and not p.evaluate(AUDIT), 'meta com tempo: os tempos dizem o ritmo')
+    p.select_option('#ms190', '1080')
+    p.click('#lj118')
+    p.evaluate("__anda(1050,1700)")
+    t, d = p.inner_text('#mp184'), p.evaluate('__said')
+    n = re.search(r'· (\d+) s à frente', t)
+    check(n and 12 <= int(n[1]) <= 30, f'meta com tempo: mostra quanto está à frente {t!r}')
+    i = [k for k, x in enumerate(d) if 'à frente do tempo que escolheu' in x]
+    check(len(i) == 1 and any(x.startswith('1 quilômetro') for x in d[:i[0]]), f'meta com tempo: a voz diz a cada km, depois do aviso de sempre {d}')
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),q=document.getElementById('mp184').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&q.bottom<=c.top&&q.height<48})()") and not p.evaluate(AUDIT), 'meta com tempo: uma linha só, acima dos botões, em 320 px')
+    p.click('#vb188')
+    # o Android fecha o app no meio: a gravação volta com a meta, o tempo e as voltas
+    p.reload()
+    until(p, "window.A64?.state()?.pts?.length>50")
+    check(p.evaluate("(({mt184:g,vm})=>g?.v===3000&&g.a===1080&&vm?.length===1)(A64.state())"), f"gravação retomada: meta e voltas continuam {p.evaluate('[A64.state().mt184,A64.state().vm]')}")
+    p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}")
+    c.close()
+
+
+def gravacao_tudo_cabe(b):
+    """Meta, tempo e volta juntos: tudo acima de Pausar em tela pequena, letra grande e deitado."""
+    c, p = gravar(b)
+    p.evaluate("""()=>{const D=Date.now.bind(Date);window.__mais=0;Date.now=()=>D()+__mais;
+      window.__anda=(m,ms)=>{for(let k=0;k<m/5;k++){window.__y=(window.__y||0)+5;__mais+=ms;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}}""")
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, "document.getElementById('lj118')")
+    p.select_option('#ms184', 'd21000')
+    p.select_option('#ms190', index=6)
+    p.click('#lj118')
+    p.evaluate("()=>{__anda(1300,2000);document.getElementById('vb188').click();__anda(700,1700)}")
+    ruim = []
+    for fs in ('', 'atlas-fs2'):
+        for w, h in ((320, 568), (360, 640), (412, 915), (740, 360)):
+            p.evaluate("f=>{document.documentElement.classList.remove('atlas-fs2');if(f)document.documentElement.classList.add(f)}", fs)
+            p.set_viewport_size({'width': w, 'height': h})
+            p.wait_for_timeout(250)
+            m = p.evaluate("""()=>{A64.draw();const d=document.getElementById('a64dlg'),y=e=>document.querySelector(e).getBoundingClientRect(),t=y('.a64-ctl').top;
+              return [d.scrollWidth-d.clientWidth,Math.round(t-y('#mp184').bottom),Math.round(t-y('#vb188').bottom),Math.round(innerHeight-y('.a64-ctl').bottom),document.querySelector('.a64-live').className]}""")
+            if m[0] > 0 or min(m[1:4]) < -1 or p.evaluate(AUDIT):
+                ruim.append((fs, w, h, m))
+            if (fs, w) == ('', 412):
+                check('f191a' not in m[4], 'gravação cheia: onde há espaço, os números continuam grandes')
+    check(not ruim, f'gravação cheia: meta e volta inteiras acima de Pausar em 8 telas {ruim}')
+    p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}")
+    c.close()
+
+
 def meta_de_hoje(b):
     """Meta ao gravar: distância ou tempo, com voz na metade, perto do fim e ao cumprir."""
     c, p = gravar(b)
@@ -3916,10 +4134,10 @@ def meta_de_hoje(b):
     p.select_option('#ms184', 'd3000')
     p.click('#lj118')
     p.evaluate("()=>{window.__t=Date.now()-36e5;A64.state().t0=__t;__anda(1400,2000)}")
-    check('Meta de 3 km: falta 1,6 km' in p.inner_text('#mp184') and p.evaluate('__meta()') == [], f"meta: mostra quanto falta {p.inner_text('#mp184')!r}")
+    check('Falta 1,6 km · termina em ' in p.inner_text('#mp184') and p.evaluate('__meta()') == [], f"meta: mostra quanto falta {p.inner_text('#mp184')!r}")
     check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),q=document.getElementById('mp184').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&q.bottom<=c.top})()") and not p.evaluate(AUDIT), 'meta: acima dos botões e acessível em 320 px')
     p.evaluate("__anda(200,2000)")
-    check(p.evaluate('__meta()') == ['Metade da meta. Falta 1,5 quilômetro.'], f"meta: avisa na metade {p.evaluate('__meta()')}")
+    check(re.match(r'Metade da meta\. Falta 1,5 quilômetro\. Neste ritmo, você termina em .+\.$', p.evaluate('__meta()')[0]) and len(p.evaluate('__meta()')) == 1, f"meta: avisa na metade {p.evaluate('__meta()')}")
     check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).mt184.v") == 3000, 'meta: guardada com a gravação')
     p.evaluate("__anda(1000,2000)")
     p.evaluate("__anda(600,2000)")
@@ -4636,6 +4854,85 @@ def progresso_legivel(b):
     check(i[-1] == 'rgb(215, 255, 63)' and set(i[:-1]) == {'rgb(125, 92, 208)'}, 'progresso: a semana atual em destaque')
     check(p.locator('.lg184 .i88').count() == 1, 'progresso: mais longas com o ícone do app')
     c.close()
+
+def volta_pelas_telas(b):
+    """Janelas com botões na largura toda, controles e trecho do mapa na cor do app, setas iguais e menu com ícones."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64&&window.WO69&&window.atlasShell?.aoMenu')
+    p.evaluate("()=>WO69.viewWo('tpl',WO69.TPL[1].id)")
+    check(p.evaluate("(()=>{const b=[...document.querySelectorAll('#a64body>button')];return b.length>2&&b.every(e=>e.offsetWidth>=e.parentElement.clientWidth-40&&e.offsetHeight>=44)&&document.getElementById('a64dlg').scrollWidth<=320})()"), 'telas: botões do treino na largura toda')
+    p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-864e5,L=[];for(let i=0;i<=500;i++)L.push([-29.68+i*6*M,-53.8,t+i*2000,50]);const a=A64.buildAct(L,{sport:'run',name:'Reta',src:'gps'});A64.saveAct(a);A64.detail(a.id);document.querySelector('#a64dlg [data-a64=mkseg]').click()}""")
+    m = p.evaluate("[getComputedStyle(document.getElementById('a64s1')).accentColor,getComputedStyle(document.querySelector('.a64-segsel')).stroke]")
+    check(m == ['rgb(215, 255, 63)', 'rgb(255, 79, 163)'], f'telas: controle e trecho do segmento nas cores do app {m}')
+    p.evaluate("()=>{WO69.comeca('10k',today(),[1,3,5]);WO69.hub()}")
+    until(p, "document.querySelector('#a64body summary.s186')")
+    s = p.locator('#a64body summary.s186').first
+    s.click()
+    check(p.evaluate("document.querySelector('#a64body summary.s186').parentElement.open") and p.evaluate("document.querySelector('#a64body summary.s186').offsetHeight>=44"), 'telas: a seta nova abre as semanas do plano')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('atlas-menu-btn').click()}")
+    check(p.evaluate("(()=>{const b=[...document.querySelectorAll('#atlas-overlay .atlas-menu-item')];return b.length>5&&b.every(e=>e.querySelectorAll('.i186').length===1&&e.querySelector('path').getAttribute('d')!=='M5 12h14'&&e.scrollWidth<=e.clientWidth)})()") and not p.evaluate(AUDIT), 'telas: cada item do menu com o seu ícone, acessível')
+    c.close()
+
+def festa_sai_no_toque(b):
+    """A comemoração sai do caminho no próximo toque."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.R89&&window.MOD84')
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:shift(today(),-30),mods:[{sp:'run',obj:Object.keys(MOD84.objs('run'))[0],lvl:'ini'}]}});
+      mutate(s=>{s.act64=A64.base64(s);s.act64.acts=[{id:'f1',sport:'run',name:'Corrida',start:today()+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:3200,moving:1200,elapsed:1200,gain:0,splits:[],best:{}}]});render()}""")
+    until(p, "document.getElementById('pt89')")
+    p.wait_for_timeout(700)
+    p.mouse.click(180, 20)
+    p.wait_for_timeout(400)
+    check(p.locator('#pt89').count() == 0, 'comemoração: o próximo toque tira o aviso do caminho')
+    # resumo logo depois de salvar: um Compartilhar só, e altimetria sem degraus
+    p.evaluate("""()=>{A64.resetNav();const M=1/111320,t0=Date.now()-16e5;A64.startRec('run','',{});document.getElementById('lj118')?.click();A64.state().t0=t0;for(let i=1;i<=700;i++)A64.feed([-29.68+i*6*M,-53.8,t0+i*2000,Math.round(50+10*Math.sin(i/60)),5]);A64.finishRec();A64.resetNav();A64.detail(state.act64.acts.find(a=>a.id!=='f1').id)}""")
+    r = p.evaluate("""()=>{const v=[...document.querySelectorAll('#a64body [data-a64=share]')].filter(e=>e.offsetWidth).length,y=document.querySelector('.a64-elevfill').getAttribute('d').match(/,[\\d.]+/g).map(q=>+q.slice(1)).slice(1,-1);let salto=0;for(let i=1;i<y.length;i++){salto=Math.max(salto,Math.abs(y[i]-y[i-1]))}return {v,card:!!document.getElementById('fm122'),salto}}""")
+    check(r['card'] and r['v'] == 1, f'resumo: um Compartilhar só depois de salvar {r}')
+    check(r['salto'] < 2, f'altimetria: sem degraus {r}')
+    c.close()
+
+def percurso_se_desenha(b):
+    """O percurso da prova se desenha ao abrir, fica inteiro no fim e não anima com o movimento reduzido."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.PC106&&window.RUN81&&window.DIA94')
+    cal = json.load(open(os.path.join(ROOT, 'data', 'corridas.json'), encoding='utf-8'))
+    p.evaluate("d=>{window.__p=d.corridas.filter(r=>r.percurso);RUN81.races=()=>window.__p}", cal)
+    abre = """()=>{A64.resetNav();const r=window.__p.find(r=>r.nome.includes('Silvestre'));PC106.open(r.id);return r.id}"""
+    anim = """()=>['.mp106 .l','.ev106 .l'].map(q=>{const e=document.querySelector('#a64body '+q);return e?getComputedStyle(e).animationName:'falta'})"""
+    rid = p.evaluate(abre)
+    r = p.evaluate(anim)
+    check(r == ['tr192', 'tr192'], f'percurso: mapa e altimetria se desenham ao abrir {r}')
+    p.evaluate("()=>document.getAnimations().forEach(a=>{try{a.finish()}catch{}})")
+    d = p.evaluate("()=>getComputedStyle(document.querySelector('#a64body .mp106 .l')).strokeDasharray")
+    check(d == 'none', f'percurso: a linha fica inteira no fim {d}')
+    p.evaluate("()=>document.body.classList.add('still89')")
+    p.evaluate(abre)
+    r = p.evaluate(anim)
+    check(r == ['none', 'none'], f'percurso: parado com o movimento reduzido {r}')
+    p.evaluate("id=>{A64.resetNav();DIA94.openPlan(id)}", rid)
+    r = p.evaluate("()=>[...document.querySelectorAll('.op192 button')].map(b=>{const q=b.getBoundingClientRect();return [Math.round(q.top),Math.round(q.width)]})")
+    check(len(r) == 2 and r[0] == r[1], f'estratégia: opções lado a lado e do mesmo tamanho {r}')
+    c.close()
+
+
+def claro_na_marca(b):
+    """No modo claro, as caixas são lilás como o resto do app, e as setas do menu continuam legíveis sobre o roxo."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.R89&&window.WO69&&window.atlasShell')
+    caixa = "()=>{A64.resetNav();WO69.hub();const d=document.createElement('div');d.className='wo69';document.getElementById('a64body').append(d);return getComputedStyle(d).backgroundColor}"
+    p.evaluate("()=>{R89.setLook({bg:'impacto',mode:'light',cor:'auto'});document.getElementById('ap89')?.close()}")
+    r = p.evaluate(caixa)
+    check('91, 31, 214' in r, f'claro: as caixas usam o lilás da marca {r}')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('atlas-menu-btn').click()}")
+    p.wait_for_selector('.atlas-menu-item .i186')
+    r = p.evaluate("()=>getComputedStyle(document.querySelector('.atlas-menu-item'),'::after').borderTopColor")
+    check(r == 'rgb(207, 192, 240)', f'claro: a seta do menu aparece sobre o roxo {r}')
+    c.close()
+
 
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
@@ -6485,8 +6782,13 @@ def seus_dias(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje]
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
+
+
+PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:

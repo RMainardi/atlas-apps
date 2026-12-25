@@ -156,6 +156,13 @@ try: PC.com_desvio([(-30, -51), (-30.01, -51)], [(-30.5, -51), (-30.6, -51)]); p
 except ValueError: passou = False
 ok(not passou, 'percurso: desvio longe do traçado é recusado')
 tr = {(p['prova'], p['km']) for p in json.loads((C.ROOT / 'data/percursos.json').read_text(encoding='utf-8'))['percursos']}
+D = dt.date
+sit = lambda i, h: (lambda r: (C.situacao(r, D.fromisoformat(h)), r['inscricao'].get('status'))[1])({'inscricao': dict(i)})
+ok([sit({'status': 'abertas', 'prazo': '2027-01-10'}, h) for h in ('2027-01-10', '2027-01-11')] == ['abertas', 'encerradas'] and [sit({'abre': '2027-01-10', 'status': 'em breve'}, h) for h in ('2027-01-09', '2027-01-10')] == ['em breve', 'abertas']
+   and sit({'status': 'esgotadas', 'abre': '2027-01-01'}, '2027-02-01') == 'esgotadas' and sit({'prazo': '2027-01-10'}, '2027-01-01') is None, 'inscrição: a situação acompanha as datas do organizador')
+ins = json.loads((C.ROOT / 'data/inscricoes.json').read_text(encoding='utf-8'))['inscricoes']
+cal_i = {(r['nome'], r['data']) for r in json.loads((C.ROOT / 'data/corridas.json').read_text(encoding='utf-8'))['corridas'] if (r.get('inscricao') or {}).get('origem')}
+ok(all((v['prova'], v['data']) in cal_i or v['data'] < D.today().isoformat() for v in ins), 'inscrição: toda situação da lista chegou à prova certa do calendário')
 rep = [{'nome': r['nome'], 'dist': r.get('dist'), 'percurso': list(r['percurso'])} for r in json.loads((C.ROOT / 'data/corridas.json').read_text(encoding='utf-8'))['corridas'] if r.get('percurso')]
 qtd = [len(r['percurso']) for r in rep]
 C.percursos(rep)

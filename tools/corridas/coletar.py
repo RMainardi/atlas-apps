@@ -467,6 +467,10 @@ def validar(r):
     assert all(isinstance(x, (int, float)) and 0 < x <= 400 for x in r.get('dist', [])), r
     if 'lat' in r:
         assert -90 <= r['lat'] <= 90 and -180 <= r['lon'] <= 180, r
+    assert all(re.fullmatch(r'[a-z0-9-]{2,120}', i) and i != r.get('id') for i in r.get('antes', [])), r  # identificadores que a prova já teve
+    for k in ('abre', 'prazo'):
+        if (r.get('inscricao') or {}).get(k):
+            assert dt.date.fromisoformat(r['inscricao'][k]).isoformat() <= (r.get('fim') or r['data']), r
     preco = r.get('preco')
     if preco is not None:  # vai para a tela do app: só números e código de moeda
         assert isinstance(preco, dict), r
@@ -490,8 +494,39 @@ def ok_url(u):
 RESULTADOS = ROOT / 'data/resultados.json'
 PERCURSOS = ROOT / 'data/percursos.json'
 VALORES = ROOT / 'data/valores.json'
+INSCRICOES = ROOT / 'data/inscricoes.json'
 JANELA_RES = 60   # dias em que um resultado fica em “Resultados recentes”
 RE_RES = re.compile(r'<a\b[^>]*href=["\'](https://[^"\'#\s]{8,300})["\'][^>]*>(.{0,200}?)</a>', re.I | re.S)
+
+
+def situacao(r, hoje):
+    """Situação da inscrição no dia, pelas datas do organizador: 'abre' e 'prazo'. O app novo calcula sozinho; isto mantém certas as versões antigas, que leem só o status."""
+    i = r.get('inscricao') or {}
+    if i.get('status') in ('esgotadas', 'encerradas'):
+        return
+    if i.get('prazo') and i['prazo'] < hoje.isoformat():
+        i['status'] = 'encerradas'
+    elif i.get('abre'):
+        i['status'] = 'em breve' if i['abre'] > hoje.isoformat() else 'abertas'
+
+
+def inscricoes(corridas, hoje):
+    """Junta a situação da inscrição que o organizador informou (data/inscricoes.json), com a fonte e o dia em que foi vista."""
+    itens = json.loads(INSCRICOES.read_text(encoding='utf-8'))['inscricoes'] if INSCRICOES.exists() else []
+    n = 0
+    for v in itens:
+        assert set(v['inscricao']) <= {'status', 'abre', 'prazo', 'obs'} and ok_url(v['fonte']['url']) and dt.date.fromisoformat(v['visto']), v
+        for r in corridas:  # prazo é de uma edição só: vale para a mesma data, e não para outra perto dela
+            if norm(v['prova']) == norm(r['nome']) and norm(v['cidade']) == norm(r.get('cidade')) and v['data'] == r['data']:
+                i = {**(r.get('inscricao') or {}), **v['inscricao']}
+                if (r.get('inscricao') or {}).get('status') == 'esgotadas' and v['inscricao'].get('status') != 'esgotadas':
+                    i['status'] = 'esgotadas'  # o site oficial disse depois que as vagas acabaram
+                r['inscricao'] = {**i, 'origem': v['fonte'], 'visto': v['visto']}
+                n += 1
+    for r in corridas:
+        situacao(r, hoje)
+        validar(r)
+    return n
 
 
 def link_resultado(html_txt):
@@ -701,12 +736,18 @@ def main():
     ap.add_argument('--offline', action='store_true')
     ap.add_argument('--hoje')
     ap.add_argument('--so-percursos', action='store_true', help='só troca os percursos no calendário atual, sem coletar')
+    ap.add_argument('--so-inscricoes', action='store_true', help='só atualiza a situação das inscrições no calendário atual, sem coletar')
     ap.add_argument('--so-valores', action='store_true', help='só atualiza os valores das inscrições no calendário atual, sem coletar')
     a = ap.parse_args()
     hoje = dt.date.fromisoformat(a.hoje) if a.hoje else None
     if a.so_valores:
         data = json.loads(OUT.read_text(encoding='utf-8'))
         print(f"{valores(data['corridas'], hoje)} provas com valor")
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+        return
+    if a.so_inscricoes:
+        data = json.loads(OUT.read_text(encoding='utf-8'))
+        print(f"{inscricoes(data['corridas'], hoje or dt.date.today())} provas com a situação da inscrição")
         OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
         return
     if a.so_percursos:
@@ -719,6 +760,7 @@ def main():
     leva_tempo(antes, data['corridas'])
     print(f"{percursos(data['corridas'])} percursos")
     print(f"{valores(data['corridas'], hoje)} provas com valor")
+    print(f"{inscricoes(data['corridas'], hoje or dt.date.today())} provas com a situação da inscrição")
     print(f"{lugares(data['corridas'])} provas com clima e relevo da cidade")
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"{len(data['corridas'])} corridas · fontes: " + '; '.join(f"{f['nome']}={f['qtd']}{'' if f['ok'] else ' (ERRO)'}" for f in data['fontes']))
