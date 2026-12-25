@@ -5010,7 +5010,7 @@ html body.mr88 #a64body .bt180~h3{margin-top:24px}html body.mr88 .op192{display:
 // Ciclo 191 — tela pequena ou letra grande: com meta ou volta em uso, os números encolhem só o quanto precisa para tudo caber acima de Pausar.
 // A medida é refeita quando muda a tela, o tamanho do texto ou o que está em uso, e não a cada segundo.
 (function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id),N=['f191a','f191b','f191c'];let visto='';
-function cabe(){const live=document.querySelector('#a64dlg .a64-live');if(!live)return;const E=[$('gv195'),$('mp184'),$('vb188')?.classList.contains('on188')?$('vb188'):null].filter(Boolean),k=[live.isConnected&&(live.dataset.k191??=String(Math.random())),innerWidth,innerHeight,document.documentElement.className,E.map(e=>e.id),!!$('rt136'),!!$('vt111'),($('a64d')?.textContent||'').length].join();if(k===visto)return;visto=k;live.classList.remove(...N);if(!E.length)return;
+function cabe(){const live=document.querySelector('#a64dlg .a64-live');if(!live)return;const E=[$('gv195'),$('gv203'),$('mp184'),$('vb188')?.classList.contains('on188')?$('vb188'):null].filter(Boolean),k=[live.isConnected&&(live.dataset.k191??=String(Math.random())),innerWidth,innerHeight,document.documentElement.className,E.map(e=>e.id),!!$('rt136'),!!$('vt111'),($('a64d')?.textContent||'').length].join();if(k===visto)return;visto=k;live.classList.remove(...N);if(!E.length)return;
  const c=live.querySelector('.a64-ctl'),B=$('a64body');if(!c)return;/* os botões ficam presos embaixo: o que conta é o lugar deles sem isso */const sobra=()=>{const p=c.style.position;c.style.position='static';const y=B.closest('dialog').scrollTop+B.scrollTop,b=c.getBoundingClientRect().bottom+y;c.style.position=p;return b-innerHeight};
  for(const n of N){if(sobra()<=1)break;live.classList.add(n)}}
 X.hooks.live.push(cabe);addEventListener('resize',()=>{visto='';cabe()});
@@ -5052,4 +5052,24 @@ html body.mr88 main details.card>summary::after{content:"";width:8px;height:8px;
 html body.mr88 .mf115>summary::after{content:"";box-sizing:content-box;flex:none;width:8px;height:8px;padding:0;margin:-4px 6px 0 auto;border:solid var(--mr-link);border-width:0 2px 2px 0;transform:rotate(45deg)}html body.mr88 .mf115[open]>summary::after{margin-top:4px;transform:rotate(-135deg)}`;document.head.append(st)}
 // Ciclo 196 — celular deitado e tablet: o mapa cabe na altura da tela, e o calendário fica no meio.
 {const st=document.createElement('style');st.textContent=`#a64body :is(.a64-route,.mp106){max-height:max(200px,62vh)}html body.mr88 #mes182 :is(.mt182,.g182){margin-inline:auto}`;document.head.append(st)}
+// Ciclo 203 — pausou e esqueceu de continuar: com 100 m seguidos em movimento (200 m no pedal), a voz avisa e a tela oferece continuar com o trecho que faltou.
+// Nada volta sozinho. Os pontos da pausa ficam só na memória (r.mv203) e só entram no trajeto se a pessoa tocar no aviso.
+(function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id),JAN=2e4,ANDA=.7;
+const teto=r=>r.sport==='ride'?16.7:7.5,minimo=r=>r.sport==='ride'?200:100;
+function novo(r){return r.mv203={at:r.pauseAt,L:[],d:0,q:null,av:0,ok:0}}
+function ponto(r,p){if(!r.paused||r.auto93||r.esp||r.indoor||r.pts.length<3||p[4]>30)return;let m=r.mv203;if(!m||m.at!==r.pauseAt)m=novo(r);if(m.ok)return;const L=m.L,z=L.at(-1);if(z&&p[2]<=z[2])return;L.push([+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0)]);
+ if(!m.q)m.q=p;else{const x=X.hav(m.q,p);if(x>=10){m.d+=x;m.q=p}}
+ if(m.av){/* mais dois lembretes, a cada 500 m */if(m.av<3&&m.d>=m.prox){m.prox=m.d+500;fala(m)}return}
+ let i=L.length-1;while(i>0&&p[2]-L[i][2]<JAN)i--;const t=(p[2]-L[i][2])/1000;if(t<JAN/1000)return;const v=X.hav(L[i],p)/t;
+ /* parado, sem sinal por mais de 1 minuto ou rápido demais: a contagem recomeça daqui */
+ if(t>60||v<ANDA||v>teto(r)){m.L=L.slice(t>60?-1:i);m.d=0;m.q=m.L[0];return}
+ /* os 20 s medidos têm de ser todos em movimento: na arrancada, um carro ainda parece alguém correndo */if(m.d>=minimo(r)&&X.hav(L[0],L[i])>=30){let k=0;while(k<L.length-1&&X.hav(L[0],L[k+1])<10)k++;m.L=L.slice(k);m.prox=m.d+500;fala(m);pinta(r)}}
+function fala(m){m.av++;X.buzz([300,150,300]);X.say('A gravação está em pausa, e você voltou a se mover. Na tela, dá para continuar com o trecho que faltou.',1)}
+function pinta(r=X.state()){const w=$('a64wo'),m=r?.paused&&r.mv203?.at===r.pauseAt?r.mv203:null;let b=$('gv203');if(!m?.av||m.ok||!w){b?.remove();return}
+ const t=X.distTxt(Math.floor(m.d/10)*10);if(!b){w.insertAdjacentHTML('beforebegin','<section id="gv203" aria-label="Gravação em pausa"><p><b>Esqueceu de continuar?</b> Você já fez <span></span> em pausa.</p><div><button type="button" class="primary" data-g203="volta">Continuar com esse trecho</button><button type="button" data-g203="fica">Ficar em pausa</button></div></section>');b=$('gv203')}
+ const e=b.querySelector('span');if(e.textContent!==t)e.textContent=t}
+function volta(r){const L=r.mv203.L.filter(p=>p[2]>(r.pts.at(-1)?.[2]||0));delete r.mv203;const z=L.pop();X.pauseRec(L[0]?.[2]||z?.[2]);if(!z)return;r.pts.push(...L);X.feed(z)}
+X.hooks.idle.push((r,p)=>{ponto(r,p);pinta(r)});X.hooks.live.unshift(r=>{if(!r.paused&&r.mv203)delete r.mv203;pinta(r)});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-g203]');if(!b)return;const r=X.state();if(!r?.paused||!r.mv203)return;if(b.dataset.g203==='volta')volta(r);else{r.mv203.ok=1;r.mv203.L=[]}pinta(r);X.draw()});
+const st=document.createElement('style');st.textContent=`#gv203{margin:0 0 10px;padding:12px;border-radius:16px;background:var(--mr-tint);text-align:left}#gv203 p{margin:0 0 10px;font-size:16px;line-height:1.35;color:var(--mr-text)}#gv203 div{display:flex;flex-wrap:wrap;gap:8px}html body.mr88 #a64dlg #gv203 button:not(#_){flex:1 1 auto;width:auto;min-height:48px;margin:0;padding:0 14px}`;document.head.append(st)})();
 </script></body></html>
