@@ -114,11 +114,12 @@ function copia(t){const antigo=()=>{const a=el('textarea',{readonly:'','aria-hid
  return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).catch(antigo):new Promise(r=>{antigo();r()})}
 function inviteScreen(){
  const box=el('div',{class:'atlas-checks'},...CFG.products.filter(p=>p.id!=='hub'&&(!window.AtlasNative?.loja||p.id===P.id)).map(p=>el('div',{class:'atlas-check'},el('input',{type:'checkbox',id:'inv-'+p.id,value:p.id,...(p.id===P.id||P.id==='hub'?{checked:''}:{})}),el('label',{for:'inv-'+p.id,text:p.name+' — '+p.short}))));
+ const so=P.id!=='hub';/* dentro de um app, o convite é dele: os outros ficam recolhidos */
  const preview=el('textarea',{id:'atlas-inv-text',rows:'9',readonly:''}),ids=()=>[...box.querySelectorAll('input:checked')].map(i=>i.value),upd=()=>{preview.value=inviteText(ids(),$('#atlas-inv-name').value)};box.addEventListener('change',upd);
- overlay('Convidar pelo WhatsApp',el('p',{text:'Escolha os apps e revise a mensagem. Você decide para quem enviar no WhatsApp; nada é enviado automaticamente e seus dados não vão na mensagem.'}),box,...field('atlas-inv-name','Seu nome na mensagem (opcional)','text',{maxlength:'40'}),el('label',{for:'atlas-inv-text',text:'Mensagem'}),preview,
+ overlay('Convidar pelo WhatsApp',el('p',{text:(so?'Revise':'Escolha os apps e revise')+' a mensagem. Você decide para quem enviar no WhatsApp; nada é enviado automaticamente e seus dados não vão na mensagem.'}),...(so?[]:[box]),...field('atlas-inv-name','Seu nome na mensagem (opcional)','text',{maxlength:'40'}),el('label',{for:'atlas-inv-text',text:'Mensagem'}),preview,...(so?[el('details',{class:'atlas-mais',...(box.children.length>1?{}:{hidden:''})},el('summary',{text:'Incluir outros apps do MR'}),box)]:[]),
   el('button',{class:'atlas-primary',type:'button',text:'Abrir no WhatsApp',onclick:()=>{if(!ids().length){toast('Escolha ao menos um app.');return}share(preview.value,true)}}),
   el('button',{type:'button',text:'Outras formas de compartilhar',onclick:()=>{if(ids().length)share(preview.value,false)}}),el('button',{type:'button',text:'Fechar',onclick:closeOverlay}));
- $('#atlas-inv-name').addEventListener('input',upd);upd();
+ $('#atlas-inv-name').addEventListener('input',upd);upd();if(so)$('#atlas-overlay .atlas-primary').focus({preventScroll:true});/* no campo, o teclado abriria por cima do botão */
 }
 
 /* ---------- menu ---------- */
