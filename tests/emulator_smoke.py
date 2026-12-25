@@ -847,6 +847,11 @@ def upgrade_from_release(app):
                 url = f'https://github.com/{REPO}/releases/download/{tag}/atlas-hub.apk'
         except Exception as e:
             print('releases do MR:', e, flush=True)
+            # a API tem limite de consultas por hora; a lista de etiquetas do git, não
+            tags = re.findall(r'refs/tags/(hub-v[\w.-]+)$', subprocess.run(['git', 'ls-remote', '--tags', '--refs', f'https://github.com/{REPO}', 'hub-v*'], capture_output=True, text=True, timeout=60).stdout, re.M)
+            if tags:
+                tag = max(tags, key=lambda t: [int(n) for n in re.findall(r'\d+', t)])
+                url = f'https://github.com/{REPO}/releases/download/{tag}/atlas-hub.apk'
     try:
         urllib.request.urlretrieve(url, f'{OUT}/old-{app}.apk')
     except Exception as e:
