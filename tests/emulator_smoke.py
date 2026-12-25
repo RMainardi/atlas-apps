@@ -857,11 +857,16 @@ def closed_while_recording():
     m = re.search(r'Task\{\w+ #(\d+)[^\n]*' + re.escape(pkg), adb('shell', 'dumpsys', 'activity', 'recents', check=False))
     print('tarefa:', m and m.group(1), '| antes:', before, '|', adb('shell', 'am', 'stack', 'remove', m.group(1), check=False).strip()[:200] if m else '', flush=True)
     time.sleep(4)
+    open_task = lambda: re.search(r'Hist\s+#\d+: ActivityRecord\{[^\n]*' + re.escape(pkg) + '/', adb('shell', 'dumpsys', 'activity', 'activities', check=False))
+    if open_task():  # no Android 16 o comando não remove a tarefa: arrasta o cartão para cima, como a pessoa faz
+        adb('shell', 'input', 'keyevent', 'KEYCODE_APP_SWITCH', check=False); time.sleep(3); shot('saude-4-recentes')
+        adb('shell', 'input', 'swipe', '540', '1300', '540', '200', '200', check=False); time.sleep(4)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_HOME', check=False); time.sleep(2)
     after = notes_of(pkg)
     print('depois:', after, flush=True)
     if crashed(pkg):
         diag(pkg); bad('saude: travou ao ser fechado durante a gravação'); return
-    if re.search(r'Hist\s+#\d+: ActivityRecord\{[^\n]*' + re.escape(pkg) + '/', adb('shell', 'dumpsys', 'activity', 'activities', check=False)):
+    if open_task():
         report.append('AVISO saude: o emulador não fechou o app, notificação não testada'); print(report[-1], flush=True); return
     if not after:
         bad(f'saude: a gravação parou quando o app foi fechado (antes: {before})')
