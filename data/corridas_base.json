@@ -383,22 +383,6 @@
    "ref": "https://gotrail.run/pt/event/maratona-do-vinho"
   },
   {
-   "nome": "Caxias 10 Milhas",
-   "data": "2027-02-27",
-   "pais": "BR",
-   "uf": "RS",
-   "cidade": "Caxias do Sul",
-   "dist": [
-    16,
-    10,
-    5
-   ],
-   "inscricao": {
-    "obs": "Organização da Gringos; premiação em dinheiro por colocação."
-   },
-   "ref": "https://running.life/pt/event/caxias-10-milhas"
-  },
-  {
    "nome": "Até Cair as Pernas",
    "data": "2027-04-10",
    "pais": "BR",
@@ -445,7 +429,7 @@
   },
   {
    "nome": "Circuito Sesc de Corridas – 2ª etapa (Santa Maria)",
-   "data": "2027-03-07",
+   "data": "2027-02-28",
    "pais": "BR",
    "uf": "RS",
    "cidade": "Santa Maria",
@@ -457,7 +441,7 @@
    "hora": "07:00",
    "site": "https://ecommerce.sesc-rs.com.br/ecommerce.catalogoprodutos.aspx?EVE,0,12,0,,",
    "inscricao": {
-    "obs": "Atenção à data: o site do Sesc mostra 07/03 e o regulamento em PDF mostra 28/02. Confirme antes de se inscrever. Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
+    "obs": "Inscrição no site do Sesc ou em qualquer unidade, até a segunda-feira anterior ou o fim das vagas. Também há caminhada de 3 km e corrida kids."
    },
    "preco": {
     "de": 70,
@@ -516,8 +500,8 @@
    "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
   },
   {
-   "nome": "Circuito Sesc de Corridas – 5ª etapa (São Leopoldo)",
-   "data": "2027-04-25",
+   "nome": "Circuito Sesc de Corridas – 8ª etapa (São Leopoldo)",
+   "data": "2027-07-18",
    "pais": "BR",
    "uf": "RS",
    "cidade": "São Leopoldo",
@@ -540,7 +524,7 @@
    "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
   },
   {
-   "nome": "Circuito Sesc de Corridas – 6ª etapa (Rio Grande)",
+   "nome": "Circuito Sesc de Corridas – 5ª etapa (Rio Grande)",
    "data": "2027-05-16",
    "pais": "BR",
    "uf": "RS",
@@ -564,7 +548,7 @@
    "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
   },
   {
-   "nome": "Circuito Sesc de Corridas – 7ª etapa (Guaíba)",
+   "nome": "Circuito Sesc de Corridas – 6ª etapa (Guaíba)",
    "data": "2027-06-06",
    "pais": "BR",
    "uf": "RS",
@@ -588,7 +572,7 @@
    "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
   },
   {
-   "nome": "Circuito Sesc de Corridas – 8ª etapa (Passo Fundo)",
+   "nome": "Circuito Sesc de Corridas – 7ª etapa (Passo Fundo)",
    "data": "2027-07-04",
    "pais": "BR",
    "uf": "RS",
@@ -1022,7 +1006,7 @@
    "hora": "20:00",
    "site": "https://corridasderuars.com.br/evento/2o-corre-folia/",
    "inscricao": {
-    "obs": "Data e horário conforme o calendário Corridas de Rua RS; veja lá o link do organizador."
+    "obs": "O formulário do organizador diz que as inscrições com kit já encerraram."
    },
    "ref": "https://corridasderuars.com.br/evento/2o-corre-folia/"
   },
@@ -1078,7 +1062,7 @@
    "ref": "https://corridasderuars.com.br/evento/night-run-lago-dourado/"
   },
   {
-   "nome": "1ª Meia Maratona de Vera Cruz",
+   "nome": "2ª Meia Maratona de Vera Cruz",
    "data": "2027-03-07",
    "pais": "BR",
    "uf": "RS",
@@ -1370,6 +1354,140 @@
     "obs": "Data conforme o cartaz publicado pela União de Corredores de Rua de Santa Maria (UCRSM)."
    },
    "ref": "https://www.ucrsm.com.br/07112027sm.jpeg"
+  },
+  {
+   "nome": "Corrida Ítalo Ribeiro",
+   "data": "2027-01-24",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "4ª Rústica Ana Skyn",
+   "data": "2027-04-18",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Rústica Santo Brigadeiro",
+   "data": "2027-05-02",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Rústica de Aniversário de Santa Maria",
+   "data": "2027-05-16",
+   "local": "Camobi",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Nossa Run Pink",
+   "data": "2027-06-20",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "2ª Rústica do Colégio Pallotti",
+   "data": "2027-07-18",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "4ª Corrida do Choque",
+   "data": "2027-08-01",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "3ª Corrida do Soldado",
+   "data": "2027-08-22",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Corrida do Sesi",
+   "data": "2027-09-12",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "5ª Maratona Internacional de Santa Maria",
+   "data": "2027-10-23",
+   "fim": "2027-10-24",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Rústica da Medianeira",
+   "data": "2027-11-06",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Rústica Abas Largas",
+   "data": "2027-11-28",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Santa Maria",
+   "inscricao": {
+    "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
+   },
+   "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
   }
  ]
 }
