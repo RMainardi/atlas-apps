@@ -2330,12 +2330,15 @@ function check(q){const r=q?.rua93;if(r!==undefined&&(!r||typeof r!=='object'||A
 X.hooks.pick.push(()=>{const c=$('a64voice')?.closest('label');if(!c||$('ap93'))return;const l=document.createElement('label');l.className='a64-chk';l.innerHTML=`<input type="checkbox" id="ap93"${on()?' checked':''}> Pausar sozinho quando eu parar`;($('av91')||c).after(l)});
 document.addEventListener('change',e=>{if(e.target.id==='ap93'){const v=e.target.checked;mutate(q=>{if(v)q.rua93={ap:true};else delete q.rua93})}});
 // ---------- pausa automática ----------
-// Para: 10 s dentro de um círculo de 7 m, depois de já ter andado 20 m. Volta: saiu 12 m do ponto (ou mais, se o GPS estiver impreciso).
+// Para: 16 s a pé (10 s no pedal) dentro de um círculo de 7 m, depois de já ter andado 20 m. Volta: 3 leituras seguidas a 12 m do ponto.
+// Ciclo 213: 10 s é pouco para quem caminha devagar, que anda 11 m nesse tempo: bastava o tremor do GPS para o app pausar no meio da caminhada.
+// Tempo, círculo e distância de volta crescem com o erro que o GPS informa. Assim, parado, o tremor também não faz a gravação voltar sozinha.
+const espera213=(sport,e)=>(sport==='ride'?Math.min(20,10+Math.max(0,e-6)):Math.min(40,16+Math.max(0,e-4)*3))*1000,raio213=e=>Math.max(7,Math.min(12,e*1.1)),sai213=e=>Math.max(12,Math.min(28,e*2.5));
 const OKSP=new Set(['run','walk','ride']);
 X.hooks.feed.push(r=>{if(r.auto93&&!r.paused)delete r.auto93;if(!on()||r.paused||r.indoor||!OKSP.has(r.sport)||r.dia94||r.wo&&!r.wo.done)return;const P=r.pts,z=P[P.length-1];if(!z||z[4]>25)return;if((r.sum?.dist||0)-(r.from93||0)<20)return;
- let i=P.length-1;while(i>0&&z[2]-P[i][2]<10000){if(X.hav(P[i],z)>7)return;i--}if(z[2]-P[i][2]<10000||X.hav(P[i],z)>7)return;
+ const T=espera213(r.sport,z[4]||0),R=raio213(z[4]||0);let i=P.length-1;while(i>0&&z[2]-P[i][2]<T){if(X.hav(P[i],z)>R)return;i--}if(z[2]-P[i][2]<T||X.hav(P[i],z)>R)return;
  r.auto93=[z[0],z[1]];X.pauseRec(z[2]);X.buzz([80]);X.say('Pausado.')});
-X.hooks.idle.push((r,p)=>{if(!r.auto93)return;const need=Math.max(12,Math.min(30,(p[4]||0)*.8));if(X.hav(r.auto93,p)<need){r.out93=0;return}if((r.out93=(r.out93||0)+1)<2)return;delete r.auto93;r.out93=0;r.from93=r.sum?.dist||0;X.pauseRec(p[2]);X.buzz([80,60,80]);X.say('Continuando.')});
+X.hooks.idle.push((r,p)=>{if(!r.auto93)return;const d=X.hav(r.auto93,p);if(d<sai213(p[4]||0)){r.out93=0;return}if((r.out93=(r.out93||0)+1)<3)return;delete r.auto93;r.out93=0;r.from93=r.sum?.dist||0;X.pauseRec(p[2]);/* os metros até o app perceber a volta foram andados: contam */if(d<=60)r.br206=0;X.buzz([80,60,80]);X.say('Continuando.')});
 X.hooks.live.push(r=>{if(r.paused&&r.auto93){const g=$('a64gps');if(g)setTimeout(()=>{if(X.state()?.auto93)g.textContent='Pausado sozinho. Volte a se mover para continuar.'},0)}});
 // ---------- tela bloqueada e relógio do treino ----------
 const sec=r=>Math.max(0,Math.round((Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000));
