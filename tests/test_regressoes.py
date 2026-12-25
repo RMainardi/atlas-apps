@@ -4924,6 +4924,7 @@ def progresso_legivel(b):
     p.evaluate(abre)
     i = p.evaluate("[...document.querySelectorAll('.a64-wbar i')].map(e=>getComputedStyle(e).backgroundColor)")
     check(i[-1] == 'rgb(215, 255, 63)' and set(i[:-1]) == {'rgb(125, 92, 208)'}, 'progresso: a semana atual em destaque')
+    until(p, "document.querySelector('.lg184 .i88')")  # o ícone entra no quadro seguinte ao da abertura da tela
     check(p.locator('.lg184 .i88').count() == 1, 'progresso: mais longas com o ícone do app')
     c.close()
 
