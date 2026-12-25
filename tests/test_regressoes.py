@@ -2123,7 +2123,7 @@ def compartilhar(b):
     p.click('#a64dlg [data-a64=share]')
     until(p, "document.querySelector('#a64shi')?.naturalWidth===1080")
     check(p.evaluate('__env.length') == 0, 'compartilhar: abre a prévia, e nada sai sozinho')
-    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.shv button')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'compartilhar: cabe em 320 px, com alvos de 44 px')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.shv button')].filter(x=>x.offsetParent).every(x=>x.getBoundingClientRect().height>=44)})()"), 'compartilhar: cabe em 320 px, com alvos de 44 px')
     p.click('[data-a64=shimg][data-v="1"]')
     p.click('[data-a64=shimg][data-v="0"]')
     p.click('[data-a64=shtxt]')
@@ -5496,6 +5496,10 @@ def desafios_anel(b):
     until(p, "document.querySelectorAll('#chal78 .co78 .i88').length===document.querySelectorAll('#chal78 .co78 button').length&&document.querySelector('.cbd78 .i88')")
     a = p.evaluate("()=>[...document.querySelectorAll('.cl78w li')].map(l=>[l.querySelector('.cp78').textContent,l.querySelector('.cp78').style.getPropertyValue('--p326'),l.querySelector('[role=progressbar]').getAttribute('aria-valuenow'),l.className])")
     check(a == [['25%', '25', '25', ''], ['✓', '100', '100', 'ok']], f'desafios: o anel acompanha o andamento, e o leitor de tela continua com o valor {a}')
+    rt = "[...document.querySelectorAll('.cl78w li')].map(l=>[l.querySelector('.rt357 u')?.style.left||'',l.querySelector('.lr357')?.textContent||''])"
+    check(p.evaluate(rt) == [['77.4%', 'Ritmo da meta: 92,9 km até ontem'], ['', '']], f'desafios: o traço marca o ritmo da meta, e some no concluído {p.evaluate(rt)}')
+    p.evaluate("CHAL78.join('dist','run',38000,'2026-12');CHAL78.join('dist','run',90000,'2027-01');render()")
+    check(p.evaluate(rt)[2][1] == 'No ritmo da meta' and p.inner_text('.cl78w li:last-child .cp78').split() == ['7', 'dias'], 'desafios: diz quem está no ritmo e quantos dias faltam para o de janeiro')
     mede = """()=>{const f=document.getElementById('chal78').getBoundingClientRect(),h=[...document.querySelectorAll('#chal78 .co78 button')],r=[];
       document.querySelectorAll('#chal78 :is(li,li b,li small,li button,.co78 button)').forEach(e=>{const g=document.createRange();g.selectNodeContents(e);const q=g.getBoundingClientRect(),d=e.getBoundingClientRect();if(d.right>f.right+1||q.right>d.right+1||e.matches('small')&&d.width<90)r.push(e.textContent.trim().slice(0,30))});
       return [r,new Set(h.map(e=>Math.round(e.getBoundingClientRect().width))).size,Math.min(...[...document.querySelectorAll('#chal78 [data-leave]')].map(e=>Math.min(e.offsetHeight,e.offsetWidth)))]}"""
@@ -6194,6 +6198,266 @@ def perfil_com_resumo(b):
         p.wait_for_selector('dialog[open]')
         check('Suas medalhas' in p.inner_text('dialog[open]'), n + ': o toque abre as medalhas')
         c.close()
+
+
+def menu_por_assunto(b):
+    """Ciclo 358: o menu agrupa os itens por assunto, sem perder nenhum, com títulos legíveis em qualquer tema."""
+    lum = """()=>{const L=c=>{const [r,g,b]=c.match(/[\\d.]+/g).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},a=L(getComputedStyle(document.querySelector('.gm358 h2')).color),z=L(getComputedStyle(document.querySelector('.atlas-panel')).backgroundColor);return (Math.max(a,z)+.05)/(Math.min(a,z)+.05)}"""
+    for w, fs2 in ((360, False), (320, True)):
+        c = b.new_context(viewport={'width': w, 'height': 780}, has_touch=True)
+        p = begin(goto(c, SAUDE))
+        until(p, 'window.R89&&window.NAV90')
+        if fs2:
+            p.evaluate("document.documentElement.classList.add('atlas-fs2')")
+        for bg, modo in (('impacto', 'dark'), ('impacto', 'light'), ('menta', 'light')):
+            p.evaluate("([bg,mode])=>{R89.setLook({bg,mode,cor:'auto',cen:'limpo'});document.getElementById('ap89').close()}", [bg, modo])
+            p.click('#atlas-menu-btn')
+            p.wait_for_selector('.gm358')
+            k = p.evaluate(lum)
+            check(k >= 4.5 and not p.evaluate(AUDIT), f'menu {w} {bg}/{modo}: títulos legíveis {k:.1f}')
+            r = p.evaluate("[...document.querySelectorAll('.gm358')].map(s=>[s.querySelector('h2').textContent,s.querySelectorAll('button').length])")
+            check([x[0] for x in r] == ['Aplicativo', 'Seus dados', 'Ajuda'] and all(x[1] for x in r) and p.locator('.atlas-panel>.atlas-menu-item').count() == 0, f'menu {w} {bg}/{modo}: três assuntos e nenhum item fora {r}')
+            check(p.evaluate("document.activeElement.classList.contains('atlas-menu-item')&&document.documentElement.scrollWidth<=innerWidth"), f'menu {w} {bg}/{modo}: foco no primeiro item e sem sobra lateral')
+            p.keyboard.press('Escape')
+            p.wait_for_selector('#atlas-overlay', state='hidden')
+        p.click('#atlas-menu-btn')
+        p.get_by_role('button', name='Trocar de celular').click()
+        check('Trocar de celular' in p.inner_text('#atlas-ov-title'), f'menu {w}: o item agrupado continua abrindo a sua tela')
+        check(p.evaluate("getComputedStyle(document.querySelector('#atlas-overlay .atlas-brand')).backgroundColor") == 'rgb(27, 6, 69)', f'menu {w}: fora do Impacto o logotipo tem fundo escuro e não some')
+        x = p.evaluate("(()=>{const o=document.getElementById('atlas-overlay');return [o.querySelectorAll('.atlas-steps li').length,[...o.querySelectorAll('.atlas-lado')].map(h=>h.textContent+': '+h.nextElementSibling.textContent),document.documentElement.scrollWidth<=innerWidth]})()")
+        check(x == [4, ['Neste celular: Criar backup protegido', 'No celular novo: Restaurar backup protegido'], True] and not p.evaluate(AUDIT), f'menu {w}: Trocar de celular em passos, com um botão para cada aparelho {x}')
+        p.get_by_role('button', name='Voltar').click()
+        p.get_by_role('button', name='Tamanho do texto').click()
+        for alvo in (2, 0):
+            p.click(f'[data-fs="{alvo}"]')
+            z = p.evaluate("(()=>{const k=+getComputedStyle(document.body).zoom;return [...document.querySelectorAll('[data-fs]')].map(b=>Math.round(parseFloat(getComputedStyle(b).fontSize)*k*10)/10)})()")
+            check(z == [17, 19, 21.3] and p.get_attribute(f'[data-fs="{alvo}"]', 'aria-pressed') == 'true' and not p.evaluate(AUDIT), f'menu {w}: cada tamanho aparece como vai ficar, qualquer que seja o atual {z}')
+        c.close()
+
+
+def registro_em_um_toque(b):
+    """Ciclo 390: esportes de sempre em botões, esforço em escada e o mesmo desenho em "Como foi?"."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR', has_touch=True)
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>mutate(s=>{A64.A?.(s);s.act64=s.act64||{acts:[],gear:[],segs:[],goal:{}};['run','walk'].forEach((sp,i)=>s.act64.acts.push({id:'r390'+i,sport:sp,name:'Treino '+i,start:shift(today(),-i)+'T06:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}))})""")
+    p.evaluate("()=>{A64.resetNav();document.getElementById('create').click()}")
+    marc = "[...document.querySelectorAll('[data-e390]')].map(b=>b.dataset.e390+':'+b.getAttribute('aria-pressed')).join()"
+    until(p, "document.querySelector('[data-e390][aria-pressed=true]')")
+    check(p.evaluate(marc) == 'run:true,walk:false', f'registrar: os esportes já usados viram botões e o atual vem marcado {p.evaluate(marc)}')
+    p.click('[data-e390=walk]')
+    check(p.input_value('#a64msport') == 'walk' and p.evaluate(marc) == 'run:false,walk:true', 'registrar: o botão troca o esporte da lista')
+    p.select_option('#a64msport', 'yoga')
+    check('true' not in p.evaluate(marc) and not p.is_visible('#a64mdist'), 'registrar: escolher outro na lista desmarca os botões')
+    p.click('[data-e390=run]')
+    check(p.is_visible('#a64mdist'), 'registrar: voltar para corrida pelo botão traz a distância')
+    p.evaluate("()=>{A64.resetNav();A64.detail('r3900')}")
+    until(p, "document.querySelector('.fe93')")
+    check(p.evaluate("[...document.querySelectorAll('.fe93 button')].map(b=>b.querySelectorAll('.nv390 .on').length).join()") == '1,2,3,4,5', 'como foi: cada resposta mostra de um a cinco degraus')
+    p.evaluate("()=>[...document.querySelectorAll('#a64dlg button')].find(b=>/^\\W*Editar/.test(b.textContent)).click()")
+    until(p, "document.getElementById('a64erpe')")
+    p.locator('.es390').scroll_into_view_if_needed()
+    cx = p.locator('.es390').bounding_box()
+    acesos = "document.querySelectorAll('.br390 .on').length"
+    check(p.evaluate(acesos) == 0, 'esforço: sem resposta, nenhum degrau aceso')
+    for v in (1, 7, 10, 0):
+        p.mouse.click(cx['x'] + cx['width'] * (v + .5) / 11, cx['y'] + cx['height'] / 2)
+        check(p.input_value('#a64erpe') == str(v) and p.evaluate(acesos) == v, f"esforço: tocar no degrau {v} escolhe {v} {p.input_value('#a64erpe')}")
+    p.focus('#a64erpe'); p.keyboard.press('ArrowRight')
+    check(p.evaluate(acesos) == 1, 'esforço: as setas do teclado também sobem a escada')
+    p.click('[data-a64=saveedit]')
+    check(p.evaluate("state.act64.acts.find(a=>a.id==='r3900').rpe") == 1, 'esforço: o degrau escolhido fica salvo')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'esforço: nada passa da largura em 320 px')
+    p.evaluate("()=>{A64.resetNav();document.querySelector('.rec90').click()}")
+    until(p, "document.querySelector('#op121>summary')")
+    p.add_style_tag(content="body *{font-family:'DejaVu Sans',Verdana,sans-serif!important}")
+    for fs in ('', 'atlas-fs2'):
+        if fs:
+            p.evaluate("k=>document.documentElement.classList.add(k)", fs)
+        x = p.evaluate("""()=>{const s=document.querySelector('#op121>summary'),R=s.getBoundingClientRect(),z=R.width/s.offsetWidth,t=s.querySelector('span').getBoundingClientRect(),a=getComputedStyle(s,'::after');return {fim:Math.round((R.right-t.right)/z),seta:a.position,alt:t.height,linha:parseFloat(getComputedStyle(s.querySelector('span')).lineHeight)*z||24*z}}""")
+        check(x['fim'] >= 20 and x['seta'] == 'absolute' and x['alt'] < 2 * x['linha'], f'gravar: em Voz, pausa e água a frase fica inteira e a seta não passa por cima {fs} {x}')
+    c.close()
+
+
+def semana_em_barras(b):
+    """Ciclo 391: a semana se compara em duas barras, e "Mês a mês" se mostra como uma linha que abre."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    # 5 km no primeiro dia desta semana e 10 km no mesmo dia da anterior
+    p.evaluate("""()=>{const d=A64.weeks([],today(),2)[1].ws;mutate(s=>{s.act64=s.act64||{acts:[],gear:[],segs:[],goal:{}};[[0,5000],[-7,10000]].forEach(([n,dist],i)=>s.act64.acts.push({id:'s391'+i,sport:'run',name:'Treino '+i,start:shift(d,n)+'T00:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:dist*.36,elapsed:dist*.36,gain:0,splits:[],best:{}}))})}""")
+    p.evaluate("()=>{NAV90.go('voce');document.querySelector('[data-s101=\"voce.evol\"]').click()}")
+    until(p, "document.querySelector('.cp391')")
+    check(p.evaluate("[...document.querySelectorAll('.cp391 i')].map(i=>i.style.width).join()") == '50%,100%', 'evolução: 5 km contra 10 km dá meia barra')
+    check('5,00 km' in p.inner_text('#w73') and '10,00 km' in p.inner_text('#w73'), 'evolução: os números continuam escritos junto das barras')
+    check(p.evaluate("document.querySelector('.cp391').getAttribute('aria-hidden')") == 'true', 'evolução: o leitor de tela lê só o texto')
+    s = p.locator('#mm86h summary')
+    s.scroll_into_view_if_needed()
+    check(s.bounding_box()['height'] >= 48, 'evolução: Mês a mês tem altura de toque')
+    s.click()
+    check(p.is_visible('.mm86b'), 'evolução: tocar na linha abre os meses')
+    p.evaluate("()=>mutate(s=>{s.act64.acts=s.act64.acts.filter(a=>a.id!=='s3911')})")
+    check(p.evaluate("!document.querySelector('.cp391')"), 'evolução: sem semana anterior, não há barras')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'evolução: nada passa da largura em 320 px')
+    c.close()
+
+
+def provas_abertas_a_vista(b):
+    """Ciclo 392: prazo perto do fim aparece em dias, e as provas já encerradas não escondem as abertas."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    pz = "(n,h=today())=>PRAZO392({inscricao:{status:'abertas',prazo:shift(h,n)}}).replace(/<[^>]*>/g,'')"
+    check([p.evaluate(f"({pz})({n})") for n in (0, 1, 7, 8, -1)] == ['Último dia para se inscrever', '1 dia para se inscrever', '7 dias para se inscrever', '', ''], 'prazo: conta os dias só na última semana e some depois de vencer')
+    check(p.evaluate("PRAZO392({inscricao:{status:'esgotadas',prazo:shift(today(),3)}})") == '', 'prazo: prova esgotada não diz que faltam dias')
+    p.evaluate("()=>NAV90.go('provas')")
+    p.evaluate("()=>[...document.querySelectorAll('main button')].find(b=>b.textContent.trim()==='Todas')?.click()")
+    until(p, "document.querySelector('#rl81 .rc81')")
+    # as quatro primeiras encerradas e o resto aberto
+    p.evaluate("()=>{RUN81.filtered().forEach((r,i)=>r.inscricao={status:i<4?'encerradas':'abertas'});RUN81.draw()}")
+    n = p.evaluate("RUN81.filtered().length")
+    ab = p.evaluate("RUN81.filtered().filter(r=>RUN81.sit(r).k==='ab').length")
+    t = p.inner_text('.at392')
+    check('As 4 primeiras já encerraram a inscrição' in t and f'Ver as {ab} abertas' in t, f'provas: o aviso conta as encerradas do começo e as abertas {t!r}')
+    p.click('[data-ab392]')
+    check(p.evaluate("RUN81.filtered().length") == ab and p.evaluate("!document.querySelector('.rc81 .rcs81.no')"), 'provas: o atalho deixa só as abertas')
+    until(p, "document.activeElement.matches('#lf90 button')")
+    check(p.evaluate("!document.querySelector('.at392')"), 'provas: o foco vai para Limpar filtros, que desfaz')
+    p.keyboard.press('Enter')
+    check(p.evaluate("RUN81.filtered().length") == n, 'provas: Limpar filtros traz a lista de volta')
+    p.evaluate("()=>{RUN81.filtered().forEach((r,i)=>r.inscricao={status:i<2?'encerradas':'abertas'});RUN81.draw()}")
+    check(p.evaluate("!document.querySelector('.at392')"), 'provas: com só duas encerradas no começo, nada aparece')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'provas: nada passa da largura em 320 px')
+    c.close()
+
+
+def meus_dados_claro(b):
+    """Ciclo 393: em Meus dados a cópia está a um toque, e apagar não se parece com voltar."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    abre = "()=>{document.getElementById('atlas-menu-btn').click();[...document.querySelectorAll('#atlas-overlay button')].find(b=>/^Meus dados/.test(b.textContent)).click()}"
+    p.evaluate(abre)
+    B = lambda n: p.locator('#atlas-overlay button', has_text=n)
+    cor = "e=>getComputedStyle(e).borderTopColor+getComputedStyle(e).color"
+    check(B('Apagar todos').evaluate(cor) != B('Voltar').evaluate(cor), 'meus dados: apagar tem cor própria')
+    check(p.evaluate("[...document.querySelectorAll('#atlas-overlay h2')].map(h=>h.textContent).join()") == 'Guardar uma cópia,Apagar tudo', 'meus dados: cópia e apagar em partes separadas')
+    check(p.evaluate("(()=>{const o=document.getElementById('atlas-overlay');return o.scrollWidth<=o.clientWidth})()"), 'meus dados: nada passa da largura em 320 px')
+    p.evaluate("()=>document.getElementById('atlas4Export').addEventListener('click',e=>{e.stopImmediatePropagation();window.name='copia'},true)")
+    B('Criar backup').click()
+    check(p.evaluate("window.name") == 'copia' and not p.is_visible('#atlas-overlay'), 'meus dados: o botão leva direto à cópia protegida')
+    c.close()
+
+
+def convite_direto(b):
+    """Ciclo 394: o convite abre com a mensagem do app e o botão à vista; os outros apps ficam recolhidos."""
+    c = b.new_context(viewport={'width': 360, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{document.getElementById('atlas-menu-btn').click();[...document.querySelectorAll('#atlas-overlay button')].find(b=>/^Convidar/.test(b.textContent)).click()}")
+    check(not p.is_visible('#inv-casa') and 'RUN by MR' in p.input_value('#atlas-inv-text') and 'casa.ia' not in p.input_value('#atlas-inv-text'), 'convite: a mensagem já vem só com o RUN by MR')
+    y = p.locator('#atlas-overlay button', has_text='Abrir no WhatsApp').bounding_box()
+    check(y['y'] + y['height'] <= 800, f'convite: o botão aparece sem rolar em 360 por 800 {y}')
+    check(p.evaluate("document.activeElement.textContent") == 'Abrir no WhatsApp', 'convite: o foco não abre o teclado ao entrar')
+    p.click('.atlas-mais>summary')
+    p.check('#inv-casa')
+    check('casa.ia' in p.input_value('#atlas-inv-text'), 'convite: abrir a lista e marcar outro app muda a mensagem')
+    p.evaluate("()=>{mutate(s=>{s.body71={list:[{id:'p1',at:today()+'T08:00',g:82300,src:'manual'}],prof:{h:178,sex:null,by:null},goal:null,scale:null}});document.querySelector('[data-b71=manual]').click()}")
+    check(p.get_attribute('#mk71', 'placeholder') == '82,30' and p.input_value('#mk71') == '', 'peso: o campo mostra o último peso sem preencher por conta própria')
+    c.close()
+
+
+def sem_palavra_partida(b):
+    """Ciclo 395: com a letra no maior tamanho em 320 px, nenhuma palavra das telas principais quebra no meio."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{mutate(s=>{s.prof84={at:shift(today(),-60),mods:['run','workout'].map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))};s.act64=s.act64||{acts:[],gear:[],segs:[],goal:{}};
+      [[2,10000,2460],[9,5000,1200],[16,8000,2100]].forEach(([n,dist,t],i)=>s.act64.acts.push({id:'s395'+i,sport:'run',name:'Corrida da manhã',start:shift(today(),-n)+'T06:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:t,elapsed:t,gain:0,splits:[],best:{}}))});document.documentElement.classList.add('atlas-fs2')}""")
+    parte = """()=>{const R=new Set(),W=document.createTreeWalker(document.querySelector('main'),4);let t;while(t=W.nextNode()){const e=t.parentElement;if(!e.offsetWidth||e.closest('svg,script,style,textarea,.sr117'))continue;
+      for(const m of t.data.matchAll(/[\\p{L}\\d]{2,}/gu)){const r=document.createRange();r.setStart(t,m.index);r.setEnd(t,m.index+m[0].length);if(new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top/6))).size>1)R.add(m[0])}}return [...R]}"""
+    ruins = {}
+    for aba in ('inicio.hoje', 'provas.', 'treinos.treinar', 'treinos.forca', 'treinos.desafios', 'treinos.ferr', 'voce.perfil', 'voce.evol', 'voce.reg'):
+        p.evaluate("t=>{NAV90.go(t.split('.')[0]);document.querySelector(`[data-s101=\"${t}\"]`)?.click();document.querySelectorAll('main details').forEach(d=>{if(d.offsetWidth)d.open=true})}", aba)
+        p.wait_for_timeout(400)
+        r = p.evaluate(parte)
+        if r:
+            ruins[aba] = r
+    check(not ruins, f'letra grande em 320 px: nenhuma palavra quebrada no meio {ruins}')
+    check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'letra grande em 320 px: nada passa da largura')
+    c.close()
+
+
+def previa_dos_treinos(b):
+    """Ciclo 396: na prévia, cada etapa fica em uma linha com a cor do desenho e o tempo à direita; a mensagem de enviar segue em texto corrido."""
+    for w, h, fs, esquema in ((360, 780, '', 'dark'), (320, 800, 'atlas-fs2', 'light')):
+        c = b.new_context(viewport={'width': w, 'height': h}, locale='pt-BR', color_scheme=esquema)
+        p = begin(goto(c, SAUDE))
+        p.evaluate("([m,f])=>{R89.setLook({bg:'impacto',mode:m,cor:'auto'});if(f)document.documentElement.classList.add(f);NAV90.go('treinos');document.querySelector('[data-g91][data-id=acelera]').click()}", [esquema, fs])
+        mede = """()=>{const d=document.getElementById('a64body'),cor=e=>getComputedStyle(e,e.matches('.e396')?'::before':null).backgroundColor,L=[...d.querySelectorAll('.et396>li')];
+          return {t:L.map(x=>x.textContent.trim().replace(/\u00a0/g,' ')),igual:[...d.querySelectorAll('.e396')].every(e=>{const k=[...e.classList].find(x=>x.startsWith('k-')),i=d.querySelector('.gd332 i.'+k);return !i||cor(i)===cor(e)}),
+          cores:new Set([...d.querySelectorAll('.e396')].map(cor)).size,dir:[...d.querySelectorAll('.e396')].every(e=>{const a=e.querySelector('span').getBoundingClientRect(),z=e.querySelector('b').getBoundingClientRect();return (z.left>=a.right-1||z.top>=a.bottom-1)&&Math.abs(z.right-e.getBoundingClientRect().right)<2}),
+          corta:[...d.querySelectorAll('*')].some(e=>e.scrollWidth>e.clientWidth+2&&e.clientWidth>1&&!e.matches('.m396')&&getComputedStyle(e).display!=='inline'),total:d.querySelector('.gv91 p small')?.textContent}}"""
+        p.wait_for_timeout(300)
+        m = p.evaluate(mede)
+        check(m['t'] == ['Aquecimento 8 min', '8 × Aceleração 30 s + Recuperação 1 min 30 s', 'Desaquecimento 4 min'] and m['total'] == '28 min no total', f'prévia {w}: etapas e total {m}')
+        check(m['igual'] and m['cores'] == 2 and m['dir'] and not m['corta'], f'prévia {w}: cor igual à do desenho, tempo à direita e nada cortado {m}')
+        p.evaluate("()=>{mutate(s=>{s.wo69={...(s.wo69||{}),custom:[{id:'c396',name:'Tiros',sport:'run',steps:[{k:'warm',by:'time',v:600},{rep:5,steps:[{k:'work',by:'dist',v:400,p:[290,310]},{k:'rest',by:'time',v:90}]},{k:'cool',by:'time',v:300}]}]}});A64.resetNav();WO69.viewWo('custom','c396')}")
+        p.wait_for_timeout(300)
+        m = p.evaluate(mede)
+        check(m['t'] == ['Aquecimento 10 min leve', '5 × Tiro 400 m · alvo 4:50–5:10/km + Recuperação 1 min 30 s', 'Desaquecimento 5 min leve'] and m['igual'] and m['dir'] and not m['corta'], f'prévia {w}: treino próprio com alvo de ritmo {m}')
+        c.close()
+
+
+def detalhe_mais_claro(b):
+    """Ciclo 397: altimetria com distância, atividades parecidas curtas (sem perder a aberta nem a melhor) e um só botão principal sem foto."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const o=[-29.68,-51.13];mutate(s=>{s.act64=A64.base64(s);for(let v=0;v<8;v++){const L=[],t0=Date.now()-(v*2+1)*864e5;for(let i=0;i<=600;i++)L.push([o[0]+i*3/111195,o[1],t0+i*(v===6?900:1000+v*20),50+Math.round(20*Math.sin(i/90)),5]);const a=A64.buildAct(L,{sport:'run',name:'V'+v,src:'gps'});a.id='v397'+v;s.act64.acts.push(a)}s.act64.acts.sort((x,y)=>x.start.localeCompare(y.start))});document.documentElement.classList.add('atlas-fs2')}""")
+    ve = "()=>({t:[...document.querySelectorAll('.mt86>ol>li')].map(x=>x.textContent),d:document.querySelectorAll('.mv397 li').length,s:document.querySelector('.mv397>summary').innerText.trim(),e:document.querySelector('.ex397')?.innerText.split(/\\s*\\n\\s*/).join('|'),p:[...document.querySelectorAll('#a64body button.primary')].filter(x=>x.offsetWidth).length,x:document.getElementById('a64dlg').scrollWidth<=document.getElementById('a64dlg').clientWidth+1})"
+    p.evaluate("A64.detail('v3975')")
+    until(p, "document.querySelector('.mt86 .mv397')")
+    r = p.evaluate(ve)
+    check(len(r['t']) == 5 and r['d'] == 3 and r['s'] == 'Ver mais 3', f'detalhe: três recentes, a aberta e a melhor à vista {r}')
+    check(sum('esta' in x for x in r['t']) == 1 and sum('melhor' in x for x in r['t']) == 1, f'detalhe: a aberta e a melhor vêm marcadas {r["t"]}')
+    check(r['e'] == '0 km|0,9|1,8 km' and r['p'] == 1 and r['x'], f'detalhe: distância na altimetria, um botão principal e nada cortado {r}')
+    p.click('.mv397>summary')
+    check(p.inner_text('.mv397>summary').strip() == 'Ver menos' and p.locator('.mv397 li').first.is_visible(), 'detalhe: Ver mais abre o resto da lista')
+    c.close()
+
+
+def medalhas_em_grupos(b):
+    """Ciclo 398: medalhas ganhas e por ganhar em grupos com contagem; sem nenhuma ganha, só aparece o segundo grupo."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    ve = "()=>[...document.querySelectorAll('#md89 .mt398')].map(h=>({t:h.firstChild.data.trim(),n:+h.querySelector('span').textContent,li:h.nextElementSibling.querySelectorAll('li').length,ok:h.nextElementSibling.querySelectorAll('li.ok').length,s:h.nextElementSibling.querySelectorAll('small').length}))"
+    abre = "()=>{const e=document.createElement('button');e.dataset.r89='med';document.querySelector('main').append(e);e.click();e.remove()}"
+    p.evaluate(abre)
+    r = p.evaluate(ve)
+    check(len(r) == 1 and r[0]['t'] == 'Para conquistar' and r[0]['n'] == r[0]['li'] == r[0]['s'] and r[0]['ok'] == 0, f'medalhas: sem atividade, só as que faltam {r}')
+    p.evaluate("()=>{document.getElementById('md89').close();mutate(s=>{s.act64=A64.base64(s);[1,3,8].forEach(n=>s.act64.acts.push({id:'m398'+n,sport:'run',name:'C',start:shift(today(),-n)+'T06:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],best:{}}))})}")
+    p.evaluate(abre)
+    r = p.evaluate(ve)
+    check([x['t'] for x in r] == ['Conquistadas', 'Para conquistar'] and all(x['n'] == x['li'] > 0 for x in r) and r[0]['ok'] == r[0]['li'] and r[0]['s'] == 0 and r[1]['ok'] == 0, f'medalhas: dois grupos com contagem certa {r}')
+    check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('md89'))"), 'medalhas: nada passa da largura')
+    p.evaluate("()=>{const d=document.getElementById('md89');d.scrollTop=d.scrollHeight}")
+    p.click('#md89 [data-r89=x]')
+    check(not p.evaluate("document.getElementById('md89').open"), 'medalhas: o botão de fechar continua à mão no fim da lista')
+    c.close()
+
+
+def gravar_esportes_primeiro(b):
+    """Ciclo 399: em Gravar, os esportes vêm antes; seguir treino e registrar o que já foi feito são duas linhas que continuam funcionando."""
+    c = b.new_context(viewport={'width': 320, 'height': 740}, locale='pt-BR')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("()=>{mutate(s=>{s.prof84={at:shift(today(),-60),mods:['run','workout'].map(sp=>({sp,obj:Object.keys(MOD84.objs(sp))[0],lvl:'ini'}))}});document.documentElement.classList.add('atlas-fs2')}")
+    abre = "()=>{A64.resetNav();document.getElementById('a64dlg')?.close();document.querySelector('.rec90').click()}"
+    p.evaluate(abre)
+    until(p, "document.querySelector('.pk399')")
+    m = p.evaluate("""()=>{const y=s=>document.querySelector('#a64body '+s).getBoundingClientRect(),g=document.getElementById('a64dlg');
+      return {ordem:y('.a64-sports').bottom<=y('.ou166').top+1&&y('.ou166').bottom<=y('.pk399').top+1&&y('.pk399').bottom<=y('.vt113').top+1,n:document.querySelectorAll('.pk399>button').length,h:Math.min(...[...document.querySelectorAll('.pk399>button')].map(x=>x.offsetHeight)),lado:g.scrollWidth<=g.clientWidth+1,uma:document.querySelectorAll('#a64body [data-a69=hub]').length}}""")
+    check(m == {**m, 'ordem': True, 'n': 2, 'lado': True, 'uma': 1} and m['h'] >= 48, f'gravar: esportes primeiro e dois atalhos embaixo {m}')
+    p.click('.pk399 [data-a69=hub]')
+    until(p, "document.getElementById('a64title').textContent==='Treinos e planos'")
+    p.evaluate(abre)
+    p.click('.pk399 .ja169')
+    until(p, "document.getElementById('a64title').textContent!=='Nova atividade'||[...document.querySelectorAll('dialog[open]')].length>1||!document.getElementById('a64dlg').open")
+    check(True, 'gravar: os dois atalhos abrem')
+    c.close()
 
 
 def virada(b):
@@ -8642,6 +8906,67 @@ def novidades(b):
     c.close()
 
 
+def datas(b):
+    """Ciclo 380: temas de datas ligam e desligam sozinhos, a prova grande mostra a cidade, e a pessoa pode esconder ou desligar."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo', service_workers='block')
+    c.add_init_script(GPS)
+    c.add_init_script("sessionStorage.setItem('datas380','1')")
+    p = begin(goto(c, SAUDE))
+    until(p, "window.DT380&&window.AV360&&typeof mutate==='function'")
+    check(p.locator('#dt380').count() == 0, 'datas: antes de a pessoa escolher a modalidade, o quadro não aparece')
+    p.evaluate("()=>mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}})")
+    P = p.evaluate("[2024,2025,2026,2027,2028,2030].map(DT380.pascoa)")
+    check(P == ['2024-03-31', '2025-04-20', '2026-04-05', '2027-03-28', '2028-04-16', '2030-04-21'], f'datas: Páscoa calculada certa {P}')
+    # o que aparece em cada momento, com uma lista de provas fixa
+    p.evaluate("""()=>{const R=RUN81,L=[['s','Corrida Internacional de São Silvestre','2026-12-31','São Paulo'],['r','Maratona do Rio','2027-05-27','Rio de Janeiro','2027-05-30'],['m','Meia Maratona Internacional de São Paulo','2027-01-24','São Paulo']];
+     window.__temas=undefined;R.races=()=>L.map(([id,nome,data,cidade,fim])=>({id,nome,data,cidade,fim,pais:'BR'}));R.pack=()=>({d:{temas:window.__temas}});
+     window.__em=d=>{const a=DT380.agora(new Date(d));return [a.faixa?.tema||'',a.quadro?.tema||'',a.quadro?.cid||'']}}""")
+    E = {'2026-12-17T12:00': ['', '', ''], '2026-12-25T23:59': ['natal', 'natal', ''], '2026-12-26T00:00': ['', '', ''], '2026-12-29T09:00': ['', 'prova', 'sp'], '2026-12-30T09:00': ['anonovo', 'anonovo', ''],
+         '2026-12-31T08:00': ['anonovo', 'prova', 'sp'], '2026-12-31T14:00': ['anonovo', 'anonovo', ''], '2027-01-02T23:00': ['anonovo', 'anonovo', ''], '2027-01-03T00:00': ['', '', ''], '2027-01-24T07:00': ['', '', ''],
+         '2027-02-06T09:00': ['carnaval', 'carnaval', ''], '2027-02-10T09:00': ['carnaval', 'carnaval', ''], '2027-02-11T09:00': ['', '', ''], '2027-05-29T18:00': ['', 'prova', 'rio'], '2027-05-30T15:00': ['', '', ''],
+         '2027-06-02T09:00': ['corrida', 'corrida', ''], '2027-10-08T09:00': ['rosa', '', ''], '2027-10-12T09:00': ['crianca', 'crianca', '']}
+    r = p.evaluate("E=>Object.fromEntries(Object.keys(E).map(d=>[d,__em(d)]))", E)
+    check(r == E, f'datas: cada tema no seu dia, e a prova grande com a cidade { {k: v for k, v in r.items() if v != E[k]} }')
+    # temas que chegam com o calendário: acrescentam, tiram, e o que vier errado é ignorado
+    r = p.evaluate("""()=>{const o={};__temas=[{id:'sm',tema:'prova',cidade:'sm',de:'2027-05-17',ate:'2027-05-17',titulo:'<b>Parabéns</b>',texto:'Treino pela cidade'},{id:'natal',fora:true},{id:'x',tema:'constructor',de:'2027-05-18',ate:'2027-05-18',titulo:'a',texto:'b'},{id:'y',tema:'natal',de:'2027-05-19',ate:'ontem',titulo:'a',texto:'b'},null,7];
+     o.sm=__em('2027-05-17T10:00');o.natal=__em('2026-12-25T10:00');o.x=__em('2027-05-18T10:00');o.y=__em('2027-05-19T10:00');DT380.pinta(new Date('2027-05-17T10:00'));o.h2=document.querySelector('#dt380 h2').textContent;o.b=document.querySelectorAll('#dt380 h2 b').length;__temas={};o.ruim=__em('2026-12-25T10:00');__temas=undefined;return o}""")
+    check(r == {'sm': ['prova', 'prova', 'sm'], 'natal': ['', '', ''], 'x': ['', '', ''], 'y': ['', '', ''], 'h2': '<b>Parabéns</b>', 'b': 0, 'ruim': ['natal', 'natal', '']}, f'datas: tema do calendário entra e sai sem versão nova, com texto tratado {r}')
+    # todos os quadros cabem em 320 px com letra grande, com o botão de esconder em 44 px
+    p.evaluate("document.documentElement.classList.add('atlas-fs2')")
+    r = p.evaluate("""()=>['2026-12-25T10:00','2026-12-30T10:00','2026-12-31T17:20','2026-12-31T08:00','2027-01-01T10:00','2027-02-08T10:00','2027-03-08T10:00','2027-03-28T10:00','2027-06-02T10:00','2027-06-20T10:00','2027-09-07T10:00','2027-10-03T10:00','2027-10-12T10:00','2027-11-02T10:00','2027-05-28T10:00'].filter(d=>{DT380.pinta(new Date(d));const s=document.getElementById('dt380'),q=s?.getBoundingClientRect(),t=s?.querySelector('div').getBoundingClientRect(),m=s?.querySelector('.mc380').getBoundingClientRect(),x=s?.querySelector('.x380').getBoundingClientRect(),T=[...s?.querySelectorAll('h2,p,div button')||[]].map(e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect()});
+     return !(s&&q.left>=0&&q.right<=innerWidth&&x.width>=44&&x.height>=44&&T.every(g=>g.right<=m.left+4&&g.bottom<=q.bottom&&g.top>=q.top)&&document.documentElement.scrollWidth<=innerWidth)})""")
+    check(r == [], f'datas: texto, mascote e botão sem se cobrir em 320 px com letra grande {r}')
+    p.evaluate("document.documentElement.classList.remove('atlas-fs2')")
+    # contagem do dia 31, avatar de branco e medalha
+    p.evaluate("DT380.pinta(new Date('2026-12-31T23:59:30'))")
+    check(p.inner_text('#dt380 h2') == 'Falta 1 minuto', 'datas: contagem regressiva até a virada')
+    check(p.evaluate("!R89.medals().some(m=>/^v20/.test(m.id))||new Date().getFullYear()>=2027"), 'datas: a medalha do ano só existe a partir de 2027')
+    # esconder vale para aquela data; desligar em Aparência tira tudo
+    p.clock.set_fixed_time('2026-12-25T10:00:00-03:00')
+    p.evaluate('DT380.pinta()')
+    p.click('#dt380 .x380')
+    check(p.locator('#dt380').count() == 0 and p.locator('#fx380').count() == 1 and p.evaluate("__em('2027-12-25T10:00')[1]") == 'natal', 'datas: esconder tira o quadro deste ano e o do ano seguinte volta')
+    p.click('#apb89')
+    p.click('#ap89 [data-dt380=off]')
+    check(p.locator('#fx380').count() == 0 and p.evaluate("__em('2026-12-31T17:00')") == ['', '', ''] and p.get_attribute('#ap89 [data-dt380=off]', 'aria-pressed') == 'true', 'datas: desligar em Aparência tira o quadro e o enfeite')
+    fora = lambda: any(x['name'] == 'atlas.abertura.datas' for o in c.storage_state()['origins'] for x in o['localStorage'])  # fora do cofre, que ainda está fechado na abertura
+    check(fora(), 'datas: a abertura também sabe que os temas foram desligados')
+    p.click('#ap89 [data-dt380=on]')
+    p.click('#ap89 [data-r89=x]')
+    check(not fora() and p.locator('#dt380').is_visible() and p.locator('#fx380').is_visible(), 'datas: ligar de novo traz os dois de volta')
+    p.click('#nav90 [data-t90=treinos]')
+    check(p.locator('#dt380').is_hidden() and p.locator('#fx380').is_visible(), 'datas: o quadro fica só no Início, e o enfeite em todas as abas')
+    # 1º de janeiro: antes e depois da primeira atividade
+    p.clock.set_fixed_time('2027-01-01T10:00:00-03:00')
+    p.click('#nav90 [data-t90=inicio]')
+    p.evaluate("DT380.pinta()")
+    a = p.evaluate("[document.querySelector('#dt380 h2').textContent,document.querySelector('#dt380 [data-dt380=meta]')?.textContent,R89.medals().find(m=>m.id==='v2027')?.ok]")
+    p.evaluate("""()=>{const M=1/111320,t=Date.now()-2e6,L=[];for(let i=0;i<=300;i++)L.push([-29.68+i*8*M,-53.8,t+i*3000,50]);A64.saveAct(A64.buildAct(L,{sport:'run',name:'Primeira',src:'gps'}))}""")
+    d = p.evaluate("[R89.medals().find(m=>m.id==='v2027').ok,DT380.traje({cima:'camiseta',ccima:'rosa'}).ccima,DT380.traje({cima:'foto',ccima:'rosa'}).ccima]")
+    check(a == ['Feliz 2027!', 'Minha meta para 2027', False] and d == [True, 'branco', 'rosa'], f'datas: Ano Novo com meta, medalha da primeira atividade e avatar de branco {a} {d}')
+    c.close()
+
+
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
 def campo_acima_do_teclado(b):
     """Com o teclado aberto a página encolhe: o campo em uso não pode ficar cortado no fim da tela."""
@@ -8799,7 +9124,245 @@ def avatar_proprio(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, perfil_com_resumo, avatar_proprio, novidades]
+def avatar_imagem_prova(b):
+    """Ciclo 361: o avatar sai na imagem de compartilhar, com opção de tirar, e usa o número da prova salva só na semana dela."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.AV360&&window.NAV90&&window.RUN81')
+    p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-864e5,L=[];
+      for(let i=0;i<=600;i++)L.push([-29.68+Math.sin(i/600*6.283)*600*M,-53.8+Math.cos(i/600*6.283)*600*M,t+i*2200,50]);
+      const a=A64.buildAct(L,{sport:'run',name:'Volta',src:'gps'});a.id='v1';A64.saveAct(a);
+      window.__salva=(n,nome)=>{const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+n);const p=k=>String(k).padStart(2,'0');mutate(s=>{s.fav81=['z1'];s.my82=[{id:'z1',nome,data:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,dist:[42.2]}]})};
+      window.__img=()=>{const i=document.getElementById('a64shi');return i&&i.complete&&i.naturalWidth===1080?i.src:''};A64.detail('v1')}""")
+    p.locator('[data-a64=share]').first.click()
+    until(p, '__img()')
+    sem = p.evaluate('__img()')
+    check(p.locator('[data-a64=shav]').count() == 0, 'imagem com avatar: sem avatar criado, a tela não muda')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());mutate(s=>{s.av360=AV360.limpa({pele:'p6',ac:['medalha']})});A64.detail('v1')}")
+    p.locator('[data-a64=share]').first.click()
+    until(p, '__img()')
+    com = p.evaluate('__img()')
+    check(com != sem and p.inner_text('[data-a64=shav]') == 'Tirar o avatar', 'imagem com avatar: ele aparece ao lado do trajeto')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.shv button')].filter(x=>x.offsetParent).every(x=>x.getBoundingClientRect().height>=44)})()") and not p.evaluate(AUDIT), 'imagem com avatar: cabe em 320 px, com alvos de 44 px, e é acessível')
+    p.evaluate("()=>{window.__env=[];window.AtlasNative={saveImage:(n,m,d)=>__env.push(d)}}")
+    p.click('[data-a64=shimg][data-v="1"]')
+    until(p, '__env.length')
+    check(p.evaluate("'data:image/png;base64,'+__env[0]") == com, 'imagem com avatar: envia a mesma imagem que mostra')
+    p.click('[data-a64=shav]')
+    until(p, '__img()')
+    check(p.evaluate('__img()') == sem and p.inner_text('[data-a64=shav]') == 'Colocar o avatar' and p.evaluate("document.activeElement.dataset.a64") == 'shav', 'imagem com avatar: dá para tirar, e a imagem volta a ser a de antes')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());A64.detail('v1')}")
+    p.locator('[data-a64=share]').first.click()
+    check(p.inner_text('[data-a64=shav]') == 'Colocar o avatar', 'imagem com avatar: lembra de quem tirou')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    r = p.evaluate("""()=>[7,6,0,-1].map(n=>{__salva(n,'São Silvestre');return AV360.prova()})""")
+    check(r == ['', 'São Silvestre', 'São Silvestre', ''], f'número da prova: só na semana da prova salva, até o dia dela {r}')
+    r = p.evaluate("""()=>{const t=(n,av={})=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');AV360.boneco(g,{ac:['medalha'],...av},false,n).parado(0);return [[...g.querySelectorAll('text')].map(x=>x.textContent).join('|'),!!g.querySelector('img'),/NaN|undefined/.test(g.innerHTML)]};
+      return [t('42ª Maratona Internacional de Porto Alegre 2026'),t('<img src=x onerror=1> & Cia'),t('2026'),t('Anticonstitucionalissimamente',{corpo:'esguio'}),t('')]}""")
+    check(r[0] == ['Maratona|de Porto|Alegre', False, False] and all(x[1:] == [False, False] and x[0] for x in r[1:4]) and r[4][0] == '', f'número da prova: nome em até três linhas, sem ano nem edição, e nome estranho não quebra {r}')
+    p.evaluate("()=>{__salva(3,'São <b>Silvestre');mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}});NAV90.go('voce');document.querySelector('[data-s101=\"voce.perfil\"]').click()}")
+    check('número de peito da prova que você salvou: São <b>Silvestre.' in p.inner_text('#av360c'), 'número da prova: o perfil explica de onde veio')
+    c.close()
+
+
+def modelos_sem_fundo(b):
+    """Ciclo 362: modelos sem fundo já na primeira tela de compartilhar, e o botão de copiar a imagem."""
+    c = b.new_context(viewport={'width': 320, 'height': 700}, service_workers='block')
+    c.add_init_script(GPS + "window.__env=[];Object.assign(window.AtlasNative,{saveImage:(n,m,d,s)=>__env.push(['img',n,m,d,s]),canCopyImage:()=>window.__pode!==false,copyImage:(n,m,d)=>{__env.push(['copia',n,m,d]);return window.__copiou!==false}});")
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-864e5,L=[];
+      for(let i=0;i<=600;i++)L.push([-29.68+Math.sin(i/600*6.283)*600*M,-53.8+Math.cos(i/600*6.283)*600*M,t+i*2200,50]);
+      const a=A64.buildAct(L,{sport:'run',name:'Volta',src:'gps'});a.id='v1';A64.saveAct(a);
+      A64.saveAct({id:'y1',sport:'yoga',name:'Ioga',start:'2026-12-20T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:0,moving:2700,elapsed:2700,gain:0,splits:[],best:{}});
+      window.__img=()=>{const i=document.getElementById('a64shi');return i&&i.complete&&i.naturalWidth===1080?i.src:''};
+      window.__px=()=>{const i=document.getElementById('a64shi'),c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let vazio=0,claro=0,escuro=0;for(let k=0;k<d.length;k+=4){if(!d[k+3])vazio++;else if(d[k+3]>250){const l=d[k]+d[k+1]+d[k+2];if(l>600)claro++;else if(l<200)escuro++}}return {canto:d[3],vazio:vazio/(d.length/4),claro,escuro}};
+      A64.detail('v1')}""")
+    p.locator('[data-a64=share]').first.click()
+    until(p, '__img()')
+    nomes = "[...document.querySelectorAll('[data-a64=shmod]')].map(b=>b.dataset.v)"
+    check(p.evaluate(nomes) == ['pronta', 'mapa', 'num', 'linha', 'rota'] and p.evaluate('__px().canto') == 255 and p.locator('[data-a64=shcor]').is_hidden(), 'sem fundo: os modelos aparecem na primeira tela, e a imagem com fundo continua a primeira')
+    ant = p.evaluate('__img()')
+    for m in ('mapa', 'num', 'linha', 'rota'):
+        p.click(f'[data-a64=shmod][data-v={m}]')
+        p.wait_for_function('a=>__img()&&__img()!==a', arg=ant)
+        ant = p.evaluate('__img()')
+        q = p.evaluate('__px()')
+        check(q['canto'] == 0 and q['vazio'] > .4 and q['claro'] > 1000 and p.get_attribute(f'[data-v={m}]', 'aria-pressed') == 'true', f'sem fundo: {m} sai transparente, com letra clara {q}')
+    p.click('[data-a64=shmod][data-v=num]')
+    p.wait_for_function('a=>__img()&&__img()!==a', arg=ant)
+    ant = p.evaluate('__img()')
+    check('começo e o fim' not in p.inner_text('#sh362n') and 'Sem fundo' in p.inner_text('#sh362n'), 'sem fundo: modelo sem percurso não fala do percurso')
+    p.click('[data-a64=shcor]')
+    p.wait_for_function('a=>__img()&&__img()!==a', arg=ant)
+    q = p.evaluate('__px()')
+    check(q['escuro'] > 1000 and q['claro'] == 0 and p.inner_text('[data-a64=shcor]') == 'Usar letra clara', f'sem fundo: letra escura para foto clara {q}')
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('.shv button')].filter(x=>x.offsetParent).every(x=>x.getBoundingClientRect().height>=44)})()") and not p.evaluate(AUDIT), 'sem fundo: cabe em 320 px, com alvos de 44 px, e é acessível')
+    tela = p.evaluate('__img()')
+    p.click('[data-a64=shcopia]')
+    until(p, '__env.length===1')
+    r = p.evaluate('__env[0]')
+    check(r[0] == 'copia' and r[1].endswith('-sem-fundo.png') and r[2] == 'image/png' and 'data:image/png;base64,' + r[3] == tela, 'copiar: vai a mesma imagem que está na tela')
+    check('Imagem copiada' in p.inner_text('#a64dlg'), 'copiar: avisa que copiou')
+    p.evaluate('()=>{window.__copiou=false}')
+    p.click('[data-a64=shcopia]')
+    until(p, "/Não deu para copiar/.test(document.querySelector('#a64dlg').innerText)")
+    check(True, 'copiar: se não der, avisa e indica Salvar imagem')
+    p.click('[data-a64=shimg][data-v="1"]')
+    until(p, '__env.length===3')
+    r = p.evaluate('__env[2]')
+    check(r[4] is True and 'data:image/png;base64,' + r[3] == tela, 'sem fundo: enviar leva o modelo escolhido')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.__pode=false;A64.detail('y1')}")
+    p.locator('[data-a64=share]').first.click()
+    until(p, '__img()')
+    check(p.evaluate(nomes) == ['pronta', 'num', 'linha'] and p.get_attribute('[data-v=num]', 'aria-pressed') == 'true' and p.evaluate('__px().canto') == 0, 'sem fundo: sem percurso, só os modelos de números, e o último escolhido fica lembrado')
+    check(p.locator('[data-a64=shcopia]').count() == 0, 'copiar: o botão some onde o Android não permite')
+    p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());localStorage.setItem('atlas.sh362','{\"m\":\"rota\"}')}")
+    c.close()
+
+
+def volta_ao_app(b):
+    """Ciclo 370: convite único para o lembrete, aviso com 10 e 21 dias sem abrir e resumo da semana na segunda."""
+    c = b.new_context(viewport={'width': 320, 'height': 760}, service_workers='block')
+    c.add_init_script(GPS + "window.__rem=null;window.__nega=false;Object.assign(window.AtlasNative,{speak:()=>{},vibrate:()=>{},keepScreenOn:()=>{},setReminders:x=>{__rem=JSON.parse(x)},requestNotificationPermission:()=>setTimeout(()=>atlasShell.onNotifyPermission(!window.__nega),20)})")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.SEM370')
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 10, 18, 40))  # quinta-feira
+    corre = """atras=>{A64.startRec('run','');const r=A64.state(),t=Date.now()-1300000-atras;r.t0=t;r.pausedMs=atras;
+      for(let i=0;i<=1200;i++)A64.feed([-29.68+i*3/111320,-53.8,t+i*1000,20,5]);document.querySelector('#a64dlg [data-a64=finish]').click()}"""
+    lista = "__rem.map(x=>{const d=new Date(x.at);return [d.getDate(),d.getMonth()+1,x.body]})"
+    cfg = "(()=>{const f=document.createElement('iframe');document.body.append(f);const v=f.contentWindow.localStorage.getItem('atlas.reminders.v1.saude');f.remove();return JSON.parse(v)})()"
+    p.evaluate(corre, 0)
+    until(p, "!A64.state()&&document.querySelector('#lb370')")
+    until(p, '__rem')
+    check(p.evaluate('__rem.length') == 0 and p.evaluate(cfg) is None, 'volta: sem aceitar o convite, nenhum aviso é agendado')
+    check(p.evaluate("[...document.querySelectorAll('.ld370 input')].map(x=>x.checked)") == [False, True, False, False, True, False, True] and p.input_value('#lh370') == '17:30', f"volta: sugere três dias a partir de hoje e meia hora antes {p.input_value('#lh370')}")
+    check(p.evaluate("(()=>{const d=document.querySelector('#a64dlg');return d.scrollWidth<=320&&[...d.querySelectorAll('#lb370 button,.ld370 label,#lh370')].every(x=>x.getBoundingClientRect().height>=44)})()"), 'volta: o convite cabe em 320 px, com alvos de 44 px')
+    p.evaluate("document.querySelectorAll('.ld370 input:checked').forEach(x=>x.click())")
+    p.click('[data-c370=sim]')
+    check('ao menos um dia' in p.inner_text('#le370') and p.evaluate(cfg) is None, 'volta: sem nenhum dia, nada é ligado')
+    p.evaluate("document.querySelector('.ld370 input[value=\"6\"]').click()")
+    p.evaluate('__nega=true')
+    p.click('[data-c370=sim]')
+    until(p, "/não permitiu/.test(document.querySelector('#lb370').textContent)")
+    check(not p.evaluate('atlasShell.lembretes().on') and 'Plano criado' not in p.inner_text('#a64msg'), 'volta: sem permissão, a tela diz que ficou desligado e não fala em plano')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    p.evaluate(corre, 7200000)
+    until(p, "!A64.state()&&document.querySelector('#fm122')")
+    check(p.locator('#lb370').count() == 0, 'volta: o convite aparece uma vez só')
+    p.evaluate("document.getElementById('a64dlg').close()")
+    # aceito: sábado, resumo da semana na segunda (dia não escolhido), e os dois convites para voltar
+    p.evaluate("()=>{__nega=false;__rem=null;atlasShell.salvaLembrete('17:30',{days:[6],sem:true,volta:true})}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check([x[:2] for x in r] == [[12, 12], [14, 12], [20, 12], [31, 12]], f'volta: sábado, segunda, e 10 e 21 dias depois, sem mais nada {r}')
+    check(r[1][2].startswith('Semana passada: 1 dia ativo, ') and '15 minutos' in r[2][2] and 'perd' not in str(r).lower(), f'volta: textos sem cobrança {r}')
+    # segunda escolhida: um aviso só, com as duas coisas; dia de prova: só a prova
+    p.evaluate("()=>{__rem=null;atlasShell.salvaLembrete('17:30',{days:[1]})}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check([x[:2] for x in r] == [[14, 12], [20, 12], [31, 12]] and 'Semana passada' in r[0][2] and 'Hora de se movimentar' in r[0][2], f'volta: na segunda sai um aviso só {r}')
+    p.evaluate("()=>{atlasDigestExtra.push(d=>['2026-12-14','2026-12-20'].includes(d)?'Dia de prova: X':'');atlasRemindDates.push(()=>['2026-12-20']);__rem=null;atlasShell.salvaLembrete('17:30')}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check(r[0][2] == 'Dia de prova: X' and [x[2] for x in r if x[0] == 20] == ['Dia de prova: X'], f'volta: em dia de prova, só a prova {r}')
+    # a tela de lembretes desliga cada um
+    p.evaluate('atlasShell.abreLembretes()')
+    check(p.is_checked('#atlas-rem-sem') and p.is_checked('#atlas-rem-volta') and p.evaluate('document.documentElement.scrollWidth<=320'), 'volta: a tela de lembretes mostra os dois ligados')
+    p.uncheck('#atlas-rem-sem')
+    p.uncheck('#atlas-rem-volta')
+    p.evaluate('__rem=null')
+    p.click('#atlas-overlay .atlas-primary')
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check(not any('Semana passada' in x[2] or '15 minutos' in x[2] for x in r), f'volta: desmarcados, os dois param {r}')
+    p.evaluate("document.getElementById('atlas-overlay').hidden=true;document.body.classList.remove('atlas-locked')")
+    # quem ligou pelo plano recebe só os treinos do plano; quem já usava não ganha aviso novo sem pedir
+    p.evaluate("()=>{const f=document.createElement('iframe');document.body.append(f);f.contentWindow.localStorage.setItem('atlas.reminders.v1.saude','{\"on\":true,\"time\":\"17:30\",\"days\":[6],\"before\":60}');f.remove();__rem=null;atlasShell.salvaLembrete('17:30')}")
+    until(p, '__rem')
+    r = p.evaluate(lista)
+    check(not any('Semana passada' in x[2] or '15 minutos' in x[2] for x in r), f'volta: quem já usava lembretes não recebe aviso novo sem aceitar {r}')
+    # cartão no Início, de segunda a quarta
+    p.evaluate("()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'run',obj:Object.keys(MOD84.objs('run'))[0],lvl:'ini'}]};for(const [i,d] of [['w1','2026-12-02'],['w2','2026-12-08'],['w3','2026-12-09']])s.act64.acts.push({id:i,sport:'run',name:'Treino',start:d+'T18:00:00',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],rpe:0,notes:'',src:'manual'})})")
+    check(p.locator('#sem370').count() == 0, 'volta: na quinta não há cartão da semana passada')
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 14, 7, 0))
+    p.evaluate('render()')
+    t = p.inner_text('#sem370')
+    check('3 dias ativos' in t and '2 dias a mais' in t and p.evaluate("document.documentElement.scrollWidth<=320"), f'volta: na segunda, o cartão resume a semana {t!r}')
+    p.click('#sem370 [data-c370=ok]')
+    check(p.locator('#sem370').count() == 0 and p.evaluate("SEM370.aviso('2026-12-14',true)") == '', 'volta: Entendi fecha o cartão e cala o aviso do dia')
+    p.clock.set_fixed_time(dt.datetime(2026, 12, 28, 7, 0))
+    p.evaluate('render()')
+    check(p.locator('#sem370').count() == 0 and p.evaluate("SEM370.aviso('2026-12-28',false)") == '', 'volta: semana vazia não vira cartão nem aviso')
+    c.close()
+
+
+def boneco3d(b):
+    """Força em 3D (Ciclo 390): o boneco aparece nos exercícios e no treino; sem WebGL, fica a figura simples."""
+    n3 = b.browser_type.launch(executable_path=CHROME, args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    try:
+        c = n3.new_context(viewport={'width': 320, 'height': 640})
+        p = begin(goto(c, SAUDE))
+        until(p, "document.getElementById('fc97')")
+        check(p.evaluate("Object.keys(F97.EX).every(e=>F97.K3[e]&&F97.K3[e].k.length===2)&&Object.keys(F97.K3).every(e=>F97.EX[e])"), 'boneco: todo exercício tem as duas posições em 3D')
+        # nada atravessa o chão, e mão ou pé apoiado fica no lugar durante o movimento inteiro
+        ruim = p.evaluate("""()=>{const o=[],{F3D,K3}=F97;for(const e in K3)for(const q of[0,1])for(let t=0;t<=1.001;t+=.125){const P=F3D.pose(K3[e],t),s=F3D.solve(P,q);
+          s.T.slice(0,22).forEach((v,i)=>{if(!v.every(Number.isFinite)||v[1]<0)o.push([e,q,t,'chao',i,v[1]])});if(s.T[5][1]<.06)o.push([e,q,t,'cabeca']);
+          for(const [l,k] of[['l',6],['r',14]]){const L=P[l];if(L.w&&Math.hypot(...L.w.map((v,i)=>v-s.T[k+3][i]))>.05)o.push([e,q,t,'mao',l]);if(L.b&&Math.hypot(...L.b.map((v,i)=>v-s.T[k+7][i]))>.05)o.push([e,q,t,'pe',l])}}return o}""")
+        check(ruim == [], f'boneco: mãos e pés não escorregam nem atravessam o chão {ruim[:6]}')
+        abre = "k=>{const b=document.createElement('button');b.dataset.f97=k[0];b.dataset.id=k[1];document.body.append(b);b.click();b.remove()}"
+        p.evaluate(abre, ['ex', 'agacha'])
+        p.wait_for_selector('#a64body .cv390')
+        cor = "()=>{const {F3D}=F97,s=F97.C3.st(),g=s.X.g,n=s.cv.width*s.cv.height*4,a=new Uint8Array(n);F3D.paint(s.X,s.cv,{e:s.e,t:1,az:s.az,el:s.el,cor:s.cor});g.readPixels(0,0,s.cv.width,s.cv.height,g.RGBA,g.UNSIGNED_BYTE,a);let c=0,m=0;for(let i=0;i<n;i+=4){if(a[i+3]===255)c++;if(a[i]>200&&a[i+1]<150&&a[i+2]<110)m++}return [c/(n/4),m/(n/4)]}"
+        v = p.evaluate(cor)
+        check(v[0] > .05 and v[1] > .003, f'boneco: desenhado, com o músculo em destaque {v}')
+        check(p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'boneco: a tela do exercício cabe em 320px')
+        az = p.evaluate('F97.C3.st().az')
+        k = p.locator('.cv390').bounding_box()
+        p.mouse.move(k['x'] + 60, k['y'] + 80)
+        p.mouse.down()
+        p.mouse.move(k['x'] + 160, k['y'] + 80, steps=4)
+        p.mouse.up()
+        check(abs(p.evaluate('F97.C3.st().az') - az) > .5, 'boneco: gira ao arrastar')
+        p.click('[data-c390=costas]')
+        until(p, 'Math.cos(F97.C3.st().az)<-.99')
+        check(p.get_attribute('[data-c390=costas]', 'aria-pressed') == 'true', 'boneco: mostra as costas')
+        p.click('[data-c390=play]')
+        t = p.evaluate('F97.C3.st().t')
+        p.wait_for_timeout(300)
+        check(p.evaluate('F97.C3.st().t') == t and p.inner_text('[data-c390=play]') == 'Mover', 'boneco: pausa')
+        p.click('[data-c390=corpo]')
+        check(p.evaluate("localStorage.getItem('atlas.f390')") == '1' and p.inner_text('[data-c390=corpo]') == 'Ver homem', 'boneco: a escolha do corpo fica guardada')
+        until(p, "document.querySelectorAll('#fc97 img.fg97').length===5", 20)
+        check(True, 'boneco: a lista usa a imagem do boneco')
+        p.evaluate("()=>{const c=F97.CI.find(c=>c.id==='tronco');F97.start(c)}")
+        p.wait_for_selector('#pl97 .cv390')
+        check(p.evaluate("(()=>{const r=document.querySelector('#pl97 .cv390').getBoundingClientRect(),b=document.querySelector('#pl97 .bg97').getBoundingClientRect();return r.height>60&&Math.abs(r.height-b.height)<2&&document.getElementById('pl97').scrollWidth<=innerWidth})()"), 'boneco: cabe no treino guiado')
+        p.click('#pl97 [data-f97=pause]')
+        check(p.evaluate("!F97.C3.st().play&&!!document.querySelector('#pl97 .cv390')"), 'boneco: para junto com o treino')
+        p.evaluate("()=>F97.C3.st().X.g.getExtension('WEBGL_lose_context').loseContext()")
+        until(p, "document.querySelector('#pl97 .bg97 svg')")
+        check(True, 'boneco: se o desenho falhar no meio do treino, volta a figura simples')
+        c.close()
+        c = n3.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+        p = begin(goto(c, SAUDE))
+        until(p, "document.getElementById('fc97')")
+        p.evaluate(abre, ['ex', 'ponte'])
+        p.wait_for_selector('#a64body .cv390')
+        check(p.evaluate('!F97.C3.st().play&&F97.C3.st().st') and p.locator('[data-c390=play]').count() == 0, 'boneco: com movimento reduzido, fica parado na posição')
+        c.close()
+        c = n3.new_context()
+        c.add_init_script("const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k==='webgl'?null:g.call(this,k,...a)}")
+        p = begin(goto(c, SAUDE))
+        until(p, "document.getElementById('fc97')")
+        p.evaluate(abre, ['ex', 'agacha'])
+        p.wait_for_timeout(600)
+        check(p.locator('#a64body .bg97 svg').count() == 1 and p.locator('.cv390').count() == 0, 'boneco: aparelho sem WebGL fica com a figura simples')
+        c.close()
+    finally:
+        n3.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, perfil_com_resumo, avatar_proprio, novidades, avatar_imagem_prova, modelos_sem_fundo, datas, volta_ao_app, menu_por_assunto, registro_em_um_toque, semana_em_barras, provas_abertas_a_vista, meus_dados_claro, convite_direto, sem_palavra_partida, previa_dos_treinos, detalhe_mais_claro, medalhas_em_grupos, gravar_esportes_primeiro, boneco3d]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
