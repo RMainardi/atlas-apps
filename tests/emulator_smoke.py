@@ -858,10 +858,19 @@ def closed_while_recording():
     print('tarefa:', m and m.group(1), '| antes:', before, '|', adb('shell', 'am', 'stack', 'remove', m.group(1), check=False).strip()[:200] if m else '', flush=True)
     time.sleep(4)
     open_task = lambda: re.search(r'Hist\s+#\d+: ActivityRecord\{[^\n]*' + re.escape(pkg) + '/', adb('shell', 'dumpsys', 'activity', 'activities', check=False))
-    if open_task():  # no Android 16 o comando não remove a tarefa: arrasta o cartão para cima, como a pessoa faz
-        adb('shell', 'input', 'keyevent', 'KEYCODE_APP_SWITCH', check=False); time.sleep(3); shot('saude-4-recentes')
-        adb('shell', 'input', 'swipe', '540', '1300', '540', '200', '200', check=False); time.sleep(4)
+    # no Android 16 o comando não remove a tarefa: arrasta o cartão para cima, como a pessoa faz.
+    # O primeiro toque pode só fechar o balão de dica dos recentes, por isso repete enquanto o app estiver aberto.
+    for i in range(3):
+        if not open_task():
+            break
+        adb('shell', 'input', 'keyevent', 'KEYCODE_APP_SWITCH', check=False); time.sleep(4)
+        shot(f'saude-4-recentes-{i}'); picture(f'saude-4-recentes-{i}')
+        for _ in range(2):
+            if open_task():
+                adb('shell', 'input', 'swipe', '540', '1300', '540', '200', '250', check=False); time.sleep(3)
+        picture(f'saude-4-recentes-{i}-depois')
         adb('shell', 'input', 'keyevent', 'KEYCODE_HOME', check=False); time.sleep(2)
+        print('arrasto', i, '| ainda aberto:', bool(open_task()), flush=True)
     after = notes_of(pkg)
     print('depois:', after, flush=True)
     if crashed(pkg):
