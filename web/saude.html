@@ -598,7 +598,7 @@ function onClick(e){const b=e.target.closest('[data-a64]');if(!b)return;const k=
  }catch(x){msg(x.message)}}
 function toastA(t){const p=$('a64sub');if(p){p.textContent=t}}
 // retoma gravação interrompida (app fechado no meio)
-function resume(){const r=recLoad(),n=N();let nativeRun=false;try{nativeRun=!!(n&&n.gpsRunning&&n.gpsRunning())}catch{}if(!r&&!nativeRun)return;rec={sport:r?.sport||'run',gear:r?.gear||'',pts:r?.pts||[],paused:!!r?.paused,pausedMs:r?.pausedMs||0,t0:r?.t0||Date.now(),kmSaid:0,sum:null,fix:null,wo:r?.wo||null,hr:r?.hr||null,indoor:!!r?.indoor,idist:r?.idist||0};if(r?.dia94)rec.dia94=r.dia94;if(r?.ag108)rec.ag108=r.ag108;if(r?.vt111)rec.vt111=r.vt111;if(r?.rt136)rec.rt136=r.rt136;if(r?.auto93)rec.auto93=r.auto93;rec.pauseAt=r?.pauseAt||0;rec.skipTo=r?.skipTo||(rec.paused&&rec.pts.length?rec.pts[rec.pts.length-1][2]:0);rec.seen=Math.max(rec.skipTo,rec.pts.length?rec.pts[rec.pts.length-1][2]:0);if(rec.pts.length){rec.sum=summarize(clean(rec.pts,rec.sport),rec.sport);rec.kmSaid=rec.sum.splits.length}hook('start',rec);if(rec.indoor)keepOn(true);
+function resume(){const r=recLoad(),n=N();let nativeRun=false;try{nativeRun=!!(n&&n.gpsRunning&&n.gpsRunning())}catch{}if(!r&&!nativeRun)return;rec={sport:r?.sport||'run',gear:r?.gear||'',pts:r?.pts||[],paused:!!r?.paused,pausedMs:r?.pausedMs||0,t0:r?.t0||Date.now(),kmSaid:0,sum:null,fix:null,wo:r?.wo||null,hr:r?.hr||null,indoor:!!r?.indoor,idist:r?.idist||0};if(r?.dia94)rec.dia94=r.dia94;if(r?.ag108)rec.ag108=r.ag108;if(r?.vt111)rec.vt111=r.vt111;if(r?.rt136)rec.rt136=r.rt136;if(r?.auto93)rec.auto93=r.auto93;if(r?.mt184)rec.mt184=r.mt184;if(Array.isArray(r?.vm))rec.vm=r.vm;rec.pauseAt=r?.pauseAt||0;rec.skipTo=r?.skipTo||(rec.paused&&rec.pts.length?rec.pts[rec.pts.length-1][2]:0);rec.seen=Math.max(rec.skipTo,rec.pts.length?rec.pts[rec.pts.length-1][2]:0);if(rec.pts.length){rec.sum=summarize(clean(rec.pts,rec.sport),rec.sport);rec.kmSaid=rec.sum.splits.length}hook('start',rec);if(rec.indoor)keepOn(true);
  else if(n){/* o serviço devolve o trajeto desde o início: pula o que veio até a última pausa ou retomada, já guardado em rec.pts */let from=0;const pull=()=>{try{const arr=JSON.parse(n.gpsPoints(from)||'[]');from+=arr.length;lote(arr.filter(p=>p[2]>rec.skipTo))}catch{}};const liga=()=>{try{return (!n.gpsPermission||n.gpsPermission()==='granted')&&n.gpsStart(P_NAME())!==false}catch{return false}},parou='A gravação parou. Ative a localização em Configurações › Apps › RUN by MR › Permissões e reabra o app.';window.atlasShell=window.atlasShell||{};
   /* "Apenas esta vez" perde a validade quando o Android fecha o app: dá para permitir de novo aqui, sem perder a corrida */
   if(!liga()){rec.err=parou;let p='';try{p=n.gpsPermission()}catch{}if(p==='ask'){rec.nega=1;rec.err='A gravação parou: o app está sem permissão de localização. O que já foi gravado está guardado. Permita para continuar.';window.atlasShell.onGpsPermission=(ok,fechada)=>{if(!rec)return;rec.nega=ok?0:fechada?2:1;if(ok)rec.err=liga()?'':parou;draw()}}}
@@ -4853,30 +4853,42 @@ body.h136 .atlas-bk-a button{border-radius:999px;padding:0 20px;font-weight:700}
 #a64body :is(.a64-weeks,.a64-form,.a64-recs)+*,#a64body :is(#mes182,.lg184)+h3{margin-top:22px}
 .mt86 li{align-items:baseline}:is(.lg184,.mt86>p) .i88{margin-right:6px;vertical-align:-.2em}`;document.head.append(st)}
 // Ciclo 184 — meta de hoje: ao gravar, a pessoa escolhe uma distância ou um tempo. A tela mostra quanto falta, e a voz avisa na metade, perto do fim e ao cumprir.
-// Vive só na gravação (rec.mt184 {k:'d'|'t', v, m, p, f}). Com treino guiado, prova ou percurso, quem conduz são eles, e a meta não aparece.
+// Ciclo 190: na distância, a tela prevê em quanto tempo a pessoa termina no ritmo médio de agora. Quem escolhe também o tempo (a, em segundos) vê e ouve a cada km se está à frente ou atrás.
+// Vive só na gravação (rec.mt184 {k:'d'|'t', v, a, n, m, p, f}). Com treino guiado, prova ou percurso, quem conduz são eles, e a meta não aparece.
 (function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id);
 const KM={run:[2,3,5,8,10,15,21],walk:[2,3,5,8,10],hike:[3,5,8,10,15],ride:[10,20,30,40,60],row:[2,5,10]},MIN=[15,20,30,45,60,90];
 const nd=m=>m<1000?`${Math.round(m)} metros`:`${(Math.round(m/100)/10).toLocaleString('pt-BR')} ${m<1950?'quilômetro':'quilômetros'}`,nt=t=>{const m=Math.round(t/60),h=m/60|0,z=m%60;return m<60?`${m} minuto${m===1?'':'s'}`:`${h} hora${h>1?'s':''}${z?` e ${z}`:''}`};
 const nome=g=>g.k==='d'?`${g.v/1000} km`:nt(g.v),livre=r=>r&&!r.wo&&!r.dia94&&!r.rt136&&!r.vt111;
 const tempo=r=>Math.max(0,(Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000),feito=(r,g)=>g.k==='d'?r.sum?.dist||0:tempo(r);
+// ritmos (s/km) ou, no pedal, velocidades (km/h) que viram os tempos oferecidos
+const RIT={run:[240,270,300,330,360,390,420,450,480,540],walk:[540,600,660,720,780,840,900]},VEL=[15,18,20,22,25,28,30,35];
+const tempos=(r,g)=>r.sport==='ride'?VEL.map(v=>[Math.round(g.v/v*3.6),v+' km/h']):(RIT[r.sport]||[]).map(p=>[Math.round(g.v/1000*p),X.paceStr(p)+' /km']);
+const ns=t=>{t=Math.round(t);const h=t/3600|0,m=t%3600/60|0,z=t%60;return [h?`${h} hora${h>1?'s':''}`:'',m?`${m} minuto${m>1?'s':''}`:'',z||!(h||m)?`${z} segundo${z===1?'':'s'}`:''].filter(Boolean).join(' e ')},cur=t=>t<60?t+' s':`${t/60|0}min${String(t%60).padStart(2,'0')}`;
+// segundos à frente (mais) ou atrás (menos) do tempo escolhido; nos primeiros 300 m o GPS ainda pesa demais
+const frente=(r,g)=>{const a=feito(r,g);return g.a&&a>=300?Math.round(g.a*Math.min(1,a/g.v)-tempo(r)):null},dizF=f=>Math.abs(f)<3?' Você está no tempo que escolheu.':` Você está ${ns(Math.abs(f))} ${f>0?'à frente':'atrás'} do tempo que escolheu.`;
+const prev=(r,g)=>{const a=feito(r,g);return a>=500?tempo(r)/a*g.v:0};
 function passo(r=X.state()){const g=r?.mt184;if(!g||g.f||r.esp||r.paused||!livre(r))return;const a=feito(r,g),falta=g.v-a,d=g.k==='d';let x='';
- if(falta<=0){g.f=g.m=g.p=1;x=`Meta cumprida: ${d?`${nd(g.v)} em ${nt(tempo(r))}`:nt(g.v)+(r.sum?.dist>=100?`, com ${nd(r.sum.dist)}`:'')}. Conclua ou continue, como preferir.`;X.buzz([200,100,200,100,400])}
- else if(!g.p&&(d?g.v>=2000&&falta<=500:g.v>=1200&&falta<=300)){g.p=g.m=1;x=`Falta pouco: ${d?'500 metros':'5 minutos'} para a sua meta.`}
- else if(!g.m&&a>=g.v/2){g.m=1;x=`Metade da meta. ${d&&falta>=1950||!d?'Faltam':'Falta'} ${d?nd(falta):nt(falta)}.`}
- if(x){X.store();X.say(x,1)}}
+ if(falta<=0){g.f=g.m=g.p=1;x=`Meta cumprida: ${d?`${nd(g.v)} em ${g.a?ns(tempo(r))+(g.a-tempo(r)>=1?`, ${ns(g.a-tempo(r))} antes do tempo que você escolheu`:''):nt(tempo(r))}`:nt(g.v)+(r.sum?.dist>=100?`, com ${nd(r.sum.dist)}`:'')}. Conclua ou continue, como preferir.`;X.buzz([200,100,200,100,400])}
+ else if(!g.p&&(d?g.v>=2000&&falta<=500:g.v>=1200&&falta<=300)){g.p=g.m=1;x=`Falta pouco: ${d?'500 metros':'5 minutos'} para a sua meta.${g.a?dizF(frente(r,g)):''}`}
+ else if(!g.m&&a>=g.v/2){g.m=1;x=`Metade da meta. ${d&&falta>=1950||!d?'Faltam':'Falta'} ${d?nd(falta):nt(falta)}.${!d||a<500?'':g.a?dizF(frente(r,g)):` Neste ritmo, você termina em ${nt(prev(r,g))}.`}`}
+ // a cada km, depois do aviso de sempre e sem cortar a fala dele
+ const n=d&&g.a?Math.floor(a/1000):0,km=n>(g.n||0);if(km)g.n=n;if(x){X.store();X.say(x,1)}else if(km&&!g.f){X.store();X.say(dizF(frente(r,g)).trim())}}
 const ops=r=>{const g=r.mt184,k=r.indoor?[]:KM[r.sport]||[],o=(v,t)=>`<option value="${v}"${g&&g.k+g.v===v?' selected':''}>${t}</option>`;return o('','Sem meta')+k.map(n=>o('d'+n*1000,n+' km')).join('')+MIN.map(n=>o('t'+n*60,nt(n*60))).join('')};
 function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!live||!r)return;let b=$('mt184'),q=$('mp184');if(!livre(r)){b?.remove();q?.remove();return}
  if(!b){const s=document.querySelector('#a64body [data-a64=safety]');if(!s)return;s.insertAdjacentHTML('beforebegin',`<div id="mt184" class="vt113"><label for="ms184">Meta de hoje</label><select id="ms184">${ops(r)}</select></div>`);b=$('mt184')}
+ {const g=r.mt184,L=g?.k==='d'&&!g.f?tempos(r,g):[],k=L.length?r.sport+g.v:'';let t=$('mt190');if(!k)t?.remove();else{if(t?.dataset.k!==k){t?.remove();b.insertAdjacentHTML('afterend',`<div id="mt190" class="vt113" data-k="${k}"><label for="ms190">Em quanto tempo</label><select id="ms190"><option value="">Sem tempo certo</option>${L.map(([t,l])=>`<option value="${t}"${g.a===t?' selected':''}>${X.durStr(t)} (${l})</option>`).join('')}</select></div>`)}}}
  const g=r.mt184;if(!g||r.esp){q?.remove();return}
  if(!q){const a=$('a64wo');if(!a)return;a.insertAdjacentHTML('beforebegin','<div id="mp184"><i aria-hidden="true"><u></u></i><p></p></div>');q=$('mp184')}
  const a=feito(r,g),f=Math.max(0,g.v-a),d=g.k==='d';q.querySelector('u').style.width=Math.min(100,a/g.v*100).toFixed(1)+'%';q.classList.toggle('ok184',!!g.f);
- X.tx(q.querySelector('p'),g.f?`Meta de ${nome(g)} cumprida`:`Meta de ${nome(g)}: ${d?`${f>=1950?'faltam':'falta'} ${f<1000?Math.ceil(f/10)*10+' m':(f/1000).toFixed(1).replace('.',',')+' km'}`:`${f>=120?'faltam':'falta'} ${f<60?'menos de 1 min':Math.ceil(f/60)+' min'}`}`)}
+ const fr=d?frente(r,g):null,pv=d&&!g.a?prev(r,g):0,fk=f<1000?Math.ceil(f/10)*10+' m':(f/1000).toFixed(1).replace('.',',')+' km';
+ X.tx(q.querySelector('p'),g.f?`Meta de ${nome(g)} cumprida`:fr!==null||pv?`${f>=1950?'Faltam':'Falta'} ${fk} · ${fr===null?`termina em ${X.durStr(Math.round(pv))}`:Math.abs(fr)<3?'no tempo':`${cur(Math.abs(fr))} ${fr>0?'à frente':'atrás'}`}`:`Meta de ${nome(g)}: ${d?`${f>=1950?'faltam':'falta'} ${fk}`:`${f>=120?'faltam':'falta'} ${f<60?'menos de 1 min':Math.ceil(f/60)+' min'}`}`)}
 X.hooks.live.push(r=>{passo(r);pinta(r)});X.hooks.feed.push(r=>passo(r));
 {const S=window.atlasShell=window.atlasShell||{},v=S.onGpsTick;S.onGpsTick=()=>{v?.();try{passo()}catch(e){console.error('meta184',e)}}}
+document.addEventListener('change',e=>{if(e.target.id!=='ms190')return;const r=X.state(),g=r?.mt184;if(!g)return;if(e.target.value)g.a=+e.target.value;else delete g.a;g.n=Math.floor((r.sum?.dist||0)/1000);X.store();pinta(r)});
 document.addEventListener('change',e=>{if(e.target.id!=='ms184')return;const r=X.state(),v=e.target.value;if(!r)return;if(!v){delete r.mt184;X.store();return pinta(r)}
  const g={k:v[0],v:+v.slice(1)},a=r.esp?0:feito(r,g);if(a>=g.v){e.target.value=r.mt184?r.mt184.k+r.mt184.v:'';return X.msg(`Você já passou de ${nome(g)}. Escolha uma meta maior.`)}
  if(a>=g.v/2)g.m=1;r.mt184=g;X.msg('');X.store();pinta(r)});
-const st=document.createElement('style');st.textContent=`html body.mr88 .esp118>#mt184:not(#_){display:flex!important}#mp184{margin:0 0 10px}#mp184 i{display:block;height:8px;border-radius:8px;overflow:hidden;background:var(--mr-line)}#mp184 u{display:block;height:100%;border-radius:8px;background:var(--accent)}#mp184 p{margin:4px 0 0;font-size:16px;font-weight:650;color:var(--mr-text)}#mp184.ok184 p{color:var(--mr-link)}
+const st=document.createElement('style');st.textContent=`html body.mr88 .esp118>:is(#mt184,#mt190):not(#_){display:flex!important}#mp184{margin:0 0 10px}#mp184 i{display:block;height:8px;border-radius:8px;overflow:hidden;background:var(--mr-line)}#mp184 u{display:block;height:100%;border-radius:8px;background:var(--accent)}#mp184 p{margin:4px 0 0;font-size:16px;font-weight:650;color:var(--mr-text)}#mp184.ok184 p{color:var(--mr-link)}
 html body.mr88 #a64dlg:has(#a64d) button.primary:not(.a64-finish):not(#_){color:var(--mr-on,#fff)}`;document.head.append(st);
 window.MT184={passo};window.R89?.relook?.()})();
 // Ciclo 187 — juntar: quem parou a gravação sem querer e começou outra fica com o treino partido em dois. As duas viram uma, sem somar o intervalo nem o caminho entre elas.
