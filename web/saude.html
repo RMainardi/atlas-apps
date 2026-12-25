@@ -320,16 +320,19 @@ function packPts(pts){const n=pts.length,ll=[],br=pts.flatMap((p,i)=>i&&p[5]?[i]
 function unpackPts(a){if(!a.ll)return [];const ll=decInts(a.ll),t=decInts(a.t||''),z=decInts(a.z||''),out=[];for(let i=0;i*2<ll.length;i++)out.push([ll[2*i]/1e5,ll[2*i+1]/1e5,(a.t0||0)+(t[i]||0)*1000,z[i]||0]);for(const i of a.br||[])if(out[i])out[i][5]=1;return out}
 // limpeza: precisão ruim, saltos impossíveis e pontos repetidos
 // se a primeira posição veio errada, 5 leituras seguidas e coerentes em outro lugar passam a valer
-function base(raw,sport,all){const mx=(SPORTS[sport]||SPORTS.run).max*1.6,out=[];let far=[],br=0;for(const p of raw){if(p?.[5])br=1;if(!Array.isArray(p)||!isFinite(p[0])||!isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180)continue;if(p[4]!==undefined&&p[4]>35)continue;const q=out[out.length-1];if(q){const dt=(p[2]-q[2])/1000;if(dt<=0)continue;const d=hav(q,p);if(d/dt>mx&&d>25){if(out.length>10)continue;const f=far[far.length-1];if(f&&(p[2]<=f[2]||hav(f,p)/((p[2]-f[2])/1000)>mx&&hav(f,p)>25))far=[];far.push(p);if(far.length<5)continue;out.length=0;for(const g of far)out.push([g[0],g[1],g[2],g[3]||0]);far=[];continue}far=[];if(!all&&d<1.5&&dt<5)continue}out.push([p[0],p[1],p[2],p[3]||0]);if(br){if(out.length>1)out[out.length-1][5]=1;br=0}}return out}
+function base(raw,sport,all){const mx=(SPORTS[sport]||SPORTS.run).max*1.6,out=[],poe=p=>{const o=[p[0],p[1],p[2],p[3]||0];if(all)o[4]=erro(out[out.length-1],p);out.push(o)};let far=[],br=0;for(const p of raw){if(p?.[5])br=1;if(!Array.isArray(p)||!isFinite(p[0])||!isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180)continue;if(p[4]!==undefined&&p[4]>35)continue;const q=out[out.length-1];if(q){const dt=(p[2]-q[2])/1000;if(dt<=0)continue;const d=hav(q,p);if(d/dt>mx&&d>25){if(out.length>10)continue;const f=far[far.length-1];if(f&&(p[2]<=f[2]||hav(f,p)/((p[2]-f[2])/1000)>mx&&hav(f,p)>25))far=[];far.push(p);if(far.length<5)continue;out.length=0;for(const g of far)poe(g);far=[];continue}far=[];if(!all&&d<1.5&&dt<5)continue}poe(p);if(br){if(out.length>1)out[out.length-1][5]=1;br=0}}return out}
 // Tremor do GPS: suaviza a posição em janelas de ±3 s (±1 s no pedal, ciclo 205) e não soma metros enquanto a pessoa está parada.
 // Trajetos com pontos espaçados (relógios, GPX) passam sem alteração.
+// Ciclo 212: com sinal ruim o tremor é maior, e ±3 s não bastam: a caminhada entre prédios ganhava metros que ninguém andou. As janelas crescem com o erro
+// que o GPS informa (média dos últimos pontos): até ±15 s a pé, ±10 s nos outros, e até ±15 s para notar que a pessoa parou. Com sinal bom, nada muda.
+const erro=(q,p)=>q?q[4]+((p[4]||0)-q[4])*.2:p[4]||0,JMAX=15000,ape=sport=>sport==='walk'||sport==='hike';
+const janE=(sport,e)=>sport==='ride'?1000:Math.min(ape(sport)?JMAX:10000,Math.max(3000,e*(ape(sport)?900:500))),parE=(sport,e)=>sport==='ride'?6000:Math.min(JMAX,Math.max(6000,e*1500));
+// w guarda o começo e o fim da janela entre uma chamada e outra
+function suave(b,i,sport,w){const n=b.length,t=b[i][2],J=janE(sport,b[i][4]);while(w.a>0&&b[w.a-1][2]>=t-J)w.a--;while(b[w.a][2]<t-J)w.a++;while(w.z>i+1&&b[w.z-1][2]>t+J)w.z--;while(w.z<n&&b[w.z][2]<=t+J)w.z++;const k=Math.min(i-w.a,w.z-1-i);let x=0,y=0,c=0;for(let j=i-k;j<=i+k;j++){const q=k+1-Math.abs(j-i);x+=b[j][0]*q;y+=b[j][1]*q;c+=q}const p=[x/c,y/c,t,b[i][3]];if(b[i][5])p[5]=1;return p}
+function parou212(b,s,i,sport,w){const n=s.length,t=s[i][2],W=parE(sport,b[i][4]);while(w.a>0&&s[w.a-1][2]>=t-W)w.a--;while(s[w.a][2]<t-W)w.a++;if(w.z<i)w.z=i;while(w.z>i&&s[w.z][2]>t+W)w.z--;while(w.z<n-1&&s[w.z+1][2]<=t+W)w.z++;const dt=(s[w.z][2]-s[w.a][2])/1000;return !s[i][5]&&w.z-w.a>=6&&dt>=6&&hav(s[w.a],s[w.z])/dt<(sport==='hike'?.3:sport==='walk'?.5:.6)}
 // Na bicicleta, 3 s são 20 m ou mais: a média cortava as esquinas e tirava metros do percurso, e o tremor pesa pouco nessa velocidade.
-const janela=sport=>sport==='ride'?1000:3000;
-function clean(raw,sport){const J=janela(sport),b=base(raw,sport,true),n=b.length;if(n<5||(b[n-1][2]-b[0][2])/(n-1)>2500)return base(raw,sport);const s=[];let i0=0,i1=0;
- for(let i=0;i<n;i++){const t=b[i][2];while(b[i0][2]<t-J)i0++;while(i1<n&&b[i1][2]<=t+J)i1++;const k=Math.min(i-i0,i1-1-i);let x=0,y=0,w=0;for(let j=i-k;j<=i+k;j++){const c=k+1-Math.abs(j-i);x+=b[j][0]*c;y+=b[j][1]*c;w+=c}s.push([x/w,y/w,t,b[i][3]]);if(b[i][5])s[i][5]=1}
- const lim=sport==='hike'?.3:sport==='walk'?.5:.6,out=[s[0]];let a=0,z=0;
- for(let i=1;i<n-1;i++){const t=s[i][2];while(s[a][2]<t-6000)a++;if(z<i)z=i;while(z<n-1&&s[z+1][2]<=t+6000)z++;const dt=(s[z][2]-s[a][2])/1000;if(!s[i][5]&&z-a>=6&&dt>=6&&hav(s[a],s[z])/dt<lim)continue;out.push(s[i])}
- out.push(s[n-1]);return out}
+function clean(raw,sport){const b=base(raw,sport,true),n=b.length;if(n<5||(b[n-1][2]-b[0][2])/(n-1)>2500)return base(raw,sport);const s=[],w={a:0,z:0},v={a:0,z:0};
+ for(let i=0;i<n;i++)s.push(suave(b,i,sport,w));const out=[s[0]];for(let i=1;i<n-1;i++)if(!parou212(b,s,i,sport,v))out.push(s[i]);out.push(s[n-1]);return out}
 // Ciclo 208 — subida: a altitude do GPS flutua alguns metros o tempo todo, e somar cada 3 m inventava morro no plano.
 // A altitude vira a média dos 20 s de cada lado, e uma subida só conta com 8 m ou mais, do ponto mais baixo ao mais alto. Ponto sem altitude (0) fica de fora.
 // Arquivos importados (GPX) seguem na conta de 3 m: relógios com barômetro não têm essa flutuação.
@@ -340,21 +343,21 @@ function morro(Q,m,ate){const n=Q.length;for(;m.i<n;m.i++){const t=Q[m.i][0];if(
 const morro0=()=>({i:0,a:0,z:0,lo:0,hi:0,sobe:0,g:0}),subiu=m=>m.g+(m.sobe?m.hi-m.lo:0),alt208=(Q,p)=>{if(p[3])Q.push([p[2],(Q.length?Q[Q.length-1][1]:0)+p[3],p[5]])};
 function subida(pts){const Q=[];for(const p of pts)alt208(Q,p);return subiu(morro(Q,morro0(),Infinity))}
 // Durante a gravação chega um ponto por segundo. Refazer clean() e summarize() do começo a cada um custa mais quanto mais longa a corrida.
-// O que ficou mais de 12 s para trás já não muda (a suavização olha ±3 s e a parada ±6 s), então só o fim é recalculado.
+// O que ficou mais de 30 s para trás já não muda (a suavização e a parada olham até ±15 s cada uma), então só o fim é recalculado.
 // O resultado é igual ao de summarize(clean(raw,sport),sport), menos os recordes, que só são calculados ao salvar.
 let vivo=null;
-function aoVivo(raw,sport){const J=janela(sport),S=SPORTS[sport]||SPORTS.run,lim=sport==='hike'?.3:sport==='walk'?.5:.6;let v=vivo;
+function aoVivo(raw,sport){const S=SPORTS[sport]||SPORTS.run;let v=vivo;
  if(!v||v.raw!==raw||v.sport!==sport||v.n>raw.length)v=vivo={raw,sport,n:0,b:null,s:[],k:0,ac:null};
  // enquanto a primeira posição ainda pode ser trocada (até 11 pontos aceitos), segue o caminho completo
  if(!v.b){const b=base(raw,sport,true);if(b.length<=11)return summarize(clean(raw,sport),sport);v.b=b}
- else{const mx=S.max*1.6;for(let i=v.n;i<raw.length;i++){const p=raw[i];if(p?.[5])v.br=1;if(!Array.isArray(p)||!isFinite(p[0])||!isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180||p[4]!==undefined&&p[4]>35)continue;const q=v.b[v.b.length-1],dt=(p[2]-q[2])/1000;if(dt<=0)continue;const d=hav(q,p);if(d/dt>mx&&d>25)continue;v.b.push([p[0],p[1],p[2],p[3]||0]);if(v.br){v.b[v.b.length-1][5]=1;v.br=0}}}
+ else{const mx=S.max*1.6;for(let i=v.n;i<raw.length;i++){const p=raw[i];if(p?.[5])v.br=1;if(!Array.isArray(p)||!isFinite(p[0])||!isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180||p[4]!==undefined&&p[4]>35)continue;const q=v.b[v.b.length-1],dt=(p[2]-q[2])/1000;if(dt<=0)continue;const d=hav(q,p);if(d/dt>mx&&d>25)continue;v.b.push([p[0],p[1],p[2],p[3]||0,erro(q,p)]);if(v.br){v.b[v.b.length-1][5]=1;v.br=0}}}
  v.n=raw.length;const b=v.b,n=b.length,s=v.s,fim=b[n-1][2];if((fim-b[0][2])/(n-1)>2500)return summarize(base(raw,sport),sport);
- while(s.length&&(s.length>n||s[s.length-1][2]>=v.fim-J))s.pop();v.fim=fim;
- {let i=s.length,i0=i,i1=i;while(i0>0&&b[i0-1][2]>=b[i][2]-J)i0--;for(;i<n;i++){const t=b[i][2];while(b[i0][2]<t-J)i0++;while(i1<n&&b[i1][2]<=t+J)i1++;const k=Math.min(i-i0,i1-1-i);let x=0,y=0,w=0;for(let j=i-k;j<=i+k;j++){const c=k+1-Math.abs(j-i);x+=b[j][0]*c;y+=b[j][1]*c;w+=c}s.push([x/w,y/w,t,b[i][3]]);if(b[i][5])s[i][5]=1}}
+ while(s.length&&(s.length>n||s[s.length-1][2]>=v.fim-JMAX))s.pop();v.fim=fim;
+ for(let i=s.length,w={a:Math.max(0,i-1),z:i};i<n;i++)s.push(suave(b,i,sport,w));
  if(!v.ac){v.ac={u:s[0],dist:0,moving:0,sp:[],prox:1000,mv0:0};v.k=1;v.q=[];v.mo=morro0();alt208(v.q,s[0])}
  const soma=(A,p)=>{const c=A.dist+(p[5]?0:hav(A.u,p)),dt=(p[2]-A.u[2])/1000,d=c-A.dist;if(dt>0&&dt<30&&d/dt>=S.stop)A.moving+=dt;alt208(v.q,p);while(c>=A.prox){A.sp.push(Math.round(A.moving-A.mv0));A.mv0=A.moving;A.prox+=1000}A.dist=c;A.u=p};
- let A=v.ac,vale=true,a=v.k,z=v.k,nq=0;while(a>0&&s[a-1][2]>=s[v.k][2]-6000)a--;
- for(let i=v.k;i<n-1;i++){const t=s[i][2];if(vale&&t>fim-12000){vale=false;v.k=i;nq=v.q.length;A={...v.ac,sp:v.ac.sp.slice()}}while(s[a][2]<t-6000)a++;if(z<i)z=i;while(z<n-1&&s[z+1][2]<=t+6000)z++;const dt=(s[z][2]-s[a][2])/1000;if(!s[i][5]&&z-a>=6&&dt>=6&&hav(s[a],s[z])/dt<lim)continue;soma(A,s[i])}
+ let A=v.ac,vale=true,nq=0;const w={a:v.k,z:v.k};
+ for(let i=v.k;i<n-1;i++){const t=s[i][2];if(vale&&t>fim-2*JMAX){vale=false;v.k=i;nq=v.q.length;A={...v.ac,sp:v.ac.sp.slice()}}if(!parou212(b,s,i,sport,w))soma(A,s[i])}
  if(vale){v.k=n-1;nq=v.q.length;A={...v.ac,sp:v.ac.sp.slice()}}/* a altitude só fecha a conta do que já tem os 20 s seguintes definidos */if(nq)morro(v.q,v.mo,v.q[nq-1][0]);soma(A,s[n-1]);const mo=morro(v.q,{...v.mo},Infinity);v.q.length=nq;
  return {dist:Math.round(A.dist),moving:Math.round(A.moving),elapsed:Math.round((fim-s[0][2])/1000),gain:Math.round(subiu(mo)),splits:A.sp,best:{}}}
 function thin(pts,max=700){if(pts.length<=max)return pts;const step=pts.length/max,out=[];let u=0;/* se o ponto do recomeço sai, a marca passa para o próximo que fica */const poe=j=>{let p=pts[j];for(let k=u+1;k<j;k++)if(pts[k][5]&&!p[5]){p=p.slice();p[5]=1}out.push(p);u=j};for(let i=0;i<max-1;i++)poe(Math.floor(i*step));poe(pts.length-1);return out}
