@@ -3901,6 +3901,43 @@ def contra_o_tempo(b):
     c.close()
 
 
+def juntar_atividades(b):
+    """Gravação partida em duas vira uma só, sem somar o intervalo, e dá para separar de novo."""
+    c = b.new_context(viewport={'width': 320, 'height': 800}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    p.evaluate("""()=>{const D=864e5,B=Date.now()-D;window.__f=(m0,m,t0,ms,sport='run',x)=>{const L=[];for(let k=0;k<=m/6;k++)L.push([-29.68+(m0+k*6)/111195,-51.13,t0+k*ms,20]);const a=A64.buildAct(L,{sport,name:'Corrida '+m0,src:'gps'});Object.assign(a,x);mutate(s=>{s.act64=A64.base64(s);s.act64.acts.push(a)});return a.id};
+      window.__a=__f(0,2400,B,2000,'run',{notes:'Vento',hr:{avg:140,max:160,z:[1,2,3,4,5],n:10,fcmax:190},cad:160});
+      window.__b=__f(2500,3000,B+800e3+24e4,2000,'run',{rpe:6,notes:'Calor',hr:{avg:150,max:170,z:[1,1,1,1,1],n:10,fcmax:190},cad:170});
+      __f(0,3000,B+6*36e5,2000);__f(3100,3000,B+7*36e5,2000,'walk');
+      mutate(s=>{s.aph81=[{id:'f1',act:__b,d:'2026-12-02',data:'data:image/jpeg;base64,/9j/4AAQ'}]})}""")
+    foto = "JSON.stringify([state.act64.acts,state.aph81].flat().map(x=>JSON.stringify(Object.entries(x).sort((a,b)=>a[0]<b[0]?-1:1))))"
+    antes = p.evaluate(foto)
+    p.evaluate("()=>{window.__velha=JSON.parse(JSON.stringify(state));A64.detail(state.act64.acts[2].id)}")
+    check(not p.locator('#jt185').count(), 'juntar: outro esporte ou horas depois não é oferecido')
+    p.evaluate("()=>{A64.resetNav();A64.detail(__b)}")
+    t = p.inner_text('#jt185')
+    check('2,40 km' in t.replace('2,4 km', '2,40 km') and '4 minutos antes desta' in t, f'juntar: a segunda parte aponta a primeira {t!r}')
+    p.click('[data-j185=ver]')
+    t = p.inner_text('#jt185')
+    check('em 30:0' in t and '4 minutos e os 100 m entre uma e outra não entram' in t and p.evaluate(foto) == antes, f'juntar: mostra o resultado antes de mudar {t!r}')
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('#jt185 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), f'juntar: acessível em 320 px {p.evaluate(AUDIT)}')
+    p.evaluate("()=>mutate(s=>{for(const i of [2,3,4])s.aph81.push({...s.aph81[0],id:'f'+i,act:__a})})")
+    p.click('[data-j185=junta]')
+    check('mais de 3 fotos' in p.inner_text('#a64msg') and p.evaluate('state.act64.acts.length') == 4, 'juntar: avisa quando as fotos passam do limite')
+    p.evaluate("()=>mutate(s=>{s.aph81.length=1})")
+    p.click('[data-j185=junta]')
+    r = p.evaluate("(()=>{const a=state.act64.acts.find(x=>x.id===__a);return {n:state.act64.acts.length,d:a.dist,sp:a.splits,el:a.elapsed,b:a.best,hr:a.hr,cad:a.cad,rpe:a.rpe,no:a.notes,ph:state.aph81[0].act===__a,p:A64.unpackPts(a).every((q,i,l)=>!i||q[2]>=l[i-1][2])}})()")
+    check(r['n'] == 3 and abs(r['d'] - 5400) < 25 and len(r['sp']) == 5 and all(325 <= x <= 342 for x in r['sp']) and 2035 <= r['el'] <= 2045, f'juntar: soma distância, parciais e tempo total {r}')
+    check(r['b']['5k'] >= 1660 + 235 and 320 <= r['b']['1k'] <= 340, f"juntar: recorde que atravessa o intervalo conta o tempo parado {r['b']}")
+    check(r['hr']['max'] == 170 and 144 <= r['hr']['avg'] <= 147 and r['hr']['z'] == [2, 3, 4, 5, 6] and 164 <= r['cad'] <= 167 and r['rpe'] == 6 and r['no'] == 'Vento\nCalor' and r['ph'] and r['p'], 'juntar: batimentos, passos, esforço, notas e fotos vão junto')
+    check(p.evaluate("()=>{const q=mergeBackup(state,__velha);return q.act64.acts.length}") == 3, 'juntar: cópia antiga não traz a segunda parte de volta')
+    check(p.evaluate("()=>{const q=JSON.parse(JSON.stringify(state));validate(q);q.act64.acts.find(a=>a.jt).jt.b.dist='x';try{validate(q)}catch(e){return e.message}}") == 'Atividades inválidas: junção.', 'juntar: cópia com junção estragada é recusada')
+    check(p.evaluate("()=>{try{A64.saveAct({...__velha.act64.acts[1],id:'zz'})}catch(e){return e.message}}").startswith('Esta atividade já está'), 'juntar: a parte importada de novo é reconhecida')
+    p.click('[data-j185=separa]')
+    check(p.evaluate(foto) == antes and p.locator('[data-j185=ver]').count() == 1, 'juntar: separar devolve as duas como eram')
+    c.close()
+
+
 def meta_de_hoje(b):
     """Meta ao gravar: distância ou tempo, com voz na metade, perto do fim e ao cumprir."""
     c, p = gravar(b)
@@ -6441,7 +6478,7 @@ def seus_dias(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, meta_de_hoje]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, meta_de_hoje, juntar_atividades]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
