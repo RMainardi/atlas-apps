@@ -766,7 +766,8 @@ function planDate(p,w,j){const d=[...p.dow].sort((x,y)=>((x+6)%7)-((y+6)%7))[j],
 // plano ligado a uma prova termina na semana anterior a ela: o último treino vira um trote curto, porque a distância inteira é só no dia da prova. A até 2 dias da prova, são só 12 minutos.
 const SOLTA={'3k':['Correr 12 min leve',RUN(12)],'5k':['Correr 20 min leve',RUN(20)],'10k':['Longo 5 km, bem leve',LONG(5)],'21k':['Longo 8 km, bem leve',LONG(8)],'42k':['Longo 10 km, bem leve',LONG(10)]};
 // maratona: o plano já começa com 16 km, então pede um longo de cerca de 14 km no último mês (visto nas atividades ou confirmado pela pessoa)
-const BASE42=s=>(s.act64?.acts||[]).filter(a=>a.sport==='run'&&a.dist>=13500&&a.start.slice(0,10)>=shift(today(),-31)&&a.start.slice(0,10)<=today()).sort((a,b)=>b.dist-a.dist)[0]||null;
+// Ciclo 221: corrida com trecho de carro não prova que a pessoa corre 14 km. Vale também para a mais longa do mês, a sugestão de plano e o ritmo em Evolução.
+const BASE42=s=>(s.act64?.acts||[]).filter(a=>a.sport==='run'&&a.dist>=13500&&!X.deCarro(a)&&a.start.slice(0,10)>=shift(today(),-31)&&a.start.slice(0,10)<=today()).sort((a,b)=>b.dist-a.dist)[0]||null;
 // maratona com a prova na última semana do plano: o maior longo fica três semanas antes, o último item é a própria prova e nada pesado cai nos 2 dias anteriores.
 // Planos criados até a beta.57 terminam na semana anterior à prova e continuam assim, com as mesmas datas e o mesmo progresso.
 function semanaDaProva(p,fim){if(p.id!=='42k'||!p.race)return false;const m=planDate({...p,dow:[1,2,3]},fim,0);return p.race.data>=m&&p.race.data<=shift(m,6)}
@@ -1656,14 +1657,13 @@ function goals(){const p=MOD84.prof();if(!p)return [];return p.mods.filter(m=>m.
 function goalsHtml(){const G=goals();if(!G.length)return '';return `<div class="wk85">${G.map(m=>{const w=week(m.sp,m.mp||'w'),v=w[m.mu],pc=Math.min(100,v/m.mv*100),done=v>=m.mv;
  const fmt=m.mu==='km'?v.toLocaleString('pt-BR',{maximumFractionDigits:1}):Math.round(v).toLocaleString('pt-BR');
  return `<div class="wk85r" role="progressbar" aria-valuemin="0" aria-valuemax="${m.mv}" aria-valuenow="${Math.round(v*10)/10}" aria-label="Meta ${({w:'da semana',m:'do mês',y:'do ano'})[m.mp||'w']} de ${esc(S[m.sp].n)}"><small>${S[m.sp].e} ${esc(S[m.sp].n)} · meta ${({w:'da semana',m:'do mês',y:'do ano'})[m.mp||'w']}</small><div class="atlas-bar a64-bar"><span style="width:${pc}%"></span></div><span>${fmt} de ${m.mv.toLocaleString('pt-BR')} ${UN[m.mu]}${done?' · ✓ meta batida':''}</span></div>`}).join('')}</div>`}
-// previsão de tempos (Riegel) com a melhor corrida de 3 km ou mais dos últimos 120 dias
+// previsão de tempos (Riegel) pelas corridas dos últimos 120 dias, com a mesma conta da meta da prova (ciclo 220)
 const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+p2(m):m)+':'+p2(x)};
 const DIST=[['3 km',3],['5 km',5],['10 km',10],['Meia',21.0975],['Maratona',42.195]];
-function best(){const lim=day(new Date(Date.now()-120*864e5));let b=null;for(const a of acts())if(a.sport==='run'&&a.dist>=3000&&a.moving>0&&a.start.slice(0,10)>=lim){const v=a.moving*Math.pow(10000/a.dist,1.06);if(!b||v<b.v)b={v,a}}return b}
-function pred(){const b=best();if(!b)return null;return DIST.map(([n,k])=>[n,b.a.moving*Math.pow(k*1000/b.a.dist,1.06)])}
+function pred(){const P=DIST.map(([n,k])=>[n,window.PACE73?.estima(state,k*1000,120)]);return P[0][1]?P:null}
 function predHtml(){if(!MOD84.show('run'))return '';const P=pred();const lv=(MOD84.prof()?.mods.find(m=>m.sp==='run'))?.lvl;
  if(!P)return `<details class="pr85"><summary>🔮 Previsão de tempos</summary><p class="muted a64-small">Corra pelo menos 3 km (gravando no app ou importando) para ver quanto você faria em 3 km, 5 km, 10 km, meia e maratona.</p></details>`;
- return `<details class="pr85"><summary>🔮 Previsão de tempos</summary><ul>${P.map(([n,t])=>`<li><span>${n}</span><b>${hms(t)}</b><small>${X.paceStr(t/((DIST.find(d=>d[0]===n)[1])))} /km</small></li>`).join('')}</ul><p class="muted a64-small">Estimativa pela sua melhor corrida recente (${esc(best().a.name)}), com a fórmula de Riegel.${lv==='ini'?' Para distâncias longas, a previsão só vale com treino específico.':' Maratona e meia dependem de treino longo específico.'}</p></details>`}
+ return `<details class="pr85"><summary>🔮 Previsão de tempos</summary><ul>${P.map(([n,t])=>`<li><span>${n}</span><b>${hms(t)}</b><small>${X.paceStr(t/((DIST.find(d=>d[0]===n)[1])))} /km</small></li>`).join('')}</ul><p class="muted a64-small">Estimativa pelas suas melhores corridas dos últimos 120 dias, com a fórmula de Riegel.${lv==='ini'?' Para distâncias longas, a previsão só vale com treino específico.':' Maratona e meia dependem de treino longo específico.'}</p></details>`}
 // cartão do topo: soma os registros antigos com as atividades gravadas (das modalidades em foco)
 function hero(){const h=$('summary');if(!h)return;const st=h.querySelector('strong'),sm=h.querySelectorAll('small')[1];if(!st||!sm||!/Atividades nos últimos 7 dias/.test(h.textContent))return;if(st.dataset.v&&st.dataset.v===st.textContent)return;
  const lim=day(new Date(Date.now()-6*864e5)),L=acts().filter(a=>a.start.slice(0,10)>=lim&&MOD84.feito(a.sport)),base=parseInt(st.textContent,10)||0,bn=parseInt(sm.textContent,10)||0;
@@ -1672,7 +1672,7 @@ function paint(){try{hero()}catch{}const p=$('act64');if(!p)return;let g=$('wk85
  let r=$('pr85h');if(!r){r=document.createElement('div');r.id='pr85h';const c=$('cal84');c?c.after(r):g.after(r)}const open=r.querySelector('details')?.open;r.innerHTML=predHtml();if(open)r.querySelector('details')?.setAttribute('open','')}
 {const r=render;render=function(){r();try{paint()}catch(e){console.error('meta85',e)}}}
 const st=document.createElement('style');st.textContent='.wk85{display:grid;gap:8px;margin:8px 0}.wk85r{display:grid;gap:4px}.wk85r small{color:var(--muted,#5a6570)}.wk85r>span{font-size:14px}.wk85r .atlas-bar{display:block;height:8px;border-radius:4px;background:rgba(var(--cz,120,130,145),.22);overflow:hidden}.wk85r .atlas-bar>span{display:block;height:100%;min-width:4px;border-radius:4px;background:var(--accent,#2456d6)}.pr85{margin:8px 0;border-radius:16px;padding:0 14px;background:rgba(var(--cz,120,130,145),.08)}.pr85>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.pr85 ul{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.pr85 li{display:grid;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.6)}.pr85 li span{font-size:13px;color:var(--muted,#5a6570)}.pr85 li b{font-size:20px;font-variant-numeric:tabular-nums}.pr85 li small{color:var(--muted,#5a6570)}@media (prefers-color-scheme:dark){.pr85 li{background:rgba(255,255,255,.06)}.pr85 li span,.pr85 li small,.wk85r small{color:#c3ccd4}}';document.head.append(st);
-window.M85={hms,week,goals,pred,best,paint};setTimeout(()=>{try{paint()}catch{}},0);})();
+window.M85={hms,week,goals,pred,paint};setTimeout(()=>{try{paint()}catch{}},0);})();
 // Ciclo 86 — recursos que o Strava cobra, aqui grátis e no aparelho:
 // atividades parecidas (mesmo percurso), estatísticas mês a mês e segmentos ao vivo (aviso por voz durante a gravação).
 (function(){const X=window.A64;if(!X)return;const S=X.SPORTS,$=id=>document.getElementById(id);
@@ -2896,7 +2896,7 @@ html body.mr88 .se107{display:flex;gap:10px;align-items:center;width:100%;text-a
 (function(){const X=window.A64,WO=window.WO69;if(!X||!WO)return;const $=id=>document.getElementById(id);
 const dia=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`,fora=r=>r.sport!=='run'||r.indoor||r.wo||r.dia94;
 // {max: mais longa, lim: quando avisar}, em metros. Com menos de 4 corridas em 30 dias não há com o que comparar.
-function teto(){const de=Date.now()-30*864e5,L=(state.act64?.acts||[]).filter(a=>a.sport==='run'&&a.dist>0&&Date.parse(a.start)>=de);if(L.length<4)return null;
+function teto(){const de=Date.now()-30*864e5,L=(state.act64?.acts||[]).filter(a=>a.sport==='run'&&a.dist>0&&Date.parse(a.start)>=de&&!X.deCarro(a));if(L.length<4)return null;
  if((window.RUN81?.myList(state)||[]).some(x=>x.data===dia()))return null;
  const max=Math.max(...L.map(a=>a.dist));let lim=Math.max(max*1.1,max+500);const nx=WO.planState(state)?.next;if(nx){const t=WO.totals(nx.steps),v=L.reduce((s,a)=>s+a.dist,0)/Math.max(1,L.reduce((s,a)=>s+a.moving,0));lim=Math.max(lim,t.d+t.t*v+200)}return {max,lim}}
 const texto=m=>{const k=Math.round(m/100)/10;return `Esta já é sua corrida mais longa em 30 dias. A anterior foi de ${k.toLocaleString('pt-BR')} ${k<2?'quilômetro':'quilômetros'}. Aumentar aos poucos costuma ser mais seguro.`};
@@ -3044,7 +3044,7 @@ function evol(){const p=$('act64');if(!p)return;const A=acts(),sp=new Set(A.map(
 // Ciclo 124: "estou melhorando?" As últimas quatro semanas ao lado das quatro anteriores, com a distância junto, porque corrida mais longa costuma ser mais lenta.
 // Ciclo 144: vale também para caminhada, natação e pedal. Quem corre vê a corrida; os outros, o esporte que mais praticam.
 const RIT=[['run','Ritmo das corridas','corridas',1000],['swim','Ritmo na natação','treinos',200],['walk','Ritmo das caminhadas','caminhadas',1000],['ride','Velocidade no pedal','treinos',3000]];
-function ritmo(A){const h=today(),faixa=(k,min,de,ate)=>{const L=A.filter(a=>{const d=a.start.slice(0,10);return a.sport===k&&a.dist>=min&&a.moving>0&&d>=shift(h,de)&&d<=shift(h,ate)}),m=L.reduce((n,a)=>n+a.dist,0),t=L.reduce((n,a)=>n+a.moving,0);return {n:L.length,t,m,d:m/L.length}};
+function ritmo(A){const h=today(),faixa=(k,min,de,ate)=>{const L=A.filter(a=>{const d=a.start.slice(0,10);return a.sport===k&&a.dist>=min&&a.moving>0&&d>=shift(h,de)&&d<=shift(h,ate)&&!X.deCarro(a)}),m=L.reduce((n,a)=>n+a.dist,0),t=L.reduce((n,a)=>n+a.moving,0);return {n:L.length,t,m,d:m/L.length}};
  const L=RIT.map(([k,tit,nome,min])=>({k,tit,nome,x:faixa(k,min,-27,0),y:faixa(k,min,-55,-28)})).filter(o=>o.x.n>=3&&o.y.n>=3),o=L.find(q=>q.k==='run')||L.sort((a,b)=>b.x.n-a.x.n)[0];if(!o)return '';
  const {k,x,y}=o,un=S[k].swim?100:1000,vel=!S[k].swim&&!S[k].pace,p=q=>q.t/q.m*un,kmh=q=>q.m/q.t*3.6,num=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}),val=q=>vel?num(kmh(q))+' km/h':X.paceStr(p(q))+(un===100?' /100 m':' /km');
  const g=vel?kmh(x)-kmh(y):Math.round(p(y))-Math.round(p(x)),bom=vel?g>=.5?`${num(g)} km/h mais rápido`:'':g>=(un===100?2:3)?`${g} s por ${un===100?'100 m':'km'} mais rápido`:'',c=(t,q)=>`<div><small>${t}</small><b>${val(q)}</b><small>${q.n} ${o.nome} de ${X.distTxt(q.d,k)}, em média</small></div>`;
@@ -3189,7 +3189,7 @@ const seg=d=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+
 const falta=m=>m<1000?`${Math.round(m/10)*10} m`:`${X.km(m)} km`;
 // até duas frases, da mais marcante para a mais comum
 function resumo(a,acts){const S=X.SPORTS[a.sport],n=NOME[a.sport]||'atividade',dia=a.start.slice(0,10),L=acts.filter(x=>x.id!==a.id&&x.start<=a.start),M=L.filter(x=>x.sport===a.sport),o=[];
- const prim=!M.length,com=M.filter(x=>x.dist>0&&x.moving>0);
+ const prim=!M.length,com=X.deCarro(a)?[]:M.filter(x=>x.dist>0&&x.moving>0&&!X.deCarro(x));
  if(prim)o.push('É o seu ponto de partida: as próximas serão comparadas com ela.');
  if(a.dist>0&&com.length){const mx=Math.max(...com.map(x=>x.dist));if(a.dist>=mx+100)o.push(`Foi a mais longa até agora, com ${falta(a.dist-mx)} a mais.`);
   const lim=Date.parse(dia)-60*864e5,P=com.filter(x=>Date.parse(x.start.slice(0,10))>=lim&&Math.abs(x.dist/a.dist-1)<=.25);
@@ -4243,7 +4243,7 @@ function indica(obj,base,ini=nivel()==='ini'){const P=(id,por)=>({id,por});
  if(base<21||ini)return P('21k','A maratona pede uma meia completa e mais de 1 ano de treino. Este plano é a etapa antes dela.');
  return P('42k','Você já completou uma meia. Este plano leva você aos 42 km.')}
 // sugestão pela corrida mais longa dos últimos 60 dias em ritmo de corrida. Treino com caminhada no meio não conta como distância sem parar
-function historico(){const de=mais(today(),-60),d=Math.max(0,...(state.act64?.acts||[]).filter(a=>a.sport==='run'&&a.start.slice(0,10)>=de&&a.moving&&a.dist/a.moving>=1000/510&&!(a.wo?.laps||[]).some(l=>l.k==='walk'||l.k==='rest')).map(a=>a.dist));return d>=21000?21:d>=10000?10:d>=5000?5:d>=3000?3:null}
+function historico(){const de=mais(today(),-60),d=Math.max(0,...(state.act64?.acts||[]).filter(a=>a.sport==='run'&&a.start.slice(0,10)>=de&&a.moving&&a.dist/a.moving>=1000/510&&!X.deCarro(a)&&!(a.wo?.laps||[]).some(l=>l.k==='walk'||l.k==='rest')).map(a=>a.dist));return d>=21000?21:d>=10000?10:d>=5000?5:d>=3000?3:null}
 let A=null;const lem=()=>window.atlasShell?.lembretes?.()||{pode:false,on:false};
 const op=(i,v,t,s,on)=>`<button type="button" class="op143" data-q143="${i}" data-v="${v}" aria-pressed="${on}"><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`;
 // começar já nesta semana só é a sugestão quando nenhum dos dias escolhidos passou
