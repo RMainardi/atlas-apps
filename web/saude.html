@@ -330,6 +330,15 @@ function clean(raw,sport){const J=janela(sport),b=base(raw,sport,true),n=b.lengt
  const lim=sport==='hike'?.3:sport==='walk'?.5:.6,out=[s[0]];let a=0,z=0;
  for(let i=1;i<n-1;i++){const t=s[i][2];while(s[a][2]<t-6000)a++;if(z<i)z=i;while(z<n-1&&s[z+1][2]<=t+6000)z++;const dt=(s[z][2]-s[a][2])/1000;if(!s[i][5]&&z-a>=6&&dt>=6&&hav(s[a],s[z])/dt<lim)continue;out.push(s[i])}
  out.push(s[n-1]);return out}
+// Ciclo 208 — subida: a altitude do GPS flutua alguns metros o tempo todo, e somar cada 3 m inventava morro no plano.
+// A altitude vira a média dos 20 s de cada lado, e uma subida só conta com 8 m ou mais, do ponto mais baixo ao mais alto. Ponto sem altitude (0) fica de fora.
+// Arquivos importados (GPX) seguem na conta de 3 m: relógios com barômetro não têm essa flutuação.
+const ALT=2e4,MORRO=8;
+// Q: pontos [t, soma das altitudes até aqui]; m: estado {i, a, z, lo, hi, sobe, g}. Anda até acabar ou até a janela passar de 'ate'.
+function morro(Q,m,ate){const n=Q.length;for(;m.i<n;m.i++){const t=Q[m.i][0];if(t+ALT>=ate)break;while(Q[m.a][0]<t-ALT)m.a++;if(m.z<m.i)m.z=m.i;while(m.z+1<n&&Q[m.z+1][0]<=t+ALT)m.z++;const v=(Q[m.z][1]-(m.a?Q[m.a-1][1]:0))/(m.z-m.a+1);
+ if(m.i===0)m.lo=m.hi=v;/* recomeço em outro lugar: o desnível do caminho em pausa não conta */if(Q[m.i][2]){if(m.sobe)m.g+=m.hi-m.lo;m.sobe=0;m.lo=m.hi=v}if(m.sobe){if(v>m.hi)m.hi=v;if(m.hi-v>=MORRO){m.g+=m.hi-m.lo;m.sobe=0;m.lo=v}}else{if(v<m.lo)m.lo=v;if(v-m.lo>=MORRO){m.sobe=1;m.hi=v}}}return m}
+const morro0=()=>({i:0,a:0,z:0,lo:0,hi:0,sobe:0,g:0}),subiu=m=>m.g+(m.sobe?m.hi-m.lo:0),alt208=(Q,p)=>{if(p[3])Q.push([p[2],(Q.length?Q[Q.length-1][1]:0)+p[3],p[5]])};
+function subida(pts){const Q=[];for(const p of pts)alt208(Q,p);return subiu(morro(Q,morro0(),Infinity))}
 // Durante a gravação chega um ponto por segundo. Refazer clean() e summarize() do começo a cada um custa mais quanto mais longa a corrida.
 // O que ficou mais de 12 s para trás já não muda (a suavização olha ±3 s e a parada ±6 s), então só o fim é recalculado.
 // O resultado é igual ao de summarize(clean(raw,sport),sport), menos os recordes, que só são calculados ao salvar.
@@ -342,12 +351,12 @@ function aoVivo(raw,sport){const J=janela(sport),S=SPORTS[sport]||SPORTS.run,lim
  v.n=raw.length;const b=v.b,n=b.length,s=v.s,fim=b[n-1][2];if((fim-b[0][2])/(n-1)>2500)return summarize(base(raw,sport),sport);
  while(s.length&&(s.length>n||s[s.length-1][2]>=v.fim-J))s.pop();v.fim=fim;
  {let i=s.length,i0=i,i1=i;while(i0>0&&b[i0-1][2]>=b[i][2]-J)i0--;for(;i<n;i++){const t=b[i][2];while(b[i0][2]<t-J)i0++;while(i1<n&&b[i1][2]<=t+J)i1++;const k=Math.min(i-i0,i1-1-i);let x=0,y=0,w=0;for(let j=i-k;j<=i+k;j++){const c=k+1-Math.abs(j-i);x+=b[j][0]*c;y+=b[j][1]*c;w+=c}s.push([x/w,y/w,t,b[i][3]]);if(b[i][5])s[i][5]=1}}
- if(!v.ac)v.ac={u:s[0],dist:0,moving:0,gain:0,z:s[0][3]||0,sp:[],prox:1000,mv0:0},v.k=1;
- const soma=(A,p)=>{const c=A.dist+(p[5]?0:hav(A.u,p)),dt=(p[2]-A.u[2])/1000,d=c-A.dist;if(dt>0&&dt<30&&d/dt>=S.stop)A.moving+=dt;const z=p[3]||0;if(z-A.z>3){A.gain+=z-A.z;A.z=z}else if(A.z-z>3)A.z=z;while(c>=A.prox){A.sp.push(Math.round(A.moving-A.mv0));A.mv0=A.moving;A.prox+=1000}A.dist=c;A.u=p};
- let A=v.ac,vale=true,a=v.k,z=v.k;while(a>0&&s[a-1][2]>=s[v.k][2]-6000)a--;
- for(let i=v.k;i<n-1;i++){const t=s[i][2];if(vale&&t>fim-12000){vale=false;v.k=i;A={...v.ac,sp:v.ac.sp.slice()}}while(s[a][2]<t-6000)a++;if(z<i)z=i;while(z<n-1&&s[z+1][2]<=t+6000)z++;const dt=(s[z][2]-s[a][2])/1000;if(!s[i][5]&&z-a>=6&&dt>=6&&hav(s[a],s[z])/dt<lim)continue;soma(A,s[i])}
- if(vale){v.k=n-1;A={...v.ac,sp:v.ac.sp.slice()}}soma(A,s[n-1]);
- return {dist:Math.round(A.dist),moving:Math.round(A.moving),elapsed:Math.round((fim-s[0][2])/1000),gain:Math.round(A.gain),splits:A.sp,best:{}}}
+ if(!v.ac){v.ac={u:s[0],dist:0,moving:0,sp:[],prox:1000,mv0:0};v.k=1;v.q=[];v.mo=morro0();alt208(v.q,s[0])}
+ const soma=(A,p)=>{const c=A.dist+(p[5]?0:hav(A.u,p)),dt=(p[2]-A.u[2])/1000,d=c-A.dist;if(dt>0&&dt<30&&d/dt>=S.stop)A.moving+=dt;alt208(v.q,p);while(c>=A.prox){A.sp.push(Math.round(A.moving-A.mv0));A.mv0=A.moving;A.prox+=1000}A.dist=c;A.u=p};
+ let A=v.ac,vale=true,a=v.k,z=v.k,nq=0;while(a>0&&s[a-1][2]>=s[v.k][2]-6000)a--;
+ for(let i=v.k;i<n-1;i++){const t=s[i][2];if(vale&&t>fim-12000){vale=false;v.k=i;nq=v.q.length;A={...v.ac,sp:v.ac.sp.slice()}}while(s[a][2]<t-6000)a++;if(z<i)z=i;while(z<n-1&&s[z+1][2]<=t+6000)z++;const dt=(s[z][2]-s[a][2])/1000;if(!s[i][5]&&z-a>=6&&dt>=6&&hav(s[a],s[z])/dt<lim)continue;soma(A,s[i])}
+ if(vale){v.k=n-1;nq=v.q.length;A={...v.ac,sp:v.ac.sp.slice()}}/* a altitude só fecha a conta do que já tem os 20 s seguintes definidos */if(nq)morro(v.q,v.mo,v.q[nq-1][0]);soma(A,s[n-1]);const mo=morro(v.q,{...v.mo},Infinity);v.q.length=nq;
+ return {dist:Math.round(A.dist),moving:Math.round(A.moving),elapsed:Math.round((fim-s[0][2])/1000),gain:Math.round(subiu(mo)),splits:A.sp,best:{}}}
 function thin(pts,max=700){if(pts.length<=max)return pts;const step=pts.length/max,out=[];let u=0;/* se o ponto do recomeço sai, a marca passa para o próximo que fica */const poe=j=>{let p=pts[j];for(let k=u+1;k<j;k++)if(pts[k][5]&&!p[5]){p=p.slice();p[5]=1}out.push(p);u=j};for(let i=0;i<max-1;i++)poe(Math.floor(i*step));poe(pts.length-1);return out}
 function cum(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+(pts[i][5]?0:hav(pts[i-1],pts[i])));return c}
 // Trajeto para compartilhar: sai sem os pontos perto da largada e da chegada, para não mostrar onde a pessoa mora.
@@ -356,9 +365,9 @@ function cum(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+(pts[i]
 const CASA='atlas.mr.casa110';function casaGiro(){let v=parseFloat(localStorage.getItem(CASA));if(!(v>=0&&v<7)){v=Math.random()*2*Math.PI;try{localStorage.setItem(CASA,String(v))}catch{}}return v}
 function semCasa(pts){if(pts.length<2)return [];const g=casaGiro(),c=[pts[0],pts[pts.length-1]].map(p=>[p[0]+100*Math.cos(g)/111320,p[1]+100*Math.sin(g)/(111320*Math.max(.01,Math.cos(rad(p[0]))))]),out=[];let t=[];const fecha=()=>{if(t.length>1)t.forEach((p,i)=>out.push(p[5]&&i?[p[0],p[1],p[2],p[3],1,1]:[p[0],p[1],p[2],p[3],i?0:1]));t=[]};for(const p of pts)if(c.some(q=>hav(p,q)<300))fecha();else t.push(p);fecha();return out}
 function bestEffort(pts,c,meters){if(!pts.length||c[c.length-1]<meters)return null;let best=Infinity,j=0;for(let i=0;i<pts.length;i++){while(j<pts.length&&c[j]-c[i]<meters)j++;if(j>=pts.length)break;const over=c[j]-c[i],tt=(pts[j][2]-pts[i][2])/1000;const est=tt*meters/over;if(est>0&&est<best)best=est}return isFinite(best)?Math.round(best):null}
-function summarize(pts,sport){const s=SPORTS[sport]||SPORTS.run,c=cum(pts),dist=c[c.length-1]||0;let moving=0,gain=0,lastZ=pts[0]?.[3]||0;const splits=[];let nextKm=1000,kmStart=0;let movAtKmStart=0;
+function summarize(pts,sport,barometro){const s=SPORTS[sport]||SPORTS.run,c=cum(pts),dist=c[c.length-1]||0;let moving=0,gain=0,lastZ=pts[0]?.[3]||0;const splits=[];let nextKm=1000,kmStart=0;let movAtKmStart=0;
  for(let i=1;i<pts.length;i++){const dt=(pts[i][2]-pts[i-1][2])/1000,d=c[i]-c[i-1];if(dt>0&&dt<30&&d/dt>=s.stop)moving+=dt;const z=pts[i][3]||0;if(z-lastZ>3){gain+=z-lastZ;lastZ=z}else if(lastZ-z>3)lastZ=z;
-  while(c[i]>=nextKm){splits.push(Math.round(moving-movAtKmStart));movAtKmStart=moving;nextKm+=1000}}
+  while(c[i]>=nextKm){splits.push(Math.round(moving-movAtKmStart));movAtKmStart=moving;nextKm+=1000}}if(!barometro)gain=subida(pts);
  const elapsed=pts.length>1?Math.round((pts[pts.length-1][2]-pts[0][2])/1000):0,best={};for(const [k,m] of BESTS){const v=bestEffort(pts,c,m);if(v)best[k]=v}
  return {dist:Math.round(dist),moving:Math.round(moving),elapsed,gain:Math.round(gain),splits,best}}
 // Como o leitor de tela deve ler os números: "4:33 /km" vira "4 minutos e 33 segundos por quilômetro", e não uma hora do dia.
@@ -393,7 +402,7 @@ function records(acts){const rec={};for(const [k] of BESTS)for(const a of acts){
 function autoName(sport,iso){const h=+iso.slice(11,13);return SPORTS[sport].n+(h<5?' da madrugada':h<12?' da manhã':h<18?' da tarde':' da noite')}
 function isoNow(t=Date.now()){const d=new Date(t);return localDay(d)+'T'+[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':')}
 function newId(){return 'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function buildAct(pts,{sport,name,src,gear,start}){pts=clean(pts,sport);if(pts.length<2)throw Error('Trajeto curto demais para salvar.');const s=summarize(pts,sport);if(s.dist<50)throw Error('Distância menor que 50 m: nada a salvar.');const st=start||isoNow(pts[0][2]);const a={id:newId(),sport,name:(name||autoName(sport,st)).slice(0,80),start:st,src,gear:gear||'',rpe:0,notes:'',...s,...packPts(thin(pts))};return a}
+function buildAct(pts,{sport,name,src,gear,start}){pts=clean(pts,sport);if(pts.length<2)throw Error('Trajeto curto demais para salvar.');const s=summarize(pts,sport,src!=='gps');if(s.dist<50)throw Error('Distância menor que 50 m: nada a salvar.');const st=start||isoNow(pts[0][2]);const a={id:newId(),sport,name:(name||autoName(sport,st)).slice(0,80),start:st,src,gear:gear||'',rpe:0,notes:'',...s,...packPts(thin(pts))};return a}
 // ---------- estado ----------
 // da mais antiga para a mais nova: uma atividade antiga importada hoje não aparece como a última
 const ordem=L=>{for(let i=1;i<L.length;i++)if(L[i].start<L[i-1].start)return L.slice().sort((a,b)=>a.start.localeCompare(b.start));return L};
