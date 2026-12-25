@@ -4,7 +4,7 @@ body.atlas-locked>*:not(#atlas-overlay):not(#atlas-toast):not(script){visibility
 #atlas-overlay[hidden]{display:none}
 .atlas-panel{width:100%;max-width:460px;background:#fff;border-radius:16px;padding:22px 20px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
 .atlas-brand{font-weight:700;color:var(--atlas-brand,#24323f);letter-spacing:.2px}
-#atlas-overlay h1{font-size:22px;margin:6px 0 12px}
+#atlas-overlay h1{outline:0;font-size:22px;margin:6px 0 12px}
 #atlas-overlay label{display:block;font-weight:600;margin:12px 0 4px}
 #atlas-overlay input[type=password],#atlas-overlay input[type=text],#atlas-overlay textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #b9c0c7;border-radius:10px;background:#fff;color:inherit}
 #atlas-overlay textarea{font-size:14px;resize:vertical}

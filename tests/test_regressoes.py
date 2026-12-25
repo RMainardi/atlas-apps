@@ -5225,6 +5225,84 @@ def parciais(b):
     c.close()
 
 
+def letra_grande_inteira(b):
+    """Em 320 px com a letra maior, as palavras não partem no meio e a unidade fica na linha do número."""
+    c = b.new_context(viewport={'width': 320, 'height': 640})
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64&&window.TMR157&&window.atlasShell')
+    p.evaluate("""()=>{document.documentElement.classList.add('atlas-fs2');mutate(s=>{s.prof84={mods:[{sp:'workout',lvl:'ama',obj:Object.keys(MOD84.objs('workout'))[0]}],at:today()};s.act64=A64.base64(s);s.act64.acts=[{id:'r1',sport:'ride',name:'Pedal',start:shift(today(),-2)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:125000,moving:3600,elapsed:3600,gain:300,splits:[],best:{}}]});
+      const k=createSheet33('Treino A','');addItem33(k,'Agachamento',3,10);for(const [d,kg] of [[-20,200],[-6,1250]])logWorkout54(shift(today(),d),'Treino A',[{name:'Agachamento',sets:[1,2,3].map(()=>({reps:10,kg10:kg}))}]);
+      window.linhas316=(e,t)=>{const w=document.createTreeWalker(e,4);let n;while(n=w.nextNode()){const i=n.data.indexOf(t);if(i<0)continue;const g=document.createRange();g.setStart(n,i);g.setEnd(n,i+t.length);const q=[...g.getClientRects()].filter(r=>r.width);return new Set(q.map(r=>Math.round(r.top))).size}return 0}}""")
+    r = p.evaluate("""()=>{A64.detail('r1');const h=document.querySelector('#a64body .he312'),b=h.querySelector('b'),g=document.createRange();g.selectNodeContents(b);const n=g.getBoundingClientRect(),i=h.querySelector('.ic312').getBoundingClientRect(),H=h.getBoundingClientRect();
+      return {linhas:linhas316(b,b.textContent),livre:n.right<=i.left,dentro:[...h.querySelectorAll('b')].every(x=>{g.selectNodeContents(x);return g.getBoundingClientRect().right<=H.right-8})}}""")
+    check(r == {'linhas': 1, 'livre': True, 'dentro': True}, f'letra grande: a distância fica em uma linha, sem encostar no ícone nem na borda {r}')
+    r = p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());TMR157.start('workout');const B=[...document.querySelectorAll('#a64body button')].filter(b=>/Concluir|Pausar/.test(b.textContent));return B.map(b=>linhas316(b,b.textContent.trim()))}")
+    check(r == [1, 1], f'letra grande: Pausar e Concluir inteiros {r}')
+    r = p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click()}")
+    until(p, "document.querySelector('#cg145 [data-g145]')?.offsetHeight")
+    r = p.evaluate("()=>linhas316(document.getElementById('cg145'),'Agachamento')")
+    check(r == 1, f'letra grande: o nome do exercício não parte no meio {r}')
+    p.evaluate("()=>atlasShell.tool(document.getElementById('panel34'))")
+    p.wait_for_timeout(400)
+    r = p.evaluate("()=>{[...document.querySelectorAll('#panel34 button')].find(b=>b.textContent.trim()==='Feita').click();const d=document.getElementById('des138');return {palavra:linhas316(d,'Descanso'),linha:new Set([...d.querySelectorAll('button')].map(b=>Math.round(b.getBoundingClientRect().top))).size,alto:[...d.querySelectorAll('button')].every(b=>b.offsetHeight>=44)}}")
+    check(r == {'palavra': 1, 'linha': 1, 'alto': True}, f'letra grande: barra do descanso em uma linha {r}')
+    c.close()
+
+
+def cartao_da_prova(b):
+    """O selo da inscrição usa a largura do texto, com a letra maior a data fica em cima, e a janela de divulgar segue o tema."""
+    c = b.new_context(viewport={'width': 320, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64&&window.NAV90&&window.R89')
+    p.evaluate("()=>NAV90.go('provas')")
+    p.evaluate("()=>[...document.querySelectorAll('main button')].find(x=>x.textContent.trim()==='Todas'&&x.checkVisibility())?.click()")
+    until(p, "document.querySelector('.rc81 .rcs81')?.offsetHeight&&document.querySelector('.rc81 .rcic81 .i88')")
+    r = p.evaluate("""()=>{const C=[...document.querySelectorAll('.rc81')].filter(x=>x.offsetHeight&&x.querySelector('.rcs81')),B=e=>e.getBoundingClientRect(),c=C[0],s=c.querySelector('summary'),i=B(c.querySelector('.rcic81 .i88')),k=B(c.querySelector('.rcic81'));
+      return {linha:C.every(x=>{const q=x.querySelector('.rcs81');return B(q).left===B(x.querySelector('.rcp81')).left}),toque:s.offsetHeight>=44,largo:B(s.querySelector('.rcp81')).width===B(s).width,centro:Math.abs(i.left+i.width/2-k.left-k.width/2)<1.5}}""")
+    check(all(r.values()), f'cartão da prova: preço e selo com a largura toda, ícone no centro {r}')
+    r = p.evaluate("""()=>{document.documentElement.classList.add('atlas-fs2');const B=e=>e.getBoundingClientRect(),C=[...document.querySelectorAll('.rc81')].filter(x=>x.offsetHeight);
+      return {cima:C.every(x=>B(x.querySelector('.rcd81')).bottom<=B(x.querySelector('.rcb81')).top+1),dentro:C.every(x=>[...x.querySelectorAll('button,.rcn81,summary')].filter(e=>e.offsetHeight).every(e=>B(e).right<=B(x).right+1&&B(e).left>=B(x).left-1))}}""")
+    check(all(r.values()), f'cartão da prova: letra maior com a data em cima e tudo dentro {r}')
+    p.emulate_media(color_scheme='dark')
+    r = p.evaluate("""()=>{document.documentElement.classList.remove('atlas-fs2');return ['impacto','menta'].map(bg=>{R89.setLook({bg,mode:'dark',cor:'auto'});document.getElementById('ap89').close();[...document.querySelectorAll('main button')].find(b=>/Divulgar uma prova/.test(b.textContent)).click();const d=document.getElementById('dv81'),x=getComputedStyle(d).backgroundColor;d.close();return x})}""")
+    check('rgb(29, 34, 40)' not in r and r[0] != r[1], f'divulgar prova: a janela segue o tema {r}')
+    c.close()
+
+
+def foto_deitada(b):
+    """Dados na foto com o celular deitado: a prévia aparece grande e nada fica por cima dos controles."""
+    c = b.new_context(viewport={'width': 740, 'height': 340}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64&&window.FOTO92')
+    p.evaluate("""()=>{const P=[];for(let i=0;i<=1200;i++)P.push([-29.68+i*3/111320,-53.8+Math.sin(i/200)/200,1.7e12+i*1000,50,5]);const a=A64.buildAct(P,{sport:'run',src:'gps'});A64.saveAct(a);A64.detail(a.id);[...document.querySelectorAll('button')].find(b=>/Colocar os dados na foto/.test(b.textContent)).click()}""")
+    until(p, "document.querySelector('#fo92[open] #fc92')?.offsetHeight&&document.querySelector('#fo92 .tb92 .i88')")
+    M = """()=>{const B=s=>document.querySelector('#fo92 '+s).getBoundingClientRect(),f=B('#fc92'),e=B('#fe92'),k=B('.ct92'),g=B('.go92');return {foto:Math.round(f.height),lado:f.right<=k.left+1,livre:e.right<=k.left+1||e.bottom<=k.top+1,cabe:g.bottom<=innerHeight&&f.bottom<=innerHeight&&k.bottom<=g.top}}"""
+    r = p.evaluate(M)
+    check(r['foto'] >= 220 and r['lado'] and r['livre'] and r['cabe'], f'foto deitada: prévia ao lado dos controles {r}')
+    p.set_viewport_size({'width': 360, 'height': 740})
+    r = p.evaluate(M)
+    check(r['foto'] >= 200 and not r['lado'] and r['livre'] and r['cabe'], f'foto em pé: continua em cima dos controles {r}')
+    c.close()
+
+
+def aceite_na_marca(b):
+    """O aceite abre no título, com o logo e o texto inteiros; no tour, o texto some aos poucos acima dos botões."""
+    c = b.new_context(viewport={'width': 320, 'height': 600}, service_workers='block')
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay h1')
+    r = p.evaluate("""async()=>{await document.fonts.ready;const o=document.getElementById('atlas-overlay'),m=o.querySelector('.atlas-brand'),h=o.querySelector('h1');
+      return {foco:document.activeElement===h,semContorno:getComputedStyle(h).outlineStyle==='none',letra:/Saira MR/.test(getComputedStyle(h).fontFamily)&&document.fonts.check('700 26px "Saira MR"'),logo:/data:image/.test(getComputedStyle(m).backgroundImage)&&m.offsetHeight>=30,nome:m.textContent==='RUN by MR',caixas:o.querySelectorAll('input[type=checkbox]:not(:checked)').length===3}}""")
+    check(all(r.values()), f'aceite: abre no título, com o logo e sem marcar nada {r}')
+    p.keyboard.press('Tab')
+    check(p.evaluate("document.activeElement.classList.contains('atlas-link')"), 'aceite: o Tab segue do título para a política')
+    begin(p)
+    until(p, 'window.TOUR170')
+    p.evaluate("()=>TOUR170.abre()")
+    r = p.evaluate("()=>{const x=getComputedStyle(document.querySelector('#tour170 .b170'),'::before');return [parseFloat(x.height),x.pointerEvents,/gradient/.test(x.backgroundImage)]}")
+    check(r == [28, 'none', True], f'tour: o texto some aos poucos sem atrapalhar o toque {r}')
+    c.close()
+
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -7383,7 +7461,7 @@ def alterna_caminhada(b):
 
 
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, voz_no_alvo, alterna_caminhada]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
