@@ -3157,12 +3157,12 @@ function resumo(a,acts){const S=X.SPORTS[a.sport],n=NOME[a.sport]||'atividade',d
  const w=seg(dia),c=L.filter(x=>x.start.slice(0,10)>=w).length+1;if(c>1)o.push(`É a ${c}ª atividade desta semana.`);
  return {t:prim?`Primeira ${n} registrada`:`${n[0].toUpperCase()+n.slice(1)} salva`,prim,f:o.slice(0,2)}}
 const planos=()=>{try{return W?.planState(state)}catch{return null}};
-X.hooks.finish.push((r,a)=>{novo=a&&F.includes(a.sport)?a.id:''});
+let meta122='';X.hooks.finish.push((r,a)=>{novo=a&&F.includes(a.sport)?a.id:'';meta122=window.MT184?.frase(r)||''});
 document.addEventListener('close',e=>{if(e.target.id==='a64dlg')novo=''},true);
 X.hooks.detail.push(a=>{if(a.id!==novo||$('fm122'))return;const B=$('a64body'),p=B?.querySelector('p');if(!p)return;const acts=state.act64?.acts||[],r=resumo(a,acts),ps=planos(),nx=ps?.next,poucas=!ps&&a.sport!=='ride'&&a.sport!=='hike'&&acts.length<=3&&W?.hub,fim143=ps&&!nx&&a.wo?.plan;
  // na primeira corrida todo tempo é recorde: a faixa não diz nada
  if(r.prim)B.querySelector('.a64-pr')?.remove();
- p.insertAdjacentHTML('afterend',`<section id="fm122" aria-labelledby="ft122"><h3 id="ft122">${r.t}</h3>${r.f.map(x=>`<p>${esc(x)}</p>`).join('')}${nx?`<p>Próximo treino do plano: ${esc(nx.name)}, ${nx.date.slice(8,10)}/${nx.date.slice(5,7)}.</p>`:fim143?`<p>Era o último treino do plano ${esc(ps.P.name)}.</p>`:''}<div><button type="button" class="primary" data-a64="share" data-id="${esc(a.id)}">Compartilhar</button>${poucas||fim143?`<button type="button" id="fp122">${fim143?'Ver o próximo passo':'Ver planos'}</button>`:''}</div></section>`)});
+ p.insertAdjacentHTML('afterend',`<section id="fm122" aria-labelledby="ft122"><h3 id="ft122">${r.t}</h3>${[meta122,...r.f].filter(Boolean).slice(0,2).map(x=>`<p>${esc(x)}</p>`).join('')}${nx?`<p>Próximo treino do plano: ${esc(nx.name)}, ${nx.date.slice(8,10)}/${nx.date.slice(5,7)}.</p>`:fim143?`<p>Era o último treino do plano ${esc(ps.P.name)}.</p>`:''}<div><button type="button" class="primary" data-a64="share" data-id="${esc(a.id)}">Compartilhar</button>${poucas||fim143?`<button type="button" id="fp122">${fim143?'Ver o próximo passo':'Ver planos'}</button>`:''}</div></section>`)});
 document.addEventListener('click',e=>{if(e.target.id==='fp122'){X.resetNav();W.hub()}});
 const st=document.createElement('style');st.textContent=`#fm122{margin:4px 0 12px;padding:14px;border-radius:16px;background:var(--mr-tint);color:var(--mr-text)}html body.mr88 #fm122 h3{margin:0 0 4px;font-size:21px}#fm122 p{margin:2px 0;font-size:16px;line-height:1.4}#fm122>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#fm122 button{flex:1 1 130px;min-height:46px}`;document.head.append(st);
 window.FIM122={resumo};
@@ -4877,12 +4877,15 @@ const ns=t=>{t=Math.round(t);const h=t/3600|0,m=t%3600/60|0,z=t%60;return [h?`${
 const frente=(r,g)=>{const a=feito(r,g);return g.a&&a>=300?Math.round(g.a*Math.min(1,a/g.v)-tempo(r)):null},dizF=f=>Math.abs(f)<3?' Você está no tempo que escolheu.':` Você está ${ns(Math.abs(f))} ${f>0?'à frente':'atrás'} do tempo que escolheu.`;
 const prev=(r,g)=>{const a=feito(r,g);return a>=500?tempo(r)/a*g.v:0};
 function passo(r=X.state()){const g=r?.mt184;if(!g||g.f||r.esp||r.paused||!livre(r))return;const a=feito(r,g),falta=g.v-a,d=g.k==='d';let x='';
- if(falta<=0){g.f=g.m=g.p=1;x=`Meta cumprida: ${d?`${nd(g.v)} em ${g.a?ns(tempo(r))+(g.a-tempo(r)>=1?`, ${ns(g.a-tempo(r))} antes do tempo que você escolheu`:''):nt(tempo(r))}`:nt(g.v)+(r.sum?.dist>=100?`, com ${nd(r.sum.dist)}`:'')}. Conclua ou continue, como preferir.`;X.buzz([200,100,200,100,400])}
+ if(falta<=0){g.f=g.m=g.p=1;g.r=Math.round(tempo(r));x=`Meta cumprida: ${d?`${nd(g.v)} em ${g.a?ns(tempo(r))+(g.a-tempo(r)>=1?`, ${ns(g.a-tempo(r))} antes do tempo que você escolheu`:''):nt(tempo(r))}`:nt(g.v)+(r.sum?.dist>=100?`, com ${nd(r.sum.dist)}`:'')}. Conclua ou continue, como preferir.`;X.buzz([200,100,200,100,400])}
  else if(!g.p&&(d?g.v>=2000&&falta<=500:g.v>=1200&&falta<=300)){g.p=g.m=1;x=`Falta pouco: ${d?'500 metros':'5 minutos'} para a sua meta.${g.a?dizF(frente(r,g)):''}`}
  else if(!g.m&&a>=g.v/2){g.m=1;x=`Metade da meta. ${d&&falta>=1950||!d?'Faltam':'Falta'} ${d?nd(falta):nt(falta)}.${!d||a<500?'':g.a?dizF(frente(r,g)):` Neste ritmo, você termina em ${nt(prev(r,g))}.`}`}
  // a cada km, depois do aviso de sempre e sem cortar a fala dele
  const n=d&&g.a?Math.floor(a/1000):0,km=n>(g.n||0);if(km)g.n=n;if(x){X.store();X.say(x,1)}else if(km&&!g.f){X.store();X.say(dizF(frente(r,g)).trim())}}
-const ops=r=>{const g=r.mt184,k=r.indoor?[]:KM[r.sport]||[],o=(v,t)=>`<option value="${v}"${g&&g.k+g.v===v?' selected':''}>${t}</option>`;return o('','Sem meta')+k.map(n=>o('d'+n*1000,n+' km')).join('')+MIN.map(n=>o('t'+n*60,nt(n*60))).join('')};
+// a última meta de cada esporte fica só neste aparelho, para repetir com um toque
+const ULT='atlas.mt200',ult=sp=>{try{const g=JSON.parse(localStorage.getItem(ULT)||'{}')[sp];return g&&(g.k==='t'?MIN.some(n=>n*60===g.v):g.k==='d'&&(KM[sp]||[]).some(n=>n*1000===g.v))&&(g.a===undefined||Number.isInteger(g.a)&&g.a>0)?g:null}catch{return null}};
+X.hooks.finish.push(r=>{const g=r?.mt184;if(!g||!livre(r))return;try{const o=JSON.parse(localStorage.getItem(ULT)||'{}');o[r.sport]={k:g.k,v:g.v,...(g.a?{a:g.a}:{})};localStorage.setItem(ULT,JSON.stringify(o))}catch{}});
+const ops=r=>{const g=r.mt184,k=r.indoor?[]:KM[r.sport]||[],o=(v,t)=>`<option value="${v}"${g&&g.k+g.v===v?' selected':''}>${t}</option>`;const u=ult(r.sport);return o('','Sem meta')+(u&&!(r.indoor&&u.k==='d')?`<option value="u">Como na última vez: ${nome(u)}${u.a?' em '+X.durStr(u.a):''}</option>`:'')+k.map(n=>o('d'+n*1000,n+' km')).join('')+MIN.map(n=>o('t'+n*60,nt(n*60))).join('')};
 function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!live||!r)return;let b=$('mt184'),q=$('mp184');if(!livre(r)){b?.remove();q?.remove();return}
  if(!b){const s=document.querySelector('#a64body [data-a64=safety]');if(!s)return;s.insertAdjacentHTML('beforebegin',`<div id="mt184" class="vt113"><label for="ms184">Meta de hoje</label><select id="ms184">${ops(r)}</select></div>`);b=$('mt184')}
  {const g=r.mt184,L=g?.k==='d'&&!g.f?tempos(r,g):[],k=L.length?r.sport+g.v:'';let t=$('mt190');if(!k)t?.remove();else{if(t?.dataset.k!==k){t?.remove();b.insertAdjacentHTML('afterend',`<div id="mt190" class="vt113" data-k="${k}"><label for="ms190">Em quanto tempo</label><select id="ms190"><option value="">Sem tempo certo</option>${L.map(([t,l])=>`<option value="${t}"${g.a===t?' selected':''}>${X.durStr(t)} (${l})</option>`).join('')}</select></div>`)}}}
@@ -4895,11 +4898,13 @@ X.hooks.live.push(r=>{passo(r);pinta(r)});X.hooks.feed.push(r=>passo(r));
 {const S=window.atlasShell=window.atlasShell||{},v=S.onGpsTick;S.onGpsTick=()=>{v?.();try{passo()}catch(e){console.error('meta184',e)}}}
 document.addEventListener('change',e=>{if(e.target.id!=='ms190')return;const r=X.state(),g=r?.mt184;if(!g)return;if(e.target.value)g.a=+e.target.value;else delete g.a;g.n=Math.floor((r.sum?.dist||0)/1000);X.store();pinta(r)});
 document.addEventListener('change',e=>{if(e.target.id!=='ms184')return;const r=X.state(),v=e.target.value;if(!r)return;if(!v){delete r.mt184;X.store();return pinta(r)}
- const g={k:v[0],v:+v.slice(1)},a=r.esp?0:feito(r,g);if(a>=g.v){e.target.value=r.mt184?r.mt184.k+r.mt184.v:'';return X.msg(`Você já passou de ${nome(g)}. Escolha uma meta maior.`)}
- if(a>=g.v/2)g.m=1;r.mt184=g;X.msg('');X.store();pinta(r)});
+ const u=v==='u'&&ult(r.sport),g=u?{...u,n:Math.floor((r.sum?.dist||0)/1000)}:{k:v[0],v:+v.slice(1)},a=r.esp?0:feito(r,g);if(a>=g.v){e.target.value=r.mt184?r.mt184.k+r.mt184.v:'';return X.msg(`Você já passou de ${nome(g)}. Escolha uma meta maior.`)}
+ if(a>=g.v/2)g.m=1;if(u)e.target.value=g.k+g.v;r.mt184=g;X.msg('');X.store();pinta(r)});
 const st=document.createElement('style');st.textContent=`html body.mr88 .esp118>:is(#mt184,#mt190):not(#_){display:flex!important}#mp184{margin:0 0 10px}#mp184 i{display:block;height:8px;border-radius:8px;overflow:hidden;background:var(--mr-line)}#mp184 u{display:block;height:100%;border-radius:8px;background:var(--accent)}#mp184 p{margin:4px 0 0;font-size:16px;font-weight:650;color:var(--mr-text)}#mp184.ok184 p{color:var(--mr-link)}
 html body.mr88 #a64dlg:has(#a64d) button.primary:not(.a64-finish):not(#_){color:var(--mr-on,#fff)}`;document.head.append(st);
-window.MT184={passo};window.R89?.relook?.()})();
+// Ciclo 200: a meta cumprida abre o resumo da atividade. A que não foi alcançada não é comentada.
+const frase=r=>{const g=r?.mt184;if(!g?.f||!livre(r))return '';return g.k==='t'?`Meta cumprida: ${nt(g.v)}.`:`Meta cumprida: ${g.v/1000} km em ${X.durStr(g.r||0)}${g.a&&g.r&&g.a-g.r>=1?`, ${ns(g.a-g.r)} antes do tempo que você escolheu`:''}.`};
+window.MT184={passo,frase};window.R89?.relook?.()})();
 // Ciclo 187 — juntar: quem parou a gravação sem querer e começou outra fica com o treino partido em dois. As duas viram uma, sem somar o intervalo nem o caminho entre elas.
 // Os dois registros ficam guardados dentro da atividade (a.jt = {a: campos da primeira, b: a segunda inteira, ph: fotos da segunda}), e "Separar de novo" devolve tudo.
 (function(){const X=window.A64,C=window.CUT110;if(!X||!C)return;const $=id=>document.getElementById(id),S=X.SPORTS;
