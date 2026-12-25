@@ -229,12 +229,12 @@ def seed_record(title):
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
         shot('saude-0-formulario'); print('formulário não abriu:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
-    if any('Nome (opcional)' in label(n) for n in nodes()):  # a partir da beta.68: distância, tempo e nome, nesta ordem
+    if any('Nome (opcional)' in label(n) for n in nodes()):  # distância, tempo e nome, nesta ordem; a partir da beta.78 há os segundos entre o tempo e o nome
         for i, texto in enumerate(('5', '35', title)):
             fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
-            if len(fields) != 3:
-                shot('saude-0-formulario'); print('formulário novo sem os 3 campos:', len(fields), flush=True); return False
-            tap(fields[i]); adb('shell', 'input', 'text', texto); time.sleep(1)
+            if len(fields) not in (3, 4):
+                shot('saude-0-formulario'); print('formulário novo com campos inesperados:', len(fields), flush=True); return False
+            tap(fields[-1] if i == 2 else fields[i]); adb('shell', 'input', 'text', texto); time.sleep(1)
             if i < 2:
                 hide_keyboard()
         adb('shell', 'input', 'keyevent', '66'); time.sleep(3)
