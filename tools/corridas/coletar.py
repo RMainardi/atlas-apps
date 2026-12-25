@@ -23,6 +23,7 @@ from lugar import lugares
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / 'data' / 'corridas_base.json'
 OUT = ROOT / 'data' / 'corridas.json'
+TEMAS = ROOT / 'data' / 'temas.json'
 UA = 'ATLAS-calendario-corridas/1.0 (+https://rmainardi.github.io/atlas-apps/; atlas.ecossistema@gmail.com)'
 MAX_REQ = 80          # pedidos por execução, somando todos os sites
 DELAY = 2.0           # segundos entre pedidos ao mesmo site
@@ -731,6 +732,21 @@ def leva_tempo(antes, corridas):
     return len(T)
 
 
+def temas(data):
+    """Temas de datas (docs/TEMAS_DE_DATAS.md) vão junto do calendário: mudam sem publicar versão do app."""
+    L = json.loads(TEMAS.read_text(encoding='utf-8')).get('temas', []) if TEMAS.exists() else []
+    for t in L:
+        if t.get('fora') is True:
+            continue
+        de, ate = dt.date.fromisoformat(t['de']), dt.date.fromisoformat(t['ate'])
+        if de > ate or not 0 < len(t['titulo']) <= 40 or not 0 < len(t['texto']) <= 120:
+            raise ValueError(f"tema com data ou texto fora do limite: {t['id']}")
+    data.pop('temas', None)
+    if L:
+        data['temas'] = L
+    return len(L)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--offline', action='store_true')
@@ -738,8 +754,14 @@ def main():
     ap.add_argument('--so-percursos', action='store_true', help='só troca os percursos no calendário atual, sem coletar')
     ap.add_argument('--so-inscricoes', action='store_true', help='só atualiza a situação das inscrições no calendário atual, sem coletar')
     ap.add_argument('--so-valores', action='store_true', help='só atualiza os valores das inscrições no calendário atual, sem coletar')
+    ap.add_argument('--so-temas', action='store_true', help='só atualiza os temas de datas no calendário atual, sem coletar')
     a = ap.parse_args()
     hoje = dt.date.fromisoformat(a.hoje) if a.hoje else None
+    if a.so_temas:
+        data = json.loads(OUT.read_text(encoding='utf-8'))
+        print(f"{temas(data)} temas de datas")
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+        return
     if a.so_valores:
         data = json.loads(OUT.read_text(encoding='utf-8'))
         print(f"{valores(data['corridas'], hoje)} provas com valor")
@@ -758,6 +780,7 @@ def main():
     antes = json.loads(OUT.read_text(encoding='utf-8'))['corridas'] if OUT.exists() else []
     data, log = coletar(a.offline, hoje)
     leva_tempo(antes, data['corridas'])
+    print(f"{temas(data)} temas de datas")
     print(f"{percursos(data['corridas'])} percursos")
     print(f"{valores(data['corridas'], hoje)} provas com valor")
     print(f"{inscricoes(data['corridas'], hoje or dt.date.today())} provas com a situação da inscrição")
