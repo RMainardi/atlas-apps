@@ -6223,6 +6223,15 @@ def menu_por_assunto(b):
         p.click('#atlas-menu-btn')
         p.get_by_role('button', name='Trocar de celular').click()
         check('Trocar de celular' in p.inner_text('#atlas-ov-title'), f'menu {w}: o item agrupado continua abrindo a sua tela')
+        check(p.evaluate("getComputedStyle(document.querySelector('#atlas-overlay .atlas-brand')).backgroundColor") == 'rgb(27, 6, 69)', f'menu {w}: fora do Impacto o logotipo tem fundo escuro e não some')
+        x = p.evaluate("(()=>{const o=document.getElementById('atlas-overlay');return [o.querySelectorAll('.atlas-steps li').length,[...o.querySelectorAll('.atlas-lado')].map(h=>h.textContent+': '+h.nextElementSibling.textContent),document.documentElement.scrollWidth<=innerWidth]})()")
+        check(x == [4, ['Neste celular: Criar backup protegido', 'No celular novo: Restaurar backup protegido'], True] and not p.evaluate(AUDIT), f'menu {w}: Trocar de celular em passos, com um botão para cada aparelho {x}')
+        p.get_by_role('button', name='Voltar').click()
+        p.get_by_role('button', name='Tamanho do texto').click()
+        for alvo in (2, 0):
+            p.click(f'[data-fs="{alvo}"]')
+            z = p.evaluate("(()=>{const k=+getComputedStyle(document.body).zoom;return [...document.querySelectorAll('[data-fs]')].map(b=>Math.round(parseFloat(getComputedStyle(b).fontSize)*k*10)/10)})()")
+            check(z == [17, 19, 21.3] and p.get_attribute(f'[data-fs="{alvo}"]', 'aria-pressed') == 'true' and not p.evaluate(AUDIT), f'menu {w}: cada tamanho aparece como vai ficar, qualquer que seja o atual {z}')
         c.close()
 
 
