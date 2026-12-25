@@ -7084,6 +7084,38 @@ def pedal_nas_esquinas(b):
     c.close()
 
 
+def subida_no_plano(b):
+    """A altitude do GPS flutua: no plano, a subida fica perto de zero, e o morro de verdade continua contando. GPX importado não muda."""
+    c = b.new_context()
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64')
+    v = p.evaluate("""()=>{const L=[];for(let i=0;i<=600;i++)L.push([-29.68+i*3/111320,-53.8,1.8e12+i*1000+(i>300?6e5:0),i>300?160:60,5]);L[301][0]+=.01;for(let i=302;i<=600;i++)L[i][0]+=.01;L[301][5]=1;return [A64.buildAct(L,{sport:'run',src:'gps'}).gain,A64.aoVivo(L,'run').gain]}""")
+    check(v == [0, 0], f'subida no plano: o morro subido em pausa não conta {v}')
+    r = p.evaluate("""()=>{let sem=9;const R=()=>(sem=sem*16807%2147483647)/2147483647,G=()=>Math.sqrt(-2*Math.log(R()+1e-12))*Math.cos(6.283185*R());
+      const faz=(alt,src,erro)=>{let x=0;const L=[];for(let i=0;i<=3600;i++){x=x*Math.exp(-1/60)+erro*.18*G();L.push([-29.68+i*3/111320,-53.8,1.8e12+i*1000,alt(i)?alt(i)+x:0,5])}const viva=[];let v;for(const q of L){viva.push(q);v=A64.aoVivo(viva,'run')}return [A64.buildAct(L,{sport:'run',src}).gain,v.gain]};
+      return {plano:faz(()=>50,'gps',3),morros:faz(t=>80+15*Math.sin(t*2*Math.PI/600),'gps',3),longa:faz(t=>50+t/12,'gps',3),falha:faz(t=>t%100<5?0:700,'gps',0),gpx:faz(t=>50+3.5*Math.sin(t*2*Math.PI/300),'gpx',0),mesmo:faz(t=>50+3.5*Math.sin(t*2*Math.PI/300),'gps',0)}}""")
+    check(r['plano'][0] <= 60, f'subida no plano: uma hora no plano não vira morro {r}')
+    check(160 <= r['morros'][0] <= 205 and 285 <= r['longa'][0] <= 320, f'subida no plano: 180 m em morros e 300 m de subida seguida continuam {r}')
+    check(r['falha'][0] == 0, f'subida no plano: leitura sem altitude não conta como subida {r}')
+    check(all(r[k][0] == r[k][1] for k in ('plano', 'morros', 'longa', 'falha')), f'subida no plano: ao vivo e salva mostram o mesmo {r}')
+    check(35 <= r['gpx'][0] <= 84 and r['mesmo'][0] == 0, f'subida no plano: GPX segue na conta de 3 m {r}')
+    c.close()
+
+
+def cores_do_mapa(b):
+    """No mapa da atividade, a cor segue o ritmo: igual do começo ao fim no mesmo ritmo, e diferente onde a pessoa acelerou."""
+    c = b.new_context()
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.A64')
+    r = p.evaluate("""()=>{let sem=5;const R=()=>(sem=sem*16807%2147483647)/2147483647-.5;const mapa=v=>{const L=[];let y=0;for(let i=0;i<=1800;i++){L.push([-29.68+(y+R()*2)/111320,-53.8+R()*2/96700,1.8e12+i*1000,50,5]);y+=v(i)}
+        const a=A64.buildAct(L,{sport:'run',src:'gps'}),d=document.createElement('div');d.innerHTML=A64.routeSvg(a);return [...d.querySelectorAll('line')].map(l=>+l.getAttribute('stroke').match(/hsl\\((\\d+)/)[1])};
+      const faixa=h=>{const s=h.slice(5,-5).sort((a,b)=>a-b);return s.at(-1)-s[0]},m=(h,a,b)=>{const q=h.slice(Math.floor(h.length*a),Math.floor(h.length*b));return Math.round(q.reduce((x,y)=>x+y,0)/q.length)};
+      const igual=mapa(()=>3),muda=mapa(i=>i<900?2.4:3.6);return {igual:faixa(igual),lento:m(muda,.05,.45),rapido:m(muda,.55,.95)}}""")
+    check(r['igual'] <= 40, f'cores do mapa: no mesmo ritmo, uma cor só {r}')
+    check(r['lento'] < 30 and r['rapido'] > 90, f'cores do mapa: devagar em vermelho e rápido em verde {r}')
+    c.close()
+
+
 def pausa_em_outro_lugar(b):
     """O caminho feito com a gravação em pausa não entra na distância, nem ao vivo, nem na atividade salva, nem depois de cortar ou importar."""
     c, p = gravar(b)
@@ -7094,6 +7126,9 @@ def pausa_em_outro_lugar(b):
     check(5380 <= r['vivo'] <= 5410 and r['dist'] == r['vivo'], f"pausa em outro lugar: 2 km de ônibus não entram na corrida {r}")
     check(len(r['km']) == 5 and all(325 <= x <= 342 for x in r['km']) and r['rec1'] >= 325, f'pausa em outro lugar: os quilômetros e o recorde saem certos {r}')
     check(r['br'] == 1 and abs(r['traj'] - r['dist']) < 40 and r['volta'] == r['traj'] and r['seg'] == 2 and not r['repack'], f'pausa em outro lugar: a atividade salva guarda onde foi a pausa {r}')
+    v = p.evaluate("""()=>{const a=state.act64.acts[0],P=A64.unpackPts(a),d=document.createElement('div'),maior=()=>Math.max(...[...d.querySelectorAll('line')].map(l=>Math.hypot(l.x2.baseVal.value-l.x1.baseVal.value,l.y2.baseVal.value-l.y1.baseVal.value)));
+      d.innerHTML=A64.routeSvg(a);const com=maior(),n=d.querySelectorAll('line').length,{br,...b}=a;d.innerHTML=A64.routeSvg(b);return {com,sem:maior(),n,pts:P.length}}""")
+    check(v['n'] == v['pts'] - 2 and v['com'] < 3 < v['sem'], f'pausa em outro lugar: o mapa não liga os dois trechos com uma linha reta {v}')
     ruim = p.evaluate("(()=>{const q=structuredClone(state);q.act64.acts[0].br=[-1];try{validate(q);return false}catch{return true}})()")
     check(ruim, 'pausa em outro lugar: valor inválido é recusado')
     c.close()
@@ -7128,7 +7163,7 @@ def celular_desligou(b):
 
 
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
