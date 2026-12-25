@@ -671,7 +671,7 @@ dialog.a64-dlg{width:min(720px,100vw);max-width:100vw;height:100dvh;max-height:1
 @media (prefers-color-scheme:dark){.a64-pr{background:#3a2f10;color:#ffe08a}.a64-wk small,.a64-wk span,.a64-itxt small,.a64-big small,.a64-big span,.a64-grid4 small,.a64-stats small,.a64-gps,.a64-empty{color:#9aa6b0}.a64-discard{color:#ff9c8f!important}}`;document.head.append(st)}
 // Ciclo 144: a soma de várias atividades sai em metros quando toda a distância é de natação
 const so144=L=>{const c=L.filter(a=>a.dist>0);return c.length>0&&c.every(a=>SPORTS[a.sport]?.swim)},somaTxt=(d,L)=>so144(L)?distTxt(d,'swim'):km(d)+' km';
-window.A64={marcaImg,icoImg,confere,longoHtml,distTxt,somaTxt,padrao,aoVivo,tx,falar,troca,sendWhats,base64:A,saveAct,autoName,routeSvg,isDup,curPace,hav,encInts,decInts,packPts,unpackPts,clean,summarize,bestEffort,cum,segMatch,gpxParse,gpxExport,semCasa,miniSvg,shareImg,fitness,weeks,records,bestOf,buildAct,paceStr,feed:p=>feed(p),startRec,finishRec,pauseRec,cala,state:()=>rec,validate64,merge64,hooks:HOOKS,show,msg,detail,say,buzz,SPORTS,durStr,km,store:()=>recStore(),draw:()=>draw(),panel:()=>panel(),resetNav:()=>{nav=[]},ritmo214,curPace:(r,desde)=>curPace(r,desde)};
+window.A64={deCarro,marcaImg,icoImg,confere,longoHtml,distTxt,somaTxt,padrao,aoVivo,tx,falar,troca,sendWhats,base64:A,saveAct,autoName,routeSvg,isDup,curPace,hav,encInts,decInts,packPts,unpackPts,clean,summarize,bestEffort,cum,segMatch,gpxParse,gpxExport,semCasa,miniSvg,shareImg,fitness,weeks,records,bestOf,buildAct,paceStr,feed:p=>feed(p),startRec,finishRec,pauseRec,cala,state:()=>rec,validate64,merge64,hooks:HOOKS,show,msg,detail,say,buzz,SPORTS,durStr,km,store:()=>recStore(),draw:()=>draw(),panel:()=>panel(),resetNav:()=>{nav=[]},ritmo214,curPace:(r,desde)=>curPace(r,desde)};
 // só depois de todos os módulos: a pausa automática e os treinos também precisam tratar os pontos recuperados
 setTimeout(()=>{try{resume()}catch(e){console.error('resume64',e)}panel()},0);
 document.addEventListener('atlas-vault-lost',()=>{if(!rec)return;recStore();stopTracking();rec=null});
@@ -1050,17 +1050,19 @@ const BASES=[['3k',3000],['5k',5000],['10k',10000],['21k',21097],['42k',42195]];
 const P=s=>s.ev73||{auto:true,hrEasy:true};
 // Fórmula de Riegel (T2 = T1 × (D2/D1)^1,06), dos recordes dos últimos 12 meses.
 // Ciclo 219: vale o da distância mais próxima, a não ser que outro dê um tempo mais de 6% melhor. Um longão leve de 10 km virava a previsão dos 10 km de quem corre os 5 km bem mais forte.
-function predict(s){const acts=(s.act64?.acts||[]).filter(a=>a.sport==='run'&&a.start.slice(0,10)>=shift(today(),-365)),rec={};
- for(const [k] of BASES)for(const a of acts){const t=X.bestOf(a,k);if(t&&(!rec[k]||t<rec[k].t))rec[k]={t,d:a.start.slice(0,10)}}
- const have=BASES.filter(([k])=>rec[k]);if(!have.length)return null;const out={};
- for(const [k,d,n] of TARGETS){let best=null;for(const [bk,bd] of have){const r=Math.abs(Math.log(d/bd));if(!best||r<best.r)best={r,bk,bd}}const est=(bk,bd)=>rec[bk].t*Math.pow(d/bd,1.06);const perto=best;for(const [bk,bd] of have)if(est(bk,bd)<est(perto.bk,perto.bd)*.94&&(best===perto||est(bk,bd)<est(best.bk,best.bd)))best={bk,bd};const t=Math.round(est(best.bk,best.bd));out[k]={t,meu:rec[k]?.t,pace:Math.round(t/(d/1000)),from:best.bk,date:rec[best.bk].d,name:n,real:best.bk===k}}
+// Ciclo 220: a meta da prova e a tela de previsões usam esta mesma conta. Antes, a da prova olhava só a média da corrida inteira: o aquecimento deixava a previsão
+// lenta, e um trecho de carro virava 5 km em 12 min. Corrida inteira com 3 km ou mais também entra, para valer a esteira e o registro à mão.
+function marcas(s,dias,fim=today()){const rec={},L=[],de=shift(fim,-dias);for(const a of s.act64?.acts||[]){const d=a.start.slice(0,10);if(a.sport!=='run'||d<de||d>fim||X.deCarro(a))continue;for(const [k,m] of BASES){const t=X.bestOf(a,k);if(t&&(!rec[k]||t<rec[k].t))rec[k]={k,m,t,d}}if(a.dist>=3000&&a.moving>0)L.push({k:'',m:a.dist,t:a.moving,d})}return {rec,L:[...Object.values(rec),...L]}}
+function estima(M,d){const est=x=>x.t*Math.pow(d/x.m,1.06),r=x=>Math.abs(Math.log(d/x.m));let perto=null;for(const x of M.L)if(!perto||r(x)<r(perto)-.01||r(x)<=r(perto)+.01&&est(x)<est(perto))perto=x;if(!perto)return null;let b=perto;for(const x of M.L)if(est(x)<est(perto)*.94&&est(x)<est(b))b=x;return {t:Math.round(est(b)),b}}
+function predict(s){const M=marcas(s,365);if(!M.L.length)return null;const out={};
+ for(const [k,d,n] of TARGETS){const {t,b}=estima(M,d);out[k]={t,meu:M.rec[k]?.t,pace:Math.round(t/(d/1000)),from:b.k,km:b.m/1000,date:b.d,name:n,real:b.k===k}}
  return out}
 // Ritmos de treino derivados das previsões (s/km): leve, ritmo forte (limiar) e tiros.
 function paces(pr){if(!pr)return null;const p5=pr['5k'].pace,p10=pr['10k'].pace,p21=pr['21k'].pace;return {easy:[p10+45,p10+90],tempo:[Math.round((p10+p21)/2)-8,Math.round((p10+p21)/2)+8],int:[p5-12,p5+3],short:[p5-20,p5-5]}}
 function applyPaces(steps,s){const st=P(s),pc=st.auto?paces(predict(s)):null,hasHr=!!(s.hr69&&s.hr69.dev);return steps.map(x=>{const y={...x};
  if(pc&&!y.p){if(y.k==='work'&&y.by==='dist')y.p=y.v<=400?pc.short:pc.int;else if(y.k==='work'&&y.by==='time')y.p=y.v<=90?pc.short:pc.tempo}
  if(st.hrEasy&&hasHr&&(y.k==='easy'||y.k==='warm'||y.k==='cool')&&!y.z)y.z=[0,1];return y})}
-window.PACE73={predict,paces,applyPaces,hrCheck:r=>hrCheck(r)};
+window.PACE73={estima:(s,m,dias,fim)=>estima(marcas(s,dias,fim),m)?.t||null,predict,paces,applyPaces,hrCheck:r=>hrCheck(r)};
 // ---------- zona-alvo de FC durante a etapa ----------
 const ZN=['Z1','Z2','Z3','Z4','Z5'];
 // Ciclo 216: o coração demora cerca de 1 minuto para responder à troca de etapa. Antes disso, "pode acelerar" faria a pessoa sair forte demais.
@@ -1086,9 +1088,9 @@ function weekStrip(){const p=$('act64');if(!p)return;let box=$('w73');if(!box){b
 // ---------- tela de previsões ----------
 function predView(){const pr=predict(state),st=P(state),pc=paces(pr);
  X.show('Previsões e ritmos',`${pr?`<p class="muted note69">Estimativa pela fórmula de Riegel a partir dos seus melhores tempos de corrida nos últimos 12 meses. Vale para quem treinou para a distância; em provas longas, costuma ser otimista.</p>
- <div class="pr73">${TARGETS.map(([k,,n])=>{const x=pr[k];return `<div><span>${n}</span><b>${X.durStr(x.t)}</b><small>${X.paceStr(x.pace)}/km · ${x.real?'seu recorde':'estimado pelos '+({'3k':'3 km','5k':'5 km','10k':'10 km','21k':'21 km','42k':'42 km'})[x.from]+(x.meu?`. Seu recorde: ${X.durStr(x.meu)}`:'')}</small></div>`}).join('')}</div>
+ <div class="pr73">${TARGETS.map(([k,,n])=>{const x=pr[k];return `<div><span>${n}</span><b>${X.durStr(x.t)}</b><small>${X.paceStr(x.pace)}/km · ${x.real?'seu recorde':'estimado pelos '+(x.from?x.from.replace('k',''):x.km.toLocaleString('pt-BR',{maximumFractionDigits:1}))+' km'+(x.meu?`. Seu recorde: ${X.durStr(x.meu)}`:'')}</small></div>`}).join('')}</div>
  <h3>Ritmos de treino sugeridos</h3><div class="pr73"><div><span>Leve</span><b>${X.paceStr(pc.easy[0])}–${X.paceStr(pc.easy[1])}</b><small>conversando</small></div><div><span>Ritmo forte</span><b>${X.paceStr(pc.tempo[0])}–${X.paceStr(pc.tempo[1])}</b><small>20–40 min sustentáveis</small></div><div><span>Tiros 800 m–1,6 km</span><b>${X.paceStr(pc.int[0])}–${X.paceStr(pc.int[1])}</b><small>forte, controlado</small></div><div><span>Tiros curtos</span><b>${X.paceStr(pc.short[0])}–${X.paceStr(pc.short[1])}</b><small>até 400 m</small></div></div>`
- :`<p>Ainda sem dados: grave uma corrida de pelo menos 3 km com GPS para o app estimar seus tempos de prova e ritmos de treino.</p><button type="button" class="primary" data-s101="rec">Gravar com GPS</button>`}
+ :`<p>Ainda sem dados: grave uma corrida de pelo menos 3 km para o app estimar seus tempos de prova e ritmos de treino.</p><button type="button" class="primary" data-s101="rec">Gravar com GPS</button>`}
  <label class="ck73"><input type="checkbox" data-a73in="auto" ${st.auto?'checked':''}> Usar estes ritmos como alvo nos treinos dos planos</label>
  <label class="ck73"><input type="checkbox" data-a73in="hrEasy" ${st.hrEasy?'checked':''}> Com cinta cardíaca, avisar se sair da zona 1–2 nos treinos leves</label>`)}
 function prevWeeks(){const ws=X.weeks(state.act64?.acts||[],today(),8),/* semana ativa sem distância (musculação, quadra) ficaria zerada em km: aí a barra é de tempo */emKm=ws.some(w=>w.dist>0)&&!ws.some(w=>w.time&&!w.dist),v=w=>emKm?w.dist:w.time,mx=Math.max(1,...ws.map(v));X.show('Últimas 8 semanas',`<div class="wk73">${ws.map(w=>`<div><span>${w.ws.slice(8,10)}/${w.ws.slice(5,7)}</span><div class="bar69"><i style="width:${Math.round(v(w)/mx*100)}%"></i></div><small>${emKm?X.km(w.dist)+' km':tmin(w.time)}${!emKm&&w.dist?`<br>${X.km(w.dist)} km`:''}<br>${w.n===1?'1 atividade':w.n+' atividades'}</small></div>`).join('')}</div>${!window.MOD84||MOD84.show('run')?'<button type="button" data-a73="pred">Previsões de prova e ritmos</button>':''}`)}
@@ -1382,8 +1384,8 @@ const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60)
 const pace=(t,km)=>{const p=Math.round(t/km);return `${Math.floor(p/60)}:${String(p%60).padStart(2,'0')}/km`};
 function parseT(v){const p=String(v||'').trim().split(':').map(Number);if(p.some(x=>!Number.isInteger(x)||x<0))return null;const t=p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:null;return t&&t>=60&&t<=172800&&(p.length<3||p[1]<60&&p[2]<60)&&(p.length!==2||p[1]<60)?t:null}
 const runs=()=>(state.act64?.acts||[]).filter(a=>a.sport==='run'&&a.dist>=1000&&a.moving>0);
-// previsão (fórmula de Riegel) a partir da melhor corrida dos últimos 120 dias com pelo menos 3 km
-function predict(km,now=today()){const lim=new Date(Date.parse(now)-120*864e5).toISOString().slice(0,10);let best=null;for(const a of runs())if(a.dist>=3000&&a.start.slice(0,10)>=lim&&a.start.slice(0,10)<=now){const t=a.moving*Math.pow(km*1000/a.dist,1.06);if(!best||t<best)best=t}return best}
+// previsão pelas corridas dos últimos 120 dias, com a mesma conta da tela de previsões
+const predict=(km,now=today())=>window.PACE73?.estima(state,km*1000,120,now)||null;
 function mine(x){const L=runs().filter(a=>a.start.slice(0,10)===x.data);if(!L.length)return null;const tg=x.meta?[x.meta.km]:x.dist.length?x.dist:[0];let b=null,bd=1e9;for(const a of L)for(const k of tg){const d=k?Math.abs(a.dist/1000-k)/k:0;if(d<bd){bd=d;b=a}}return !tg[0]||bd<=0.15?b:null}
 function goalHtml(r){const x=my(r.id),m=x?.meta;if(!m)return `<button type="button" class="lnk81" data-g="open">🎯 Definir meta de tempo</button>`;const pv=predict(m.km);
  return `<p class="rgm82">🎯 Meta: <b>${kmTxt(m.km)} em ${hms(m.t)}</b> · ritmo ${pace(m.t,m.km)}${pv?`<br><small>Sua previsão hoje: ${hms(pv)} (${pace(pv,m.km)}) — ${pv<=m.t?'meta ao seu alcance':`faltam ${hms(pv-m.t)}`}</small>`:''}</p><button type="button" class="lnk81" data-g="open">Alterar meta</button>`}
