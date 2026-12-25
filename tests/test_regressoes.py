@@ -3826,6 +3826,27 @@ def prova_muda(b):
     check(p.evaluate("state.fav81.includes('b2')&&!state.fav81.includes('b')&&!RUN81.my('b')") and 'nova data' in p.inner_text('#rm81'), 'prova com nova data: troca com um toque')
     p.click('[data-s140=z] [data-k140=tira]')
     check(p.locator('.su140').count() == 0 and p.evaluate("!RUN81.my('z')"), 'prova fora do calendário: dá para remover')
+    # a mesma prova ganhou outro identificador (mudou de mês ou de número de etapa): tudo o que a pessoa salvou acompanha
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'v1', 'nome': 'Circuito – 5ª etapa', 'data': dia(90)}, {**base, 'id': 'w1', 'nome': '1ª Meia W', 'data': dia(40)}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().length===3")
+    p.evaluate("()=>{for(const i of ['v1','w1'])RUN81.toggleFav(i);RUN81.setMy('v1',x=>({...x,meta:{km:5,t:1500}}));const r=RUN81.my('v1'),f=R90.fit(r,5,false);mutate(s=>{s.dia94={v1:{chk:['kit']}};s.wo69={custom:[],plan:{id:f.id,start:f.start,dow:[2,4,6],manual:{},skip:{},race:{id:'v1',nome:r.nome,data:r.data,km:5}}}})}")
+    cal['corridas'] = [{**base, 'id': 'a', 'nome': 'Rústica A', 'data': dia(6)}, {**base, 'id': 'v2', 'nome': 'Circuito – 8ª etapa', 'data': dia(120), 'antes': ['v1']}, {**base, 'id': 'w2', 'nome': '2ª Meia W', 'data': dia(40), 'antes': ['w1']}]
+    p.evaluate("()=>RUN81.load(true)")
+    until(p, "RUN81.races().some(r=>r.id==='v2')")
+    check(p.evaluate("(x=>[x.data,x.meta.t,x.era.de,x.nome])(RUN81.my('v2'))") == [dia(120), 1500, dia(90), 'Circuito – 8ª etapa'] and p.evaluate("state.fav81.includes('v2')&&state.fav81.includes('w2')&&!state.fav81.includes('v1')&&!state.fav81.includes('w1')&&!RUN81.my('v1')&&!RUN81.my('w1')&&!RUN81.my('w2').era"), 'prova com outro identificador: continua salva, com a meta e a data nova')
+    check(p.evaluate("JSON.stringify(state.dia94)") == '{"v2":{"chk":["kit"]}}' and p.evaluate("(r=>[r.id,r.data,r.era.de])(state.wo69.plan.race)") == ['v2', dia(120), dia(90)], 'prova com outro identificador: preparativos e plano de treino acompanham')
+    p.evaluate("()=>{RUN81.F.fav=true;RUN81.draw()}")
+    check(p.locator('[data-s140=v1],[data-s140=w1],[data-s140=v2],[data-s140=w2]').count() == 0 and 'Circuito – 8ª etapa' in p.inner_text('#rl81'), 'prova com outro identificador: não aparece como fora do calendário')
+    p.evaluate("()=>NAV90.go('inicio')")
+    t = p.inner_text('#hoje90')
+    check('A data da prova mudou' in t and 'Faltam 120 dias' in t, f'plano: avisa que a prova mudou de data {t!r}')
+    check(p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), 'plano com data nova: acessível e sem rolagem lateral em 320 px')
+    p.click('[data-e90=refaz]')
+    check('Treinar para a prova' in p.inner_text('dialog[open]') and 'faltam 120 dias' in p.inner_text('dialog[open]'), 'plano: refazer abre com a data nova')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    p.click('[data-e90=fica]')
+    check(p.locator('[data-e90]').count() == 0 and p.evaluate("!state.wo69.plan.race.era&&state.wo69.plan.race.data") == dia(120), 'plano: manter tira o aviso e guarda a data nova')
     c.close()
 
 

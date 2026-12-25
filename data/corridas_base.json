@@ -449,7 +449,10 @@
     "moeda": "BRL",
     "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
    },
-   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/",
+   "antes": [
+    "2027-03-circuito-sesc-de-corridas-2-etapa-santa-maria-santa-maria"
+   ]
   },
   {
    "nome": "Circuito Sesc de Corridas – 3ª etapa (Caxias do Sul)",
@@ -521,7 +524,10 @@
     "moeda": "BRL",
     "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
    },
-   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/",
+   "antes": [
+    "2027-04-circuito-sesc-de-corridas-5-etapa-sao-leopoldo-sao-leopoldo"
+   ]
   },
   {
    "nome": "Circuito Sesc de Corridas – 5ª etapa (Rio Grande)",
@@ -545,7 +551,10 @@
     "moeda": "BRL",
     "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
    },
-   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/",
+   "antes": [
+    "2027-05-circuito-sesc-de-corridas-6-etapa-rio-grande-rio-grande"
+   ]
   },
   {
    "nome": "Circuito Sesc de Corridas – 6ª etapa (Guaíba)",
@@ -569,7 +578,10 @@
     "moeda": "BRL",
     "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
    },
-   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/",
+   "antes": [
+    "2027-06-circuito-sesc-de-corridas-7-etapa-guaiba-guaiba"
+   ]
   },
   {
    "nome": "Circuito Sesc de Corridas – 7ª etapa (Passo Fundo)",
@@ -593,7 +605,10 @@
     "moeda": "BRL",
     "obs": "R$ 70 comércio e dependentes; R$ 73,50 empresários; R$ 90 público geral. Inclui medalha para quem completa."
    },
-   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/"
+   "ref": "https://www.sesc-rs.com.br/circuitodecorridas/",
+   "antes": [
+    "2027-07-circuito-sesc-de-corridas-8-etapa-passo-fundo-passo-fundo"
+   ]
   },
   {
    "nome": "Circuito Sesc de Corridas – 9ª etapa (Cruz Alta)",
@@ -1078,7 +1093,10 @@
     "url": "https://forms.gle/8sQkf1YCzCUrKgxJ7",
     "obs": "2 km às 7h; 7 e 21 km e revezamento em trio às 7h30. Também tem caminhada de 2 km. Inscrições até 02/02."
    },
-   "ref": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/"
+   "ref": "https://corridasderuars.com.br/evento/1a-meia-maratona-de-vera-cruz-2/",
+   "antes": [
+    "2027-03-1-meia-maratona-de-vera-cruz-vera-cruz"
+   ]
   },
   {
    "nome": "2ª Rústica Cidade de Colorado",
