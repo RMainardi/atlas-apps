@@ -292,6 +292,12 @@ public class MainActivity extends Activity {
 
     static void onGpsPause() { gpsCall("onGpsPause"); }
 
+    /** Há uma tela do app aberta para responder à notificação da gravação. */
+    static boolean hasScreen() {
+        MainActivity a = current.get();
+        return a != null && a.web != null;
+    }
+
     /** Chamado pelo serviço de localização a cada leitura: mantém a gravação e os avisos de voz em dia com a tela desligada. */
     static void onGpsFix() {
         MainActivity a = current.get();
@@ -1242,6 +1248,7 @@ public class MainActivity extends Activity {
             Scale.stop(this);
             Scale.disconnect();
             if (!LocationService.hasTrack(this)) HeartRate.disconnect();
+            LocationService.refresh(getApplicationContext());
         }
         Updater.detach(this);
         if (tts != null) { tts.shutdown(); tts = null; }
