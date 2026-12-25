@@ -467,6 +467,7 @@ def validar(r):
     assert all(isinstance(x, (int, float)) and 0 < x <= 400 for x in r.get('dist', [])), r
     if 'lat' in r:
         assert -90 <= r['lat'] <= 90 and -180 <= r['lon'] <= 180, r
+    assert all(re.fullmatch(r'[a-z0-9-]{2,120}', i) and i != r.get('id') for i in r.get('antes', [])), r  # identificadores que a prova já teve
     for k in ('abre', 'prazo'):
         if (r.get('inscricao') or {}).get(k):
             assert dt.date.fromisoformat(r['inscricao'][k]).isoformat() <= (r.get('fim') or r['data']), r
