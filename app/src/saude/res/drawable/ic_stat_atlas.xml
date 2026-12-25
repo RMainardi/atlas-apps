@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone monocromático da notificação: o R do RUN by MR, o mesmo do ícone do app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="420"
+    android:viewportHeight="420">
+    <group
+        android:translateX="-55"
+        android:translateY="-35">
+        <path
+            android:pathData="M140,404L203,108h112c118,0 83,164 -35,164H168M286,272l64,132"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="72" />
+    </group>
+</vector>
