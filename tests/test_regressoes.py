@@ -6872,6 +6872,11 @@ def seus_dias(b):
     check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('#mes182 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'seus dias: acessível em 320 px')
     p.click('.g182 button >> nth=1')
     check(p.locator('.d182 .a64-item').count() == 2 and p.evaluate("document.activeElement.dataset.m182") == '2026-12-14', 'seus dias: tocar no dia mostra as atividades, sem perder o foco')
+    u = p.evaluate("()=>{window.__arq=[];const v=C84.save;C84.save=(n,d,s)=>__arq.push([n,d.slice(0,23),s]);document.querySelector('.im201').click();C84.save=v;return __arq}")
+    check(u == [['meu-mes-2026-12.jpg', 'data:image/jpeg;base64,', True]], f'seus dias: compartilha a imagem do mês {u}')
+    n = p.evaluate("""async()=>{const i=new Image();i.src=MES182.imagem('2026-12');await i.decode();const k=document.createElement('canvas');k.width=i.width;k.height=i.height;const g=k.getContext('2d');g.drawImage(i,0,0);
+      const d=g.getImageData(0,280,1080,760).data;let n=0;for(let j=0;j<d.length;j+=4)if(Math.abs(d[j]-215)<12&&Math.abs(d[j+1]-255)<12&&Math.abs(d[j+2]-63)<30)n++;return [i.width,i.height,n]}""")
+    check(n[:2] == [1080, 1350] and 8000 < n[2] < 26000, f'seus dias: a imagem marca os 2 dias {n}')
     check(p.locator('[data-m182="+"]').is_disabled(), 'seus dias: não passa do mês atual')
     p.click('[data-m182="-"]')
     check('Nenhuma atividade neste mês.' in p.inner_text('#mes182'), 'seus dias: mês parado diz isso')
