@@ -4668,6 +4668,11 @@ def festa_sai_no_toque(b):
     p.mouse.click(180, 20)
     p.wait_for_timeout(400)
     check(p.locator('#pt89').count() == 0, 'comemoração: o próximo toque tira o aviso do caminho')
+    # resumo logo depois de salvar: um Compartilhar só, e altimetria sem degraus
+    p.evaluate("""()=>{A64.resetNav();const M=1/111320,t0=Date.now()-16e5;A64.startRec('run','',{});document.getElementById('lj118')?.click();A64.state().t0=t0;for(let i=1;i<=700;i++)A64.feed([-29.68+i*6*M,-53.8,t0+i*2000,Math.round(50+10*Math.sin(i/60)),5]);A64.finishRec();A64.resetNav();A64.detail(state.act64.acts.find(a=>a.id!=='f1').id)}""")
+    r = p.evaluate("""()=>{const v=[...document.querySelectorAll('#a64body [data-a64=share]')].filter(e=>e.offsetWidth).length,y=document.querySelector('.a64-elevfill').getAttribute('d').match(/,[\\d.]+/g).map(q=>+q.slice(1)).slice(1,-1);let salto=0;for(let i=1;i<y.length;i++){salto=Math.max(salto,Math.abs(y[i]-y[i-1]))}return {v,card:!!document.getElementById('fm122'),salto}}""")
+    check(r['card'] and r['v'] == 1, f'resumo: um Compartilhar só depois de salvar {r}')
+    check(r['salto'] < 2, f'altimetria: sem degraus {r}')
     c.close()
 
 def virada(b):
