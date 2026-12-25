@@ -5229,15 +5229,17 @@ def letra_grande_inteira(b):
     c = b.new_context(viewport={'width': 320, 'height': 640})
     p = begin(goto(c, SAUDE))
     until(p, 'window.A64&&window.TMR157&&window.atlasShell')
-    p.evaluate("""()=>{document.documentElement.classList.add('atlas-fs2');mutate(s=>{s.act64=A64.base64(s);s.act64.acts=[{id:'r1',sport:'ride',name:'Pedal',start:shift(today(),-2)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:125000,moving:3600,elapsed:3600,gain:300,splits:[],best:{}}];
-      const k=createSheet33('Treino A','');addItem33(k,'Agachamento',3,10);for(const [d,kg] of [[-20,200],[-6,1250]])logWorkout54(shift(today(),d),'Treino A',[{name:'Agachamento',sets:[1,2,3].map(()=>({reps:10,kg10:kg}))}])});
+    p.evaluate("""()=>{document.documentElement.classList.add('atlas-fs2');mutate(s=>{s.prof84={mods:[{sp:'workout',lvl:'ama',obj:Object.keys(MOD84.objs('workout'))[0]}],at:today()};s.act64=A64.base64(s);s.act64.acts=[{id:'r1',sport:'ride',name:'Pedal',start:shift(today(),-2)+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist:125000,moving:3600,elapsed:3600,gain:300,splits:[],best:{}}]});
+      const k=createSheet33('Treino A','');addItem33(k,'Agachamento',3,10);for(const [d,kg] of [[-20,200],[-6,1250]])logWorkout54(shift(today(),d),'Treino A',[{name:'Agachamento',sets:[1,2,3].map(()=>({reps:10,kg10:kg}))}]);
       window.linhas316=(e,t)=>{const w=document.createTreeWalker(e,4);let n;while(n=w.nextNode()){const i=n.data.indexOf(t);if(i<0)continue;const g=document.createRange();g.setStart(n,i);g.setEnd(n,i+t.length);const q=[...g.getClientRects()].filter(r=>r.width);return new Set(q.map(r=>Math.round(r.top))).size}return 0}}""")
     r = p.evaluate("""()=>{A64.detail('r1');const h=document.querySelector('#a64body .he312'),b=h.querySelector('b'),g=document.createRange();g.selectNodeContents(b);const n=g.getBoundingClientRect(),i=h.querySelector('.ic312').getBoundingClientRect(),H=h.getBoundingClientRect();
-      return {linhas:linhas316(b,b.textContent),livre:n.right<=i.left||n.top>=i.bottom-6,dentro:[...h.querySelectorAll('b')].every(x=>{g.selectNodeContents(x);return g.getBoundingClientRect().right<=H.right-8})}}""")
+      return {linhas:linhas316(b,b.textContent),livre:n.right<=i.left,dentro:[...h.querySelectorAll('b')].every(x=>{g.selectNodeContents(x);return g.getBoundingClientRect().right<=H.right-8})}}""")
     check(r == {'linhas': 1, 'livre': True, 'dentro': True}, f'letra grande: a distância fica em uma linha, sem encostar no ícone nem na borda {r}')
     r = p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());TMR157.start('workout');const B=[...document.querySelectorAll('#a64body button')].filter(b=>/Concluir|Pausar/.test(b.textContent));return B.map(b=>linhas316(b,b.textContent.trim()))}")
     check(r == [1, 1], f'letra grande: Pausar e Concluir inteiros {r}')
-    r = p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click();return linhas316(document.getElementById('cg145'),'Agachamento')}")
+    r = p.evaluate("()=>{A64.resetNav();document.querySelectorAll('dialog[open]').forEach(d=>d.close());NAV90.go('voce');document.querySelector('#sg101 [data-s101=\"voce.evol\"]').click()}")
+    until(p, "document.querySelector('#cg145 [data-g145]')?.offsetHeight")
+    r = p.evaluate("()=>linhas316(document.getElementById('cg145'),'Agachamento')")
     check(r == 1, f'letra grande: o nome do exercício não parte no meio {r}')
     p.evaluate("()=>atlasShell.tool(document.getElementById('panel34'))")
     p.wait_for_timeout(400)
