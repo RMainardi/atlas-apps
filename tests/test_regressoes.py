@@ -658,7 +658,7 @@ def calendario(b):
     p.click('#lf90 button')
     until(p, lista + '>=2')
     r = p.evaluate("()=>({f:RUN81.F,g:JSON.parse(localStorage.getItem('atlas.corridas81.f')),q:document.getElementById('rfq81').value,a:document.activeElement.dataset.f90})")
-    check(r['f'] == {'pais': 'BR', 'uf': '', 'cid': '', 'dist': '', 'q': '', 'fav': False, 'mes': '', 'raio': '', 'med': False} and not r['g']['uf'] and r['q'] == '' and r['a'] == 'todas' and p.locator('#lf90').count() == 0, f'calendário: um toque limpa todos os filtros {r}')
+    check(r['f'] == {'pais': 'BR', 'uf': '', 'cid': '', 'dist': '', 'q': '', 'fav': False, 'mes': '', 'raio': '', 'med': False, 'ab': False} and not r['g']['uf'] and r['q'] == '' and r['a'] == 'todas' and p.locator('#lf90').count() == 0, f'calendário: um toque limpa todos os filtros {r}')
     c.close()
     import coletar
     ruim = dict(corridas['corridas'][0])
@@ -670,6 +670,39 @@ def calendario(b):
         aceitou = False
     coletar.validar(corridas['corridas'][1])
     check(not aceitou, 'coletor: recusa preço que não é número')
+
+
+def situacao_inscricao(b):
+    c = b.new_context(viewport={'width': 320, 'height': 800})
+    dia = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()
+    base = {'data': dia(60), 'pais': 'BR', 'uf': 'RS', 'cidade': 'Santa Maria', 'paisNome': 'Brasil', 'dist': [5], 'fonte': 'Teste', 'site': 'https://example.com/prova'}
+    f = {'origem': {'nome': 'Regulamento <b>x</b>', 'url': 'https://example.com/r.pdf'}, 'visto': dia(-1)}
+    I = {'aberta': {'status': 'abertas', 'prazo': dia(9), **f}, 'hoje': {'prazo': dia(0)}, 'vencida': {'status': 'abertas', 'prazo': dia(-1)}, 'abre': {'abre': dia(5), 'prazo': dia(9)},
+         'esgotada': {'status': 'esgotadas', 'prazo': dia(9)}, 'nada': None, 'ruim': {'prazo': '<img src=x onerror="window.__xss=1">'}}
+    corridas = {'versao': 1, 'atualizado': dia(0), 'corridas': [{**base, 'id': k, 'nome': f'Prova {k}', **({'inscricao': v} if v else {})} for k, v in I.items()]}
+    for rota in ('**/corridas.json*', 'https://raw.githubusercontent.com/**'):
+        c.route(rota, lambda r: r.fulfill(json=corridas, headers={'Access-Control-Allow-Origin': '*'}))
+    p = begin(goto(c, SAUDE))
+    until(p, "document.querySelector('#nav90 [data-t90=provas]')")
+    p.locator('#nav90 [data-t90=provas]').click()
+    until(p, "document.querySelector('.rc81')")
+    p.evaluate("()=>{while(!document.getElementById('rmore81').hidden)document.getElementById('rmore81').click()}")
+    t = p.evaluate("Object.fromEntries([...document.querySelectorAll('.rc81')].map(x=>[x.dataset.r,x.querySelector('.rcs81').textContent+'|'+x.querySelector('[data-ra=go]').textContent]))")
+    ddmm = lambda n: f'{dia(n)[8:]}/{dia(n)[5:7]}'
+    check(t == {'aberta': f'Inscrições abertas até {ddmm(9)}|Inscrever-se', 'hoje': f'Inscrições até {ddmm(0)}|Inscrever-se', 'vencida': 'Inscrições encerradas|Ver site da prova', 'abre': f'Inscrições abrem em {ddmm(5)}|Inscrever-se',
+                'esgotada': 'Inscrições esgotadas|Ver site da prova', 'nada': 'Situação da inscrição não informada|Inscrever-se', 'ruim': 'Situação da inscrição não informada|Inscrever-se'}, f'inscrição: mostra a situação certa em cada caso {t}')
+    check(p.evaluate("([d])=>RUN81.sit(RUN81.races().find(r=>r.id==='aberta'),d).k==='no'", [dia(10)]), 'inscrição: encerra sozinha no dia seguinte ao prazo')
+    d = p.locator('[data-r=aberta] details')
+    d.locator('summary').click()
+    check('Regulamento <b>x</b>' in d.inner_text() and 'enquanto houver vagas' in d.inner_text() and p.evaluate('!window.__xss'), 'inscrição: mostra a fonte e o dia em que foi vista, sem executar código')
+    check(not p.evaluate(AUDIT) and p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'inscrição: cabe em 320px')
+    p.locator('[data-f90=mais]').click()
+    p.check('#rfa81')
+    ids = p.evaluate("[...document.querySelectorAll('.rc81')].map(x=>x.dataset.r).sort()")
+    check(ids == ['aberta', 'hoje'] and '2 provas com filtro' in p.inner_text('#lf90'), f'inscrição: o filtro deixa só as abertas {ids}')
+    p.click('#lf90 button')
+    check(not p.is_checked('#rfa81') and p.evaluate("!RUN81.F.ab&&!JSON.parse(localStorage.getItem('atlas.corridas81.f')).ab"), 'inscrição: Limpar filtros tira também o de abertas')
+    c.close()
 
 
 def valores_inscricao(b):
@@ -6290,7 +6323,7 @@ def folhas_no_tema(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:

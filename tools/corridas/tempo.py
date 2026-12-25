@@ -19,6 +19,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+from coletar import situacao
 from lugar import lugares
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,6 +121,8 @@ def main():
     d = json.loads(f.read_text(encoding='utf-8'))
     n, erros = juntar(d['corridas'], hoje, agora)
     lugares(d['corridas'])
+    for r in d['corridas']:
+        situacao(r, hoje)
     f.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
     print(f'{n} provas com previsão do tempo')
     for e in erros:
