@@ -6065,17 +6065,17 @@ def meses_na_lista(b):
         if fs:
             p.evaluate("k=>document.documentElement.classList.add(k)", fs)
         r = f'{w} {fs}'.strip()
-        ids = "[...document.querySelectorAll('%s .ms350')].map(e=>e.textContent.replace(/\\s+/g,' ').trim())"
-        p.evaluate("""()=>{let n=0;const f=(d,sport,dist)=>A64.saveAct({id:'m350'+n++,sport,name:'Treino '+n,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:1800,elapsed:1800,gain:0,splits:[],best:{}});
+        ids = "[...document.querySelectorAll('%s .ms351')].map(e=>e.textContent.replace(/\\s+/g,' ').trim())"
+        p.evaluate("""()=>{let n=0;const f=(d,sport,dist)=>A64.saveAct({id:'m351'+n++,sport,name:'Treino '+n,start:d+'T07:00:00',src:'manual',gear:'',rpe:0,notes:'',dist,moving:1800,elapsed:1800,gain:0,splits:[],best:{}});
           for(let i=1;i<=10;i++)f('2026-12-'+String(i+2).padStart(2,'0'),'run',5000);for(let i=1;i<=7;i++)f('2026-11-'+String(i+2).padStart(2,'0'),'run',4000);f('2025-12-30','yoga',0);render();NAV90.go('voce');document.querySelector("[data-s101='voce.reg']").click()}""")
-        until(p, "document.querySelector('#ls125 .ms350')")
+        until(p, "document.querySelector('#ls125 .ms351')")
         x = p.evaluate(ids % '#ls125')
         check(x == ['Dezembro 10 atividades · 50,00 km'], f'meses {r}: o total é do mês inteiro, mesmo com 8 na tela {x}')
         p.click('#reg109 .mais109')
         x = p.evaluate(ids % '#ls125')
         check(x[1:] == ['Novembro 7 atividades · 28,00 km', 'Dezembro de 2025 1 atividade · 30:00'] and p.evaluate("document.documentElement.scrollWidth<=innerWidth") and not p.evaluate(AUDIT), f'meses {r}: ano só quando é outro, e tempo quando não há distância {x} {p.evaluate(AUDIT)}')
         p.select_option('#fm125', '2026-11')
-        check(p.locator('#ls125 .ms350').count() == 0 and p.locator('#ls125 .rg109').count() == 7, f'meses {r}: com um mês só, sem título repetido')
+        check(p.locator('#ls125 .ms351').count() == 0 and p.locator('#ls125 .rg109').count() == 7, f'meses {r}: com um mês só, sem título repetido')
         p.evaluate("NAV90.go('inicio')")
         p.evaluate("document.getElementById('a64all').click()")
         x = p.evaluate(ids % '#a64body')
