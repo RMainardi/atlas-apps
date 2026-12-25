@@ -6478,6 +6478,7 @@ def esteira_mostra_a_etapa(b):
     p.evaluate("()=>{const q=WO69.TPL[0];WO69.startWo({name:q.name,sport:'run',steps:q.steps},null,{})}")
     until(p, "document.querySelector('.wh69>span')")
     r = p.evaluate(ve)
+    check(r['maior'] and r['pausar'] and r['lado'] <= 1, f'na rua, o que falta na etapa é maior que o tempo total, com Pausar na tela {r}')
     check(r['vis'] == ['a64d', 'a64c', 'a64p', 'a64g', 'a64t'] and p.locator('.es400').count() == 0, f'na rua, a tela segue com distância e ritmos {r}')
     c.close()
 
