@@ -36,7 +36,7 @@ jobs:
         run: |
           if git diff --quiet -- data/corridas.json; then echo "Sem mudanças no calendário."; exit 0; fi
           git config user.name "atlas-calendario[bot]"
-          git config user.email "atlas.ecossistema@gmail.com"
+          git config user.email "mrgroup.hub@gmail.com"
           git add data/corridas.json
           git commit -m "Calendário de corridas: atualização semanal $(date -u +%Y-%m-%d)"
           # A main pode ter avançado durante a coleta: reaplica por cima e tenta de novo.

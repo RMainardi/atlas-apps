@@ -1,4 +1,5 @@
 // Imagens da página do RUN by MR na Google Play: ícone, destaque e telas do celular.
+// Os temas de datas (Natal, Ano Novo) ficam de fora, para as telas valerem o ano todo.
 // As telas são do próprio app (site/web/saude.html), com dados fictícios criados aqui. O trajeto é uma curva
 // inventada, sem endereço nem mapa. Regras: https://support.google.com/googleplay/android-developer/answer/9866151
 // Uso: python3 tools/build_web.py --repo DONO/REPO && node tools/play_imagens.js [pasta]
@@ -95,7 +96,7 @@ const pagina = (css, corpo, fontes) => `<!DOCTYPE html><meta charset="utf-8"><st
   let fontes = '';
   for (const [nome, legenda, abrir] of TELAS) { // cada tela começa do zero, para uma não mudar a outra
     const c = await b.newContext({ viewport: { width: LARG, height: ALT }, deviceScaleFactor: ESCALA, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', colorScheme: 'light' });
-    await c.addInitScript(() => { try { sessionStorage.setItem('ab95', '1'); sessionStorage.setItem('tour170', '1'); } catch {} });
+    await c.addInitScript(() => { try { sessionStorage.setItem('ab95', '1'); sessionStorage.setItem('tour170', '1'); sessionStorage.setItem('datas380', '0'); } catch {} });
     const p = await c.newPage(); p.setDefaultTimeout(15000);
     p.on('pageerror', e => { console.error(nome, e.message); process.exitCode = 1; });
     await p.goto(url); await p.waitForSelector('#atlas-overlay h1');
