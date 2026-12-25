@@ -1046,11 +1046,12 @@ const X=window.A64,W=window.WO69;if(!X||!W)return;
 const TARGETS=[['3k',3000,'3 km'],['5k',5000,'5 km'],['10k',10000,'10 km'],['21k',21097,'Meia maratona'],['42k',42195,'Maratona']];
 const BASES=[['3k',3000],['5k',5000],['10k',10000],['21k',21097],['42k',42195]];
 const P=s=>s.ev73||{auto:true,hrEasy:true};
-// Fórmula de Riegel (T2 = T1 × (D2/D1)^1,06), a partir do recorde de distância mais próxima, dos últimos 12 meses.
+// Fórmula de Riegel (T2 = T1 × (D2/D1)^1,06), dos recordes dos últimos 12 meses.
+// Ciclo 219: vale o da distância mais próxima, a não ser que outro dê um tempo mais de 6% melhor. Um longão leve de 10 km virava a previsão dos 10 km de quem corre os 5 km bem mais forte.
 function predict(s){const acts=(s.act64?.acts||[]).filter(a=>a.sport==='run'&&a.start.slice(0,10)>=shift(today(),-365)),rec={};
  for(const [k] of BASES)for(const a of acts){const t=X.bestOf(a,k);if(t&&(!rec[k]||t<rec[k].t))rec[k]={t,d:a.start.slice(0,10)}}
  const have=BASES.filter(([k])=>rec[k]);if(!have.length)return null;const out={};
- for(const [k,d,n] of TARGETS){let best=null;for(const [bk,bd] of have){const r=Math.abs(Math.log(d/bd));if(!best||r<best.r)best={r,bk,bd}}const t=Math.round(rec[best.bk].t*Math.pow(d/best.bd,1.06));out[k]={t,pace:Math.round(t/(d/1000)),from:best.bk,date:rec[best.bk].d,name:n,real:best.bk===k}}
+ for(const [k,d,n] of TARGETS){let best=null;for(const [bk,bd] of have){const r=Math.abs(Math.log(d/bd));if(!best||r<best.r)best={r,bk,bd}}const est=(bk,bd)=>rec[bk].t*Math.pow(d/bd,1.06);const perto=best;for(const [bk,bd] of have)if(est(bk,bd)<est(perto.bk,perto.bd)*.94&&(best===perto||est(bk,bd)<est(best.bk,best.bd)))best={bk,bd};const t=Math.round(est(best.bk,best.bd));out[k]={t,meu:rec[k]?.t,pace:Math.round(t/(d/1000)),from:best.bk,date:rec[best.bk].d,name:n,real:best.bk===k}}
  return out}
 // Ritmos de treino derivados das previsões (s/km): leve, ritmo forte (limiar) e tiros.
 function paces(pr){if(!pr)return null;const p5=pr['5k'].pace,p10=pr['10k'].pace,p21=pr['21k'].pace;return {easy:[p10+45,p10+90],tempo:[Math.round((p10+p21)/2)-8,Math.round((p10+p21)/2)+8],int:[p5-12,p5+3],short:[p5-20,p5-5]}}
@@ -1083,7 +1084,7 @@ function weekStrip(){const p=$('act64');if(!p)return;let box=$('w73');if(!box){b
 // ---------- tela de previsões ----------
 function predView(){const pr=predict(state),st=P(state),pc=paces(pr);
  X.show('Previsões e ritmos',`${pr?`<p class="muted note69">Estimativa pela fórmula de Riegel a partir dos seus melhores tempos de corrida nos últimos 12 meses. Vale para quem treinou para a distância; em provas longas, costuma ser otimista.</p>
- <div class="pr73">${TARGETS.map(([k,,n])=>{const x=pr[k];return `<div><span>${n}</span><b>${X.durStr(x.t)}</b><small>${X.paceStr(x.pace)}/km · ${x.real?'seu recorde':'estimado pelos '+({'3k':'3 km','5k':'5 km','10k':'10 km','21k':'21 km','42k':'42 km'})[x.from]}</small></div>`}).join('')}</div>
+ <div class="pr73">${TARGETS.map(([k,,n])=>{const x=pr[k];return `<div><span>${n}</span><b>${X.durStr(x.t)}</b><small>${X.paceStr(x.pace)}/km · ${x.real?'seu recorde':'estimado pelos '+({'3k':'3 km','5k':'5 km','10k':'10 km','21k':'21 km','42k':'42 km'})[x.from]+(x.meu?`. Seu recorde: ${X.durStr(x.meu)}`:'')}</small></div>`}).join('')}</div>
  <h3>Ritmos de treino sugeridos</h3><div class="pr73"><div><span>Leve</span><b>${X.paceStr(pc.easy[0])}–${X.paceStr(pc.easy[1])}</b><small>conversando</small></div><div><span>Ritmo forte</span><b>${X.paceStr(pc.tempo[0])}–${X.paceStr(pc.tempo[1])}</b><small>20–40 min sustentáveis</small></div><div><span>Tiros 800 m–1,6 km</span><b>${X.paceStr(pc.int[0])}–${X.paceStr(pc.int[1])}</b><small>forte, controlado</small></div><div><span>Tiros curtos</span><b>${X.paceStr(pc.short[0])}–${X.paceStr(pc.short[1])}</b><small>até 400 m</small></div></div>`
  :`<p>Ainda sem dados: grave uma corrida de pelo menos 3 km com GPS para o app estimar seus tempos de prova e ritmos de treino.</p><button type="button" class="primary" data-s101="rec">Gravar com GPS</button>`}
  <label class="ck73"><input type="checkbox" data-a73in="auto" ${st.auto?'checked':''}> Usar estes ritmos como alvo nos treinos dos planos</label>
