@@ -5507,7 +5507,7 @@ body.h136 .pt89m.zf350{width:124px;height:124px;background:#2e0d6b!important;ove
 (function(){const X=window.A64;if(!X||!window.NAV90)return;const $=id=>document.getElementById(id),K='atlas.nov234';
 const L=[
 ['1.0.0-beta.80',[
- ['Zippi no trajeto','Abra uma atividade com mapa e toque em Ver o Zippi no trajeto: ele refaz o caminho no seu ritmo.'],
+ ['Seu avatar','Monte o seu em Você › Perfil, com cabelo, roupa e acessórios. Ele corre o trajeto no lugar do Zippi.'],
  ['Provas mais fáceis de achar','A busca vem primeiro, e as telas da prova mostram quantos dias faltam.'],
  ['Suas atividades por mês','A lista mostra o total de cada mês, e as parciais marcam o seu ritmo médio.'],
  ['Musculação mais curta','Séries iguais aparecem em uma conta só, e o treino guiado mostra quanto falta.'],
@@ -5532,7 +5532,7 @@ function abre(V){V=V?.length?V:ate;if(!V.length)return;X.resetNav();const [a,...
 // Espera os termos, o desbloqueio, a abertura, um arquivo recebido, outra janela e o fim de um treino. Quem veio por um link ou atalho vê na próxima vez.
 const link=location.hash.length>1;
 function auto(){if(link)return;const N=window.AtlasNative;let chegou=0;try{chegou=N?.sharedCount?.()||0}catch{}
- if(document.hidden||chegou||$('ab95')||!$('nav90')||X.state()||window.F97?.state()||$('tmr84')||document.body.classList.contains('atlas-locked')||document.querySelector('dialog[open]')||$('atlas-overlay')&&!$('atlas-overlay').hidden)return setTimeout(auto,700);
+ if(document.hidden||chegou||$('ab95')||!$('nav90')||X.state()||window.F97?.state()||$('tmr84')||document.body.classList.contains('atlas-locked')||document.querySelector('dialog[open]')||$('pt89')||$('atlas-overlay')&&!$('atlas-overlay').hidden)return setTimeout(auto,700);
  guarda();abre(V)}
 const V=de?ate.filter(([v])=>cmp(v,de)>0):[];if(V.length)setTimeout(auto,900);else guarda();
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-n234]'))$('a64dlg').close()});
