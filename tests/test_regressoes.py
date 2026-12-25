@@ -8706,6 +8706,12 @@ def avatar_proprio(b):
     p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());R89.party('medal','Teste','Medalha nova')}")
     check(p.locator('.zf350 [data-z=c2]').count() == 1, 'avatar: comemora a medalha')
     p.evaluate("document.getElementById('pt89').remove()")
+    cor = "(()=>{const e=getComputedStyle(document.querySelector('#av360d .primary')),l=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},a=l(e.color),b=l(e.backgroundColor);return +((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(1)})()"
+    for bg, modo in (('impacto', 'dark'), ('impacto', 'light'), ('branco', 'light'), ('menta', 'dark')):
+        p.evaluate("([bg,mode])=>{R89.setLook({bg,mode,cor:'auto',cen:'limpo'});document.querySelectorAll('dialog[open]').forEach(d=>d.close());AV360.abre()}", [bg, modo])
+        n = p.evaluate(cor)
+        check(n >= 4.5, f'avatar: botão Salvar legível em {bg}/{modo} ({n})')
+    p.evaluate("()=>{R89.setLook({bg:'impacto',mode:'dark',cor:'auto',cen:'limpo'});document.querySelectorAll('dialog[open]').forEach(d=>d.close())}")
     p.evaluate("()=>{A64.resetNav();A64.detail('v1')}")
     p.locator('[data-zp350]').click()
     p.evaluate('__anda(14)')
