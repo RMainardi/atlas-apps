@@ -448,7 +448,7 @@ function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:re
 // muitos pontos de uma vez (app reaberto no meio da gravação): as contas saem a cada 10 pontos, não a cada um
 // Ciclo 223: ao recuperar uma gravação, os pontos chegam todos de uma vez. Nessa hora o relógio do treino é o do ponto, e não o de agora: assim as etapas andam como andaram na rua.
 let relogio=0;const agora=()=>relogio||Date.now();
-let pula=false;function lote(L){const k=L.length>120?rec?.wo?3:10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);if(mudo)relogio=p[2];try{feed(p)}finally{pula=false;relogio=0}})}
+let pula=false;function lote(L){/* com etapas, prova ou meta, o instante em que cada uma termina importa (ciclo 224) */const k=L.length>120?rec?.wo||rec?.dia94||rec?.mt184?3:10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);if(mudo)relogio=p[2];try{feed(p)}finally{pula=false;relogio=0}})}
 // Um ponto com a hora adiantada faria a gravação recusar todos os seguintes, porque eles pareceriam antigos. Quando chega um ponto com a hora certa, o adiantado sai.
 function adiantado(p){const L=rec.pts;let k=0;while(k<L.length&&L[L.length-1-k][2]-p[2]>6e4)k++;/* até cinco: mais que isso é o trajeto, e não um engano */if(!k||k>5||k<L.length&&L[L.length-1-k][2]>=p[2])return;L.length-=k;vivo=null;rec.sum=null;rec.seen=+p[2]}
 function feed(p){if(!rec||!isFinite(p[2]))return;if(p[2]>(rec.seen||0)||rec.seen-p[2]>6e4)rec.seen=+p[2];if(rec.esp&&window.LARG118?.segura(rec,p))return;if(rec.paused){hook('idle',rec,p);return}adiantado(p);const q=rec.pts[rec.pts.length-1];if(q&&p[2]<=q[2])return;rec.pts.push([+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0)]);let br=0;if(rec.br206){rec.br206=0;if(q&&hav(q,p)>30){br=1;rec.pts[rec.pts.length-1][5]=1}}rec.fix=p;rec.err='';/* no Android o serviço já guarda cada ponto; com muito histórico, gravar o cofre a cada 10 s gastaria bateria */if(br||rec.pts.length%(N()?60:10)===0)recStore();if(pula)return;
@@ -2114,7 +2114,7 @@ const K={warm:'Aquecimento',work:'Aceleração',rest:'Recuperação',cool:'Desaq
 function group(L){const o=[];for(let i=0;i<L.length;){let n=1;while(i+2*n+1<L.length&&same(L[i],L[i+2*n])&&same(L[i+1],L[i+2*n+1]))n++;const t=x=>`${K[x.k]} ${WO.amount(x)}`;if(n>1){o.push(`<b>${n} ×</b> ${t(L[i])} + ${t(L[i+1])}`);i+=2*n}else{o.push(t(L[i]));i++}}return o}
 const same=(a,b)=>a&&b&&a.k===b.k&&a.v===b.v&&a.by===b.by;
 function go(g,indoor){WO.startWo({name:NM(g),sport:'run',steps:g.st},null,{indoor});const r=X.state();if(r?.wo&&r.wo.name===NM(g)){r.wo.gd=g.id;r.wo.gi=0;X.store()}}
-const el=r=>Math.max(0,Math.round((Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000));
+const el=r=>Math.max(0,Math.round((X.agora()-r.t0-r.pausedMs-(r.paused?X.agora()-(r.pauseAt||X.agora()):0))/1000));
 function guide(r){const w=r?.wo;if(!w?.gd||w.done||r.paused||!w.started)return;const g=byId(w.gd);if(!g)return;const x=w.steps[w.i];if(!x)return;const v=x.by==='time'?el(r)-w.st:(r.sum?.dist||0)-w.sd;let i=w.gi||0,say=null;
  while(i<g.c.length&&(g.c[i][0]<w.i||g.c[i][0]===w.i&&g.c[i][1]<=v)){if(g.c[i][0]===w.i)say=i;i++}if(i!==w.gi){w.gi=i;X.store()}if(say!==null){w.gt=say;X.say(g.c[say][2])}}
 X.hooks.live.push(r=>{guide(r);const w=r?.wo;if(!w?.gd)return;const g=byId(w.gd),h=document.querySelector('#a64wo .wo69');if(!g||!h||w.gt===undefined||w.done)return;let p=h.querySelector('.gc91');if(!p){p=document.createElement('p');p.className='gc91';h.prepend(p)}const t=g.c[w.gt][2];if(p.textContent!==t)p.textContent=t});
@@ -2437,7 +2437,7 @@ let openC=false;function paint(){const w=ontem(),x=w||next();let b=$('dia94');co
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('ck94'))openC=e.target.open},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.c94){const k=t.dataset.c94,on=t.checked;put(t.dataset.id,v=>{v.chk=(v.chk||[]).filter(c=>c!==k);if(on)v.chk.push(k)})}else if(t.id==='pl94'&&S){S.pl=t.checked?0:1;if(S.auto)sug();sheet();$('pl94')?.focus()}else if(t.id==='h94'){const v=t.value;put(t.dataset.id,o=>{o.hora=HR.test(v)?v:undefined})}});
 // ---------- durante a prova ----------
-const el=r=>(Date.now()-r.t0)/1000,say=t=>{const a=Math.abs(Math.round(t)),m=Math.floor(a/60),s=a%60;return [m?`${m} minuto${m>1?'s':''}`:'',s||!m?`${s} segundo${s===1?'':'s'}`:''].filter(Boolean).join(' e ')};
+const el=r=>(X.agora()-r.t0)/1000,say=t=>{const a=Math.abs(Math.round(t)),m=Math.floor(a/60),s=a%60;return [m?`${m} minuto${m>1?'s':''}`:'',s||!m?`${s} segundo${s===1?'':'s'}`:''].filter(Boolean).join(' e ')};
 function start(id){const x=R.my(id);if(!x)return;if(X.state())return X.jaGrava();X.resetNav();X.startRec('run','');const r=X.state();if(!r)return;const m=x.meta,v=find(id)||x,L=m?[m.km]:kmsOf(v),q=L.length===1?curso(v,L[0]):null,h=m&&!D(id).pl?relevo(q):null,u=q&&PC106.subida(q);r.dia94={id,nome:x.nome,km:m?RK(m.km):0,t:m?m.t:0,st:D(id).st||'',k:0,adj:0,...(h?{hl:h.hl}:{}),...(u?{up:[+u.a.toFixed(2),+u.b.toFixed(2),u.g]}:{})};X.store();X.say(m?`Boa prova! Meta de ${say(m.t)}. Segure o ritmo no começo.`:'Boa prova!');X.draw()}
 const dist=r=>Math.max(0,((r.sum?.dist||0)+(r.dia94.adj||0))/1000);
 const delta=r=>{const g=r.dia94;return cum(g,Math.min(g.km,dist(r)))-el(r)};
@@ -2974,7 +2974,7 @@ const resumo=()=>{const c=cfg(),a=c.a==='n'?'':c.a?`água a cada ${c.a} min`:'á
 const html=()=>`<details class="ag108"><summary><b>Água e gel por voz</b><span id="agr108">${resumo()}</span></summary><label for="aga108">Lembrar de água</label><select id="aga108">${op(AG,cfg().a)}</select><p class="muted a64-small">No automático, a voz lembra aos 40 minutos e depois a cada 20.</p><label for="agg108">Lembrar de gel</label><select id="agg108">${op(GE,cfg().g)}</select><p class="muted a64-small">Beba conforme a sede, sem forçar; água demais também faz mal. Em geral, o gel só ajuda em corridas com mais de 1 hora. Use só o que você já testou em treino. Se tem diabetes, problema no coração ou nos rins, ou outra condição de saúde, siga a orientação do seu médico.</p></details>`;
 document.addEventListener('change',e=>{const k={aga108:'a',agg108:'g'}[e.target.id];if(!k)return;const v=e.target.value;mutate(s=>{const c={...(s.ag108||{})};if(v)c[k]=v;else delete c[k];if(Object.keys(c).length)s.ag108=c;else delete s.ag108});const r=$('agr108');if(r)r.textContent=resumo()});
 X.hooks.pick.push(()=>{if(!$('aga108'))document.querySelector('#a64body .a64-note')?.insertAdjacentHTML('beforebegin',html())});
-const el=r=>Math.max(0,Math.round((Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000)),SP=['run','ride','walk','hike'];
+const el=r=>Math.max(0,Math.round((X.agora()-r.t0-r.pausedMs-(r.paused?X.agora()-(r.pauseAt||X.agora()):0))/1000)),SP=['run','ride','walk','hike'];
 // quantos lembretes já deveriam ter saído neste minuto
 const nA=(m,a)=>a==='n'?0:a?Math.floor(m/+a):m<40?0:Math.floor((m-40)/20)+1,nG=(m,g)=>g?Math.floor(m/+g):0;
 function lembra(r){if(!r||r.paused||!SP.includes(r.sport)||r.dia94?.end)return;const m=el(r)/60,c=cfg(),a=nA(m,c.a),g=nG(m,c.g),o=r.ag108||{a:0,g:0};if(a<=o.a&&g<=o.g)return;
@@ -4926,7 +4926,7 @@ body.h136 .atlas-bk-a button{border-radius:999px;padding:0 20px;font-weight:700}
 const KM={run:[2,3,5,8,10,15,21],walk:[2,3,5,8,10],hike:[3,5,8,10,15],ride:[10,20,30,40,60],row:[2,5,10]},MIN=[15,20,30,45,60,90];
 const nd=m=>m<1000?`${Math.round(m)} metros`:`${(Math.round(m/100)/10).toLocaleString('pt-BR')} ${m<1950?'quilômetro':'quilômetros'}`,nt=t=>{const m=Math.round(t/60),h=m/60|0,z=m%60;return m<60?`${m} minuto${m===1?'':'s'}`:`${h} hora${h>1?'s':''}${z?` e ${z}`:''}`};
 const nome=g=>g.k==='d'?`${g.v/1000} km`:nt(g.v),livre=r=>r&&!r.wo&&!r.dia94&&!r.rt136&&!r.vt111;
-const tempo=r=>Math.max(0,(Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000),feito=(r,g)=>g.k==='d'?r.sum?.dist||0:tempo(r);
+const tempo=r=>Math.max(0,(X.agora()-r.t0-r.pausedMs-(r.paused?X.agora()-(r.pauseAt||X.agora()):0))/1000),feito=(r,g)=>g.k==='d'?r.sum?.dist||0:tempo(r);
 // ritmos (s/km) ou, no pedal, velocidades (km/h) que viram os tempos oferecidos
 const RIT={run:[240,270,300,330,360,390,420,450,480,540],walk:[540,600,660,720,780,840,900]},VEL=[15,18,20,22,25,28,30,35];
 const tempos=(r,g)=>r.sport==='ride'?VEL.map(v=>[Math.round(g.v/v*3.6),v+' km/h']):(RIT[r.sport]||[]).map(p=>[Math.round(g.v/1000*p),X.paceStr(p)+' /km']);
