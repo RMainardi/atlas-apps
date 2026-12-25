@@ -128,7 +128,7 @@ def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, r
     assert start and end
     e = html.escape
     before = before.replace('src="mainardi-hub.mp3"', f'src="{web_prefix}mainardi-hub.mp3"')
-    meta = (f'<title>{e(PAGE_TITLE)}</title><meta name="description" content="{e(DESCRIPTION)}"><meta name="theme-color" content="#0c172c">'
+    meta = (f'<title>{e(PAGE_TITLE)}</title><meta name="description" content="{e(DESCRIPTION)}"><meta name="theme-color" content="#1b0645">'
             f'<link rel="icon" type="image/svg+xml" href="{web_prefix}mr.svg">'
             f'<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">'
             f'<meta property="og:title" content="{e(PAGE_TITLE)}"><meta property="og:description" content="{e(DESCRIPTION)}">')
@@ -179,8 +179,8 @@ def development_page(prod):
     name = html.escape(prod["name"])
     return f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name} · MR</title><meta name="theme-color" content="#0c172c"><link rel="icon" type="image/svg+xml" href="mr.svg">
-<style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:35rem;margin:12vh auto;padding:0 1.25rem;color:#f4f7fc;background:#0c172c}}a{{color:#7cf3e3;display:inline-block;padding:10px 0}}</style>
+<title>{name} · MR</title><meta name="theme-color" content="#1b0645"><link rel="icon" type="image/svg+xml" href="mr.svg">
+<style>body{{font:1rem/1.5 system-ui,sans-serif;max-width:35rem;margin:12vh auto;padding:0 1.25rem;color:#f4f7fc;background:#1b0645}}a{{color:#d7ff3f;display:inline-block;padding:10px 0}}</style>
 </head><body><main><h1>{name}</h1><p>Em desenvolvimento</p><a href="index.html">Voltar ao MR</a></main></body></html>
 '''
 
