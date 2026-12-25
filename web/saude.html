@@ -403,7 +403,7 @@ function validate64(s){const b=s?.act64;if(b===undefined)return;const bad=m=>{th
 function merge64(base,inc){if(!inc.act64)return base.act64;const b=A(inc),a=base.act64?A(base):{...A(base),goal:b.goal,prefs:b.prefs||{voice:true}},un=(x,y)=>{const m=new Map(x.map(o=>[o.id,o]));for(const o of y)if(!m.has(o.id))m.set(o.id,o);return [...m.values()]};return {...a,acts:un(a.acts,b.acts).sort((x,y)=>x.start.localeCompare(y.start)),gear:un(a.gear,b.gear),segs:un(a.segs,b.segs)}}
 {const v=validate;validate=function(s){validate64(s);return v(s)}}
 {const m=mergeBackup;mergeBackup=function(base,inc){const r=m(base,inc);validate64(inc);const q=merge64(base,inc);if(q)r.act64=q;return r}}
-function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&[x,x.cut,x.dfix&&{start:x.start,dist:x.dfix.dist}].some(q=>q&&Math.abs(Date.parse(q.start)-t)<120000&&Math.abs(q.dist-a.dist)<=Math.max(30,a.dist*0.03)))}
+function isDup(acts,a){const t=Date.parse(a.start);return acts.find(x=>x.sport===a.sport&&[x,x.cut,x.jt?.a,x.jt?.b,x.dfix&&{start:x.start,dist:x.dfix.dist}].some(q=>q&&Math.abs(Date.parse(q.start)-t)<120000&&Math.abs(q.dist-a.dist)<=Math.max(30,a.dist*0.03)))}
 function saveAct(a){if(isDup(A(state).acts,a))throw Error('Esta atividade já está registrada (mesmo horário e distância).');let prs=[];mutate(s=>{s.act64=A(s);const before=records(s.act64.acts).rec;s.act64.acts.push(a);if(a.sport==='run'&&!deCarro(a))for(const [k] of BESTS)if(a.best[k]&&(!before[k]||a.best[k]<before[k].t))prs.push(k)});return prs}
 // ---------- gravação ----------
 const N=()=>window.AtlasNative&&window.AtlasNative.gpsStart?window.AtlasNative:null;const REC='atlas.rec64';
@@ -416,7 +416,7 @@ function say(t,ja){if(mudo)return;if(A(state).prefs?.voice===false){window.LT119
 function cala(){try{window.AtlasNative?.hush?.()}catch{}try{window.speechSynthesis?.cancel()}catch{}}
 function buzz(p){if(mudo)return;const n=window.AtlasNative;try{if(n&&n.vibrate){n.vibrate(String(p.join(',')));return}}catch{}try{navigator.vibrate&&navigator.vibrate(p)}catch{}}
 function recLoad(){try{return JSON.parse(localStorage.getItem(REC)||'null')}catch{return null}}
-function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{}),...(rec.rt136?{rt136:rec.rt136}:{}),...(rec.mt184?{mt184:rec.mt184}:{})}));else localStorage.removeItem(REC)}catch{}}
+function recStore(){try{if(rec)localStorage.setItem(REC,JSON.stringify({sport:rec.sport,pts:rec.pts,paused:rec.paused,pausedMs:rec.pausedMs,...(rec.pauseAt?{pauseAt:rec.pauseAt}:{}),...(rec.skipTo?{skipTo:rec.skipTo}:{}),...(rec.auto93?{auto93:rec.auto93}:{}),t0:rec.t0,gear:rec.gear,wo:rec.wo||null,hr:rec.hr||null,indoor:!!rec.indoor,idist:rec.idist||0,...(rec.dia94?{dia94:rec.dia94}:{}),...(rec.ag108?{ag108:rec.ag108}:{}),...(rec.vt111?{vt111:rec.vt111}:{}),...(rec.rt136?{rt136:rec.rt136}:{}),...(rec.mt184?{mt184:rec.mt184}:{}),...(rec.vm?{vm:rec.vm}:{})}));else localStorage.removeItem(REC)}catch{}}
 // muitos pontos de uma vez (app reaberto no meio da gravação): as contas saem a cada 10 pontos, não a cada um
 let pula=false;function lote(L){const k=L.length>120?10:1;L.forEach((p,i)=>{pula=!!(k>1&&i%k&&i<L.length-1);try{feed(p)}finally{pula=false}})}
 // Um ponto com a hora adiantada faria a gravação recusar todos os seguintes, porque eles pareceriam antigos. Quando chega um ponto com a hora certa, o adiantado sai.
@@ -4865,4 +4865,69 @@ document.addEventListener('change',e=>{if(e.target.id!=='ms184')return;const r=X
 const st=document.createElement('style');st.textContent=`html body.mr88 .esp118>#mt184:not(#_){display:flex!important}#mp184{margin:0 0 10px}#mp184 i{display:block;height:8px;border-radius:8px;overflow:hidden;background:var(--mr-line)}#mp184 u{display:block;height:100%;border-radius:8px;background:var(--accent)}#mp184 p{margin:4px 0 0;font-size:16px;font-weight:650;color:var(--mr-text)}#mp184.ok184 p{color:var(--mr-link)}
 html body.mr88 #a64dlg:has(#a64d) button.primary:not(.a64-finish):not(#_){color:var(--mr-on,#fff)}`;document.head.append(st);
 window.MT184={passo};window.R89?.relook?.()})();
+// Ciclo 187 — juntar: quem parou a gravação sem querer e começou outra fica com o treino partido em dois. As duas viram uma, sem somar o intervalo nem o caminho entre elas.
+// Os dois registros ficam guardados dentro da atividade (a.jt = {a: campos da primeira, b: a segunda inteira, ph: fotos da segunda}), e "Separar de novo" devolve tudo.
+(function(){const X=window.A64,C=window.CUT110;if(!X||!C)return;const $=id=>document.getElementById(id),S=X.SPORTS;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=['dist','moving','elapsed','gain','splits','best','ll','t','z','t0','wo','hr','cad','gpsq','gear','rpe','notes','jt','vm'],BM={'400m':400,'1k':1000,'3k':3000,'5k':5000,'10k':10000,'21k':21097,'42k':42195},NIVEL=5;
+const ini=a=>Date.parse(a.start),fim=a=>ini(a)+a.elapsed*1000,nivel=a=>a?.jt?1+Math.max(nivel(a.jt.a),nivel(a.jt.b)):0;
+const pode=a=>a.ll&&a.src==='gps'&&a.dist>=50&&!a.cut&&!a.dfix&&nivel(a)<NIVEL;
+function dados(a,b){const g=ini(b)-fim(a);if(a.id===b.id||a.sport!==b.sport||!pode(a)||!pode(b)||g<-2000||g>36e5||a.wo&&b.wo)return null;const p=X.unpackPts(a),q=X.unpackPts(b);if(p.length<3||q.length<3)return null;const d=X.hav(p[p.length-1],q[0]);return d<=(a.sport==='ride'?5000:2000)?{a,b,g:Math.max(0,g),d}:null}
+// a parte vizinha: a seguinte ou, se não houver, a anterior
+function par(x){if(!pode(x))return null;const L=state.act64.acts,P=L.map(y=>y.id===x.id?null:ini(y)>=ini(x)?dados(x,y):dados(y,x)).filter(Boolean).sort((m,n)=>m.g-n.g);return P[0]||null}
+function soma({a,b}){const A=C.base(a),B=C.base(b);if(!A||!B)throw Error('O trajeto destas atividades não permite juntar.');
+ const dt=(a.t0||0)+ini(b)-ini(a)-(b.t0||0),P=[...A.P,...B.P.map(p=>[p[0],p[1],p[2]+dt,p[3]])],c=[...A.c,...B.c.map(v=>v+a.dist)],m=[...A.m,...B.m.map(v=>v+a.moving)],dist=a.dist+b.dist,moving=a.moving+b.moving;
+ const splits=a.splits.slice(),marca=k=>{let i=1;while(i<c.length-1&&c[i]<k*1000)i++;const f=c[i]>c[i-1]?Math.min(1,Math.max(0,(k*1000-c[i-1])/(c[i]-c[i-1]))):1;return m[i-1]+(m[i]-m[i-1])*f};
+ for(let k=splits.length+1;k<=Math.floor(dist/1000);k++)splits.push(Math.max(1,Math.round(marca(k)-(k>1?marca(k-1):0))));
+ // o intervalo conta no tempo: uma marca que atravessa a pausa nunca sai melhor do que foi
+ const best={};for(const k in BM){const v=[a.best?.[k],b.best?.[k]].filter(Boolean),n=v.length?Math.min(...v):dist>=BM[k]?X.bestEffort(P,c,BM[k]):0;if(n)best[k]=Math.round(n)}
+ const o={dist,moving,elapsed:Math.max(moving,Math.round((fim(b)-ini(a))/1000)),gain:a.gain+b.gain,splits,best,...X.packPts(P),gear:a.gear||b.gear||'',rpe:a.rpe||b.rpe||0,notes:[a.notes,b.notes].filter(Boolean).join('\n').slice(0,1000)};
+ const media=(x,y)=>Math.round((x*a.moving+y*b.moving)/Math.max(1,moving)),h=a.hr,j=b.hr;
+ if(a.wo||b.wo)o.wo=a.wo||b.wo;if(a.cad||b.cad)o.cad=a.cad&&b.cad?media(a.cad,b.cad):a.cad||b.cad;
+ if(h||j)o.hr=h&&j?{...h,avg:media(h.avg,j.avg),max:Math.max(h.max,j.max),z:h.z.map((v,i)=>v+j.z[i]),n:h.n+j.n}:h||j;
+ if(a.vm||b.vm)o.vm=[a,b].flatMap(x=>x.vm||[{d:x.dist,t:x.moving}]).slice(0,200);
+ if(a.gpsq&&b.gpsq)o.gpsq={n:a.gpsq.n+b.gpsq.n,drop:a.gpsq.drop+b.gpsq.drop,acc:media(a.gpsq.acc,b.gpsq.acc)};return o}
+const tira=o=>Object.fromEntries(F.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
+function junta(i,j){mutate(s=>{const L=s.act64.acts,a=L.find(x=>x.id===i),b=L.find(x=>x.id===j),d=a&&b&&dados(a,b);if(!d)throw Error('Estas atividades mudaram. Abra de novo para juntar.');const o=soma(d),ph=(s.aph81||[]).filter(p=>p.act===j).map(p=>p.id);if(ph.length+(s.aph81||[]).filter(p=>p.act===i).length>3)throw Error('As duas somam mais de 3 fotos, o limite por atividade. Remova alguma para juntar.');
+ o.jt={a:{start:a.start,...tira(a)},b,...(ph.length?{ph}:{})};for(const k of F)delete a[k];Object.assign(a,o);s.act64.acts=L.filter(x=>x!==b);if(ph.length)s.aph81=s.aph81.map(p=>ph.includes(p.id)?{...p,act:i}:p)})}
+function separa(i){mutate(s=>{const L=s.act64.acts,a=L.find(x=>x.id===i),t=a?.jt;if(!t||a.cut||a.dfix)throw Error('Não há o que separar.');const era=[t.a.notes,t.b.notes].filter(Boolean).join('\n').slice(0,1000),n=a.notes,{start,...o}=t.a;for(const k of F)delete a[k];Object.assign(a,o);if(n!==era)a.notes=n;
+ L.push(t.b);L.sort((p,q)=>p.start.localeCompare(q.start));if(t.ph&&s.aph81)s.aph81=s.aph81.map(p=>t.ph.includes(p.id)&&p.act===i?{...p,act:t.b.id}:p)})}
+// ---------- tela ----------
+const dur=ms=>{const m=Math.round(ms/6e4);return m<1?'menos de 1 minuto':m===1?'1 minuto':m+' minutos'},met=m=>m<995?Math.round(m/10)*10+' m':X.km(m)+' km';
+X.hooks.detail.push(a=>{const B=$('a64body'),r=B?.querySelector('.a64-route');if(!r)return;B.querySelector('#jt187')?.remove();const d=document.createElement('div');d.id='jt187';d.className='cx110';
+ if(a.jt){if(a.cut||a.dfix)return;const {a:p,b}=a.jt;d.innerHTML=`<p>Duas gravações juntas: ${X.distTxt(p.dist,a.sport)} e ${X.distTxt(b.dist,a.sport)}.${!p.hr!==!b.hr?' Os batimentos são só de uma delas.':''}</p><button type="button" data-j187="separa" data-id="${esc(a.id)}">Separar de novo</button>`;return r.after(d)}
+ const q=par(a);if(!q)return;const o=q.a.id===a.id?q.b:q.a,dep=o===q.b;
+ d.innerHTML=`<p><b>O treino ficou em duas partes?</b> Há outra gravação de ${X.distTxt(o.dist,a.sport)}, ${dur(q.g)} ${dep?'depois':'antes'} desta.</p><button type="button" data-j187="ver" data-id="${esc(a.id)}">Juntar as duas</button>`;
+ Date.now()-ini(a)<3*864e5?r.after(d):($('a64xtra')||r).after(d)});
+function ver(id){const a=state.act64?.acts.find(x=>x.id===id),q=a&&par(a),d=$('jt187');if(!q||!d)throw Error('Estas atividades mudaram. Abra de novo para juntar.');const o=soma(q);
+ d.innerHTML=`<p><b>Juntas: ${X.distTxt(o.dist,a.sport)} em ${X.durStr(o.moving)}.</b> ${q.d>=50?`O intervalo de ${dur(q.g)} e os ${met(q.d)} entre uma e outra não entram`:`O intervalo de ${dur(q.g)} não entra`} na soma. Se mudar de ideia, dá para separar depois.</p><div class="bt187"><button type="button" class="primary" data-j187="junta" data-id="${esc(q.a.id)}" data-b="${esc(q.b.id)}">Juntar</button><button type="button" data-j187="nao" data-id="${esc(id)}">Agora não</button></div>`;d.querySelector('button').focus({preventScroll:true})}
+document.addEventListener('click',e=>{const q=e.target.closest?.('[data-j187]');if(!q)return;const k=q.dataset.j187,id=q.dataset.id;try{if(k==='ver')return ver(id);if(k==='junta')junta(id,q.dataset.b);if(k==='separa')separa(id);X.resetNav();X.detail(id);if(k!=='nao')X.msg(k==='junta'?'Pronto, agora é uma atividade só.':'Pronto, as duas voltaram.')}catch(x){X.msg(x.message)}});
+// ---------- cópia de segurança ----------
+const semId=(j,n=0)=>n>NIVEL||!j?[]:[j.b?.id,...semId(j.b?.jt,n+1),...semId(j.a?.jt,n+1)];
+function check(s,n=0){for(const a of s?.act64?.acts||[]){const t=a?.jt;if(t===undefined)continue;const bad=()=>{throw Error('Atividades inválidas: junção.')};if(n>NIVEL||!t||typeof t!=='object'||!t.a||typeof t.a!=='object'||!t.b||typeof t.b!=='object'||typeof t.b.id!=='string'||t.b.id===a.id||t.b.sport!==a.sport||Object.keys(t.a).some(k=>k!=='start'&&!F.includes(k))||t.ph!==undefined&&(!Array.isArray(t.ph)||t.ph.some(x=>typeof x!=='string')))bad();
+ const q={act64:{acts:[{id:a.id,sport:a.sport,name:'',src:a.src,...t.a},t.b],gear:[],segs:[],goal:{}}};try{X.validate64(q)}catch{bad()}for(const y of q.act64.acts)if(typeof y.ll!=='string'||!y.ll||typeof y.t!=='string'||typeof y.z!=='string'||!Number.isFinite(y.t0)||!y.best||typeof y.best!=='object'||Object.values(y.best).some(v=>!Number.isInteger(v)||v<1))bad();check(q,n+1)}}
+{const v=validate;validate=function(s){check(s);return v(s)}}
+// a parte que já está dentro de outra não volta solta de uma cópia antiga: contaria duas vezes
+{const m=mergeBackup;mergeBackup=function(b,i){check(i);const r=m(b,i),f=new Set((r.act64?.acts||[]).flatMap(a=>semId(a.jt)));if(f.size&&r.act64.acts.some(a=>f.has(a.id)))r.act64={...r.act64,acts:r.act64.acts.filter(a=>!f.has(a.id))};return r}}
+const st=document.createElement('style');st.textContent='.bt187{display:flex;flex-wrap:wrap;gap:10px}';document.head.append(st);
+window.JT187={par,soma,junta,separa};window.R89?.relook?.()})();
+// Ciclo 188 — marcar volta: quem treina em pista, ou faz tiros sem plano, toca a cada volta e ouve o tempo dela. rec.vm e a.vm guardam [{d: metros, t: segundos}], sem contar as pausas.
+// No treino guiado as etapas já são marcadas sozinhas, e o botão não aparece. Antes do primeiro toque ele fica embaixo; depois, acima de Pausar.
+(function(){const X=window.A64;if(!X)return;const $=id=>document.getElementById(id),MAX=200;
+const tempo=r=>Math.max(0,(Date.now()-r.t0-r.pausedMs-(r.paused?Date.now()-(r.pauseAt||Date.now()):0))/1000),dist=r=>r.indoor?0:Math.round(r.sum?.dist||0);
+const feito=r=>(r.vm||[]).reduce((o,v)=>({d:o.d+v.d,t:o.t+v.t}),{d:0,t:0}),agora=r=>{const f=feito(r);return {d:Math.max(0,dist(r)-f.d),t:Math.max(0,Math.round(tempo(r)-f.t))}};
+const met=d=>d<1000?d+' m':X.km(d)+' km',rit=(v,sp)=>{const S=X.SPORTS[sp];return v.d<100||!v.t?'':S.pace?X.paceStr(v.t/(v.d/1000))+' /km':S.swim?'':(v.d/v.t*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h'};
+const dito=t=>{const h=t/3600|0,m=(t%3600)/60|0,z=t%60;return [h?`${h} hora${h>1?'s':''}`:'',m?`${m} minuto${m>1?'s':''}`:'',z||!(h||m)?`${z} segundo${z===1?'':'s'}`:''].filter(Boolean).join(' e ')};
+function marca(){const r=X.state();if(!r||r.esp||r.wo)return;if(r.paused)return X.msg('Retome a gravação para marcar a volta.');const v=agora(r),n=(r.vm||[]).length+1;/* toque duplo não vira volta */if(v.t<3)return;if(n>=MAX)return X.msg('Chegou ao limite de voltas desta gravação.');
+ (r.vm=r.vm||[]).push(v);X.store();X.buzz([80]);X.msg('');X.say(`Volta ${n}: ${dito(v.t)}.`,1);pinta(r)}
+function pinta(r){const live=document.querySelector('#a64dlg .a64-live');if(!live||!r)return;let b=$('vb188');if(r.wo||r.esp){b?.remove();return}
+ if(!b){b=document.createElement('button');b.type='button';b.id='vb188';b.innerHTML='<b>Marcar volta</b><small></small>'}
+ const usa=!!r.vm?.length,ref=usa?$('a64wo'):live.querySelector('.a64-safe');if(ref&&b.nextElementSibling!==ref&&!(b.isConnected&&b.classList.contains('on188')===usa)){const foco=document.activeElement===b;ref.before(b);if(foco)b.focus({preventScroll:true})}b.classList.toggle('on188',usa);
+ const u=r.vm?.at(-1),v=usa&&agora(r);X.tx(b.lastChild,usa?`${r.vm.length}ª: ${X.durStr(u.t)} · agora ${X.durStr(v.t)}${r.indoor?'':' · '+met(v.d)}`:'')}
+X.hooks.live.push(pinta);document.addEventListener('click',e=>{if(e.target.closest?.('#vb188'))marca()});
+X.hooks.finish.push((r,a)=>{if(!a||!r.vm?.length||r.wo)return;const f=feito(r),z={d:r.indoor?0:Math.max(0,a.dist-f.d),t:Math.max(0,Math.round(tempo(r)-f.t))};a.vm=[...r.vm,...(z.t>=5?[z]:[])].slice(0,MAX)});
+X.hooks.detail.push(a=>{const b=$('a64xtra');if(!b||!a.vm||a.cut)return;const d=document.createElement('section');d.className='vm188';d.innerHTML=`<h3>Voltas</h3><div class="laps69">${a.vm.map((v,i)=>`<div><span>Volta ${i+1}</span><b>${X.durStr(v.t)}</b><small>${[v.d?met(v.d):'',rit(v,a.sport)].filter(Boolean).join(' · ')}</small></div>`).join('')}</div>`;b.append(d)});
+{const v=validate;validate=function(s){for(const a of s?.act64?.acts||[])if(a?.vm!==undefined&&(!Array.isArray(a.vm)||a.vm.length>MAX||a.vm.some(x=>!x||!Number.isInteger(x.d)||x.d<0||x.d>1e7||!Number.isInteger(x.t)||x.t<0||x.t>1e7)))throw Error('Atividades inválidas: voltas.');return v(s)}}
+const st=document.createElement('style');st.textContent=`html body.mr88 #a64dlg #vb188:not(#_){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 10px;width:100%;min-height:46px;margin:0 0 10px;padding:4px 12px}html body.mr88 #a64dlg .esp118 #vb188:not(#_){display:none}#vb188 small{font-size:15px;color:var(--mr-text);font-variant-numeric:tabular-nums}#vb188 small:empty{display:none}html body.mr88 #a64dlg #vb188.on188:not(#_){min-height:52px;border:2px solid var(--mr-link)}`;document.head.append(st);
+window.VM188={marca};window.R89?.relook?.()})();
 </script></body></html>
