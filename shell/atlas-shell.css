@@ -218,7 +218,7 @@ body.atlas-hub main article.atlas-happ:focus-within{outline:3px solid var(--acce
 @media (prefers-color-scheme:dark){.atlas-dots{color:#b5c0ca!important}.atlas-due{color:#b5c0ca}.late58{color:#ff9c8f}.datebar button{background:#2b3440!important}.atlas-group{color:#9aa6b0}}
 @media (prefers-color-scheme:dark){.atlas-amt.in{color:#6fd3a0}}
 @media (prefers-color-scheme:dark){[data-tab][aria-current="page"]{color:#f6d6ea!important}}
-.atlas-steps{padding-left:22px;margin:10px 0}.atlas-steps li{margin:8px 0;line-height:1.45}
+.atlas-steps{padding-left:22px;margin:10px 0}.atlas-steps li{margin:8px 0;line-height:1.45}.atlas-lado{margin:16px 0 6px;font-size:15px}
 /* Alvos de toque de 44px e textos legíveis no tema escuro */
 .atlas-sheet-x,.atlas-dots{flex-basis:44px;width:44px;height:44px;min-height:44px!important}
 html body main .tabs button,.atlas-link{min-height:44px!important}
