@@ -115,6 +115,9 @@ ok('trilha' not in C.marcadores({'nome': 'Rústica de Aniversário'}), 'rústica
 x = C.limpar({'nome': 'Prova', 'data': '2027-03-13', 'pais': 'BR', 'uf': 'RS', 'cidade': 'Porto Alegre', 'site': 'https://a.com/x\t\t \t'}, None)
 ok(x['site'] == 'https://a.com/x' and 'site' not in C.limpar({'nome': 'Prova', 'data': '2027-03-13', 'pais': 'BR', 'site': 'javascript:1'}, None), 'link com espaços invisíveis é limpo; link inválido sai sem derrubar a prova')
 import math
+d = {'corridas': [], 'temas': [1]}
+C.temas(d)
+ok(d.get('temas', []) == json.loads(C.TEMAS.read_text(encoding='utf-8'))['temas'], 'temas de datas: data/temas.json é válido e vai junto do calendário')
 base = json.loads((C.ROOT / 'data/corridas_base.json').read_text(encoding='utf-8'))['corridas']
 sm = C.coords('RS', 'Santa Maria')
 def km(c):

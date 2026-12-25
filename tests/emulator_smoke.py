@@ -921,6 +921,15 @@ def share_image():
     else:
         bad(f'saude: "Enviar imagem" não abriu a lista de aplicativos ({top[:160]})')
     adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+    # copiar grava na galeria e põe o endereço na área de transferência: o aviso só aparece se o Android aceitou
+    if not tap_visible(lambda t: t == 'Copiar imagem'):
+        report.append('AVISO saude: cópia da imagem não testada (sem o botão "Copiar imagem")'); print(report[-1], flush=True); return
+    if wait_for('Imagem copiada', 15) is not None:
+        ok('saude: "Copiar imagem" põe a imagem na área de transferência')
+    elif crashed(pkg):
+        diag(pkg); bad('saude: travou ao copiar a imagem da atividade')
+    else:
+        shot('saude-9-copiar-imagem'); bad('saude: "Copiar imagem" não copiou')
 
 
 def upgrade_from_release(app):
@@ -981,12 +990,17 @@ def upgrade_from_release(app):
         accept_consent()  # a política mudou desde a versão publicada, então o app pede um novo aceite
         time.sleep(2)
         shot(f'{app}-0-atualizado-com-dados')
+        fechar = wait_for('Entendi', 15)  # a partir da beta.80 o quadro de novidades abre depois de atualizar e cobre a página
+        if fechar is not None:
+            print('quadro de novidades aberto depois de atualizar', flush=True)
+            tap(fechar); time.sleep(2)
         open_records()
         if find_scrolling(title, 14):
             shot(f'{app}-0-registro-mantido')
             ok(f'{app}: registro criado na versão publicada continua depois da atualização')
         else:
             shot(f'{app}-0-registro-sumiu')
+            print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True)
             bad(f'{app}: registro criado na versão publicada não foi encontrado depois da atualização')
     adb('uninstall', pkg, check=False)
 
