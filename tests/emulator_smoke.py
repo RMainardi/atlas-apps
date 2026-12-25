@@ -327,6 +327,25 @@ def workout_link():
         report.append('AVISO saude: link de treino não confirmado'); print(report[-1], flush=True)
 
 
+def shared_file():
+    """Arquivo de treino pelo Compartilhar de outro app: o app pergunta antes de importar. Se o emulador não colaborar, avisa e não reprova a versão."""
+    pkg = f'{PREFIX}.saude'
+    adb('shell', 'am', 'force-stop', pkg)
+    opened = False
+    for _ in range(2):
+        adb('shell', 'am', 'start', '-a', 'android.intent.action.SEND', '-t', 'application/fit', '--eu', 'android.intent.extra.STREAM', 'content://media/external/file/1', '-p', pkg, check=False)
+        opened = wait_for('Agora não', 30) is not None
+        if opened:
+            break
+    shot('saude-4-arquivo-compartilhado')
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao receber um arquivo de treino'); return
+    if opened:
+        ok('saude: arquivo de treino compartilhado abre o app e pede a confirmação')
+    else:
+        report.append('AVISO saude: arquivo de treino compartilhado não confirmado'); print(report[-1], flush=True)
+
+
 def bars():
     """Fim da barra de status, começo da barra de navegação e começo do teclado (None se escondido), em pixels."""
     log = adb('shell', 'dumpsys', 'window', check=False)
@@ -755,9 +774,8 @@ def music_and_lock():
         bad(f'saude: tela travada (continuou travada no toque curto: {held}; botões escondidos: {hidden}; destravou ao segurar: {free})')
 
 
-def record_screen_off():
-    """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
-    pkg = f'{PREFIX}.saude'
+def start_recording(pkg):
+    """Abre o app e começa uma corrida pela tela. Diz se começou."""
     adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
     started = False
     for _ in range(3):
@@ -770,6 +788,13 @@ def record_screen_off():
         if started:
             break
         adb('shell', 'am', 'force-stop', pkg); launch(pkg); time.sleep(8)
+    return started
+
+
+def record_screen_off():
+    """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
+    pkg = f'{PREFIX}.saude'
+    started = start_recording(pkg)
     if not started:
         shot('saude-4-sem-gravar'); print('botões na tela:', [label(n).strip()[:40] for n in nodes() if n.get('class') == 'android.widget.Button'][:40], flush=True)
         report.append('AVISO saude: não foi possível iniciar a gravação pela tela, gravação não testada'); print(report[-1], flush=True); return
@@ -808,6 +833,48 @@ def record_screen_off():
         ok(f'saude: grava com a tela apagada e mostra na notificação ({a} → {b})')
     else:
         diag(pkg); bad(f'saude: gravação com a tela apagada não avançou (tela apagada: {asleep}; antes: {a!r}; depois: {b!r})')
+
+
+def notes_of(pkg):
+    """Cada notificação do app como (texto, tem botão)."""
+    log = adb('shell', 'dumpsys', 'notification', '--noredact', check=False)
+    out = []
+    for part in re.split(r'(?=NotificationRecord\()', log)[1:]:
+        if f'pkg={pkg} ' in part[:300]:
+            m = re.search(r'android\.text=String \((.*)\)', part)
+            out.append((m.group(1) if m else '', re.search(r'"(Pausar|Continuar)"', part) is not None))
+    return out
+
+
+def closed_while_recording():
+    """App fechado nos recentes durante a gravação: a notificação diz que o trajeto continua, sem distância parada nem um Pausar sem efeito."""
+    pkg = f'{PREFIX}.saude'
+    if not start_recording(pkg):
+        report.append('AVISO saude: gravação não começou, app fechado nos recentes não testado'); print(report[-1], flush=True); return
+    walk(0, 8)
+    before = notes_of(pkg)
+    # fechar pelos recentes é remover a tarefa: a tela acaba e o serviço de localização continua
+    m = re.search(r'Task\{\w+ #(\d+)[^\n]*' + re.escape(pkg), adb('shell', 'dumpsys', 'activity', 'recents', check=False))
+    print('tarefa:', m and m.group(1), '| antes:', before, '|', adb('shell', 'am', 'stack', 'remove', m.group(1), check=False).strip()[:200] if m else '', flush=True)
+    time.sleep(4)
+    after = notes_of(pkg)
+    print('depois:', after, flush=True)
+    if crashed(pkg):
+        diag(pkg); bad('saude: travou ao ser fechado durante a gravação'); return
+    if re.search(r'Hist\s+#\d+: ActivityRecord\{[^\n]*' + re.escape(pkg) + '/', adb('shell', 'dumpsys', 'activity', 'activities', check=False)):
+        report.append('AVISO saude: o emulador não fechou o app, notificação não testada'); print(report[-1], flush=True); return
+    if not after:
+        bad(f'saude: a gravação parou quando o app foi fechado (antes: {before})')
+    elif any('continua sendo gravado' in t and not b for t, b in after):
+        ok('saude: com o app fechado, a notificação diz que a gravação continua, sem o botão Pausar')
+    else:
+        bad(f'saude: notificação errada com o app fechado: {after}')
+    launch(pkg); time.sleep(8); walk(8, 6)
+    back = notes_of(pkg)
+    if any(b and re.match(r'[\d.]+,\d\d km', t) for t, b in back):
+        ok('saude: ao reabrir, a distância e o botão voltam à notificação')
+    else:
+        report.append(f'AVISO saude: notificação ao reabrir não confirmada: {back}'); print(report[-1], flush=True)
 
 
 def share_image():
@@ -965,11 +1032,13 @@ def main():
                 report_problem()
                 shortcut()
                 workout_link()
+                shared_file()
                 placed = widget_place()
                 record_screen_off()
                 share_image()
                 if placed:
                     widget_after_run()
+                closed_while_recording()
                 one_tap_update()
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')

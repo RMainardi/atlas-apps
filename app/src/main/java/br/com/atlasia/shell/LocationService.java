@@ -82,7 +82,8 @@ public class LocationService extends Service implements LocationListener {
             return START_NOT_STICKY;
         }
         if (intent != null && ACTION_PAUSE.equals(intent.getAction())) {
-            MainActivity.onGpsPause();
+            if (MainActivity.hasScreen()) MainActivity.onGpsPause();
+            else refresh(this);
             return START_STICKY;
         }
         if (!running) {
@@ -130,6 +131,12 @@ public class LocationService extends Service implements LocationListener {
         title = newTitle;
         text = newText;
         paused = isPaused;
+        refresh(c);
+    }
+
+    /** Refaz a notificação. Com o app fechado, quem calcula a distância e pausa não está rodando: o texto diz isso e o botão sai. */
+    static void refresh(Context c) {
+        if (!running) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(c));
     }
@@ -145,13 +152,14 @@ public class LocationService extends Service implements LocationListener {
         PendingIntent pi = PendingIntent.getActivity(c, 7, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
         PendingIntent pause = PendingIntent.getService(c, 8, new Intent(c, LocationService.class).setAction(ACTION_PAUSE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        boolean screen = MainActivity.hasScreen();
+        if (screen) b.addAction(new Notification.Action.Builder(null, paused ? "Continuar" : "Pausar", pause).build());
         return b.setSmallIcon(R.drawable.ic_stat_atlas)
                 .setContentTitle(title)
-                .setContentText(text)
+                .setContentText(screen ? text : paused ? "Em pausa, com o app fechado. Toque para voltar." : "O trajeto continua sendo gravado. Toque para voltar ao app.")
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
-                .addAction(new Notification.Action.Builder(null, paused ? "Continuar" : "Pausar", pause).build())
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
