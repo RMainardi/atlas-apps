@@ -229,12 +229,12 @@ def seed_record(title):
     fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
     if len(fields) < 2:
         shot('saude-0-formulario'); print('formulário não abriu:', [(n.get('class', '').split('.')[-1], label(n).strip()[:30]) for n in nodes() if label(n).strip()][:40], flush=True); return False
-    if any('Nome (opcional)' in label(n) for n in nodes()):  # a partir da beta.68: distância, tempo e nome, nesta ordem
+    if any('Nome (opcional)' in label(n) for n in nodes()):  # distância, tempo e nome, nesta ordem; a partir da beta.78 há os segundos entre o tempo e o nome
         for i, texto in enumerate(('5', '35', title)):
             fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
-            if len(fields) != 3:
-                shot('saude-0-formulario'); print('formulário novo sem os 3 campos:', len(fields), flush=True); return False
-            tap(fields[i]); adb('shell', 'input', 'text', texto); time.sleep(1)
+            if len(fields) not in (3, 4):
+                shot('saude-0-formulario'); print('formulário novo com campos inesperados:', len(fields), flush=True); return False
+            tap(fields[-1] if i == 2 else fields[i]); adb('shell', 'input', 'text', texto); time.sleep(1)
             if i < 2:
                 hide_keyboard()
         adb('shell', 'input', 'keyevent', '66'); time.sleep(3)
@@ -855,13 +855,24 @@ def closed_while_recording():
     before = notes_of(pkg)
     # fechar pelos recentes é remover a tarefa: a tela acaba e o serviço de localização continua
     m = re.search(r'Task\{\w+ #(\d+)[^\n]*' + re.escape(pkg), adb('shell', 'dumpsys', 'activity', 'recents', check=False))
-    print('tarefa:', m and m.group(1), '| antes:', before, '|', adb('shell', 'am', 'stack', 'remove', m.group(1), check=False).strip()[:200] if m else '', flush=True)
+    print('tarefa:', m and m.group(1), '| antes:', before, '|', adb('shell', f'am stack remove {m.group(1)} 2>&1; echo saída $?', check=False).strip()[:300] if m else '', flush=True)
     time.sleep(4)
     open_task = lambda: re.search(r'Hist\s+#\d+: ActivityRecord\{[^\n]*' + re.escape(pkg) + '/', adb('shell', 'dumpsys', 'activity', 'activities', check=False))
-    if open_task():  # no Android 16 o comando não remove a tarefa: arrasta o cartão para cima, como a pessoa faz
-        adb('shell', 'input', 'keyevent', 'KEYCODE_APP_SWITCH', check=False); time.sleep(3); shot('saude-4-recentes')
-        adb('shell', 'input', 'swipe', '540', '1300', '540', '200', '200', check=False); time.sleep(4)
+    # no Android 16 o comando não remove a tarefa: arrasta o cartão para cima, como a pessoa faz.
+    # O arrasto pronto ("input swipe") às vezes não move o cartão no emulador lento; depois dele, o dedo desce, sobe em passos e solta.
+    passos = 'input motionevent DOWN 540 1500; ' + ''.join(f'input motionevent MOVE 540 {y}; ' for y in range(1400, 100, -200)) + 'input motionevent UP 540 200'
+    for i in range(3):
+        if not open_task():
+            break
+        adb('shell', 'input', 'keyevent', 'KEYCODE_APP_SWITCH', check=False); time.sleep(4)
+        shot(f'saude-4-recentes-{i}'); picture(f'saude-4-recentes-{i}')
+        for gesto in ('input swipe 540 1300 540 200 250', passos):
+            if open_task():
+                adb('shell', gesto, check=False); time.sleep(3)
+                print('gesto', gesto[:17], '| ainda aberto:', bool(open_task()), flush=True)
+        picture(f'saude-4-recentes-{i}-depois')
         adb('shell', 'input', 'keyevent', 'KEYCODE_HOME', check=False); time.sleep(2)
+        print('arrasto', i, '| ainda aberto:', bool(open_task()), flush=True)
     after = notes_of(pkg)
     print('depois:', after, flush=True)
     if crashed(pkg):
@@ -970,12 +981,17 @@ def upgrade_from_release(app):
         accept_consent()  # a política mudou desde a versão publicada, então o app pede um novo aceite
         time.sleep(2)
         shot(f'{app}-0-atualizado-com-dados')
+        fechar = wait_for('Entendi', 15)  # a partir da beta.80 o quadro de novidades abre depois de atualizar e cobre a página
+        if fechar is not None:
+            print('quadro de novidades aberto depois de atualizar', flush=True)
+            tap(fechar); time.sleep(2)
         open_records()
         if find_scrolling(title, 14):
             shot(f'{app}-0-registro-mantido')
             ok(f'{app}: registro criado na versão publicada continua depois da atualização')
         else:
             shot(f'{app}-0-registro-sumiu')
+            print('na tela:', [label(n).strip()[:40] for n in nodes() if label(n).strip()][:30], flush=True)
             bad(f'{app}: registro criado na versão publicada não foi encontrado depois da atualização')
     adb('uninstall', pkg, check=False)
 
