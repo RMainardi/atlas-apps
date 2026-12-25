@@ -35,6 +35,9 @@ def telas(S, check):
     if desligado:
         html = html.replace("connect-src 'self' blob: data:", f"connect-src 'self' blob: data: {S.url}", 1)
         html = html.replace('id="atlas-config">{', 'id="atlas-config">{"turma": ' + json.dumps({'url': S.url, 'key': 'publica-teste'}) + ', ', 1)
+    else:  # nunca testa no servidor de verdade
+        conf = json.loads((ROOT / 'atlas.config.json').read_text(encoding='utf-8'))['turma']
+        html = html.replace(conf['url'], S.url).replace(conf['key'], 'publica-teste')
     srv.ligada, erros = html, []
 
     def ate(p, expr, seg=8):
