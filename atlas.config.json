@@ -6,6 +6,10 @@
   "privacyEmail": "mrgroup.hub@gmail.com",
   "policyVersion": "2026-12-24.3",
   "downloadSiteUrl": "",
+  "turma": {
+    "url": "",
+    "key": ""
+  },
   "publicProductIds": ["saude"],
   "products": [
     {
