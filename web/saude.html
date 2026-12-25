@@ -2397,6 +2397,7 @@ const part=x=>x<=.2?x*1.025:x<=.75?.205+(x-.2):.755+(x-.75)*.98;
 // subidas: o tempo é dividido pelo esforço, não pela distância. Subida: custo de energia de correr (Minetti e outros, 2002). Descida: ajuste que o Strava publicou
 // (até 12% mais rápido, perto de -9% de rampa; mais íngreme do que isso deixa de ajudar). f diz quanto a prova custa a mais do que uma plana.
 const fator=q=>{const i=Math.max(-15,Math.min(15,q))/100;return i>0?(155.4*i**5-30.4*i**4-43.3*i**3+46.3*i**2+19.5*i+3.6)/3.6:1-.12*(1-((i*100+9)/9)**2)};
+window.CUSTO94=fator;
 const curso=(r,km)=>(window.PC106?.of(r)||[]).find(q=>Math.abs(q.km-km)/km<.03),relevo=q=>{if(!q?.alt)return null;const A=q.alt,n=A.length-1,s=q.km*1000/n,H=[0];for(let i=0;i<n;i++)H.push(H[i]+fator((A[i+1]-A[i])/s*100));return {hl:H.map(v=>+(v/H[n]).toFixed(5)),f:H[n]/n}};
 const ef=(p,x)=>{if(!p.hl)return x;const n=p.hl.length-1,z=x*n,i=Math.min(n-1,Math.floor(z));return p.hl[i]+(p.hl[i+1]-p.hl[i])*(z-i)};
 const cum=(p,d)=>{const x=Math.max(0,d/p.km);return p.t*(x>=1?1+(x-1):p.st==='igual'?ef(p,x):part(ef(p,x)))};
@@ -5266,4 +5267,21 @@ html body.mr88 #act64 .x84 button,html body.mr88 .a64-row:has([data-b71=manual])
 {const st=document.createElement('style');st.textContent=`.gr328{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:12px 0 10px;color:var(--mr-soft);font-size:12.5px;font-variant-numeric:tabular-nums}.gr328 .ey328{display:flex;flex-direction:column;justify-content:space-between;line-height:1.25}.gr328 .ex328{grid-column:2;display:flex;justify-content:space-between}html body.mr88 .gr328 .sp71{height:auto;margin:0;color:var(--mr-link);overflow:visible}.ar328{fill:currentColor;opacity:.13}
 .bm328{height:10px;border-radius:5px;background:var(--mr-line);overflow:hidden;margin:6px 0}.bm328 i{display:block;height:100%;border-radius:5px;background:var(--accent)}html body.mr88 .rt328{margin:4px 0 0;font-size:14px}.gl71 .i88{width:18px;height:18px;margin:0 6px 0 0;vertical-align:-3px;color:var(--mr-link)}
 .pf328{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pf328 input{width:100%;min-width:0;box-sizing:border-box}.df328{margin-left:8px;font-size:14px;font-weight:600;color:var(--mr-soft);font-variant-numeric:tabular-nums;white-space:nowrap}.sr328{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body.mr88 .dv71 [data-b71=del]:not(#_){background:none;border-color:transparent;color:var(--mr-soft);text-decoration:underline;padding:0 6px;font-size:15px}html body.mr88 .dv71 [data-b71=del][data-sure]:not(#_){background:var(--accent);color:var(--mr-on,#fff);text-decoration:none;padding:0 14px}`;document.head.append(st)}
+// Ciclo 227 — ritmo no plano: em corrida com morro, quanto o ritmo valeria em um percurso plano, pelo mesmo custo de subida e descida do plano de prova (ciclo 94).
+// Só contam subidas e descidas de 8 m ou mais, como na subida acumulada, para a altitude do GPS não inventar morro.
+(function(){const X=window.A64;if(!X||!window.CUSTO94)return;const JAN=2e4,MIN=8;
+// devolve quanto a corrida custou a mais (1,05 = 5%) ou a menos do que a mesma distância no plano; nulo sem altitude que baste
+function custo(a){if(a?.sport!=='run'||!a.ll||!(a.dist>=1000)||!a.moving||X.deCarro(a))return null;const P=X.unpackPts(a),c=X.cum(P),Q=[];P.forEach((p,i)=>{if(p[3])Q.push([p[2],c[i],p[3],p[5]])});if(Q.length<20||Q.length<P.length*.9)return null;
+ const n=Q.length;for(let i=0,l=0,r=0,s=0;i<n;i++){while(r<n&&Q[r][0]<=Q[i][0]+JAN)s+=Q[r++][2];while(Q[l][0]<Q[i][0]-JAN)s-=Q[l++][2];Q[i][4]=s/(r-l)}
+ let D=0,E=0;const soma=(i,j)=>{const d=Q[j][1]-Q[i][1],h=Q[j][4]-Q[i][4];if(!(d>0))return;D+=d;E+=d*(Math.abs(h)>=MIN?CUSTO94(h/d*100):1)};
+ /* vai de um ponto de virada ao outro: u é o último ponto fechado, x o mais alto ou mais baixo desde então */
+ let u=0,x=0,lo=0,hi=0,s=0;const fecha=k=>{soma(u,k);u=k};
+ for(let i=1;i<n;i++){const h=Q[i][4];if(Q[i][3]){fecha(i-1);u=x=lo=hi=i;s=0;continue}
+  if(!s){if(h<Q[lo][4])lo=i;if(h>Q[hi][4])hi=i;if(h-Q[lo][4]>=MIN){fecha(lo);s=1;x=i}else if(Q[hi][4]-h>=MIN){fecha(hi);s=-1;x=i}}
+  else if((h-Q[x][4])*s>0)x=i;else if((Q[x][4]-h)*s>=MIN){fecha(x);s=-s;x=i}}
+ if(s)fecha(x);if(u<n-1)soma(u,n-1);return D>0?E/D:null}
+function plano(a){const k=custo(a);if(!k)return null;const v=a.moving/(a.dist/1000),p=v/k;return Math.abs(v-p)<5?null:{v,p}}
+X.hooks.detail.push(a=>{const s=document.querySelector('#a64body .a64-stats'),r=s&&!$('pl227')&&plano(a);if(r)s.insertAdjacentHTML('afterend',`<p id="pl227" class="muted">Com ${r.p<r.v?'as subidas':'as descidas'}, este ritmo vale cerca de <b>${X.paceStr(r.p)} /km</b> no plano.</p>`)});
+const $=i=>document.getElementById(i);const st=document.createElement('style');st.textContent='#pl227{margin:4px 0 14px;line-height:1.4}#pl227 b{color:var(--mr-text);white-space:nowrap}';document.head.append(st);
+window.PL227={custo,plano}})();
 </script></body></html>
