@@ -21,6 +21,7 @@ android {
         versionCode((cfg.baseVersionCode as Integer) + runNumber)
         versionName cfg.versionName
         manifestPlaceholders = [atlasPrefix: cfg.packagePrefix]
+        buildConfigField 'String', 'TURMA_HOST', "\"${(cfg.turma?.url ?: '').replace('https://', '')}\"" // vazio: a Turma não acessa a rede
         buildConfigField 'String', 'EMAIL', "\"${cfg.privacyEmail}\""
         buildConfigField 'String', 'SITE_URL', "\"${loja ? '' : siteUrl}\"" // a página do site oferece APK: a versão da loja não leva a ela
     }

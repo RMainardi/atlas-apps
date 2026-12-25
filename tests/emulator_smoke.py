@@ -932,6 +932,58 @@ def share_image():
         shot('saude-9-copiar-imagem'); bad('saude: "Copiar imagem" não copiou')
 
 
+def turma():
+    """Turma: o app instalado alcança o servidor. Entra com um apelido fictício e apaga a conta no fim. Só na rodada pedida à mão, para não criar contas a cada envio."""
+    if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
+        return
+    pkg = f'{PREFIX}.saude'
+
+    def aviso(motivo):
+        shot('saude-10-turma'); print('na tela:', [label(n).strip()[:50] for n in nodes() if label(n).strip()][:40], flush=True)
+        report.append(f'AVISO saude: Turma não testada ({motivo})'); print(report[-1], flush=True)
+
+    adb('shell', 'am', 'force-stop', pkg); launch(pkg); wait_for('Você', 25); time.sleep(3)
+    for nome in ('Início', 'Turma'):
+        if not tap_visible(lambda t: t == nome, 3):
+            n = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip() == nome), None)
+            if n is None:
+                aviso(f'sem o botão "{nome}"'); return
+            tap(n); time.sleep(2)
+    if not tap_visible(lambda t: t == 'Quero participar'):
+        aviso('sem o convite para participar'); return
+    campo = next((n for n in nodes() if n.get('class') == 'android.widget.EditText'), None)
+    if campo is None:
+        aviso('o formulário não abriu'); return
+    tap(campo); adb('shell', 'input', 'text', 'TesteMR'); time.sleep(1); hide_keyboard()
+    marcadas = set()
+    for _ in range(6):
+        for n in nodes():
+            nome = next((x for x in ('Tenho 18 anos', 'Aceito as regras') if x in label(n)), None)
+            if nome and nome not in marcadas and n.get('class') == 'android.widget.CheckBox':
+                _, top, _, end = box(n)
+                if end - top > 20 and top > 250 and end < 2150:
+                    tap(n); marcadas.add(nome)
+        if len(marcadas) == 2:
+            break
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '1000', '400', check=False); time.sleep(1)
+    if len(marcadas) < 2 or not tap_visible(lambda t: t == 'Entrar na Turma'):
+        aviso(f'formulário não preenchido: {sorted(marcadas)}'); return
+    if wait_for('Olá, TesteMR', 30) is None:
+        if any('Sem conexão com a Turma' in label(n) for n in nodes()):
+            shot('saude-10-turma'); bad('saude: a Turma não alcançou o servidor pelo app instalado'); return
+        aviso('a entrada não terminou'); return
+    shot('saude-10-turma')
+    ok('saude: a Turma alcança o servidor pelo app instalado')
+    tap_visible(lambda t: t == 'Minha conta na Turma'); tap_visible(lambda t: t == 'Apagar minha conta da Turma')
+    sim = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip().upper() == 'OK'), None)
+    if sim is not None:
+        tap(sim)
+    if sim is not None and wait_for('Quero participar', 20) is not None:
+        ok('saude: apagar a conta da Turma funciona pelo app instalado')
+    else:
+        aviso('a conta fictícia TesteMR pode ter ficado no servidor')
+
+
 def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
     pkg = f'{PREFIX}.{app}'
@@ -1063,6 +1115,7 @@ def main():
                 shortcut()
                 workout_link()
                 shared_file()
+                turma()
                 placed = widget_place()
                 record_screen_off()
                 share_image()

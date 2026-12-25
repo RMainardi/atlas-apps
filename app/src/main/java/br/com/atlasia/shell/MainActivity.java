@@ -526,10 +526,16 @@ public class MainActivity extends Activity {
             if (HOST.equals(u.getHost()) && "https".equals(u.getScheme())) {
                 return loader.shouldInterceptRequest(u);
             }
-            // Única exceção: o Saúde.ia baixa o calendário público de corridas (arquivo do próprio projeto, só leitura,
+            // Exceção: o Saúde.ia baixa o calendário público de corridas (arquivo do próprio projeto, só leitura,
             // sem enviar dados do usuário). Qualquer outro endereço continua bloqueado.
             if ("saude".equals(BuildConfig.PRODUCT) && "GET".equalsIgnoreCase(request.getMethod())
                     && "https".equals(u.getScheme()) && RACES_HOST.equals(u.getHost()) && RACES_PATH.equals(u.getPath())) {
+                return null;
+            }
+            // Turma: só o servidor configurado, e nele só a conta anônima e as funções tm_ (servidor/turma.sql).
+            if ("saude".equals(BuildConfig.PRODUCT) && !BuildConfig.TURMA_HOST.isEmpty() && "https".equals(u.getScheme())
+                    && BuildConfig.TURMA_HOST.equals(u.getAuthority()) && u.getPath() != null
+                    && (u.getPath().equals("/auth/v1/signup") || u.getPath().equals("/auth/v1/token") || u.getPath().matches("/rest/v1/rpc/tm_[a-z_]+"))) {
                 return null;
             }
             // Nenhum acesso à rede a partir do conteúdo do app.
