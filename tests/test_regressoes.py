@@ -5496,6 +5496,10 @@ def desafios_anel(b):
     until(p, "document.querySelectorAll('#chal78 .co78 .i88').length===document.querySelectorAll('#chal78 .co78 button').length&&document.querySelector('.cbd78 .i88')")
     a = p.evaluate("()=>[...document.querySelectorAll('.cl78w li')].map(l=>[l.querySelector('.cp78').textContent,l.querySelector('.cp78').style.getPropertyValue('--p326'),l.querySelector('[role=progressbar]').getAttribute('aria-valuenow'),l.className])")
     check(a == [['25%', '25', '25', ''], ['✓', '100', '100', 'ok']], f'desafios: o anel acompanha o andamento, e o leitor de tela continua com o valor {a}')
+    rt = "[...document.querySelectorAll('.cl78w li')].map(l=>[l.querySelector('.rt357 u')?.style.left||'',l.querySelector('.lr357')?.textContent||''])"
+    check(p.evaluate(rt) == [['77.4%', 'Ritmo da meta: 92,9 km até ontem'], ['', '']], f'desafios: o traço marca o ritmo da meta, e some no concluído {p.evaluate(rt)}')
+    p.evaluate("CHAL78.join('dist','run',38000,'2026-12');CHAL78.join('dist','run',90000,'2027-01');render()")
+    check(p.evaluate(rt)[2][1] == 'No ritmo da meta' and p.inner_text('.cl78w li:last-child .cp78').split() == ['7', 'dias'], 'desafios: diz quem está no ritmo e quantos dias faltam para o de janeiro')
     mede = """()=>{const f=document.getElementById('chal78').getBoundingClientRect(),h=[...document.querySelectorAll('#chal78 .co78 button')],r=[];
       document.querySelectorAll('#chal78 :is(li,li b,li small,li button,.co78 button)').forEach(e=>{const g=document.createRange();g.selectNodeContents(e);const q=g.getBoundingClientRect(),d=e.getBoundingClientRect();if(d.right>f.right+1||q.right>d.right+1||e.matches('small')&&d.width<90)r.push(e.textContent.trim().slice(0,30))});
       return [r,new Set(h.map(e=>Math.round(e.getBoundingClientRect().width))).size,Math.min(...[...document.querySelectorAll('#chal78 [data-leave]')].map(e=>Math.min(e.offsetHeight,e.offsetWidth)))]}"""
