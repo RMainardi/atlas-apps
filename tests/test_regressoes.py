@@ -1321,7 +1321,8 @@ def recupera_prova(b):
     p.evaluate(poe, [2, 21.1, True])
     p.locator('#rec108 [data-r108=x]').click()
     check(p.locator('#rec108').count() == 0 and p.evaluate("(()=>{validate(JSON.parse(JSON.stringify(state)));return state.dia94.fic.rv===1})()"), 'recuperação: a pessoa pode ocultar e o backup continua válido')
-    p.evaluate("()=>{const z=x=>String(x).padStart(2,'0'),d=new Date();const i=n=>{const e=new Date(d);e.setDate(e.getDate()+n);return `${e.getFullYear()}-${z(e.getMonth()+1)}-${z(e.getDate())}`};mutate(s=>{delete s.dia94});mutate(s=>{s.wo69={custom:[],...(s.wo69||{}),plan:{id:'10k',start:i(0),dow:[0,1,2,3,4,5,6].map(k=>(d.getDay()+k)%7).slice(1,6).filter((_,k)=>k%2===0),manual:{}}}});AG108.paint()}")
+    # pela mesma porta que o app usa: quem começa na sexta não herda a segunda e a quarta que já passaram
+    p.evaluate("()=>{mutate(s=>{delete s.dia94});const d=new Date().getDay();WO69.comeca('10k',today(),[1,3,5].map(k=>(d+k)%7).sort());AG108.paint()}")
     t = p.evaluate("document.getElementById('rec108')?.textContent||''")
     check('Seu plano marca' in t and p.locator('#rec108 [data-g91=adj]').count() == 1, f'recuperação: se o plano marca treino nesses dias, avisa e oferece ajustar {t[:200]}')
     c.close()
