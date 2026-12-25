@@ -872,6 +872,12 @@ public class MainActivity extends Activity {
             return gpsAllowedApp() && LocationService.hasTrack(MainActivity.this);
         }
 
+        /** O serviço está mesmo ligado; gpsRunning() também é verdadeiro quando só restou o arquivo de uma gravação interrompida. */
+        @JavascriptInterface
+        public boolean gpsAlive() {
+            return gpsAllowedApp() && LocationService.running;
+        }
+
         @JavascriptInterface
         public String gpsPoints(int from) {
             return gpsAllowedApp() ? LocationService.pointsFrom(MainActivity.this, from) : "[]";
