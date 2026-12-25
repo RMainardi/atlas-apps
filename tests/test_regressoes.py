@@ -4086,7 +4086,19 @@ def meta_com_tempo(b):
     p.reload()
     until(p, "window.A64?.state()?.pts?.length>50")
     check(p.evaluate("(({mt184:g,vm})=>g?.v===3000&&g.a===1080&&vm?.length===1)(A64.state())"), f"gravação retomada: meta e voltas continuam {p.evaluate('[A64.state().mt184,A64.state().vm]')}")
-    p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}")
+    p.evaluate(prep)
+    p.evaluate("()=>{window.__y=1050;__mais=A64.state().pts.at(-1)[2]-Date.now();__anda(2000,1700)}")
+    p.evaluate("()=>{const q=A64.finishRec();A64.resetNav();A64.detail(q.a.id)}")
+    t = p.inner_text('#fm122')
+    check(re.search(r'Meta cumprida: 3 km em 1[67]:\d\d, (1 minuto|\d+ segundos)[^.]* antes do tempo que você escolheu\.', t), f'meta com tempo: o resumo conta a meta cumprida {t!r}')
+    p.evaluate("()=>document.getElementById('a64dlg').close()")
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, "document.getElementById('ms184')")
+    check('Como na última vez: 3 km em 18:00' in p.inner_text('#ms184'), 'meta com tempo: oferece a meta da última vez')
+    p.select_option('#ms184', 'u')
+    check(p.input_value('#ms184') == 'd3000' and p.input_value('#ms190') == '1080' and p.evaluate('A64.state().mt184.a') == 1080, 'meta com tempo: repete a distância e o tempo')
+    p.evaluate("()=>A64.finishRec()")
     c.close()
 
 
@@ -4116,6 +4128,66 @@ def gravacao_tudo_cabe(b):
                 check('f191a' not in m[4], 'gravação cheia: onde há espaço, os números continuam grandes')
     check(not ruim, f'gravação cheia: meta e volta inteiras acima de Pausar em 8 telas {ruim}')
     p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}")
+    c.close()
+
+
+def gravacao_esquecida(b):
+    """Parado há 10 minutos ou de carro: avisa uma vez e oferece concluir na hora em que parou."""
+    prep = """()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);const D=Date.now.bind(Date);window.__mais=0;Date.now=()=>D()+__mais;
+      window.__anda=(n,m,ms)=>{for(let k=0;k<n;k++){window.__y=(window.__y||0)+m;__mais+=ms;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()};
+      window.__alerta=()=>__said.filter(x=>/parado há|Rápido demais/.test(x))}"""
+
+    def comeca():
+        c, p = gravar(b)
+        p.set_viewport_size({'width': 320, 'height': 640})
+        p.evaluate(prep)
+        p.click('#nav90 .rec90')
+        p.locator('#a64dlg [data-sport="run"]').click()
+        until(p, "document.getElementById('lj118')")
+        p.click('#lj118')
+        p.evaluate("__anda(200,6,2000)")
+        return c, p
+
+    c, p = comeca()
+    p.evaluate("document.getElementById('vb188').click()")
+    p.evaluate("__anda(50,6,2000)")
+    p.evaluate("__anda(18,0,30000)")
+    check(p.evaluate('__alerta()') == [] and not p.locator('#gv195').count(), 'esquecida: 9 minutos parado ainda não avisa')
+    p.evaluate("__anda(4,0,30000)")
+    p.evaluate("()=>{atlasShell.onGpsTick();atlasShell.onGpsTick()}")
+    check(len(p.evaluate('__alerta()')) == 1 and 'Já terminou?' in p.inner_text('#gv195'), f"esquecida: avisa uma vez {p.evaluate('__alerta()')}")
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),b=document.getElementById('gv195').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&b.bottom<=c.top+1})()") and not p.evaluate(AUDIT), f'esquecida: inteiro acima dos botões em 320 px {p.evaluate(AUDIT)}')
+    p.click('[data-g195=segue]')
+    p.evaluate("__anda(20,0,30000)")
+    check(len(p.evaluate('__alerta()')) == 1 and not p.locator('#gv195').count(), 'esquecida: quem toca em Continuo não é avisado de novo no mesmo lugar')
+    p.evaluate("()=>{__anda(50,6,2000);__anda(24,0,30000)}")
+    check(len(p.evaluate('__alerta()')) == 2, 'esquecida: parou em outro lugar, avisa de novo')
+    p.evaluate("__anda(3,6,2000)")
+    p.evaluate("__anda(20,6,2000)")
+    check(not p.locator('#gv195').count(), 'esquecida: voltou a andar, o aviso some')
+    p.evaluate("()=>{A64.pauseRec();for(let i=0;i<24;i++){__mais+=3e4;A64.feed([-29.68+__y/111195,-51.13,Date.now(),20,5])}A64.draw()}")
+    check(len(p.evaluate('__alerta()')) == 3, 'esquecida: na pausa também avisa')
+    d = p.evaluate("A64.state().sum.dist")
+    p.click('[data-g195=fim]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(abs(a['dist'] - d) <= 20 and len(a['vm']) == 2 and p.evaluate('!A64.state()') and p.locator('.vm188').count() == 1, f"esquecida: conclui e abre a atividade {a['dist']} {d} {a['vm']}")
+    c.close()
+
+    c, p = comeca()
+    p.evaluate("__anda(24,0,30000)")
+    p.click('[data-g195=fim]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(395 <= a['elapsed'] <= 402 and abs(a['dist'] - 1200) < 25, f"esquecida: os 12 minutos parados não entram {a['elapsed']} {a['dist']}")
+    c.close()
+
+    c, p = comeca()
+    p.evaluate("__anda(60,14,1000)")
+    check(p.evaluate('__alerta()') == [], 'esquecida: um minuto rápido não é carro')
+    p.evaluate("__anda(60,14,1000)")
+    check(len(p.evaluate('__alerta()')) == 1 and 'Está de carro?' in p.inner_text('#gv195'), 'esquecida: percebe o carro')
+    p.click('[data-g195=fim]')
+    a = p.evaluate("state.act64.acts.at(-1)")
+    check(1150 <= a['dist'] <= 1650, f"esquecida: o trecho de carro fica de fora {a['dist']}")
     c.close()
 
 
@@ -4931,6 +5003,79 @@ def claro_na_marca(b):
     p.wait_for_selector('.atlas-menu-item .i186')
     r = p.evaluate("()=>getComputedStyle(document.querySelector('.atlas-menu-item'),'::after').borderTopColor")
     check(r == 'rgb(207, 192, 240)', f'claro: a seta do menu aparece sobre o roxo {r}')
+    c.close()
+
+
+def aparencia_padrao_primeiro(b):
+    """Na Aparência, o padrão do app abre cada lista na largura toda, sem opção sozinha no fim; no claro, a gaveta é branca."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.R89&&window.NAV90')
+    p.evaluate("()=>R89.setLook({bg:'impacto',mode:'light',cor:'auto',cen:'limpo'})")
+    r = p.evaluate("""()=>[...document.querySelectorAll('#ap89 .bg89')].map(g=>{const B=[...g.querySelectorAll('button')],t=B.map(b=>Math.round(b.getBoundingClientRect().top)),n=y=>t.filter(q=>q===y).length;
+      return [B[0].dataset.v,B[0].getAttribute('aria-pressed'),Math.abs(B[0].offsetWidth-g.clientWidth)<2,n(t[1]),n(t.at(-1)),B.every(b=>b.scrollWidth<=b.clientWidth+1)]})""")
+    check([x[0] for x in r] == ['impacto', 'auto', 'limpo'] and all(x[1] == 'true' and x[2] and x[3] == x[4] and x[5] for x in r), f'aparência: padrão primeiro e linhas completas {r}')
+    p.evaluate("()=>{document.getElementById('ap89').close();NAV90.go('treinos');[...document.querySelectorAll('button')].find(e=>/calculadora/i.test(e.textContent)).click()}")
+    p.wait_for_selector('.atlas-sheet-card')
+    r = p.evaluate("()=>getComputedStyle(document.querySelector('.atlas-sheet-card')).backgroundColor")
+    check(r == 'rgb(255, 255, 255)', f'claro: a gaveta é branca como as outras janelas {r}')
+    c.close()
+
+
+def primeiro_uso_na_marca(b):
+    """No aceite, as caixas e o foco seguem as cores do app."""
+    c = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block')
+    c.add_init_script("sessionStorage.setItem('ab95','1')")
+    p = goto(c, SAUDE)
+    p.wait_for_selector('#atlas-overlay input[type=checkbox]')
+    p.keyboard.press('Tab')
+    r = p.evaluate("()=>getComputedStyle(document.activeElement).outlineColor")
+    check(r == 'rgb(255, 140, 195)', f'aceite: foco rosa, como no resto do app {r}')
+    cor = "()=>{const e=document.querySelector('#atlas-overlay input[type=checkbox]'),q=e.getBoundingClientRect();return [getComputedStyle(e).backgroundColor,q.width>=20&&q.height>=20,e.checked]}"
+    r = p.evaluate(cor)
+    p.locator('#atlas-overlay input[type=checkbox]').first.check()
+    m = p.evaluate(cor)
+    check(r == ['rgb(27, 6, 69)', True, False] and m == ['rgb(215, 255, 63)', True, True], f'aceite: caixa roxa vazia e limão quando marcada {r} {m}')
+    c.close()
+
+
+def deitado_e_tablet(b):
+    """Com o celular deitado o mapa cabe na tela; no tablet o calendário fica no meio e os cenários enchem a linha."""
+    c = b.new_context(viewport={'width': 780, 'height': 360}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.R89&&window.A64&&window.NAV90')
+    p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-864e5,L=[];for(let i=0;i<=500;i++)L.push([-29.68+Math.sin(i/80)*900*M,-53.8+Math.cos(i/80)*900*M,t+i*2000,50]);
+      const a=A64.buildAct(L,{sport:'run',name:'Volta',src:'gps'});A64.saveAct(a);window.__a=a.id;A64.resetNav();A64.detail(a.id)}""")
+    h = p.evaluate("()=>document.querySelector('#a64body>.a64-route').getBoundingClientRect().height")
+    check(100 < h < 260, f'deitado: o mapa cabe na altura da tela {h}')
+    p.set_viewport_size({'width': 820, 'height': 1180})
+    p.evaluate("()=>{A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=prog]').click()}")
+    p.wait_for_selector('.g182')
+    r = p.evaluate("()=>{const g=document.querySelector('.g182').getBoundingClientRect(),m=document.getElementById('mes182').getBoundingClientRect();return Math.round(g.left-m.left-(m.right-g.right))}")
+    check(abs(r) <= 2, f'tablet: calendário no meio {r}')
+    p.evaluate("()=>{A64.resetNav();R89.openLook()}")
+    n = p.evaluate("()=>new Set([...document.querySelectorAll('.cn100 button')].slice(1).map(b=>Math.round(b.getBoundingClientRect().left))).size")
+    check(n == 4, f'tablet: os quatro cenários enchem a linha {n}')
+    c.close()
+
+
+def letra_grande_no_topo(b):
+    """Com qualquer tamanho de letra, o logo do topo fica inteiro e fora dos botões; as caixas de marcar têm o desenho do app."""
+    c = b.new_context(viewport={'width': 360, 'height': 700}, service_workers='block')
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.R89&&window.A64&&document.querySelector("body.h136 .lg136 svg")')
+    ruim = []
+    for w in (320, 360, 412):
+        p.set_viewport_size({'width': w, 'height': 700})
+        for f in ('', 'atlas-fs1', 'atlas-fs2'):
+            r = p.evaluate("""f=>{const H=document.documentElement;H.classList.remove('atlas-fs1','atlas-fs2');if(f)H.classList.add(f);const l=document.querySelector('.lg136 svg').getBoundingClientRect(),b=document.getElementById('apb89').getBoundingClientRect();return [Math.round(l.width),Math.round(b.left-l.right),H.scrollWidth-innerWidth]}""", f)
+            if r[0] < 80 or r[1] < 2 or r[2] > 0:
+                ruim.append((w, f, r))
+    check(not ruim, f'topo: logo inteiro com qualquer letra {ruim}')
+    p.evaluate("()=>{document.documentElement.classList.remove('atlas-fs1','atlas-fs2');[...document.querySelectorAll('button')].find(e=>/relatar problema/i.test(e.textContent)).click()}")
+    p.wait_for_selector('#a64body input[type=checkbox]:checked')
+    r = p.evaluate("()=>{const e=document.querySelector('#a64body input[type=checkbox]:checked'),c=getComputedStyle(e),q=document.createElement('i');q.style.color='var(--accent)';document.body.append(q);return [c.appearance,c.backgroundColor===getComputedStyle(q).color,e.offsetWidth]}")
+    check(r[0] == 'none' and r[1] and r[2] >= 22, f'caixa de marcar na cor do app {r}')
     c.close()
 
 
@@ -6767,6 +6912,11 @@ def seus_dias(b):
     check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320&&[...document.querySelectorAll('#mes182 button')].every(e=>e.offsetHeight>=44)") and not p.evaluate(AUDIT), 'seus dias: acessível em 320 px')
     p.click('.g182 button >> nth=1')
     check(p.locator('.d182 .a64-item').count() == 2 and p.evaluate("document.activeElement.dataset.m182") == '2026-12-14', 'seus dias: tocar no dia mostra as atividades, sem perder o foco')
+    u = p.evaluate("()=>{window.__arq=[];const v=C84.save;C84.save=(n,d,s)=>__arq.push([n,d.slice(0,23),s]);document.querySelector('.im201').click();C84.save=v;return __arq}")
+    check(u == [['meu-mes-2026-12.jpg', 'data:image/jpeg;base64,', True]], f'seus dias: compartilha a imagem do mês {u}')
+    n = p.evaluate("""async()=>{const i=new Image();i.src=MES182.imagem('2026-12');await i.decode();const k=document.createElement('canvas');k.width=i.width;k.height=i.height;const g=k.getContext('2d');g.drawImage(i,0,0);
+      const d=g.getImageData(0,280,1080,760).data;let n=0;for(let j=0;j<d.length;j+=4)if(Math.abs(d[j]-215)<12&&Math.abs(d[j+1]-255)<12&&Math.abs(d[j+2]-63)<30)n++;return [i.width,i.height,n]}""")
+    check(n[:2] == [1080, 1350] and 8000 < n[2] < 26000, f'seus dias: a imagem marca os 2 dias {n}')
     check(p.locator('[data-m182="+"]').is_disabled(), 'seus dias: não passa do mês atual')
     p.click('[data-m182="-"]')
     check('Nenhuma atividade neste mês.' in p.inner_text('#mes182'), 'seus dias: mês parado diz isso')
@@ -6788,7 +6938,37 @@ PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  #
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca]
+def voz_a_cada(b):
+    """A voz pode falar só a cada 2, 5 ou 10 km, com o ritmo do trecho inteiro. Sem escolha, fala a cada km."""
+    c = b.new_context(viewport={'width': 320, 'height': 700})
+    c.add_init_script(GPS + "window.__fala=[];window.__vib=0;Object.assign(window.AtlasNative,{speak:t=>__fala.push(t),speakFirst:t=>__fala.push(t),vibrate:()=>{__vib++},keepScreenOn:()=>{}});")
+    p = begin(goto(c, SAUDE))
+    until(p, 'window.VZ202&&window.VOZ117')
+    corre = """([sport,passo,n])=>{A64.startRec(sport,'');const r=A64.state(),t=Date.now()-n*1000;r.t0=t;window.__fala=[];window.__vib=0;
+      for(let i=0;i<=n;i++)A64.feed([-29.68+i*passo/111320,-53.8,t+i*1000,20,5]);const f=[...__fala],v=__vib;A64.finishRec();document.querySelectorAll('dialog[open]').forEach(d=>d.close());return [f,v]}"""
+    sempre, vs = p.evaluate(corre, ['run', 4, 1100])
+    check([x.split('.')[0] for x in sempre] == ['1 quilômetro', '2 quilômetros', '3 quilômetros', '4 quilômetros'], f'voz a cada: sem escolha, fala em todo quilômetro {sempre}')
+    p.click('#nav90 .rec90')
+    p.click('#op121>summary')
+    p.select_option('#av91', 'k5')
+    check(p.evaluate("state.gd91.av==='k5'&&VZ202.cada()===5"), 'voz a cada: a escolha fica guardada')
+    check('só a cada 5 km' in p.inner_text('#oe121') or 'a cada 5 km' in p.inner_text('#oe121'), 'voz a cada: o resumo mostra a escolha')
+    p.click('#vz117 summary')
+    check('Ritmo dos últimos 5 quilômetros' in p.inner_text('#vx117'), 'voz a cada: o exemplo acompanha a escolha')
+    check(p.evaluate("document.querySelector('#a64dlg').scrollWidth<=320"), 'voz a cada: cabe em 320 px')
+    p.evaluate("()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    pedal, v = p.evaluate(corre, ['ride', 8, 1400])
+    check(len(pedal) == 2 and all(re.fullmatch(rf'{n} quilômetros\. Velocidade dos últimos 5 quilômetros, 2[89],\d quilômetros por hora\.', x) for n, x in zip((5, 10), pedal)), f'voz a cada: no pedal, só no 5 e no 10 {pedal}')
+    check(v == 2, f'voz a cada: também só vibra nesses quilômetros {v}')
+    p.evaluate("mutate(q=>{q.voz117=['dist','tempo']})")
+    corrida, _ = p.evaluate(corre, ['run', 4, 1300])
+    check(len(corrida) == 1 and re.fullmatch(r'5 quilômetros\. Tempo, .*\.', corrida[0]), f'voz a cada: respeita o que a pessoa quer ouvir {corrida}')
+    ruim = p.evaluate("(()=>{const q=structuredClone(state);q.gd91={av:'k3'};try{validate(q);return false}catch{return true}})()")
+    check(ruim, 'voz a cada: valor desconhecido é recusado')
+    c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
