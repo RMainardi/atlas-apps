@@ -4831,4 +4831,20 @@ body.h136 .atlas-bk-a button{border-radius:999px;padding:0 20px;font-weight:700}
 .a64-wbar:not(:last-child) i{background:color-mix(in srgb,var(--accent) 45%,var(--mr-paper))}body.e136 .a64-wbar:not(:last-child) i{background:#7d5cd0}
 #a64body :is(.a64-weeks,.a64-form,.a64-recs)+*,#a64body :is(#mes182,.lg184)+h3{margin-top:22px}
 .mt86 li{align-items:baseline}:is(.lg184,.mt86>p) .i88{margin-right:6px;vertical-align:-.2em}`;document.head.append(st)}
+// Ciclo 186 — acertos vistos numa volta por 78 telas: botões das janelas na largura toda, controles e trecho do mapa na cor do app, seta igual em tudo que abre, botão desativado sem ficar oliva e menu com ícones.
+{const st=document.createElement('style');st.textContent=`html body.mr88 #a64body>button:not(.lnk81){display:flex;align-items:center;justify-content:center;width:100%;margin-inline:0}
+html body.mr88 :is(#hCalc4,#hSave4){display:block;width:100%;min-height:48px;margin:10px 0 0;border-radius:999px;font-size:16px}html body.mr88 #hCalc4{background:var(--accent);color:var(--mr-on,#fff);border-color:transparent;font-weight:700}
+input:is([type=range],[type=checkbox],[type=radio]){accent-color:var(--accent)}
+.a64-segsel{stroke:var(--mr-go,#e8913a)}
+body.e136 .a64-pr{background:var(--mr-tint);color:#ffd84d}
+body.e136 button.primary:disabled{background:var(--mr-tint)!important;color:var(--mr-soft)!important;border-color:transparent!important;opacity:1}
+body.h136 #atlas-overlay .atlas-brand{filter:none}
+.s186{display:flex!important;align-items:center;gap:10px;min-height:44px;list-style:none!important;cursor:pointer}.s186::-webkit-details-marker{display:none}.s186::after{content:"";flex:none;width:8px;height:8px;margin:-4px 6px 0 auto;border:solid var(--mr-link);border-width:0 2px 2px 0;transform:rotate(45deg)}[open]>.s186::after{margin-top:4px;transform:rotate(-135deg)}
+body.h136 #atlas-overlay .atlas-menu-item{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start;padding-inline:14px}body.h136 #atlas-overlay .atlas-menu-item::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border:solid var(--mr-soft,#cfc0f0);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.i186{flex:none;width:24px;height:24px;fill:none;stroke:var(--atlas-brand);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`;document.head.append(st);
+// a seta entra só em quem ainda usava o triângulo do navegador
+const seta=()=>{for(const e of document.querySelectorAll('#a64body details>summary:not(.s186),.cc78>summary:not(.s186),.pf84i>summary:not(.s186),.mais133>summary:not(.s186)'))if(e.getClientRects().length&&getComputedStyle(e).display==='list-item')e.classList.add('s186')};
+let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;seta()})}).observe(document.body,{childList:true,subtree:true});seta();
+const IC=[[/^Convidar/,'M4 20l1.3-3.9A8 8 0 1 1 8 18.7zM9 11h6M9 14h4'],[/^Lembretes/,'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],[/^Como usar/,'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 17v.01M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8'],[/^Tamanho/,'M3 19l5-13 5 13M4.8 15h6.4M15 19l3-8 3 8M16 16.5h4'],[/^Privacidade/,'M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6zM9 12l2 2 4-4'],[/^Meus dados/,'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'],[/^Trocar/,'M7 3h7a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M10 18h1M18 9l3 3-3 3M10 12h11'],[/^Relatar/,'M4 4h16v12H9l-5 4zM12 7v4M12 13.5v.01'],[/^Conhecer/,'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M15.5 8.5l-2 5-5 2 2-5z'],[/^(Atualiza)/,'M12 4v11M7 11l5 5 5-5M5 20h14'],[/(digital|Desbloqueio)/,'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3']];
+if(window.atlasShell)window.atlasShell.aoMenu=o=>{for(const b of o?.querySelectorAll('.atlas-menu-item')||[]){const d=IC.find(([r])=>r.test(b.textContent.trim()))?.[1]||'M5 12h14';if(!b.querySelector('.i186'))b.insertAdjacentHTML('afterbegin',`<svg class="i186" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)}}}
 </script></body></html>
