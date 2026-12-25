@@ -3150,7 +3150,7 @@ def editar_progresso(b):
     ed = lambda i: (p.evaluate(f"()=>{{A64.resetNav();A64.detail('{i}')}}"), p.click('#a64dlg [data-a64=edit]'))
     ato = lambda i: p.evaluate(f"(({{start,moving,elapsed,rpe}})=>[start,moving,elapsed,rpe])(state.act64.acts.find(a=>a.id==='{i}'))")
     ed('a')
-    check(p.inner_text('#a64erpet') == 'não informado' and p.input_value('#a64emin') == '181', 'editar: esforço sem valor diz "não informado"')
+    check(p.inner_text('#a64erpet') == 'não informado' and [p.input_value('#a64emin'), p.input_value('#a64eseg')] == ['180', '30'], 'editar: esforço sem valor diz "não informado"')
     p.click('[data-a64=saveedit]')
     check(ato('a') == ['2026-01-10T07:00:20', 10830, 10900, 0], f'editar: salvar sem mexer não muda nada {ato("a")}')
     ed('a')
@@ -3161,8 +3161,8 @@ def editar_progresso(b):
     check(ato('a')[0] == '2026-01-10T07:00:20' and p.locator('#a64edt').count() == 1, 'editar: não deixa repetir outra atividade')
     p.fill('#a64edt', '2099-01-01'); p.click('[data-a64=saveedit]')
     check(ato('a')[0] == '2026-01-10T07:00:20', 'editar: não aceita data no futuro')
-    p.fill('#a64edt', '2026-01-11'); p.fill('#a64ehr', '18:30'); p.fill('#a64emin', '60'); p.click('[data-a64=saveedit]')
-    check(ato('a') == ['2026-01-11T18:30:00', 3600, 3600, 6] and '11/01/2026' in p.inner_text('#a64body'), f'editar: corrige data, hora e tempo {ato("a")}')
+    p.fill('#a64edt', '2026-01-11'); p.fill('#a64ehr', '18:30'); p.fill('#a64emin', '60'); p.fill('#a64eseg', '20'); p.click('[data-a64=saveedit]')
+    check(ato('a') == ['2026-01-11T18:30:00', 3620, 3620, 6] and '11/01/2026' in p.inner_text('#a64body'), f'editar: corrige data, hora e tempo {ato("a")}')
     ed('rel')
     check(p.locator('#a64edt').count() == 0, 'editar: o que veio do relógio mantém data e tempo')
     p.evaluate("()=>{A64.resetNav();A64.feed?.();document.getElementById('a64all').click()}")
@@ -5564,6 +5564,43 @@ def medalhas_meses(b):
         c.close()
 
 
+def registrar_ritmo(b):
+    """Registrar à mão: segundos, ritmo na hora e data em um toque; ações da atividade em lista com ícone."""
+    for w, fs in ((360, ''), (320, 'atlas-fs2')):
+        c = b.new_context(viewport={'width': w, 'height': 800}, service_workers='block')
+        p = begin(goto(c, SAUDE))
+        p.add_style_tag(content="body *{font-family:'DejaVu Sans',Verdana,sans-serif!important}")
+        if fs:
+            p.evaluate("k=>document.documentElement.classList.add(k)", fs)
+        r = f'{w} px {fs}'.strip()
+        abre = "()=>{A64.resetNav();document.getElementById('create').click()}"
+        p.evaluate(abre)
+        p.select_option('#a64msport', 'run')
+        check(not p.is_visible('#rt330'), f'registrar {r}: sem distância e tempo, não mostra ritmo')
+        p.fill('#a64mdist', '5'); p.fill('#a64mmin', '27'); p.fill('#a64mseg', '30')
+        check(p.inner_text('#rt330').split() == ['Ritmo', '5:30', '/km'], f'registrar {r}: ritmo aparece ao digitar {p.inner_text("#rt330")!r}')
+        p.select_option('#a64msport', 'ride')
+        check('Velocidade' in p.inner_text('#rt330') and '10,9 km/h' in p.inner_text('#rt330'), f'registrar {r}: bicicleta mostra velocidade {p.inner_text("#rt330")!r}')
+        p.select_option('#a64msport', 'yoga')
+        check(not p.is_visible('#rt330'), f'registrar {r}: esporte sem distância não mostra ritmo')
+        p.select_option('#a64msport', 'run')
+        check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64dlg'))") and not p.evaluate(AUDIT), f'registrar {r}: nada cortado e acessível')
+        p.click('[data-d330="1"]')
+        check(p.evaluate("document.getElementById('a64mdate').value===shift(today(),-1)&&[...document.querySelectorAll('[data-d330]')].map(x=>x.getAttribute('aria-pressed')).join()==='false,true,false'"), f'registrar {r}: Ontem muda a data')
+        p.fill('#a64mseg', '75'); p.click('[data-a64=manual]')
+        check('0 a 59' in p.inner_text('#a64dlg') and p.evaluate('(state.act64?.acts||[]).length') == 0, f'registrar {r}: segundos inválidos são avisados')
+        p.fill('#a64mseg', '30'); p.click('[data-a64=manual]')
+        check(p.evaluate("(a=>[a.moving,a.start.slice(0,10)===shift(today(),-1)])(state.act64.acts.at(-1))") == [1650, True], f'registrar {r}: salva os segundos e a data')
+        l = p.evaluate("[...document.querySelectorAll('.l331>button')].map(x=>[x.textContent,!!x.querySelector('svg[aria-hidden]'),x.getBoundingClientRect().height>=44,x.scrollWidth<=x.clientWidth+1])")
+        check([x[0] for x in l][0] == 'Editar' and 'Excluir' in l[-1][0] and all(all(x[1:]) for x in l), f'atividade {r}: ações em lista, com ícone e sem corte {l}')
+        p.evaluate(abre)
+        p.click('.rp158 button')
+        check([p.input_value('#a64mmin'), p.input_value('#a64mseg')] == ['27', '30'], f'repetir {r}: traz os segundos')
+        until(p, "!document.getElementById('rt330').hidden")
+        check('5:30' in p.inner_text('#rt330'), f'repetir {r}: mostra o ritmo')
+        c.close()
+
+
 def virada(b):
     """Virada do ano: a retrospectiva do ano que acabou continua à mão depois da primeira atividade do ano novo."""
     c = b.new_context(viewport={'width': 320, 'height': 800})
@@ -7853,7 +7890,7 @@ def chegada_na_volta(b):
 
 
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, medalhas_meses]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, medalhas_meses, registrar_ritmo]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
