@@ -3778,19 +3778,19 @@ def tenis(b):
     p.fill('#a64gname', 'Azul')
     p.fill('#a64gini', '640')
     p.click('[data-a64=addgear]')
-    check('640 km de 700 km' in p.inner_text('.a64-gear') and 'Perto' in p.inner_text('.a64-gear'), 'equipamento: soma o que já tinha rodado e avisa perto do limite')
+    check('640 km de 700 km' in p.text_content('.a64-gear') and 'Perto' in p.text_content('.a64-gear'), 'equipamento: soma o que já tinha rodado e avisa perto do limite')
     novo = "([sp,d,km])=>{A64.resetNav();document.getElementById('a64more').click();const v=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};v('a64msport',sp);v('a64mdist',km);v('a64mmin','400');v('a64mdate',shift(today(),d));document.querySelector('[data-a64=manual]').click();return state.act64.acts.at(-1).gear===state.act64.gear[0].id}"
     check(p.evaluate(novo, ['run', 0, '60']), 'equipamento: a corrida nova já entra com o tênis')
     check(not p.evaluate(novo, ['ride', 0, '20']) and not p.evaluate(novo, ['run', -9, '7']), 'equipamento: não entra no pedal nem em corrida antiga')
     check(p.evaluate("(()=>{A64.startRec('run','',{indoor:true});const a=A64.state().gear===state.act64.gear[0].id;A64.pauseRec?.();return a})()"), 'equipamento: gravar com um toque também leva o tênis')
     p.evaluate("()=>{document.querySelector('#a64dlg [data-a64=discard]')?.click();document.querySelector('#a64dlg [data-a64=discard]')?.click()}")
     p.evaluate(lista)
-    check('700 km de 700 km' in p.inner_text('.a64-gear') and 'Chegou' in p.inner_text('.a64-gear'), 'equipamento: avisa quando chega ao limite')
+    check('700 km de 700 km' in p.text_content('.a64-gear') and 'Chegou' in p.text_content('.a64-gear'), 'equipamento: avisa quando chega ao limite')
     check(p.evaluate("(()=>{const d=document.getElementById('a64dlg');return d.scrollWidth<=d.clientWidth})()") and not p.evaluate(AUDIT), f'equipamento: acessível e sem rolagem lateral em 320 px {p.evaluate(AUDIT)}')
     p.click('[data-a64=gearedit]')
     p.fill('#a64glim', '900')
     p.click('[data-a64=gearsave]')
-    check('de 900 km' in p.inner_text('.a64-gear'), 'equipamento: dá para corrigir')
+    check('de 900 km' in p.text_content('.a64-gear'), 'equipamento: dá para corrigir')
     p.click('[data-a64=gearedit]')
     p.click('[data-a64=geardel]')
     p.click('[data-a64=geardel]')
@@ -5646,6 +5646,36 @@ def provas_curtas(b):
             check(x['dois']['linhas'] == 1 and x['tres']['linhas'] == 2, f'provas {r}: dois botões em uma linha e três em duas {x}')
         d = p.evaluate("""()=>{const c=[...document.querySelectorAll('.rc81')].find(e=>e.offsetHeight),s=c.querySelector('.rcp81')||c,g=()=>getComputedStyle(c.querySelector('.rca81 .primary')).backgroundColor;c.querySelectorAll('.rcs81').forEach(e=>e.remove());const a=g();s.insertAdjacentHTML('beforeend','<span class="rcs81 no">Inscrições encerradas</span>');return [a,g()]}""")
         check(d[0] != d[1] and d[1] == 'rgba(0, 0, 0, 0)', f'provas {r}: inscrição fechada não destaca o botão do site {d}')
+        c.close()
+
+
+def equipamento_claro(b):
+    """Equipamentos: quanto falta e cor pelo desgaste; aposentado recolhido e sem aviso. Segmentos: posição e diferença para o melhor."""
+    for w, fs in ((360, ''), (320, 'atlas-fs2')):
+        c = b.new_context(viewport={'width': w, 'height': 800}, service_workers='block')
+        p = begin(goto(c, SAUDE))
+        p.add_style_tag(content="body *{font-family:'DejaVu Sans',Verdana,sans-serif!important}")
+        if fs:
+            p.evaluate("k=>document.documentElement.classList.add(k)", fs)
+        r = f'{w} px {fs}'.strip()
+        p.evaluate("""()=>{const M=1/111320,t=Date.parse(today()+'T06:30:00')-9*864e5,volta=(d,v)=>{const L=[];for(let i=0;i<=300;i++)L.push([-29.68+i*8*M,-53.8,t+d*864e5+i*v,50]);const a=A64.buildAct(L,{sport:'run',name:'Reta',src:'gps'});A64.saveAct(a);return a};
+          volta(0,3000);volta(2,2500);
+          mutate(s=>{const e=(id,name,ini,retired=false)=>({id,name,sport:'run',ini,limit:700,retired});s.act64=A64.base64(s);s.act64.gear=[e('novo','Novo',100),e('quase','Quase no fim',650),e('fim','<b>Gasto</b>',710),e('velho','Velho',900,true)];
+            const P=s.act64.acts[0];s.act64.segs=[{id:'s1',name:'Reta do parque',sport:'run',a:[-29.68+20*8*M,-53.8],b:[-29.68+250*8*M,-53.8],len:1840}]});
+          A64.resetNav();document.getElementById('a64all').click();document.querySelector('#a64dlg [data-a64=gearv]').click()}""")
+        g = p.evaluate("[...document.querySelectorAll('#a64body>.g335')].map(x=>[x.querySelector('.t335 b').textContent,x.querySelector('.n335').textContent,x.querySelectorAll('.a64-warn').length,getComputedStyle(x.querySelector('.a64-bar span')).backgroundColor])")
+        check([x[:3] for x in g] == [['Novo', '100 km de 700 kmfaltam 600 km', 0], ['Quase no fim', '650 km de 700 kmfaltam 50 km', 1], ['<b>Gasto</b>', '710 km de 700 km', 1]], f'equipamentos {r}: diz quanto falta {g}')
+        check(len({x[3] for x in g}) == 3, f'equipamentos {r}: a cor da barra muda com o desgaste {g}')
+        check(p.locator('.ap335 .g335').count() == 1 and not p.locator('.ap335 .g335').is_visible() and p.locator('.ap335 .a64-warn').count() == 0, f'equipamentos {r}: aposentado recolhido e sem aviso')
+        check(not p.is_visible('#a64gname'), f'equipamentos {r}: o formulário fica recolhido quando já há um em uso')
+        p.click('.ap335>summary'); p.click('.nv335>summary')
+        check(p.is_visible('.ap335 [data-a64=retire]') and p.is_visible('#a64gname'), f'equipamentos {r}: os dois abrem com um toque')
+        cabe = "(d=>d.scrollWidth<=d.clientWidth+1&&[...d.querySelectorAll('button,summary')].filter(e=>e.offsetHeight).every(e=>e.offsetHeight>=44&&e.scrollWidth<=e.clientWidth+1))(document.getElementById('a64body'))"
+        check(p.evaluate(cabe) and not p.evaluate(AUDIT), f'equipamentos {r}: nada cortado e acessível')
+        p.click('#a64dlg [data-a64=segs]')
+        s = p.evaluate("[...document.querySelectorAll('.s335 li')].map(x=>[x.querySelector('i').textContent,x.querySelector('span').textContent])")
+        check(len(s) == 2 and s[0] == ['1', 'melhor'] and s[1][0] == '2' and s[1][1].startswith('+'), f'segmentos {r}: melhor passagem e a diferença das outras {s}')
+        check(p.evaluate("(d=>d.scrollWidth<=d.clientWidth+1)(document.getElementById('a64body'))") and not p.evaluate(AUDIT), f'segmentos {r}: nada cortado e acessível')
         c.close()
 
 
@@ -7939,7 +7969,7 @@ def chegada_na_volta(b):
 
 
 PARTE, PARTES = map(int, (os.environ.get('ATLAS_PARTE') or '1/1').split('/'))  # ATLAS_PARTE=2/3 roda só o segundo terço, para dividir em processos
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
