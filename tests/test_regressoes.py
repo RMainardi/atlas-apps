@@ -3901,6 +3901,44 @@ def contra_o_tempo(b):
     c.close()
 
 
+def meta_de_hoje(b):
+    """Meta ao gravar: distância ou tempo, com voz na metade, perto do fim e ao cumprir."""
+    c, p = gravar(b)
+    p.set_viewport_size({'width': 320, 'height': 640})
+    p.evaluate("""()=>{window.__said=[];AtlasNative.speak=t=>__said.push(t);
+      window.__anda=(m,ms)=>{for(let k=0;k<m/6;k++){window.__y=(window.__y||0)+6;A64.feed([-29.68+__y/111195,-51.13,window.__t+=ms,20,5])}A64.draw()};
+      window.__meta=()=>__said.filter(x=>/meta/i.test(x))}""")
+    p.click('#nav90 .rec90')
+    p.locator('#a64dlg [data-sport="run"]').click()
+    until(p, "document.getElementById('lj118')")
+    check(p.locator('#ms184').is_visible(), 'meta: dá para escolher enquanto o GPS se prepara')
+    check(not p.evaluate(AUDIT), f'gravação: "Começar já" se lê sobre o destaque claro {p.evaluate(AUDIT)}')
+    p.select_option('#ms184', 'd3000')
+    p.click('#lj118')
+    p.evaluate("()=>{window.__t=Date.now()-36e5;A64.state().t0=__t;__anda(1400,2000)}")
+    check('Meta de 3 km: falta 1,6 km' in p.inner_text('#mp184') and p.evaluate('__meta()') == [], f"meta: mostra quanto falta {p.inner_text('#mp184')!r}")
+    check(p.evaluate("(()=>{const d=document.getElementById('a64dlg'),q=document.getElementById('mp184').getBoundingClientRect(),c=document.querySelector('.a64-ctl').getBoundingClientRect();return d.scrollWidth<=d.clientWidth&&q.bottom<=c.top})()") and not p.evaluate(AUDIT), 'meta: acima dos botões e acessível em 320 px')
+    p.evaluate("__anda(200,2000)")
+    check(p.evaluate('__meta()') == ['Metade da meta. Falta 1,5 quilômetro.'], f"meta: avisa na metade {p.evaluate('__meta()')}")
+    check(p.evaluate("JSON.parse(localStorage.getItem('atlas.rec64')).mt184.v") == 3000, 'meta: guardada com a gravação')
+    p.evaluate("__anda(1000,2000)")
+    p.evaluate("__anda(600,2000)")
+    d = p.evaluate('__meta()')
+    check(len(d) == 3 and d[1] == 'Falta pouco: 500 metros para a sua meta.' and d[2].startswith('Meta cumprida: 3 quilômetros em ') and 'Meta de 3 km cumprida' in p.inner_text('#mp184'), f'meta: perto do fim e ao cumprir, uma vez cada {d}')
+    p.select_option('#ms184', 'd2000')
+    check('já passou de 2 km' in p.inner_text('#a64msg') and p.input_value('#ms184') == 'd3000', 'meta: não aceita o que já foi feito')
+    p.evaluate("()=>{__said.length=0;const r=A64.state();r.t0=Date.now()-16*6e4;r.pausedMs=0}")
+    p.select_option('#ms184', 't1800')
+    p.evaluate("()=>{A64.state().t0=Date.now()-25.5*6e4;A64.draw();A64.draw()}")
+    p.evaluate("()=>{A64.state().t0=Date.now()-30.1*6e4;atlasShell.onGpsTick();atlasShell.onGpsTick()}")
+    d = p.evaluate('__meta()')
+    check(d == ['Falta pouco: 5 minutos para a sua meta.', 'Meta cumprida: 30 minutos, com 3,2 quilômetros. Conclua ou continue, como preferir.'], f'meta: por tempo, também com a tela apagada {d}')
+    p.select_option('#ms184', '')
+    check(not p.locator('#mp184').count() and p.evaluate('!A64.state().mt184'), 'meta: dá para tirar')
+    p.evaluate("()=>{A64.finishRec();localStorage.removeItem('atlas.rec64')}")
+    c.close()
+
+
 def guia_a_vista(b):
     """Seguindo um percurso ou voltando ao início, seta, distância que falta e desenho ficam acima dos botões, em pé e deitado, sem recriar a tela a cada segundo."""
     c, p = gravar(b)
@@ -6403,7 +6441,7 @@ def seus_dias(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo]
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, meta_de_hoje]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS:
