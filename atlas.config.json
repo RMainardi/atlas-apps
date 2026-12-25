@@ -4,11 +4,11 @@
   "baseVersionCode": 100,
   "controller": "MR, de Régis Mainardi",
   "privacyEmail": "mrgroup.hub@gmail.com",
-  "policyVersion": "2026-12-24.3",
+  "policyVersion": "2026-12-25.1",
   "downloadSiteUrl": "",
   "turma": {
-    "url": "",
-    "key": ""
+    "url": "https://cucetxazwysdvfovtiku.supabase.co",
+    "key": "sb_publishable_9QjJ0PYmPgjaKLwbvgczaA__iC4kV5g"
   },
   "publicProductIds": ["saude"],
   "products": [

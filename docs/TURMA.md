@@ -2,7 +2,7 @@
 
 Grupos fechados, por convite, só para quem quiser e tiver 18 anos ou mais. Fica em Início › **Turma**. Régis pediu em 25/12/2026, na versão gratuita.
 
-**Desligada até existir um servidor.** Com `turma.url` e `turma.key` vazios em `atlas.config.json`, a aba não aparece, a política não muda e o Android continua bloqueando a rede.
+**Ligada em 25/12/2026**, no projeto gratuito `run-by-mr` do Supabase (São Paulo), da organização MR Group. Para desligar, deixe `turma.url` e `turma.key` vazios em `atlas.config.json`: a aba some, a política volta ao texto anterior e o Android bloqueia a rede.
 
 ## O que tem na etapa 1
 - Conta sem e-mail nem senha: apelido, avatar e um código guardado no app (e na cópia de segurança), que abre a conta em outro celular.
@@ -20,7 +20,7 @@ Só o que `avatarTM`, `dadosTM` e `diasTM` montam em `web/saude.html`, e o banco
 
 Limites do gratuito, conferidos em 25/12/2026: 500 MB de banco, 5 GB de tráfego por mês, 50.000 pessoas por mês e pausa após 1 semana sem uso ([preços](https://supabase.com/docs/pricing)). Contas anônimas novas: 30 por hora em cada endereço de internet ([limites](https://supabase.com/docs/guides/auth/rate-limits)). O gratuito não lista cópias diárias.
 
-### Ligar
+### Ligar em outro projeto
 1. Criar a conta e um projeto gratuito em supabase.com, de preferência na região de São Paulo.
 2. Em Authentication › Sign In / Providers, ligar **Allow anonymous sign-ins**.
 3. Em SQL Editor, colar `servidor/turma.sql` inteiro e executar. Pode rodar de novo sem perder dados.
@@ -43,4 +43,4 @@ Ficam só com o responsável os casos em que quem cuida do grupo é o denunciado
 - Proteção contra robôs (CAPTCHA) na criação de contas.
 
 ## Testes
-`python3 tests/test_turma.py` (ou só `banco` / `telas`). Sobe um PostgreSQL temporário com o mesmo SQL e um servidor que imita as duas partes do Supabase usadas. Não testa o Supabase de verdade.
+`python3 tests/test_turma.py` (ou só `banco` / `telas`). Sobe um PostgreSQL temporário com o mesmo SQL e um servidor que imita as duas partes do Supabase usadas. Não usa o Supabase de verdade, nem com a Turma ligada. Em 25/12/2026, o mesmo roteiro de telas passou à parte no servidor real.
