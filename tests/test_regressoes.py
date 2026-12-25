@@ -8799,7 +8799,73 @@ def avatar_proprio(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, perfil_com_resumo, avatar_proprio, novidades]
+def boneco3d(b):
+    """Força em 3D (Ciclo 390): o boneco aparece nos exercícios e no treino; sem WebGL, fica a figura simples."""
+    n3 = b.browser_type.launch(executable_path=CHROME, args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    try:
+        c = n3.new_context(viewport={'width': 320, 'height': 640})
+        p = begin(goto(c, SAUDE))
+        until(p, "document.getElementById('fc97')")
+        check(p.evaluate("Object.keys(F97.EX).every(e=>F97.K3[e]&&F97.K3[e].k.length===2)&&Object.keys(F97.K3).every(e=>F97.EX[e])"), 'boneco: todo exercício tem as duas posições em 3D')
+        # nada atravessa o chão, e mão ou pé apoiado fica no lugar durante o movimento inteiro
+        ruim = p.evaluate("""()=>{const o=[],{F3D,K3}=F97;for(const e in K3)for(const q of[0,1])for(let t=0;t<=1.001;t+=.125){const P=F3D.pose(K3[e],t),s=F3D.solve(P,q);
+          s.T.slice(0,22).forEach((v,i)=>{if(!v.every(Number.isFinite)||v[1]<0)o.push([e,q,t,'chao',i,v[1]])});if(s.T[5][1]<.06)o.push([e,q,t,'cabeca']);
+          for(const [l,k] of[['l',6],['r',14]]){const L=P[l];if(L.w&&Math.hypot(...L.w.map((v,i)=>v-s.T[k+3][i]))>.05)o.push([e,q,t,'mao',l]);if(L.b&&Math.hypot(...L.b.map((v,i)=>v-s.T[k+7][i]))>.05)o.push([e,q,t,'pe',l])}}return o}""")
+        check(ruim == [], f'boneco: mãos e pés não escorregam nem atravessam o chão {ruim[:6]}')
+        abre = "k=>{const b=document.createElement('button');b.dataset.f97=k[0];b.dataset.id=k[1];document.body.append(b);b.click();b.remove()}"
+        p.evaluate(abre, ['ex', 'agacha'])
+        p.wait_for_selector('#a64body .cv390')
+        cor = "()=>{const {F3D}=F97,s=F97.C3.st(),g=s.X.g,n=s.cv.width*s.cv.height*4,a=new Uint8Array(n);F3D.paint(s.X,s.cv,{e:s.e,t:1,az:s.az,el:s.el,cor:s.cor});g.readPixels(0,0,s.cv.width,s.cv.height,g.RGBA,g.UNSIGNED_BYTE,a);let c=0,m=0;for(let i=0;i<n;i+=4){if(a[i+3]===255)c++;if(a[i]>200&&a[i+1]<150&&a[i+2]<110)m++}return [c/(n/4),m/(n/4)]}"
+        v = p.evaluate(cor)
+        check(v[0] > .05 and v[1] > .003, f'boneco: desenhado, com o músculo em destaque {v}')
+        check(p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'boneco: a tela do exercício cabe em 320px')
+        az = p.evaluate('F97.C3.st().az')
+        k = p.locator('.cv390').bounding_box()
+        p.mouse.move(k['x'] + 60, k['y'] + 80)
+        p.mouse.down()
+        p.mouse.move(k['x'] + 160, k['y'] + 80, steps=4)
+        p.mouse.up()
+        check(abs(p.evaluate('F97.C3.st().az') - az) > .5, 'boneco: gira ao arrastar')
+        p.click('[data-c390=costas]')
+        until(p, 'Math.cos(F97.C3.st().az)<-.99')
+        check(p.get_attribute('[data-c390=costas]', 'aria-pressed') == 'true', 'boneco: mostra as costas')
+        p.click('[data-c390=play]')
+        t = p.evaluate('F97.C3.st().t')
+        p.wait_for_timeout(300)
+        check(p.evaluate('F97.C3.st().t') == t and p.inner_text('[data-c390=play]') == 'Mover', 'boneco: pausa')
+        p.click('[data-c390=corpo]')
+        check(p.evaluate("localStorage.getItem('atlas.f390')") == '1' and p.inner_text('[data-c390=corpo]') == 'Ver homem', 'boneco: a escolha do corpo fica guardada')
+        until(p, "document.querySelectorAll('#fc97 img.fg97').length===5", 20)
+        check(True, 'boneco: a lista usa a imagem do boneco')
+        p.evaluate("()=>{const c=F97.CI.find(c=>c.id==='tronco');F97.start(c)}")
+        p.wait_for_selector('#pl97 .cv390')
+        check(p.evaluate("(()=>{const r=document.querySelector('#pl97 .cv390').getBoundingClientRect(),b=document.querySelector('#pl97 .bg97').getBoundingClientRect();return r.height>60&&Math.abs(r.height-b.height)<2&&document.getElementById('pl97').scrollWidth<=innerWidth})()"), 'boneco: cabe no treino guiado')
+        p.click('#pl97 [data-f97=pause]')
+        check(p.evaluate("!F97.C3.st().play&&!!document.querySelector('#pl97 .cv390')"), 'boneco: para junto com o treino')
+        p.evaluate("()=>F97.C3.st().X.g.getExtension('WEBGL_lose_context').loseContext()")
+        until(p, "document.querySelector('#pl97 .bg97 svg')")
+        check(True, 'boneco: se o desenho falhar no meio do treino, volta a figura simples')
+        c.close()
+        c = n3.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+        p = begin(goto(c, SAUDE))
+        until(p, "document.getElementById('fc97')")
+        p.evaluate(abre, ['ex', 'ponte'])
+        p.wait_for_selector('#a64body .cv390')
+        check(p.evaluate('!F97.C3.st().play&&F97.C3.st().st') and p.locator('[data-c390=play]').count() == 0, 'boneco: com movimento reduzido, fica parado na posição')
+        c.close()
+        c = n3.new_context()
+        c.add_init_script("const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k==='webgl'?null:g.call(this,k,...a)}")
+        p = begin(goto(c, SAUDE))
+        until(p, "document.getElementById('fc97')")
+        p.evaluate(abre, ['ex', 'agacha'])
+        p.wait_for_timeout(600)
+        check(p.locator('#a64body .bg97 svg').count() == 1 and p.locator('.cv390').count() == 0, 'boneco: aparelho sem WebGL fica com a figura simples')
+        c.close()
+    finally:
+        n3.close()
+
+
+BLOCOS = [boneco3d, abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, perfil_com_resumo, avatar_proprio, novidades]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:
