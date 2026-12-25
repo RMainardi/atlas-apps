@@ -1,4 +1,4 @@
-# Turma (RUN by MR, ciclo 390)
+# Turma (RUN by MR, ciclo 470)
 
 Grupos fechados, por convite, só para quem quiser e tiver 18 anos ou mais. Fica em Início › **Turma**. Régis pediu em 25/12/2026, na versão gratuita.
 

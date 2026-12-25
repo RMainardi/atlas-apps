@@ -1,4 +1,4 @@
-# Turma (Ciclo 390): regras do banco e telas do app, com pessoas fictícias e um PostgreSQL temporário.
+# Turma (Ciclo 470): regras do banco e telas do app, com pessoas fictícias e um PostgreSQL temporário.
 # Executar após: python3 tools/build_web.py --repo dono/repositorio. Só uma parte: acrescente banco ou telas.
 import sys
 from turma_servidor import Banco, Servidor

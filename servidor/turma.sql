@@ -1,4 +1,4 @@
--- Turma (RUN by MR, Ciclo 390): grupos fechados por convite. Rodar inteiro no SQL Editor do Supabase; pode rodar de novo sem perder dados.
+-- Turma (RUN by MR, Ciclo 470): grupos fechados por convite. Rodar inteiro no SQL Editor do Supabase; pode rodar de novo sem perder dados.
 -- As tabelas ficam no esquema "turma", que a API não publica. O app só alcança as funções tm_*, que conferem quem chama.
 -- A pessoa entra com uma conta anônima (sem e-mail nem senha). O código da conta, guardado no app, devolve a conta em outro celular.
 -- Nada de batimentos, peso, calorias, fotos, coordenadas ou horário do treino: tm_publicar só aceita os campos listados nela.
