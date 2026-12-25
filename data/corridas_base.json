@@ -1506,6 +1506,55 @@
     "obs": "Data do calendário de corridas de 2027 da Prefeitura de Santa Maria, divulgado pela imprensa local. Pode mudar: a prova ainda depende da homologação da prefeitura."
    },
    "ref": "https://www.santamaria24horas.com.br/2026/12/24/santa-maria-divulga-calendario-de-corridas-de-rua-de-2027-maratona-internacional-tem-nova-data/"
+  },
+  {
+   "nome": "Transpyre Cerveja – 5ª Edição",
+   "data": "2027-01-09",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rio Grande",
+   "dist": [
+    4
+   ],
+   "inscricao": {
+    "obs": "Também tem caminhada de 3 km. Data conforme calendários de provas: confirme na página do organizador."
+   },
+   "site": "https://gominhasinscricoes.com.br/evento/transpyre-cerveja-corrida-e-caminhada-5-edicao",
+   "ref": "https://gotrail.run/en/event/transpyre-cerveja-corrida-e-caminhada"
+  },
+  {
+   "nome": "Casa Perini Vino Run",
+   "data": "2027-03-20",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Farroupilha",
+   "dist": [
+    8
+   ],
+   "inscricao": {
+    "obs": "Data conforme calendários de provas: confirme na página de inscrição."
+   },
+   "site": "https://www.ticketsports.com.br/e/88798",
+   "ref": "https://gotrail.run/en/event/casa-perini-vino-run/2027-03-20"
+  },
+  {
+   "nome": "Cassino Ultra Race",
+   "data": "2027-03-25",
+   "fim": "2027-03-28",
+   "pais": "BR",
+   "uf": "RS",
+   "cidade": "Rio Grande",
+   "dist": [
+    230,
+    135,
+    65
+   ],
+   "local": "Praia do Cassino, entre a Barra do Rio Grande e a Barra do Chuí",
+   "inscricao": {
+    "obs": "De 25 a 28 de março. Confirme na página de inscrição o dia e a hora da largada de cada distância."
+   },
+   "site": "https://www.ticketsports.com.br/e/88400",
+   "ref": "https://running.life/pt/event/cassino-ultra-race"
   }
  ]
 }
