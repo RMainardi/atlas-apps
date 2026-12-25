@@ -30,3 +30,11 @@ Na atividade: "Colocar os dados na foto".
 - Números, percurso e frase ficam sempre inteiros dentro da imagem. Antes, dava para arrastar o bloco até sair cortado.
 - Formato quadrado (1080 × 1080). "Original" vale só para uma foto.
 - As fotos da colagem não são guardadas no app nem enviadas a servidor. FC máxima, como FC média e calorias, bloqueia o print de tela.
+
+## Sem fundo na primeira tela (ciclo 362)
+
+- Compartilhar mostra os modelos lado a lado: Com fundo (a imagem de antes, com o avatar), Percurso e números, Números, Em linha e Só o percurso. Os quatro últimos são PNG transparente, para pôr sobre a foto no Stories. Atividade sem percurso mostra só os de números.
+- Letra clara, com sombra leve, ou escura, para foto clara. O modelo e a cor escolhidos ficam lembrados no aparelho.
+- O percurso continua sem o começo e o fim em todos os modelos.
+- **Copiar imagem:** no Android 10 ou mais novo, a imagem vai para a galeria (Imagens/MR) e o endereço dela para a área de transferência. Sem permissão nova. Onde não dá para copiar, o botão não aparece. Cada app decide se aceita colar imagem.
+- Teste: bloco `modelos_sem_fundo` em `tests/test_regressoes.py`.

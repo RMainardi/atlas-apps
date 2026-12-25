@@ -1108,25 +1108,11 @@ public class MainActivity extends Activity {
                 saveFile(name, type, base64);
                 return;
             }
-            Uri made = null;
-            try {
-                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-                android.content.ContentValues v = new android.content.ContentValues();
-                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safeName(name));
-                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type);
-                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/MR");
-                made = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-                if (made == null) throw new IOException("sem galeria");
-                try (OutputStream out = getContentResolver().openOutputStream(made)) {
-                    if (out == null) throw new IOException("sem galeria");
-                    out.write(bytes);
-                }
-            } catch (Exception e) {
-                if (made != null) try { getContentResolver().delete(made, null, null); } catch (Exception ignored) { }
+            final Uri uri = toGallery(name, type, base64);
+            if (uri == null) {
                 saveFile(name, type, base64);
                 return;
             }
-            final Uri uri = made;
             runOnUiThread(() -> {
                 toast("Imagem salva na galeria.");
                 if (!send) return;
@@ -1141,6 +1127,49 @@ public class MainActivity extends Activity {
                     toast("Nenhum app para compartilhar neste aparelho.");
                 }
             });
+        }
+
+        /** Copiar pede a galeria sem permissão, que só existe do Android 10 em diante. */
+        @JavascriptInterface
+        public boolean canCopyImage() {
+            return Build.VERSION.SDK_INT >= 29;
+        }
+
+        /** Copia a imagem para colar em outro app. A área de transferência leva só o endereço, então a imagem fica na galeria (Imagens/MR). */
+        @JavascriptInterface
+        public boolean copyImage(final String name, final String mime, final String base64) {
+            if (!canCopyImage()) return false;
+            Uri uri = toGallery(name, "image/png".equals(mime) ? "image/png" : "image/jpeg", base64);
+            if (uri == null) return false;
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newUri(getContentResolver(), "imagem", uri));
+                return true;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        /** Grava na pasta Imagens/MR (Android 10+). Devolve null se não deu, sem deixar arquivo pela metade. */
+        private Uri toGallery(String name, String type, String base64) {
+            Uri made = null;
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safeName(name));
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type);
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/MR");
+                made = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (made == null) throw new IOException("sem galeria");
+                try (OutputStream out = getContentResolver().openOutputStream(made)) {
+                    if (out == null) throw new IOException("sem galeria");
+                    out.write(bytes);
+                }
+                return made;
+            } catch (Exception e) {
+                if (made != null) try { getContentResolver().delete(made, null, null); } catch (Exception ignored) { }
+                return null;
+            }
         }
 
         @JavascriptInterface

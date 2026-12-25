@@ -921,6 +921,15 @@ def share_image():
     else:
         bad(f'saude: "Enviar imagem" não abriu a lista de aplicativos ({top[:160]})')
     adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+    # copiar grava na galeria e põe o endereço na área de transferência: o aviso só aparece se o Android aceitou
+    if not tap_visible(lambda t: t == 'Copiar imagem'):
+        report.append('AVISO saude: cópia da imagem não testada (sem o botão "Copiar imagem")'); print(report[-1], flush=True); return
+    if wait_for('Imagem copiada', 15) is not None:
+        ok('saude: "Copiar imagem" põe a imagem na área de transferência')
+    elif crashed(pkg):
+        diag(pkg); bad('saude: travou ao copiar a imagem da atividade')
+    else:
+        shot('saude-9-copiar-imagem'); bad('saude: "Copiar imagem" não copiou')
 
 
 def upgrade_from_release(app):
