@@ -282,6 +282,11 @@ with sync_playwright() as pw:
     A, txt = solta(arq('e.fit', fit(pontos(T(7), 400), sport=1, dist=6000)))
     r = p.evaluate(f"()=>{{const a={acts}[0];validate(JSON.parse(JSON.stringify(state)));return [a.id,a.name,a.rpe,a.hr.avg,a.dist,a.splits.length]}}")
     check(len(A) == 1 and A[0][4] and r == ['hc1', 'Do relógio', 7, 151, 5900, 5], f'relógio: a atividade do Health Connect ganha o mapa e guarda o resto {A} {r}')
+    # Ciclo 232: com a FC máxima definida, vem o tempo em cada zona (140 a 159 bpm de 200: zonas 2 e 3)
+    p.evaluate("()=>mutate(s=>{s.act64.acts=[];s.hr69={...(s.hr69||{}),max:200}})")
+    solta(arq('g.gpx', gpx(pontos(T(8), 400))), arq('t.tcx', tcx(pontos(T(9), 400))), arq('f.fit', fit(pontos(T(10), 400), sport=1)))
+    r = p.evaluate(f"()=>{{validate(JSON.parse(JSON.stringify(state)));return {acts}.map(a=>[a.hr.fcmax,a.hr.z.reduce((x,y)=>x+y,0),a.hr.z])}}")
+    check(len(r) == 3 and all(x[0] == 200 and abs(x[1] - 2000) <= 10 for x in r) and r[0][2] == r[1][2] == r[2][2], f'relógio: GPX, TCX e FIT trazem o mesmo tempo em cada zona {r}')
     c.close()
     # Ciclo 230: arquivo recebido pelo Compartilhar de outro app do Android
     c = b.new_context(viewport={'width': 320, 'height': 700}, timezone_id='America/Sao_Paulo')
