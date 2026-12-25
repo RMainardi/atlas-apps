@@ -79,6 +79,15 @@ O corredor toca em **Ver percurso e subidas** e encontra tudo pronto: desenho co
 - **Privacidade:** o app só lê o mesmo arquivo público do calendário e não consulta serviço de mapa. O Google Maps só abre se a pessoa tocar, e recebe apenas os pontos da prova.
 - **Créditos:** mapa © colaboradores do OpenStreetMap (ODbL); altitude SRTM.
 
+## Situação das inscrições
+- **Onde fica:** `data/inscricoes.json`, preenchido à mão a partir da página ou do regulamento do organizador. Todo item tem `fonte` e `visto`. `abre` é o primeiro dia, `prazo` é o último e `status` é o que a página dizia no dia da visita.
+- **Sem informação do organizador, a prova fica fora da lista,** e o app mostra "Situação da inscrição não informada".
+- **Muda sozinha:** o app compara as datas com o dia de hoje, mesmo sem internet. A coleta semanal e a do tempo (duas vezes por dia) também atualizam o `status`, para as versões antigas do app.
+- **"Inscrições até dd/mm"** quer dizer que só o prazo é conhecido. **"Inscrições abertas até dd/mm"** quer dizer que a página também mostrava a inscrição aberta. As vagas podem acabar antes.
+- **Filtro:** "Só com inscrições abertas", na aba Provas.
+- **Para atualizar:** edite o arquivo e rode `python3 tools/corridas/coletar.py --so-inscricoes`.
+- **Conferência de 25/12/2026:** cinco maratonas internacionais que apareciam "Por sorteio" (Tóquio, Londres, Sydney, Berlim e Chicago) já tinham encerrado o sorteio. A de Nova York segue por sorteio: a página oficial não respondeu à consulta.
+
 ## Valores das inscrições
 O corredor vê no cartão da prova quanto custa hoje, até quando vale o lote e quanto passa a custar depois. Em **Valores e como se inscrever** estão os detalhes, a fonte (com link) e o dia em que o valor foi visto.
 - **Onde ficam:** `data/valores.json`, preenchido à mão a partir do regulamento, da página de inscrição ou de quem divulgou o preço. Todo item tem `fonte` e `visto`.
