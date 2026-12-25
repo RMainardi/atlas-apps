@@ -202,7 +202,7 @@ def telas(S, check):
         c.evaluate("()=>[...document.querySelectorAll('button')].find(b=>/^Menu/.test(b.getAttribute('aria-label')||''))?.click()")
         c.locator('button', has_text='Meus dados').filter(visible=True).first.click()
         c.get_by_role('button', name='Apagar todos os dados').click()
-        ate(c, "document.querySelector('#atlas-overlay h1')&&typeof mutate!=='function'")
+        c.get_by_role('heading', name='Antes de começar').wait_for()  # o app recarrega: esperar pelo elemento, sem avaliar no meio da troca
         check(S.banco.sql("select count(*) from turma.pessoas where apelido = 'Vitor'") == '0', 'apagar todos os dados: a conta do servidor vai junto')
         check(not erros, 'sem erros de JavaScript' + (': ' + erros[0] if erros else ''))
         b.close()
