@@ -6269,10 +6269,12 @@ def registro_em_um_toque(b):
     check(p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'esforço: nada passa da largura em 320 px')
     p.evaluate("()=>{A64.resetNav();document.querySelector('.rec90').click()}")
     until(p, "document.querySelector('#op121>summary')")
+    p.add_style_tag(content="body *{font-family:'DejaVu Sans',Verdana,sans-serif!important}")
     for fs in ('', 'atlas-fs2'):
         if fs:
             p.evaluate("k=>document.documentElement.classList.add(k)", fs)
-        check(p.evaluate("getComputedStyle(document.querySelector('#op121>summary')).flexWrap==='nowrap'&&(()=>{const s=document.querySelector('#op121>summary');return s.scrollWidth<=s.clientWidth+4})()"), f"gravar: a seta de Voz, pausa e água fica na mesma linha {fs} {p.evaluate('(()=>{const s=document.querySelector(`#op121>summary`);return [getComputedStyle(s).flexWrap,s.scrollWidth,s.clientWidth,s.offsetHeight].join()})()')}")
+        x = p.evaluate("""()=>{const s=document.querySelector('#op121>summary'),R=s.getBoundingClientRect(),z=R.width/s.offsetWidth,t=s.querySelector('span').getBoundingClientRect(),a=getComputedStyle(s,'::after');return {fim:Math.round((R.right-t.right)/z),seta:a.position,alt:t.height,linha:parseFloat(getComputedStyle(s.querySelector('span')).lineHeight)*z||24*z}}""")
+        check(x['fim'] >= 20 and x['seta'] == 'absolute' and x['alt'] < 2 * x['linha'], f'gravar: em Voz, pausa e água a frase fica inteira e a seta não passa por cima {fs} {x}')
     c.close()
 
 
