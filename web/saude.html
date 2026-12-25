@@ -1052,11 +1052,14 @@ function paces(pr){if(!pr)return null;const p5=pr['5k'].pace,p10=pr['10k'].pace,
 function applyPaces(steps,s){const st=P(s),pc=st.auto?paces(predict(s)):null,hasHr=!!(s.hr69&&s.hr69.dev);return steps.map(x=>{const y={...x};
  if(pc&&!y.p){if(y.k==='work'&&y.by==='dist')y.p=y.v<=400?pc.short:pc.int;else if(y.k==='work'&&y.by==='time')y.p=y.v<=90?pc.short:pc.tempo}
  if(st.hrEasy&&hasHr&&(y.k==='easy'||y.k==='warm'||y.k==='cool')&&!y.z)y.z=[0,1];return y})}
-window.PACE73={predict,paces,applyPaces};
+window.PACE73={predict,paces,applyPaces,hrCheck:r=>hrCheck(r)};
 // ---------- zona-alvo de FC durante a etapa ----------
 const ZN=['Z1','Z2','Z3','Z4','Z5'];
-function hrCheck(r){const w=r&&r.wo,H=window.HR69;if(!w||w.done||!H||r.paused)return;const s=w.steps[w.i];if(!s||!s.z)return;const {cur}=H.state();if(!cur.bpm||Date.now()-cur.at>10000)return;const mx=H.hrMax(state);if(!mx)return;const z=H.zoneOf(cur.bpm,mx);
- const now=Date.now();if(w.hzAt&&now-w.hzAt<30000)return;if(z>s.z[1]){w.hzAt=now;X.buzz([60,60,60]);X.say(`Frequência ${cur.bpm}, acima da zona ${s.z[1]+1}. Diminua o ritmo.`)}else if(z<s.z[0]){w.hzAt=now;X.buzz([60]);X.say(`Frequência ${cur.bpm}, abaixo da zona ${s.z[0]+1}. Pode acelerar.`)}}
+// Ciclo 216: o coração demora cerca de 1 minuto para responder à troca de etapa. Antes disso, "pode acelerar" faria a pessoa sair forte demais.
+// Só avisa quem está há 15 s fora da zona, por mais de 2 batimentos, e no máximo uma vez por minuto. Abaixo da zona 1 não é problema.
+function hrCheck(r){const w=r&&r.wo,H=window.HR69;if(!w||w.done||!H||r.paused)return;const s=w.steps[w.i];if(!s||!s.z)return;const now=Date.now();if(w.hzI!==w.i||!w.hzT){w.hzI=w.i;w.hzT=now;w.hzF=0}const {cur}=H.state();if(!cur.bpm||now-cur.at>10000)return;const mx=H.hrMax(state);if(!mx)return;
+ const lado=H.zoneOf(cur.bpm-2,mx)>s.z[1]?1:s.z[0]>0&&H.zoneOf(cur.bpm+2,mx)<s.z[0]?-1:0;if(!lado||lado!==w.hzL){w.hzL=lado;w.hzF=now;return}if(now-w.hzT<60000||now-w.hzF<15000||w.hzAt&&now-w.hzAt<60000)return;w.hzAt=now;
+ if(lado>0){X.buzz([60,60,60]);X.say(`Frequência ${cur.bpm}, acima da zona ${s.z[1]+1}. Diminua o ritmo.`)}else{X.buzz([60]);X.say(`Frequência ${cur.bpm}, abaixo da zona ${s.z[0]+1}. Pode acelerar.`)}}
 setInterval(()=>{try{hrCheck(X.state())}catch(e){console.error('hr73',e)}},1000);
 X.hooks.live.push(r=>{const w=r&&r.wo;if(!w||w.done)return;const s=w.steps[w.i],box=document.querySelector('#a64wo .wo69 .wh69');if(!box||!s||!s.z)return;let e=box.querySelector('.hz73');if(!e){e=document.createElement('p');e.className='hz73';box.append(e)}e.textContent=`Zona-alvo de FC: ${s.z[0]===s.z[1]?ZN[s.z[0]]:ZN[s.z[0]]+'–'+ZN[s.z[1]]}`});
 // ---------- resumo da semana ----------
@@ -2349,7 +2352,7 @@ const clock=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=String(t%60
 function line(r){const d=r.sum?.dist||0,mv=r.sum?.moving||0,L=[X.km(d)+' km',clock(sec(r))];if(d>50&&mv)L.push(S[r.sport].pace?X.paceStr(mv/(d/1000))+' /km':(d/mv*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h');const w=r.wo;if(w&&!w.done&&w.steps?.[w.i])L.push(`etapa ${w.i+1} de ${w.steps.length}`);return L.join(', ')}
 let last='',at=0;function note(r){const n=window.AtlasNative;if(!n?.gpsNote||!r||r.indoor)return;const t=`${S[r.sport].n}${r.paused?' em pausa':''}`,x=line(r),k=r.paused+t;if(k===last&&Date.now()-at<3000)return;last=k;at=Date.now();try{n.gpsNote(t,x,!!r.paused)}catch{}}
 const sh=window.atlasShell=window.atlasShell||{};
-sh.onGpsTick=()=>{const r=X.state();if(!r)return;try{if(r.wo&&!r.paused)window.WO69?.advance(r);window.G91?.guide(r);window.G91?.extra?.(r);note(r)}catch(e){console.error('rua93',e)}};
+sh.onGpsTick=()=>{const r=X.state();if(!r)return;try{if(r.wo&&!r.paused)window.WO69?.advance(r);window.G91?.guide(r);window.G91?.extra?.(r);window.PACE73?.hrCheck(r);note(r)}catch(e){console.error('rua93',e)}};
 sh.onGpsPause=()=>{const r=X.state();if(!r)return;delete r.auto93;X.pauseRec();last='';note(r)};
 // ---------- como foi? ----------
 const FEEL=[[2,'Muito leve'],[4,'Leve'],[6,'Moderado'],[8,'Forte'],[10,'No limite']];
