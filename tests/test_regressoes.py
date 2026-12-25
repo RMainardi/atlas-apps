@@ -7198,11 +7198,14 @@ def cores_do_mapa(b):
     p = begin(goto(c, SAUDE))
     until(p, 'window.A64')
     r = p.evaluate("""()=>{let sem=5;const R=()=>(sem=sem*16807%2147483647)/2147483647-.5;const mapa=v=>{const L=[];let y=0;for(let i=0;i<=1800;i++){L.push([-29.68+(y+R()*2)/111320,-53.8+R()*2/96700,1.8e12+i*1000,50,5]);y+=v(i)}
-        const a=A64.buildAct(L,{sport:'run',src:'gps'}),d=document.createElement('div');d.innerHTML=A64.routeSvg(a);return [...d.querySelectorAll('line')].map(l=>+l.getAttribute('stroke').match(/hsl\\((\\d+)/)[1])};
-      const faixa=h=>{const s=h.slice(5,-5).sort((a,b)=>a-b);return s.at(-1)-s[0]},m=(h,a,b)=>{const q=h.slice(Math.floor(h.length*a),Math.floor(h.length*b));return Math.round(q.reduce((x,y)=>x+y,0)/q.length)};
+        const a=A64.buildAct(L,{sport:'run',src:'gps'}),d=document.createElement('div');d.innerHTML=A64.routeSvg(a);return [...d.querySelectorAll('line')].map(l=>+l.getAttribute('class').match(/v(\\d)/)[1])};
+      const faixa=h=>{const s=h.slice(5,-5).sort((a,b)=>a-b);return s.at(-1)-s[0]},m=(h,a,b)=>{const q=h.slice(Math.floor(h.length*a),Math.floor(h.length*b));return q.reduce((x,y)=>x+y,0)/q.length};
       const igual=mapa(()=>3),muda=mapa(i=>i<900?2.4:3.6);return {igual:faixa(igual),lento:m(muda,.05,.45),rapido:m(muda,.55,.95)}}""")
-    check(r['igual'] <= 40, f'cores do mapa: no mesmo ritmo, uma cor só {r}')
-    check(r['lento'] < 30 and r['rapido'] > 90, f'cores do mapa: devagar em vermelho e rápido em verde {r}')
+    check(r['igual'] <= 3, f'cores do mapa: no mesmo ritmo, uma cor só {r}')
+    check(r['lento'] < 2 and r['rapido'] > 6, f'cores do mapa: devagar numa ponta da escala e rápido na outra {r}')
+    r = p.evaluate("""()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.append(s);const L=()=>[...Array(9).keys()].map(i=>{s.innerHTML=`<line class="rt314 v${i}"/>`;const [r,g,b]=getComputedStyle(s.firstChild).stroke.match(/\\d+/g).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b}),o={};
+      for(const [bg,mode] of [['impacto','dark'],['menta','dark'],['impacto','light']]){R89.setLook({bg,mode,cor:'auto'});document.getElementById('ap89').close();const x=L(),k=mode==='dark'?1:-1;o[bg+mode]=x.every((v,i)=>!i||k*(v-x[i-1])>0)}s.remove();return o}""")
+    check(all(r.values()), f'cores do mapa: a claridade muda sempre no mesmo sentido, para quem não distingue vermelho de verde {r}')
     c.close()
 
 
