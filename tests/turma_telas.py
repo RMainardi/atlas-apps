@@ -54,6 +54,7 @@ def telas(S, check):
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.goto(raiz + 'saude.html' + ('?ligada' if ligada else ''))
         p.wait_for_selector('#atlas-overlay h1')
+        assert ('só usa um servidor na Turma' if ligada else 'não tem servidor') in p.inner_text('#atlas-overlay')
         for x in p.locator('#atlas-overlay input[type=checkbox]').all():
             x.check()
         p.get_by_role('button', name='Concordo e quero continuar').click()
@@ -120,7 +121,7 @@ def telas(S, check):
         check(not a.evaluate(AUDIT) and a.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'feed: acessível e cabe em 320 px')
         # segunda pessoa
         c = abre(b)
-        entra(c, 'Caio')
+        entra(c, 'Vitor')
         toca(c, 'entra')
         c.fill('[name=codigo]', 'ERRADO22')
         c.click('form[data-tf=convite] button.primary')
@@ -202,7 +203,7 @@ def telas(S, check):
         c.locator('button', has_text='Meus dados').filter(visible=True).first.click()
         c.get_by_role('button', name='Apagar todos os dados').click()
         ate(c, "document.querySelector('#atlas-overlay h1')&&typeof mutate!=='function'")
-        check(S.banco.sql("select count(*) from turma.pessoas where apelido = 'Caio'") == '0', 'apagar todos os dados: a conta do servidor vai junto')
+        check(S.banco.sql("select count(*) from turma.pessoas where apelido = 'Vitor'") == '0', 'apagar todos os dados: a conta do servidor vai junto')
         check(not erros, 'sem erros de JavaScript' + (': ' + erros[0] if erros else ''))
         b.close()
     srv.shutdown()

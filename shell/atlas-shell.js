@@ -66,7 +66,7 @@ function consentScreen(next){
  const box=el('div',{class:'atlas-checks'},...checks.map(([id,t])=>el('div',{class:'atlas-check'},el('input',{type:'checkbox',id}),el('label',{for:id,text:t}))));
  const err=el('p',{class:'atlas-msg error',role:'alert'});
  overlay('Antes de começar',
-  el('p',{text:'Seus dados ficam somente neste aparelho e são guardados de forma cifrada, sem precisar de senha. O '+P.name+' não tem servidor, não envia seus registros pela internet, não exibe anúncios e não usa rastreadores.'}),
+  el('p',{text:'Seus dados ficam somente neste aparelho e são guardados de forma cifrada, sem precisar de senha. O '+P.name+(CFG.turma?' só usa um servidor na Turma, que é opcional e tem um aceite próprio. No resto,':' não tem servidor,')+' não envia seus registros pela internet, não exibe anúncios e não usa rastreadores.'}),
   ...(P.id==='saude'&&/^#treino=/.test(location.hash)?[el('p',{},el('strong',{text:'O treino que você recebeu abre logo depois.'}))]:[]),
   el('p',{text:'Controlador: '+CFG.controller+' · Contato: '+CFG.privacyEmail}),
   el('p',{},el('button',{type:'button',class:'atlas-link',text:'Ler a Política de Privacidade e os Termos de Uso',onclick:()=>privacyView(()=>consentScreen(next))})),
