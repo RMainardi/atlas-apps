@@ -42,7 +42,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
 window.addEventListener('pagehide',()=>persist());
 
 /* ---------- armazenamento em memória exposto ao app ---------- */
-const shim={getItem:k=>mem.has(String(k))?mem.get(String(k)):null,setItem:(k,v)=>{mem.set(String(k),String(v));persist();if(k==='atlas.mr.aparencia')moveFlag()},removeItem:k=>{if(mem.delete(String(k)))persist()},clear:()=>{mem.clear();persist()},key:i=>[...mem.keys()][i]??null,get length(){return mem.size}};
+const shim={getItem:k=>mem.has(String(k))?mem.get(String(k)):null,setItem:(k,v)=>{mem.set(String(k),String(v));persist();if(k==='atlas.mr.aparencia'||k==='atlas.dt380')moveFlag()},removeItem:k=>{if(mem.delete(String(k)))persist()},clear:()=>{mem.clear();persist()},key:i=>[...mem.keys()][i]??null,get length(){return mem.size}};
 
 /* ---------- interface ---------- */
 let ovOpener=null;
@@ -336,8 +336,8 @@ function sigListScreen(){const l=sigList().slice().reverse();overlay('Documentos
 function signedChips(){if(!P.sign)return;const ids=new Set(sigList().map(d=>d.documento.registro).filter(Boolean));document.querySelectorAll('#rows>article.atlas-rc').forEach(a=>{const id=a.querySelector('[data-id]')?.dataset.id,has=a.querySelector('.atlas-chip-sig');if(id&&ids.has(id)&&!has){let line=a.querySelector('.atlas-chipline');if(!line){line=el('div',{class:'atlas-chipline'});a.querySelector('.row')?.after(line)}line.append(el('span',{class:'atlas-chip atlas-chip-sig',text:'✍️ Assinado'}))}})}
 function rounds10(){applyFont();document.addEventListener('atlas-signed',()=>{try{signedChips()}catch{}});if(P.id==='hub'){try{hubRecent()}catch(e){console.error('recent',e)}return}try{searchExtras()}catch(e){console.error('search',e)}try{tickFeedback()}catch(e){console.error('tick',e)}try{greeting()}catch(e){console.error('greet',e)}try{backupNudge()}catch(e){console.error('bk',e)}}
 function polish(){try{quietNotice()}catch(e){console.error('notice',e)}if(P.id==='hub'){try{hubCards()}catch(e){console.error('hub',e)}return}try{const s=document.getElementById('atlas-tools');if(s)toolGrid(s)}catch(e){console.error('grid',e)}try{emptyState()}catch(e){console.error('empty',e)}try{undoSnack()}catch(e){console.error('undo',e)}try{cleanCards()}catch(e){console.error('cards',e)}}
-/* A animação de abertura roda antes de o cofre abrir: só as escolhas "movimento desligado" e "sem som" ficam legíveis fora dele. */
-function moveFlag(){try{const a=JSON.parse(mem.get('atlas.mr.aparencia')||'{}');for(const [k,f] of [['mov','atlas.abertura.off'],['som','atlas.abertura.mudo']])a[k]==='off'?real.setItem(f,'1'):real.removeItem(f)}catch{}}
+/* A animação de abertura roda antes de o cofre abrir: só as escolhas "movimento desligado", "sem som" e "sem temas de datas" ficam legíveis fora dele. */
+function moveFlag(){try{const a=JSON.parse(mem.get('atlas.mr.aparencia')||'{}');for(const [k,f] of [['mov','atlas.abertura.off'],['som','atlas.abertura.mudo']])a[k]==='off'?real.setItem(f,'1'):real.removeItem(f);JSON.parse(mem.get('atlas.dt380')||'{}').off===true?real.setItem('atlas.abertura.datas','1'):real.removeItem('atlas.abertura.datas')}catch{}}
 function runApp(){moveFlag();document.querySelectorAll('script[type="text/atlas-app"]').forEach(old=>{const s=document.createElement('script');s.textContent=old.textContent;old.replaceWith(s)})}
 function start(){if(started)return;started=true;closeOverlay();runApp();try{tidy()}catch(e){console.error('tidy',e)}polish();menuButton();rounds10();welcome(false);pushReminders()}
 function boot(){
