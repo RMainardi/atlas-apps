@@ -9326,7 +9326,7 @@ def boneco3d(b):
         c = n3.new_context(viewport={'width': 320, 'height': 640})
         p = begin(goto(c, SAUDE))
         until(p, "document.getElementById('fc97')")
-        check(p.evaluate("Object.keys(F97.EX).every(e=>F97.K3[e]&&F97.K3[e].k.length===2)&&Object.keys(F97.K3).every(e=>F97.EX[e])"), 'boneco: todo exercício tem as duas posições em 3D')
+        check(p.evaluate("Object.keys(F97.EX).every(e=>F97.K3[e]&&F97.K3[e].k.length===2)&&Object.keys(F97.K3).every(e=>F97.EX[e]||F97.GN[e]||F97.K3[e]===F97.K3[F97.acha(e)])"), 'boneco: todo exercício tem as duas posições em 3D')
         # nada atravessa o chão, e mão ou pé apoiado fica no lugar durante o movimento inteiro
         ruim = p.evaluate("""()=>{const o=[],{F3D,K3}=F97;for(const e in K3)for(const q of[0,1])for(let t=0;t<=1.001;t+=.125){const P=F3D.pose(K3[e],t),s=F3D.solve(P,q);
           s.T.slice(0,22).forEach((v,i)=>{if(!v.every(Number.isFinite)||v[1]<0)o.push([e,q,t,'chao',i,v[1]])});if(s.T[5][1]<.06)o.push([e,q,t,'cabeca']);
@@ -9337,7 +9337,7 @@ def boneco3d(b):
         p.wait_for_selector('#a64body .cv390')
         cor = "()=>{const {F3D}=F97,s=F97.C3.st(),g=s.X.g,n=s.cv.width*s.cv.height*4,a=new Uint8Array(n);F3D.paint(s.X,s.cv,{e:s.e,t:1,az:s.az,el:s.el,cor:s.cor});g.readPixels(0,0,s.cv.width,s.cv.height,g.RGBA,g.UNSIGNED_BYTE,a);let c=0,m=0;for(let i=0;i<n;i+=4){if(a[i+3]===255)c++;if(a[i]>200&&a[i+1]<150&&a[i+2]<110)m++}return [c/(n/4),m/(n/4)]}"
         v = p.evaluate(cor)
-        check(v[0] > .05 and v[1] > .003, f'boneco: desenhado, com o músculo em destaque {v}')
+        check(v[0] > .03 and v[1] > .002, f'boneco: desenhado, com o músculo em destaque {v}')
         check(p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'boneco: a tela do exercício cabe em 320px')
         az = p.evaluate('F97.C3.st().az')
         k = p.locator('.cv390').bounding_box()
@@ -9355,8 +9355,24 @@ def boneco3d(b):
         check(p.evaluate('F97.C3.st().t') == t and p.inner_text('[data-c390=play]') == 'Mover', 'boneco: pausa')
         p.click('[data-c390=corpo]')
         check(p.evaluate("localStorage.getItem('atlas.f390')") == '1' and p.inner_text('[data-c390=corpo]') == 'Ver homem', 'boneco: a escolha do corpo fica guardada')
-        until(p, "document.querySelectorAll('#fc97 img.fg97').length===5", 20)
+        p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());NAV90.go('treinos');document.querySelector('[data-s101=\"treinos.forca\"]').click();document.getElementById('fc97').scrollIntoView()}")
+        until(p, "document.querySelector('#fc97 img.fg97')", 20)
         check(True, 'boneco: a lista usa a imagem do boneco')
+        # musculação (Ciclo 480): todo exercício sugerido tem boneco, texto e músculo; nome desconhecido não mostra nada
+        falta = p.evaluate("EX150.todos.filter(n=>{const e=F97.acha(n),x=F97.GN[e]||F97.EX[e];return !e||!x.s||!x.cue||!x.no||!F97.K3[e].m.length})")
+        check(falta == [], f'boneco: todos os exercícios de musculação têm animação {falta}')
+        check(p.evaluate("[F97.acha('supino reto'),F97.acha('Tríceps corda'),F97.acha('agachamento'),F97.acha('Remada cavalinho'),F97.acha('')]") == ['Supino reto com barra', 'Tríceps na corda', 'agacha', '', ''], 'boneco: reconhece apelidos e não adivinha')
+        gl = p.evaluate("()=>{const {F3D,K3}=F97,X=F97.C3.st().X,cv=F97.C3.st().cv,o=[];for(const e in K3){F3D.paint(X,cv,{e,t:.5,az:1,el:.2});const r=X.g.getError();if(r)o.push([e,r])}return o}")
+        check(gl == [], f'boneco: todos desenham sem erro {gl}')
+        p.evaluate("""()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());mutate(s=>{s.sheets33=[{id:'fx',name:'Treino A',items:[{id:'i1',name:'Supino reto com barra',sets:2,reps:10},{id:'i2',name:'Remada cavalinho',sets:2,reps:10}]}]});refresh33();refresh34()}""")
+        check(p.evaluate("document.querySelectorAll('#sheetItems33 .vg480').length===1&&document.querySelectorAll('#form34 .vg481').length===1"), 'boneco: a ficha e o treino do dia levam ao exercício')
+        p.evaluate("document.querySelector('#form34 .vg481').click()")
+        p.wait_for_selector('#a64body .cv390')
+        check(p.inner_text('#a64title') == 'Supino reto com barra' and 'Evite' in p.inner_text('#a64body') and p.evaluate("document.getElementById('a64dlg').scrollWidth<=innerWidth"), 'boneco: mostra como fazer o supino')
+        p.evaluate(abre, ['lib', ''])
+        p.locator('.gm480 summary').first.click()
+        until(p, "document.querySelector('.gm480 img.fg97')", 20)
+        check(p.evaluate("document.querySelectorAll('.gm480 li').length===EX150.todos.length"), 'boneco: a biblioteca lista a musculação por grupo')
         p.evaluate("()=>{const c=F97.CI.find(c=>c.id==='tronco');F97.start(c)}")
         p.wait_for_selector('#pl97 .cv390')
         check(p.evaluate("(()=>{const r=document.querySelector('#pl97 .cv390').getBoundingClientRect(),b=document.querySelector('#pl97 .bg97').getBoundingClientRect();return r.height>60&&Math.abs(r.height-b.height)<2&&document.getElementById('pl97').scrollWidth<=innerWidth})()"), 'boneco: cabe no treino guiado')

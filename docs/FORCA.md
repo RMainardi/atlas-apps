@@ -19,3 +19,12 @@ Os exercícios e as falas são gerais e **não foram revisados por um profission
 - Para incluir um exercício: texto em `EX` e duas posições em `K3`. O teste `boneco3d` confere apoio das mãos e dos pés e se nada atravessa o chão.
 
 As posições **não foram revisadas por um profissional de educação física**.
+
+## Musculação com o boneco (ciclo 480)
+
+- Os exercícios sugeridos na ficha (`EX150.G`) também têm boneco, com barra, halteres, bancos, cabos e máquinas simplificadas, músculo em laranja, "Como fazer" e "Evite".
+- Aparece na ficha (miniatura), em "Ver como fazer" no treino do dia e em Exercícios › Musculação, por grupo.
+- O nome escrito pela pessoa leva ao boneco quando é igual, ignorando acentos e ligações, ou quando é um apelido comum (`APE`). Na dúvida, não mostra nada.
+- Para incluir um exercício: uma chamada `g(nome, músculos, como fazer, evite, posições)`. A mão pode ser dada pelo que segura: `g` ponto fixo, `gv` a partir do ombro, `c` presa ao peito, `h` presa ao quadril.
+
+Textos e posições também **não foram revisados por um profissional de educação física**.

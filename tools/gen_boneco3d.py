@@ -48,11 +48,11 @@ def fold(b):
 M=np.zeros((len(V),len(B)+2))
 for b,l in W.items():
     for i,w in l:M[i,B.index(fold(b))]+=w
-P={}
+P={};OF={}
 for s in('male','female'):
     p=body(s);js=np.array([jp(p,rig[b]['head']) for b in B]);tip=np.array([jp(p,rig[b]['tail']) for b in B])
     y0=p[np.unique(F)][:,1].min();k=1/ (js[B.index('thigh_l')][1]-y0) *.92   # mesma altura de quadril nos dois
-    off=np.array([0,-y0,-js[0][2]]);P[s]=((p+off)*k,(js+off)*k,(tip+off)*k)
+    off=np.array([0,-y0,-js[0][2]]);OF[s]=(off,k);P[s]=((p+off)*k,(js+off)*k,(tip+off)*k)
 u=np.unique(F);inv=-np.ones(len(V),int);inv[u]=np.arange(len(u));f=inv[F]
 pm=P['male'][0][u]
 N=9000
@@ -60,11 +60,20 @@ v2,f2=fast_simplification.simplify(pm.astype(np.float32),f.astype(np.int32),targ
 _,ni=cKDTree(pm).query(v2)
 # nas duas formas a malha usa os mesmos vértices de origem
 fem=P['female'][0][u][ni];mal=pm[ni]
-w=M[u][ni];w/=w.sum(1,keepdims=True)
+w=M[u][ni];w=np.hstack([w,np.zeros((len(w),4))]);w/=w.sum(1,keepdims=True)
+# dedos (menos o polegar) em dois ossos, para a mão fechar na barra
+DE=['index','middle','ring','pinky'];FI=np.zeros((len(V),4))
+for si,x in enumerate(('_l','_r')):
+    for d in DE:
+        for n in(1,2,3):
+            for i,v in W[f'{d}_0{n}{x}']:FI[i,si*2+(n>1)]+=v
+FI=FI[u][ni]
 # torção do antebraço dividida em dois ossos
 for si,s in enumerate(('_l','_r')):
     a=P['male'][1][B.index('lowerarm'+s)];b=P['male'][1][B.index('hand'+s)];d=b-a
     t=np.clip(((mal-a)@d)/(d@d),0,1);i=B.index('lowerarm'+s);w[:,len(B)+si]=w[:,i]*t;w[:,i]*=1-t
+for si,x in enumerate(('_l','_r')):
+    h=B.index('hand'+x);f1=np.minimum(FI[:,si*2],w[:,h]);w[:,h]-=f1;f2_=np.minimum(FI[:,si*2+1],w[:,h]);w[:,h]-=f2_;w[:,len(B)+2+si*2]=f1;w[:,len(B)+3+si*2]=f2_
 ix=np.argsort(-w,1)[:,:4];ww=np.take_along_axis(w,ix,1);ww/=ww.sum(1,keepdims=True)
 wb=np.floor(ww*255).astype(int);wb[:,0]+=255-wb.sum(1)
 # descarta triângulos degenerados e reordena
@@ -82,4 +91,5 @@ jm=[[[round(float(x),3) for x in r] for r in P[s][1]] for s in P]
 hx=[]
 for n in P:
     p=body(n);g=lambda b:jp(p,rig[b]['head']);d=g('middle_02_l')-g('hand_l');d/=np.linalg.norm(d);c=np.cross(d,g('index_01_l')-g('pinky_01_l'));c-=d*(c@d);c/=np.linalg.norm(c);hx.append([[round(float(x),3) for x in d],[round(float(x),3) for x in c]])
-print(json.dumps(dict(j=jm,h=hx,b=base64.b64encode(z).decode()),separators=(',',':')))
+fj=[[[round(float(x),3) for x in np.mean([jp((body(n)+OF[n][0])*OF[n][1],rig[f'{d}_0{k}_l']['head']) for d in DE],0)] for k in(1,2)] for n in P]
+print(json.dumps(dict(j=jm,f=fj,h=hx,b=base64.b64encode(z).decode()),separators=(',',':')))
