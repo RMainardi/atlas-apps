@@ -47,7 +47,7 @@ def add(pub, area, disc, tema, nivel, enun, correct, wrong, com, fmt=str, n=5):
     alt = [labels[i] for i in order]
     c = order.index(0)
     OUT.append({"pub": pub, "area": area, "disc": disc, "tema": tema, "nivel": nivel,
-                "enun": enun, "alt": alt, "c": c, "com": com, "origem": "Original ATLAS (gerada e verificada por cálculo)"})
+                "enun": enun, "alt": alt, "c": c, "com": com, "origem": "Original MR (gerada e verificada por cálculo)"})
 
 # ---------- porcentagem ----------
 for _ in range(10):

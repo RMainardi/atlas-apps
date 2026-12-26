@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Aprova uma prova enviada pelo Saúde.ia (“Divulgar uma prova”) e a inclui em data/corridas_enviadas.json.
 
-Uso:  python3 tools/corridas/aprovar.py "ATLAS-PROVA:..."     (cole o código que chegou por e-mail)
-      python3 tools/corridas/aprovar.py --ver "ATLAS-PROVA:..."  (só mostra, sem gravar)
+Uso:  python3 tools/corridas/aprovar.py "MR-PROVA:..."     (cole o código que chegou por e-mail)
+      python3 tools/corridas/aprovar.py --ver "MR-PROVA:..."  (só mostra, sem gravar)
 Antes de aprovar, confira no site/rede do organizador se a prova existe. O contato enviado não é gravado.
 """
 import base64, datetime as dt, json, re, sys
@@ -14,9 +14,9 @@ CAMPOS = {'nome', 'data', 'fim', 'hora', 'pais', 'uf', 'cidade', 'local', 'dist'
 
 
 def ler(codigo):
-    m = re.search(r'ATLAS-PROVA:([A-Za-z0-9_-]+)', codigo)
+    m = re.search(r'(?:MR|ATLAS)-PROVA:([A-Za-z0-9_-]+)', codigo)
     if not m:
-        raise SystemExit('Código não encontrado: ele começa com ATLAS-PROVA:')
+        raise SystemExit('Código não encontrado: ele começa com MR-PROVA:')
     b = m.group(1) + '=' * (-len(m.group(1)) % 4)
     d = json.loads(base64.urlsafe_b64decode(b).decode('utf-8'))
     if d.get('v') != 1 or not isinstance(d.get('p'), dict):

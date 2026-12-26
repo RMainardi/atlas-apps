@@ -35,7 +35,13 @@ Altere os arquivos, envie de novo e aumente `versionName` e envie a nova tag, co
 - **Página não publicada**: revise o passo 4 e rode o workflow de novo na branch `main`.
 
 ## Identificação dos apps
-O prefixo está em `atlas.config.json` (`packagePrefix`: `br.com.atlasia`). **Decida antes da primeira release pública**: se mudar depois, os testadores terão de desinstalar o app antigo e perderão os dados que não estiverem em backup.
+O código de cada app no Android sai de `atlas.config.json`: `packagePrefix` + `id`, ou o campo `package` do produto, que vale mais. O nome do APK publicado é o campo `apk`. O repositório de onde o app baixa o calendário e as versões novas é o que compila (`GITHUB_REPOSITORY`).
+
+**App novo, sem o nome antigo (decidido em 26/12/2026).** O RUN by MR passa a ser `ia.mrgroup.run`, antes do primeiro envio à Play Store, porque depois o código não muda. Para o Android é outro app: os dois ficam instalados ao mesmo tempo e os dados passam pela cópia com senha. Ordem:
+
+1. Publicar a beta.84 no repositório atual, ainda com o código antigo. É ela que faz a cópia completa (Ciclo 411).
+2. No repositório novo: `packagePrefix` = `ia.mrgroup`; no produto `saude`, `package` = `ia.mrgroup.run` e `apk` = `run-by-mr.apk`; chave de assinatura nova nos quatro segredos.
+3. No celular: guardar a cópia com senha no app antigo, trazer no novo, conferir e só então desinstalar o antigo.
 
 ## Aviso de versão nova (a partir da beta.50)
 O Saúde.ia instalado pelo site consulta, toda vez que abre e, ao voltar para ele, no máximo a cada 10 minutos (até a beta.57, a cada 12 horas), para onde `releases/latest/download/atlas-saude.apk` aponta. Por isso o aviso só aparece depois que o APK foi mesmo publicado. Quem tem beta.49 ou anterior precisa atualizar à mão.

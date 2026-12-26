@@ -8,6 +8,7 @@ import sem_abertura  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools/corridas'))
+REPO = json.loads((ROOT / 'build-web/build-info.json').read_text(encoding='utf-8'))['repo']
 CHROME = os.environ.get('ATLAS_CHROMIUM') or None
 AUDIT = (ROOT / 'tests/a11y_audit.js').read_text(encoding='utf-8')
 ok, falhas = 0, []
@@ -1380,7 +1381,7 @@ def percurso(b):
     p = begin(goto(c, SAUDE))
     until(p, "window.PC106&&window.RUN81")
     fora = []
-    p.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/)', q.url) else None)
+    p.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/' + REPO + r'/)', q.url) else None)
     p.evaluate("d=>{const q=JSON.parse(JSON.stringify(d.corridas.filter(r=>r.percurso)));window.__p=q;RUN81.races=()=>q}", cal)
     # a tela busca a prova pelo id na lista do app; aqui a lista é a do arquivo publicado
     n = p.evaluate("()=>window.__p.map(r=>[r.nome,PC106.of(r).length,PC106.of(r).every(q=>{const L=PC106.pts(q.ll);let s=0;for(let i=1;i<L.length;i++){const k=Math.PI/180,x=(L[i][1]-L[i-1][1])*k*Math.cos(L[i][0]*k),y=(L[i][0]-L[i-1][0])*k;s+=6371*Math.hypot(x,y)}return Math.abs(s/q.km-1)<.05})])")
@@ -1424,7 +1425,7 @@ def tempo(b):
     c = b.new_context(viewport={'width': 320, 'height': 700})
     pedidos, fora = [], []
     c.route('https://raw.githubusercontent.com/**', lambda q: (pedidos.append(q.request.url), q.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps({**cal, 'corridas': R}))))
-    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/)', q.url) else None)
+    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/' + REPO + r'/)', q.url) else None)
     p = begin(goto(c, SAUDE))
     until(p, "window.TP107&&window.RUN81")
     p.wait_for_timeout(3200)
@@ -1589,7 +1590,7 @@ def atualizacao(b):
     check(p.evaluate(vis, 'fc97') and not p.evaluate(vis, 'gd91'), 'abas: a força para quem corre tem a sua parte em Treinos')
     p.click('#nav90 [data-t90=inicio]')
     p.click('#up98')
-    check(p.get_attribute('.go98', 'href') == 'https://github.com/RMainardi/atlas-apps/releases/latest/download/atlas-saude.apk', 'atualização: o botão leva ao download oficial')
+    check(p.get_attribute('.go98', 'href') == f'https://github.com/{REPO}/releases/latest/download/atlas-saude.apk', 'atualização: o botão leva ao download oficial')
     p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelector('[data-u98=later]').click()}")
     check(p.evaluate("!document.getElementById('upd98')&&!!document.getElementById('up98')"), 'atualização: “Depois” esconde o aviso e mantém o ícone')
     n = p.evaluate("__consultas")
@@ -2435,7 +2436,7 @@ def semana_link(b):
     cod = msg.rsplit('#t=', 1)[1]
     dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
     check(zap and '• Terça: Subida' in msg and dados[0] == 2 and dados[1] == 'Semana 3' and [(x[0], x[1], len(x)) for x in dados[2]] == [(1, 'Subida <i>forte</i>', 4), (3, 'Tiros 5 × 800 m', 4), (6, 'Ritmo forte 20 min', 4)], f'semana por link: só nomes, dias, esporte e etapas {dados}')
-    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://rmainardi.github.io/atlas-apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
+    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://mrgroup-ia.github.io/apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
     check(tam <= 2000, f'semana por link: sete treinos com nome longo, ritmo e zona cabem no link ({tam} caracteres)')
     check(p.evaluate("""()=>{const steps=Array.from({length:40},()=>({k:'run',by:'time',v:600,p:[290,310]}));try{TR114.codeSem({name:'x',dias:[0,1,2,3,4,5,6].map(dia=>({dia,name:'x',sport:'run',steps}))});return false}catch(e){return /grande demais/.test(e.message)}}"""), 'semana por link: grande demais é avisada antes de enviar')
 
@@ -2579,7 +2580,7 @@ def locais(b):
     c = b.new_context(viewport={'width': 320, 'height': 700})
     c.add_init_script(GEO + "window.__abre=[];window.open=u=>{window.__abre.push(u)};window.__nega=true;")
     fora = []
-    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://127\.0\.0\.1|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/main/data/corridas\.json$)', q.url) else None)
+    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://127\.0\.0\.1|data:|blob:|https://raw\.githubusercontent\.com/' + REPO + r'/main/data/corridas\.json$)', q.url) else None)
     p = begin(goto(c, SAUDE))
     until(p, "window.LOC112&&document.getElementById('loc112')")
     p.click('#nav90 [data-t90=treinos]')

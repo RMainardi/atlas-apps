@@ -2,7 +2,7 @@
 """Gera os arquivos web empacotados em cada APK (build-web/<id>/www) e os sites de teste (site/) e de distribuição (build-web/public-site/).
 Uso: python3 tools/build_web.py [--repo dono/repositorio] [--site-url https://...]
 Não altera os HTML de origem em web/."""
-import argparse, html, json, re, shutil
+import argparse, html, json, os, re, shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +54,15 @@ def turma(cfg):
         raise ValueError("turma.key precisa ser a chave pública (sb_publishable_...); a chave secreta nunca entra aqui")
     return {"url": t["url"], "key": t["key"]}
 
+def apk_name(p):
+    return p.get("apk") or f"atlas-{p['id']}.apk"
+
+
+def package(cfg, p):
+    """Código do app no Android. "package" no produto vale mais que o prefixo."""
+    return p.get("package") or f"{cfg['packagePrefix']}.{p['id']}"
+
+
 def transform(src, prod, cfg, site_url):
     t = src
     for a, b in TEXT:
@@ -63,7 +72,7 @@ def transform(src, prod, cfg, site_url):
     t = t.replace("<script>", '<script type="text/atlas-app">')
     conf = {"product": {k: prod.get(k) for k in ("id", "name", "short", "color", "vault", "sensitive", "thirdParty", "keys", "tips", "welcome", "priority", "sign", "signTypes")},
             "products": [{k: p[k] for k in ("id", "name", "short", "file")} for p in cfg["products"]],
-            "controller": cfg["controller"], "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
+            "controller": cfg["controllerPublic"], "repo": cfg["repo"], "apk": apk_name(prod), "package": package(cfg, prod), "privacyEmail": cfg["privacyEmail"], "policyVersion": cfg["policyVersion"],
             "versionName": prod.get("versionName", cfg["versionName"]), "siteUrl": site_url}
     tm = turma(cfg) if prod["id"] == "saude" else None
     if tm:
@@ -96,7 +105,7 @@ def site_page(cfg, site_url, apk_base, hub_apk_url):
     e = html.escape
     cards = []
     for p in cfg["products"]:
-        apk = f"{apk_base}atlas-{p['id']}.apk" if apk_base else "#"
+        apk = f"{apk_base}{apk_name(p)}" if apk_base else "#"
         if p["id"] == "hub" and hub_apk_url:
             apk = hub_apk_url
         cards.append(f'''<article id="{p['id']}" style="--c:{p['color']}"><h2>{e(p['name'])}</h2><p>{e(p['short'])}</p>
@@ -116,7 +125,7 @@ article h2{{margin:0 0 4px;font-size:20px;color:var(--c)}}.row{{display:flex;fle
 <main><p><strong>Versão de teste (beta) {e(cfg["versionName"])}.</strong> Instale apenas a partir desta página.</p><section class="grid">{"".join(cards)}</section>
 <section class="card"><h2>Como instalar no Android</h2><ol><li>Toque em <strong>Baixar para Android</strong> no app desejado.</li><li>Abra o arquivo baixado. Se o Android pedir, permita que o navegador ou o WhatsApp <strong>instale apps desconhecidos</strong> (só para esta instalação).</li><li>Se aparecer um aviso do Play Protect, confira que o arquivo veio desta página e toque em <strong>Instalar mesmo assim</strong>.</li><li>Abra o app e aceite a política. Não é preciso criar conta nem senha. Se quiser, ligue no menu ☰ o desbloqueio pela digital ou PIN do celular.</li><li>Para atualizar, baixe a nova versão e instale por cima: os dados são mantidos.</li></ol>
 <p><small>iPhone: use “Usar no navegador” e, no Safari, “Adicionar à Tela de Início”. No navegador os dados ficam naquele navegador; exporte backups com frequência.</small></p></section>
-<section class="card"><h2>Privacidade</h2><p>Controlador: {e(cfg["controller"])} · Contato: <a href="mailto:{e(cfg["privacyEmail"])}">{e(cfg["privacyEmail"])}</a>. Os apps não têm servidor e não enviam seus dados pela internet. <a href="privacidade.html">Leia a política completa</a>.</p></section></main></body></html>'''
+<section class="card"><h2>Privacidade</h2><p>Controlador: {e(cfg["controllerPublic"])} · Contato: <a href="mailto:{e(cfg["privacyEmail"])}">{e(cfg["privacyEmail"])}</a>. Os apps não têm servidor e não enviam seus dados pela internet. <a href="privacidade.html">Leia a política completa</a>.</p></section></main></body></html>'''
 
 TRACK = ('<svg class="mr-track" viewBox="0 0 350 230" aria-hidden="true" focusable="false"><g fill="none">'
          '<path stroke="#1a2c50" stroke-width="30" d="M175 205H235A90 90 0 0 0 235 25H115A90 90 0 0 0 115 205Z"/>'
@@ -147,7 +156,7 @@ def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, r
     _, end, after = hub.partition("<!-- mr-internal-catalog-end -->")
     assert start and end
     e = html.escape
-    before = before.replace('src="mainardi-hub.mp3"', f'src="{web_prefix}mainardi-hub.mp3"')
+    before = before.replace('src="mr-som.mp3"', f'src="{web_prefix}mr-som.mp3"')
     meta = (f'<title>{e(PAGE_TITLE)}</title><meta name="description" content="{e(DESCRIPTION)}"><meta name="theme-color" content="#1b0645">'
             f'<link rel="icon" type="image/svg+xml" href="{web_prefix}mr.svg">'
             f'<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">'
@@ -161,13 +170,13 @@ def public_catalog(cfg, products, site_url, apk_base, hub_apk_url, web_prefix, r
         app_id, name, short = e(p["id"]), e(p["name"]), e(p["short"])
         if p["id"] == "saude" and p["id"] in products and apk_base:
             page = (ROOT / "shell/pagina-saude.html").read_text(encoding="utf-8")
-            for k, v in {"{{TRACK}}": TRACK, "{{APK}}": e(f"{apk_base}atlas-saude.apk"), "{{WEB}}": web_prefix,
+            for k, v in {"{{TRACK}}": TRACK, "{{APK}}": e(f"{apk_base}{apk_name(p)}"), "{{ARQUIVO}}": e(apk_name(p)), "{{WEB}}": web_prefix,
                          "{{ROOT}}": root_prefix, "{{EMAIL}}": e(cfg["privacyEmail"])}.items():
                 page = page.replace(k, v)
             assert "{{" not in page
             active.append(page)
         elif p["id"] in products:
-            url = hub_apk_url if p["id"] == "hub" and hub_apk_url else f"{apk_base}atlas-{app_id}.apk"
+            url = hub_apk_url if p["id"] == "hub" and hub_apk_url else f"{apk_base}{apk_name(p)}"
             download = f'<a class="btn" href="{e(url)}">Baixar para Android</a>' if apk_base else ""
             app_page = p["file"] if p["id"] != "hub" else "index.html"
             items = "".join(f"<li>{e(t)}</li>" for t in FEATURES.get(p["id"], []))
@@ -211,7 +220,7 @@ def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, pub
     for name in ("privacidade.html", "verificar.html", "agendar.html", "treino.html"):
         shutil.copy(site / name, out)
     for name in ("atlas-shell.js", "atlas-shell.css", "privacidade.html", "verificar.html",
-                 "mainardi-hub.mp3", "abertura.webm", "corridas.json", "municipios.json", "locais.json"):
+                 "mr-som.mp3", "abertura.webm", "corridas.json", "municipios.json", "locais.json"):
         source = site / "web" / name
         if source.exists():
             shutil.copy(source, web)
@@ -240,6 +249,7 @@ def main():
     ap.add_argument("--site-url", default="")
     a = ap.parse_args()
     cfg = json.loads((ROOT / "atlas.config.json").read_text(encoding="utf-8"))
+    cfg["repo"] = a.repo or os.environ.get("GITHUB_REPOSITORY") or "mrgroup-ia/apps"  # de onde o app baixa calendário e versões novas
     public_ids = set(cfg["publicProductIds"])
     if not public_ids or public_ids - {p["id"] for p in cfg["products"]}:
         raise ValueError("publicProductIds precisa identificar aplicativos do catálogo")
@@ -279,7 +289,7 @@ def main():
             (d / "privacidade.html").write_text(pol, encoding="utf-8")
             shutil.copy(ROOT / "shell/verificar.html", d)
             if p["id"] == "hub":
-                shutil.copy(ROOT / "web/mainardi-hub.mp3", d)
+                shutil.copy(ROOT / "web/mr-som.mp3", d)
             if p["id"] == "saude":
                 shutil.copy(ROOT / "web/abertura.webm", d)  # vídeo da abertura (tools/abertura)
             if p["id"] == "saude" and (ROOT / "data/corridas.json").exists():
@@ -295,12 +305,12 @@ def main():
     (site / "privacidade.html").write_text(pol, encoding="utf-8")
     shutil.copy(ROOT / "shell/verificar.html", site)
     shutil.copy(ROOT / "shell/agendar.html", site)
-    (site / "treino.html").write_text((ROOT / "shell/treino.html").read_text(encoding="utf-8").replace("{{PACKAGE}}", f"{cfg['packagePrefix']}.saude"), encoding="utf-8")
+    (site / "treino.html").write_text((ROOT / "shell/treino.html").read_text(encoding="utf-8").replace("{{PACKAGE}}", package(cfg, next(p for p in cfg["products"] if p["id"] == "saude"))), encoding="utf-8")
     (site / "index.html").write_text(site_page(cfg, site_url, apk_base, hub_apk_url), encoding="utf-8")
     public_site(out / "public-site", site, cfg, public_cfg, site_url, apk_base, hub_apk_url, public_ids)
-    info = {"siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"],
+    info = {"repo": cfg["repo"], "siteUrl": site_url, "apkBase": apk_base, "version": cfg["versionName"],
             "hubApkUrl": hub_apk_url, "hubReleaseTag": hub_release_tag,
-            "publicApks": [f"atlas-{app_id}.apk" for app_id in sorted(public_ids)]}
+            "publicApks": [apk_name(p) for p in public_cfg["products"]]}
     (out / "build-info.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
     print("\n".join(report)); print("site:", site_url or "(sem URL: convites sem link)")
 

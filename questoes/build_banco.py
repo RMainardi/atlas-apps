@@ -14,7 +14,7 @@ def load(name):
 def item(pub, area, disc, tema, nivel, enun, alts, com):
     order = list(range(len(alts))); R.shuffle(order)
     return {"pub": pub, "area": area, "disc": disc, "tema": tema, "nivel": nivel, "enun": enun,
-            "alt": [alts[i] for i in order], "c": order.index(0), "com": com, "origem": "Original ATLAS"}
+            "alt": [alts[i] for i in order], "c": order.index(0), "com": com, "origem": "Original MR"}
 
 tmp = os.path.join(HERE, ".mat.json")
 subprocess.run([sys.executable, os.path.join(HERE, "gerar_matematica.py"), tmp], check=True, stdout=subprocess.DEVNULL)

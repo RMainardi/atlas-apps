@@ -1,6 +1,6 @@
 # Saúde.ia na Google Play: textos, respostas e chave
 
-Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. Criar a conta, pagar, aceitar os termos e enviar o app são passos do Régis.
+Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. Criar a conta, pagar, aceitar os termos e enviar o app são passos do titular da conta.
 
 ## 1. Página da loja
 
@@ -52,7 +52,7 @@ Atualizado em 23/12/2026. Os textos estão prontos para colar na Play Console. C
 | 7-evolucao | Gráfico de quilômetros por semana |
 | 8-forca | Treinos de força para quem corre, sem equipamento |
 
-**Troca do e-mail do projeto.** O Régis vai mudar o endereço. Fazer antes do envio, só quando o novo já existir e receber mensagens:
+**Troca do e-mail do projeto.** O endereço vai mudar. Fazer antes do envio, só quando o novo já existir e receber mensagens:
 1. `privacyEmail` em `atlas.config.json`. Vale para a política de privacidade, o menu do app, o site, "Divulgar uma prova" e a identificação enviada ao serviço de clima.
 2. `policyVersion` no mesmo arquivo, porque a política muda e o app precisa pedir novo aceite.
 3. E-mail de contato na página da loja e, na conta de desenvolvedor, o e-mail público do desenvolvedor.
@@ -122,7 +122,7 @@ O Android só atualiza por cima, mantendo os dados, se o pacote (`br.com.atlasia
 - Certificado atual, SHA-256 (informação pública, lida do APK publicado): `5D:B5:58:90:A9:AD:69:CD:99:A0:70:DD:17:43:1E:B6:D5:3B:C5:D6:67:D5:69:AD:DE:9C:43:F9:64:70:47:3E`
 - A chave é RSA de 4096 bits. O Google pede 2048 ou mais.
 
-**Passo a passo (Régis, no próprio computador):**
+**Passo a passo (titular da conta, no próprio computador):**
 1. Conferir se há duas cópias da chave e da senha em lugares diferentes.
 2. Na Play Console, abrir Assinatura de apps do Google Play e tocar em **Alterar chave**, **antes** de qualquer teste aberto ou produção. O melhor é antes do primeiro teste interno.
 3. Escolher enviar uma cópia da própria chave e seguir as instruções da tela. A cópia vai só para a Play Console: nunca por mensagem, e-mail ou GitHub.

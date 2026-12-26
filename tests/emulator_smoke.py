@@ -6,10 +6,11 @@ import xml.etree.ElementTree as ET
 
 OUT = 'emulator-out'
 os.makedirs(OUT, exist_ok=True)
-PREFIX = 'br.com.atlasia'
+CFG = json.load(open('atlas.config.json', encoding='utf-8'))
+PKG = {p['id']: p.get('package') or f"{CFG['packagePrefix']}.{p['id']}" for p in CFG['products']}
 APPS = ['hub', 'vida', 'financas', 'saude', 'foco', 'estudo', 'casa', 'pessoal', 'gestao', 'autonomo']
 CONSENT = 'Concordo e quero continuar'
-REPO = os.environ.get('GITHUB_REPOSITORY', 'RMainardi/atlas-apps')
+REPO = os.environ.get('GITHUB_REPOSITORY', 'mrgroup-ia/apps')
 report, fails = [], []
 
 
@@ -118,7 +119,7 @@ def skip_tour():
             tap(n); time.sleep(2)
 
 
-def accept_consent(pkg=f'{PREFIX}.saude'):
+def accept_consent(pkg=PKG['saude']):
     """Marca as caixas obrigatórias e toca em “Concordo e quero continuar” (com novas tentativas: o emulador às vezes perde toques)."""
     for attempt in range(6):  # o aviso da tela inicial do emulador ("não está respondendo") cobre a janela e consome tentativas
         for _ in range(3):
@@ -152,7 +153,7 @@ def accept_consent(pkg=f'{PREFIX}.saude'):
 
 
 def smoke(app):
-    pkg = f'{PREFIX}.{app}'
+    pkg = PKG[app]
     adb('install', '-r', '-g', f'dist/atlas-{app}.apk', timeout=240)
     launch(pkg)
     expect = 'MR' if app == 'hub' else CONSENT
@@ -179,7 +180,7 @@ def smoke(app):
 
 def retention(app):
     """Aceita o consentimento, atualiza o app por cima (mesma assinatura) e confere que não pede de novo."""
-    pkg = f'{PREFIX}.{app}'
+    pkg = PKG[app]
     if not accept_consent(pkg):
         shot(f'{app}-2-consentimento'); bad(f'{app}: não foi possível aceitar o consentimento'); return
     shot(f'{app}-2-depois-do-aceite')
@@ -289,7 +290,7 @@ def tap_visible(match, tries=9):
 
 def shortcut():
     """Atalho do ícone: abre a escolha da atividade sem começar a gravar. Se o emulador não colaborar, avisa e não reprova a versão."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     listed = 'id=gravar' in adb('shell', 'dumpsys', 'shortcut', check=False)
     adb('shell', 'am', 'force-stop', pkg)  # o teste anterior deixa um texto não enviado na tela, que o atalho respeita
     opened = False
@@ -309,7 +310,7 @@ def shortcut():
 
 def workout_link():
     """Treino recebido por link (saudeia://treino/código): mostra para conferir, sem salvar. Se o emulador não colaborar, avisa e não reprova a versão."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     code = 'WzEsIlRyZWlubyBkZSB0ZXN0ZSIsMCxbWzQsMCw2MDBdXV0'  # [1,"Treino de teste",0,[[4,0,600]]]
     adb('shell', 'am', 'force-stop', pkg)
     opened = False
@@ -329,7 +330,7 @@ def workout_link():
 
 def shared_file():
     """Arquivo de treino pelo Compartilhar de outro app: o app pergunta antes de importar. Se o emulador não colaborar, avisa e não reprova a versão."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     adb('shell', 'am', 'force-stop', pkg)
     opened = False
     for _ in range(2):
@@ -368,7 +369,7 @@ def on_top(pkg):
 
 def edges(nav):
     """Tela de ponta a ponta: a página fica entre as barras do Android, o teclado não cobre o campo e o Voltar funciona."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     adb('shell', 'cmd', 'overlay', 'enable-exclusive', '--category', f'com.android.internal.systemui.navbar.{nav}', check=False)
     adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1', check=False)
     time.sleep(3)
@@ -439,7 +440,7 @@ def picture(name=''):
 
 def screenshots():
     """Print liberado no Início e em Evolução; recusado na tela de peso, que também não aparece na prévia dos apps recentes."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
 
     def button(name, tries=3):
         for _ in range(tries):
@@ -486,7 +487,7 @@ def screenshots():
 
 def report_problem():
     """Relatar problema: a prévia traz a versão, o Android e o modelo reais, e o envio só abre a lista de aplicativos do Android."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     adb('shell', 'am', 'force-stop', pkg); launch(pkg)
     n = wait_for('Menu: convidar', 40)
     if n is None:
@@ -537,7 +538,7 @@ def widget_text():
     out, box = {}, None
     for n in nodes():
         rid = n.get('resource-id') or ''
-        if rid.startswith(f'{PREFIX}.saude:id/w_'):
+        if rid.startswith(PKG['saude'] + ':id/w_'):
             out[rid.split('/w_')[1]] = (n.get('text') or '', n)
             b = list(map(int, re.findall(r'\d+', n.get('bounds'))))
             box = b if box is None else [min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3])]
@@ -567,7 +568,7 @@ def widget_shot(name):
 
 def open_home_widget_card():
     """Você › Perfil › Widget na tela inicial."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     adb('shell', 'am', 'force-stop', pkg); launch(pkg)
     if wait_for('Início', 40) is None:
         return False
@@ -591,7 +592,7 @@ def open_home_widget_card():
 
 def widget_place():
     """Coloca o widget na tela inicial pelo botão do app e confere o texto, o tema escuro, a letra grande e o botão Gravar."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     if 'WeekWidget' not in adb('shell', 'dumpsys', 'appwidget', check=False):
         bad('saude: o Android não registrou o widget'); return False
     if not open_home_widget_card() or not tap_visible(lambda t: t == 'Colocar na tela inicial'):
@@ -627,7 +628,7 @@ def widget_place():
 
 def widget_after_run():
     """Conclui a gravação em andamento e confere que o widget passa a contar a atividade. Depois exige PIN no app: o widget esconde a semana."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     launch(pkg); time.sleep(4)
     n = wait_for('Concluir gravação', 20)  # o nome para leitor de tela; na tela está escrito “Segure para concluir”
     if n is not None:
@@ -669,7 +670,7 @@ def widget_after_run():
 
 def one_tap_update():
     """Um toque no ícone: o app com número antigo baixa a versão publicada, confere e instala sem abrir a janela do Android."""
-    pkg, old = f'{PREFIX}.saude', 'dist-teste/atlas-saude-antigo.apk'
+    pkg, old = PKG['saude'], 'dist-teste/atlas-saude-antigo.apk'
     if not os.path.exists(old):
         report.append('AVISO saude: sem o APK antigo para testar a atualização com um toque'); return
     adb('uninstall', pkg, check=False)
@@ -714,7 +715,7 @@ def one_tap_update():
 
 def landscape():
     """Com a gravação aberta, deita o celular: Pausar e Concluir têm de ficar inteiros na tela, e a gravação tem de seguir ao voltar."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0', check=False)
     adb('shell', 'settings', 'put', 'system', 'user_rotation', '1', check=False); time.sleep(5)
     seen, wide = nodes(), None
@@ -738,7 +739,7 @@ def landscape():
 
 def music_and_lock():
     """Com a gravação aberta: o botão de música não pode parar a gravação, e a tela travada só destrava ao segurar."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     button = lambda text: next((n for n in nodes() if (n.get('class') or '').endswith('Button') and text in label(n)), None)
     music = button('Abrir o app de música')
     if music is None:
@@ -793,7 +794,7 @@ def start_recording(pkg):
 
 def record_screen_off():
     """Grava uma corrida pela tela, apaga a tela e confere que distância e tempo continuam andando."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     started = start_recording(pkg)
     if not started:
         shot('saude-4-sem-gravar'); print('botões na tela:', [label(n).strip()[:40] for n in nodes() if n.get('class') == 'android.widget.Button'][:40], flush=True)
@@ -848,7 +849,7 @@ def notes_of(pkg):
 
 def closed_while_recording():
     """App fechado nos recentes durante a gravação: a notificação diz que o trajeto continua, sem distância parada nem um Pausar sem efeito."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     if not start_recording(pkg):
         report.append('AVISO saude: gravação não começou, app fechado nos recentes não testado'); print(report[-1], flush=True); return
     walk(0, 8)
@@ -895,7 +896,7 @@ def closed_while_recording():
 
 def share_image():
     """Compartilhar a corrida gravada: "Enviar imagem" abre mesmo a lista de aplicativos do Android."""
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
     # concluir pede para segurar o botão, que fica fixo embaixo e é lido como "Concluir gravação"
     end = next((n for n in nodes() if (n.get('class') or '').endswith('Button') and label(n).strip().startswith('Concluir')), None)
     if end is not None:
@@ -936,7 +937,7 @@ def turma():
     """Turma: o app instalado alcança o servidor. Entra com um apelido fictício e apaga a conta no fim. Só na rodada pedida à mão, para não criar contas a cada envio."""
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return
-    pkg = f'{PREFIX}.saude'
+    pkg = PKG['saude']
 
     def aviso(motivo):
         shot('saude-10-turma'); print('na tela:', [label(n).strip()[:50] for n in nodes() if label(n).strip()][:40], flush=True)
@@ -986,7 +987,7 @@ def turma():
 
 def upgrade_from_release(app):
     """Instala a versão publicada (releases/latest) e atualiza para a recém-compilada."""
-    pkg = f'{PREFIX}.{app}'
+    pkg = PKG[app]
     url = f'https://github.com/{REPO}/releases/latest/download/atlas-{app}.apk'
     if app == 'hub':  # o MR tem releases próprias; a principal pode conter só o RUN by MR
         try:
@@ -1126,7 +1127,7 @@ def main():
         except Exception as e:
             shot(f'{app}-erro'); bad(f'{app}: erro no teste: {e}')
         finally:
-            adb('shell', 'am', 'force-stop', f'{PREFIX}.{app}', check=False)
+            adb('shell', 'am', 'force-stop', PKG[app], check=False)
     with open(f'{OUT}/relatorio.txt', 'w', encoding='utf-8') as f:
         f.write('\n'.join(report) + '\n')
     if fails:

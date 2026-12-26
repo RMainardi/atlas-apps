@@ -20,14 +20,14 @@ class UpdateBridge {
                 if (Updater.fromStore(a)) {
                     out = "loja";
                 } else {
-                    c = (java.net.HttpURLConnection) new java.net.URL("https://github.com/RMainardi/atlas-apps/releases/latest/download/atlas-saude.apk").openConnection();
+                    c = (java.net.HttpURLConnection) new java.net.URL("https://github.com/" + BuildConfig.REPO + "/releases/latest/download/" + BuildConfig.APK).openConnection();
                     c.setInstanceFollowRedirects(false);
                     c.setRequestMethod("HEAD");
                     c.setConnectTimeout(10000);
                     c.setReadTimeout(15000);
                     c.getResponseCode();
                     String to = c.getHeaderField("Location");
-                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https://github\\.com/RMainardi/atlas-apps/releases/download/v([0-9][0-9A-Za-z.\\-]{1,30})/atlas-saude\\.apk$").matcher(to == null ? "" : to);
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https://github\\.com/" + java.util.regex.Pattern.quote(BuildConfig.REPO) + "/releases/download/v([0-9][0-9A-Za-z.\\-]{1,30})/" + java.util.regex.Pattern.quote(BuildConfig.APK) + "$").matcher(to == null ? "" : to);
                     if (m.find()) out = m.group(1);
                 }
             } catch (Exception ignored) {
