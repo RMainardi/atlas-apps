@@ -1937,8 +1937,9 @@ function icons(){for(const e of document.querySelectorAll(SEL)){const t=e.firstC
 function flags(){const n=(state.act64?.acts||[]).length,b=document.body.classList;b.toggle('has88',!!window.MOD84?.prof());b.toggle('gps88',n>0&&!(state.rows||[]).length);document.querySelectorAll('main .atlas-dash').forEach(d=>d.classList.add('zero88'));$('act64')?.classList.toggle('one88',window.M85?.goals().length===1)}
 let q=0;function all(){q=0;try{flags();track();icons()}catch(e){console.error('mr88',e)}}
 const soon=()=>{if(!q)q=requestAnimationFrame(all)};
-{const r=render;render=function(){r();all()}}
-new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});addEventListener('resize',soon);all();
+// Antes do próximo quadro, e não na hora: medir a tela no meio da abertura obrigava o celular a montar a página inteira duas vezes.
+{const r=render;render=function(){r();flags();soon()}}
+new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});addEventListener('resize',soon);flags();soon();
 window.MR88={ICON,lap,track,all,mini};})();
 // Ciclo 89 — "Seu ritmo": pontos, nível, semanas seguidas, missão do dia, medalhas e próxima prova perto de você;
 // movimento na tela (pista viva, comemorações) e Aparência (cor de fundo, claro/escuro, movimento). Tudo no aparelho.
@@ -3296,11 +3297,13 @@ X.hooks.detail.push(a=>{const m=seen===a.id;seen=a.id;if(m||still())return;const
  for(const l of L)l.style.visibility='hidden';let i=0,t0=0;const fim=setTimeout(()=>{for(;i<L.length;i++)L[i].style.visibility=''},D+600);
  requestAnimationFrame(function f(t){if(!g.isConnected){clearTimeout(fim);return}t0=t0||t;const u=Math.min(1,(t-t0)/D),n=Math.ceil(L.length*u*u*(3-2*u));for(;i<n;i++)L[i].style.visibility='';if(u<1)requestAnimationFrame(f)})});
 // ---------- Registros: o que foi gravado aparece aqui ----------
-const dia=s=>{const d=s.slice(0,10);return d===today()?'Hoje':d===shift(today(),-1)?'Ontem':new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',...(d.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})}).replace(/\./g,'')};
+// Um formatador para a lista toda: criar outro a cada linha pesa em celular simples.
+const DF=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'numeric',month:'short'}),DFA=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),MF=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'});
+const dia=s=>{const d=s.slice(0,10);return d===today()?'Hoje':d===shift(today(),-1)?'Ontem':(d.slice(0,4)!==today().slice(0,4)?DFA:DF).format(new Date(d+'T12:00:00')).replace(/\./g,'')};
 const nums=a=>{const s=S[a.sport],v=a.dist&&a.moving?s.swim?X.paceStr(a.moving/(a.dist/100))+' /100 m':s.pace?X.paceStr(a.moving/(a.dist/1000))+' /km':(a.dist/a.moving*3.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h':'';return [a.dist?X.distTxt(a.dist,a.sport):'',X.durStr(a.moving),v].filter(Boolean).map(t=>t.replace(/ /g,'\u00a0')).join(' · ')};
 let max=8;
 // Ciclo 125: achar uma atividade antiga por nome, mês ou esporte. Só aparece quando a lista já é longa.
-const F={q:'',m:'',s:''},lisa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),mesDe=m=>new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+const F={q:'',m:'',s:''},lisa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),mesDe=m=>MF.format(new Date(m+'-15T12:00:00'));
 function filtra(A){const q=lisa(F.q).split(/\s+/).filter(Boolean);return A.filter(a=>(!F.m||a.start.startsWith(F.m))&&(!F.s||a.sport===F.s)&&(!q.length||q.every(p=>lisa(a.name+' '+(a.notes||'')).includes(p))))}
 function filtros(b,A){const f=b.querySelector('#fl125');f.hidden=A.length<=15;if(f.hidden){F.q=F.m=F.s='';f.replaceChildren();return}
  if(!f.firstChild){f.innerHTML='<label class="sr117" for="fq125">Buscar por nome</label><input id="fq125" type="search" placeholder="Buscar" autocomplete="off" enterkeyhint="search"><label class="sr117" for="fm125">Mês</label><select id="fm125"></select><label class="sr117" for="fs125">Esporte</label><select id="fs125"></select>';
@@ -6362,4 +6365,51 @@ const st=document.createElement('style');st.textContent=`#tm470{display:none}htm
 .lg470{display:flex!important;gap:12px;align-items:center;min-height:48px;margin:0!important;font-weight:500}.lg470 input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--accent)}.lg470 small{display:block;color:var(--mr-soft);font-size:14px}.rk470{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.rk470 li{display:grid;grid-template-columns:30px 44px 1fr auto;gap:10px;align-items:center}.rk470 li>span:not(.cr470){overflow-wrap:anywhere}.rk470 em{font-style:normal;color:var(--mr-soft)}.eu470{font-weight:700}
 .jn470,.jn470 form{display:grid;gap:12px}.jn470 :is(h3,p,ul,label,fieldset){margin:0}.jn470 h3{margin-top:10px}.jn470 ul{padding-left:20px;line-height:1.5}.jn470 fieldset{border:0;padding:0;min-width:0}.jn470 textarea{width:100%}.cd470{font:700 21px ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere}.ln470{display:flex;gap:10px;align-items:center}.ln470>span:not(.cr470){flex:1;min-width:0;overflow-wrap:anywhere}html body.mr88 .tn470{display:grid!important;text-align:left;justify-items:start;gap:2px}.tn470 span{font-size:14px;color:var(--mr-soft)}.dn470{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--mr-line)}.oc470 :is(#tm470,.jn470) button{opacity:.6}`;document.head.append(st);
 window.TURMA470={dadosTM,tracoTM,avatarTM,diasTM,puxa};setTimeout(olha)})();
+// Ciclo 402 — Visual mais limpo e mais leve: menos caixas dentro de caixas em Início, Provas e Treinos, e animações que terminam em vez de repetir para sempre. Só estilo: nenhuma função muda.
+(function(){if(!window.R89||!window.NAV90)return;
+const B='html body.mr88.nav90',Z=':not(#_):not(#_)',T=`${B}[data-t=treinos][data-g=treinar] #act64${Z}`,P=`${B}[data-t=provas] main>#run81${Z}`,H='background:var(--mr-hero,#101c38);color:#fff;border-color:transparent',st=document.createElement('style');st.textContent=`
+${B}[data-t=inicio] main>#mis122${Z}{${H};padding:18px}
+${B} main>#mis122${Z} :is(h2,p,small,h2 .i88){color:#fff}
+${B} main>#mis122${Z} h2{font-size:26px}
+${B} main>#mis122${Z} .a64-row>button{min-height:48px;background:none;border:1px solid rgba(255,255,255,.55);color:#fff}
+${B} main>#mis122${Z} .a64-row>button.primary{background:#fff;border-color:#fff;color:#0c172c}
+html body.mr88.nav90.h136 main>#mis122${Z} .a64-row>button.primary{background:#d7ff3f;border-color:#d7ff3f;color:#1b0645}
+${B} main>#ano141${Z}{background:var(--mr-paper);color:var(--mr-text);border:1px solid var(--mr-line)}
+html body.mr88.nav90.h136 main>#ano141${Z}{border-color:transparent}
+${B} main>#ano141${Z} h2{color:var(--mr-text);font-size:21px}
+${B} main>#ano141${Z} :is(p,small){color:var(--mr-soft)}
+${B} main>#ano141${Z} .a64-row button{background:var(--accent)!important;border:0!important;color:var(--mr-on,#fff)!important}
+${B} main>#ano141${Z} .a64-row [data-n141=fim]{border:0!important;background:none!important;color:var(--mr-soft)!important}
+${P}{background:none;border:0;padding:0;box-shadow:none}
+${P} .rc81{background:var(--mr-paper);border:0;padding:14px;margin:0}
+${P} .rcd81{align-self:start;padding:8px 0 7px;border-radius:14px;background:var(--mr-tint)}
+${P} .rcd81 b{font-size:23px;line-height:1;color:var(--mr-link)}
+html.atlas-fs2 body.mr88.nav90 main>#run81${Z} .rcd81{background:none;padding:0}
+${P} .rcn81{font-size:18px;line-height:1.25}
+${P} .rc81 .ax333{border-top:1px solid var(--mr-line);padding-top:4px;margin-top:2px}
+${P} .rc81 .ax333>button{background:none!important;border:0!important;padding-inline:4px;text-align:left;justify-content:flex-start}
+${T}{background:none;border:0;padding:0;box-shadow:none}
+${T}>#a69strip .sx69{margin:0 0 4px;padding:18px 48px 18px 18px;border-radius:22px;${H}}
+${T}>#a69strip .sx69 :is(b,small,.i88){color:#fff}
+${T}>#a69strip .sx69 b{font-size:20px;line-height:1.2}
+${T}>#a69strip .sx69::after{border-color:#fff}
+html body.mr88.nav90.h136[data-t=treinos][data-g=treinar] #act64${Z}>#a69strip .sx69::after{border-color:#d7ff3f}
+${T} .gs91 button{background:var(--mr-paper);border-color:transparent}
+${T}>#esp101{padding:16px;border:0;border-radius:22px;background:var(--mr-paper)}
+${T}>:is(#pr85h,#loc112,#calc125,#ass135){margin:0;padding:0 16px;background:var(--mr-paper);border:0}
+${T}>.ini402{margin-top:12px;padding-top:4px;border-radius:22px 22px 0 0}
+${T}>.fim402{padding-bottom:4px;border-radius:0 0 22px 22px}
+${T}>.ini402.fim402{border-radius:22px}
+${T}>.ini402>:first-child{border-top:0}
+${B}[data-t=treinos] #fc97${Z} .ls97{gap:0}
+${B}[data-t=treinos] #fc97${Z} .ls97 button{background:none;border:0;border-radius:0;border-bottom:1px solid var(--mr-line);padding-inline:0;padding-block:8px}
+${B}[data-t=treinos] #fc97${Z} .ls97 button:last-child{border-bottom:0}
+html body.mr88 #nav90${Z} .rec90.on i{animation-iteration-count:12}
+html body.mr88 :is(.br380,.ch380,.bl380)${Z}{animation-iteration-count:6}html body.mr88 .fg380${Z}{animation-iteration-count:5}
+`;document.head.append(st);
+// As linhas de ferramentas viram um cartão só: a primeira e a última visíveis ganham os cantos.
+let q=0;function cantos(){q=0;const p=document.getElementById('act64');if(!p||document.body.dataset.t!=='treinos')return;const l=['pr85h','loc112','calc125','ass135'].map(i=>document.getElementById(i)).filter(e=>e&&e.parentElement===p&&e.offsetHeight).sort((a,b)=>a.offsetTop-b.offsetTop);
+ for(const e of p.children){e.classList.toggle('ini402',e===l[0]);e.classList.toggle('fim402',!!l.length&&e===l[l.length-1])}}
+const logo=()=>{if(!q)q=requestAnimationFrame(cantos)};{const r=render;render=function(){r();logo()}}new MutationObserver(logo).observe(document.body,{attributes:true,attributeFilter:['data-t','data-g']});logo();
+})();
 </script></body></html>
