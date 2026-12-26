@@ -211,7 +211,7 @@ def public_site(out, site, cfg, public_cfg, site_url, apk_base, hub_apk_url, pub
     for name in ("privacidade.html", "verificar.html", "agendar.html", "treino.html"):
         shutil.copy(site / name, out)
     for name in ("atlas-shell.js", "atlas-shell.css", "privacidade.html", "verificar.html",
-                 "mainardi-hub.mp3", "corridas.json", "municipios.json", "locais.json"):
+                 "mainardi-hub.mp3", "abertura.webm", "corridas.json", "municipios.json", "locais.json"):
         source = site / "web" / name
         if source.exists():
             shutil.copy(source, web)
@@ -280,6 +280,8 @@ def main():
             shutil.copy(ROOT / "shell/verificar.html", d)
             if p["id"] == "hub":
                 shutil.copy(ROOT / "web/mainardi-hub.mp3", d)
+            if p["id"] == "saude":
+                shutil.copy(ROOT / "web/abertura.webm", d)  # vídeo da abertura (tools/abertura)
             if p["id"] == "saude" and (ROOT / "data/corridas.json").exists():
                 shutil.copy(ROOT / "data/corridas.json", d / "corridas.json")  # cópia inicial para o primeiro uso sem internet
             if p["id"] == "saude" and (ROOT / "data/municipios.json").exists():

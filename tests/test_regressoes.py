@@ -796,11 +796,13 @@ def localizacao(b):
 
 def abertura(b):
     c = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='no-preference')
+    c.add_init_script("new MutationObserver(()=>{if(document.querySelector('#ab95.vai95.pod95'))window.__pod=1}).observe(document,{subtree:true,childList:true,attributes:true})")
     p = c.new_page()
     p.goto(B + SAUDE, wait_until='commit')
-    until(p, "document.querySelector('#ab95 canvas')")
+    until(p, "document.querySelector('#ab95 video')")
     check(p.evaluate("document.getElementById('ab95').getAttribute('aria-hidden')==='true'"), 'abertura: a corrida aparece e o leitor de tela não a anuncia')
-    until(p, "document.querySelector('#atlas-overlay h1')&&!document.getElementById('ab95')")
+    until(p, "document.querySelector('#atlas-overlay h1')&&!document.getElementById('ab95')", 14)
+    check(p.evaluate('window.__pod') == 1, 'abertura: o vídeo toca até o pódio, e o logo aparece')
     check(True, 'abertura: some sozinha e dá lugar ao app')
     p.reload(wait_until='domcontentloaded')
     check(not p.evaluate("!!document.getElementById('ab95')"), 'abertura: não repete ao recarregar')
@@ -812,6 +814,13 @@ def abertura(b):
     p.evaluate("()=>document.getElementById('ab95').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
     p.wait_for_timeout(700)
     check(not p.evaluate("!!document.getElementById('ab95')"), 'abertura: um toque pula a corrida')
+    c.close()
+    c = b.new_context(reduced_motion='no-preference')
+    c.route('**/abertura.webm', lambda r: r.abort())
+    p = c.new_page()
+    p.goto(B + SAUDE, wait_until='commit')
+    until(p, "document.querySelector('#atlas-overlay h1')&&!document.getElementById('ab95')", 5)
+    check(True, 'abertura: sem o vídeo, o app abre direto')
     c.close()
     for nome, op, ini in (('movimento reduzido no aparelho', {'reduced_motion': 'reduce'}, ''),
                           ('movimento desligado no app', {'reduced_motion': 'no-preference'}, "localStorage.setItem('atlas.abertura.off','1')"),
@@ -846,7 +855,7 @@ def som_abertura(b):
         p = c.new_page()
         p.goto(B + SAUDE, wait_until='commit')
         until(p, "document.getElementById('ab95')")
-        until(p, "!document.getElementById('ab95')")
+        until(p, "!document.getElementById('ab95')", 14)
         if toca:
             until(p, 'window.__fim')
         n = p.evaluate('__s.length')
@@ -873,7 +882,7 @@ def som_abertura(b):
     p.evaluate("sessionStorage.clear()")
     p.reload(wait_until='commit')
     until(p, "document.getElementById('ab95')")
-    until(p, "!document.getElementById('ab95')")
+    until(p, "!document.getElementById('ab95')", 14)
     check(p.evaluate('__s.length') == 0, 'som da abertura: desligado, a próxima abertura fica muda')
     c.close()
     java = (ROOT / 'app/src/main/java/br/com/atlasia/shell/MainActivity.java').read_text(encoding='utf-8')
