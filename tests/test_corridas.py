@@ -75,7 +75,7 @@ ok(C.coords('RS', 'Bento Goncalves') and abs(C.coords('RS', 'Bento Gonçalves')[
 t = C.marcadores({'nome': 'POA Night Run', 'hora': '20:00', 'inscricao': {'obs': 'Kit com camiseta e medalha'}, 'local': 'Trilha do parque'})
 ok(t == ['medalha', 'noturna', 'trilha'], f'etiquetas: medalha (quando a fonte diz), noturna, trilha: {t}')
 import base64, aprovar as AP
-code = 'ATLAS-PROVA:' + base64.urlsafe_b64encode(json.dumps({'v': 1, 'p': {'nome': 'Corrida da Colheita', 'data': '2027-03-14', 'uf': 'RS', 'cidade': 'Vacaria', 'dist': [10, 5], 'site': 'javascript:x', 'medalha': True, 'contato': 'nao@guardar'}}).encode()).decode().rstrip('=')
+code = 'MR-PROVA:' + base64.urlsafe_b64encode(json.dumps({'v': 1, 'p': {'nome': 'Corrida da Colheita', 'data': '2027-03-14', 'uf': 'RS', 'cidade': 'Vacaria', 'dist': [10, 5], 'site': 'javascript:x', 'medalha': True, 'contato': 'nao@guardar'}}).encode()).decode().rstrip('=')
 ap = AP.ler('Olá! ' + code + ' obrigado')
 ok(ap['cidade'] == 'Vacaria' and 'site' not in ap and 'contato' not in ap and ap['medalha'] is True, 'aprovação lê o código enviado pelo app, descarta link inválido e o contato')
 try:

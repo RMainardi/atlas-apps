@@ -8,6 +8,7 @@ import sem_abertura  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools/corridas'))
+REPO = json.loads((ROOT / 'build-web/build-info.json').read_text(encoding='utf-8'))['repo']
 CHROME = os.environ.get('ATLAS_CHROMIUM') or None
 AUDIT = (ROOT / 'tests/a11y_audit.js').read_text(encoding='utf-8')
 ok, falhas = 0, []
@@ -1380,7 +1381,7 @@ def percurso(b):
     p = begin(goto(c, SAUDE))
     until(p, "window.PC106&&window.RUN81")
     fora = []
-    p.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/)', q.url) else None)
+    p.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/' + REPO + r'/)', q.url) else None)
     p.evaluate("d=>{const q=JSON.parse(JSON.stringify(d.corridas.filter(r=>r.percurso)));window.__p=q;RUN81.races=()=>q}", cal)
     # a tela busca a prova pelo id na lista do app; aqui a lista é a do arquivo publicado
     n = p.evaluate("()=>window.__p.map(r=>[r.nome,PC106.of(r).length,PC106.of(r).every(q=>{const L=PC106.pts(q.ll);let s=0;for(let i=1;i<L.length;i++){const k=Math.PI/180,x=(L[i][1]-L[i-1][1])*k*Math.cos(L[i][0]*k),y=(L[i][0]-L[i-1][0])*k;s+=6371*Math.hypot(x,y)}return Math.abs(s/q.km-1)<.05})])")
@@ -1424,7 +1425,7 @@ def tempo(b):
     c = b.new_context(viewport={'width': 320, 'height': 700})
     pedidos, fora = [], []
     c.route('https://raw.githubusercontent.com/**', lambda q: (pedidos.append(q.request.url), q.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps({**cal, 'corridas': R}))))
-    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/)', q.url) else None)
+    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://(127\.0\.0\.1|localhost)|data:|blob:|https://raw\.githubusercontent\.com/' + REPO + r'/)', q.url) else None)
     p = begin(goto(c, SAUDE))
     until(p, "window.TP107&&window.RUN81")
     p.wait_for_timeout(3200)
@@ -1589,7 +1590,7 @@ def atualizacao(b):
     check(p.evaluate(vis, 'fc97') and not p.evaluate(vis, 'gd91'), 'abas: a força para quem corre tem a sua parte em Treinos')
     p.click('#nav90 [data-t90=inicio]')
     p.click('#up98')
-    check(p.get_attribute('.go98', 'href') == 'https://github.com/RMainardi/atlas-apps/releases/latest/download/atlas-saude.apk', 'atualização: o botão leva ao download oficial')
+    check(p.get_attribute('.go98', 'href') == f'https://github.com/{REPO}/releases/latest/download/atlas-saude.apk', 'atualização: o botão leva ao download oficial')
     p.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelector('[data-u98=later]').click()}")
     check(p.evaluate("!document.getElementById('upd98')&&!!document.getElementById('up98')"), 'atualização: “Depois” esconde o aviso e mantém o ícone')
     n = p.evaluate("__consultas")
@@ -2435,7 +2436,7 @@ def semana_link(b):
     cod = msg.rsplit('#t=', 1)[1]
     dados = json.loads(base64.urlsafe_b64decode(cod + '=' * (-len(cod) % 4)))
     check(zap and '• Terça: Subida' in msg and dados[0] == 2 and dados[1] == 'Semana 3' and [(x[0], x[1], len(x)) for x in dados[2]] == [(1, 'Subida <i>forte</i>', 4), (3, 'Tiros 5 × 800 m', 4), (6, 'Ritmo forte 20 min', 4)], f'semana por link: só nomes, dias, esporte e etapas {dados}')
-    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://rmainardi.github.io/atlas-apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
+    tam = p.evaluate("""()=>{const w=WO69.buildCustom({name:'Tiros longos em subida com recuperação ativa e coordenação já',sport:'run',wu:15,rep:12,by:'dist',v:1000,rest:120,cd:10,pace:'4:30',zone:'3'});return 'https://mrgroup-ia.github.io/apps/treino.html#t='.length+TR114.codeSem({name:'Semana de preparação para a maratona',dias:[0,1,2,3,4,5,6].map(dia=>({dia,...w}))}).length}""")
     check(tam <= 2000, f'semana por link: sete treinos com nome longo, ritmo e zona cabem no link ({tam} caracteres)')
     check(p.evaluate("""()=>{const steps=Array.from({length:40},()=>({k:'run',by:'time',v:600,p:[290,310]}));try{TR114.codeSem({name:'x',dias:[0,1,2,3,4,5,6].map(dia=>({dia,name:'x',sport:'run',steps}))});return false}catch(e){return /grande demais/.test(e.message)}}"""), 'semana por link: grande demais é avisada antes de enviar')
 
@@ -2579,7 +2580,7 @@ def locais(b):
     c = b.new_context(viewport={'width': 320, 'height': 700})
     c.add_init_script(GEO + "window.__abre=[];window.open=u=>{window.__abre.push(u)};window.__nega=true;")
     fora = []
-    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://127\.0\.0\.1|data:|blob:|https://raw\.githubusercontent\.com/RMainardi/atlas-apps/main/data/corridas\.json$)', q.url) else None)
+    c.on('request', lambda q: fora.append(q.url) if not re.match(r'(http://127\.0\.0\.1|data:|blob:|https://raw\.githubusercontent\.com/' + REPO + r'/main/data/corridas\.json$)', q.url) else None)
     p = begin(goto(c, SAUDE))
     until(p, "window.LOC112&&document.getElementById('loc112')")
     p.click('#nav90 [data-t90=treinos]')
@@ -2939,7 +2940,8 @@ def inicio_enxuto(b):
       mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}})}""")
     check(p.evaluate(ordem) == 'ini115,mais122', 'início: antes da primeira atividade, sem semana zerada nem missão repetida')
     p.evaluate("()=>{A64.saveAct(__a('h',0,5));A64.saveAct(__a('v',-20,8));mutate(s=>{s.act64.goal={...s.act64.goal,run:20}})}")
-    check(p.evaluate(ordem) == 'mis122,rit89,mais122' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
+    check(p.evaluate(ordem) == 'mis122,rit89,mais122,ig410' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
+    p.click('#ig410 [data-c410=nao]')  # Ciclo 410: o convite do Instagram vem por último e sai no primeiro toque
     t = p.inner_text('#rit89').replace('\u00a0', ' ')
     check('Meta da semana' in t and '5 de 20 km' in t and '25%' in t and '1 atividade, 30 min' in t, f'início: tempo e meta falam da mesma semana {t[:90]!r}')
     check(p.evaluate("(()=>{const g=document.querySelector('#rit89 .mi122 .go').getAttribute('stroke-dasharray').split(' ').map(Number);return Math.abs(g[0]/g[1]-.25)<.01})()"), 'início: a pista pequena mostra a mesma fração da meta')
@@ -9492,7 +9494,42 @@ def voz_para(b):
     c.close()
 
 
-BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, perfil_com_resumo, avatar_proprio, novidades, avatar_imagem_prova, modelos_sem_fundo, datas, volta_ao_app, menu_por_assunto, registro_em_um_toque, semana_em_barras, provas_abertas_a_vista, meus_dados_claro, convite_direto, sem_palavra_partida, previa_dos_treinos, detalhe_mais_claro, medalhas_em_grupos, gravar_esportes_primeiro, esteira_mostra_a_etapa, boneco3d, voz_para, visual_leve]
+def instagram(b):
+    """Ciclo 410: o Instagram da MR tem lugar fixo no Perfil e no menu; o convite do Início espera a primeira atividade e não volta depois de um toque."""
+    perfil = "()=>mutate(s=>{s.prof84={at:'2026-12-01',mods:[{sp:'run',obj:Object.keys(MOD84.objs('run'))[0],lvl:'ini'}]}})"
+    treino = "()=>mutate(s=>{(s.act64=A64.base64(s)).acts.push({id:'ig1',sport:'run',name:'Treino',start:'2026-12-02T18:00:00',dist:5000,moving:1800,elapsed:1800,gain:0,splits:[],rpe:0,notes:'',src:'manual'})})"
+    url = 'https://www.instagram.com/mrgroup.ia'
+    for w, fs2, toque in ((390, False, 'nao'), (320, True, 'abre')):
+        c = b.new_context(viewport={'width': w, 'height': 844}, service_workers='block')
+        c.add_init_script("window.__ab=[];window.open=u=>{__ab.push(u);return null}")
+        p = begin(goto(c, SAUDE))
+        until(p, 'window.IG410')
+        if fs2:
+            p.evaluate("document.documentElement.classList.add('atlas-fs2')")
+        p.evaluate(perfil)
+        check(p.locator('#ig410').count() == 0, f'instagram {w}: sem atividade, nenhum convite')
+        p.evaluate(treino)
+        p.locator('#ig410').scroll_into_view_if_needed()
+        check('@mrgroup.ia' in p.inner_text('#ig410') and p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#ig410 button')].every(x=>x.getBoundingClientRect().height>=44)") and not p.evaluate(AUDIT), f'instagram {w}: o convite cabe na tela, com alvos de 44 px')
+        p.click(f'#ig410 [data-c410={toque}]')
+        check(p.locator('#ig410').count() == 0 and p.evaluate('__ab') == ([url] if toque == 'abre' else []), f'instagram {w}: o toque em {toque} tira o convite')
+        p.reload()
+        until(p, "window.IG410&&document.getElementById('mais122')")
+        p.evaluate('render()')
+        check(p.locator('#ig410').count() == 0, f'instagram {w}: o convite não volta ao reabrir')
+        p.evaluate("()=>{__ab=[];NAV90.go('voce')}")
+        p.click('[data-s101="voce.perfil"]')
+        p.click('#ig410c button')
+        check(p.evaluate('__ab') == [url] and p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not p.evaluate(AUDIT), f'instagram {w}: o Perfil mantém o endereço')
+        p.click('[data-s101="voce.evol"]')
+        check(not p.is_visible('#ig410c'), f'instagram {w}: aparece só na parte Perfil')
+        p.click('#atlas-menu-btn')
+        p.get_by_role('button', name='Instagram @mrgroup.ia').click()
+        check(p.evaluate('__ab') == [url, url], f'instagram {w}: o menu abre o perfil')
+        c.close()
+
+
+BLOCOS = [abas, galaxy, foco, impressao, escuro, gps_pausa, gps_pausa_automatica, gps_recupera, gps_avisos, abas_gravando, visual, corte, volta, locais, calendario, situacao_inscricao, valores_inscricao, distancia, localizacao, abertura, relogio, forca, volei, tempo, subidas, agua, recupera_prova, atualizacao, instalar, esportes, maratona, percurso, arquivar, aparencia, partes, backup, telas, publico, casa, copia, corrida_longa, hora_volta, treino_link, semana_link, primeiros_minutos, print_tela, um_toque, revisao, passos, na_rua, esteira, voz_escolha, leitor_tela, largada, relatar, conjunto, fim_atividade, compartilhar, promessas, copia_grande, so_esta_vez, comparar, achar, widget, inicio_enxuto, enxuto, provas_enxuta, letra_grande, tela_atividade, editar_progresso, tela_estreita, registrar_mao, conta_ao_vivo, cronometro_visivel, peso_treino, leitura, gravacao_leve, dados_backup, app_vazio, muitos_anos, sem_corrida, assessoria, deitado, janelas_estreitas, treinos_do_esporte, desafios_do_tamanho, ficha_do_zero, treino_conta, seguir_percurso, tenis, prova_muda, guia_a_vista, palavras_inteiras, virada, ideias_concorrentes, hora_errada, outros_esportes, plano_4_perguntas, fim_do_plano, celular_novo, natacao_no_tempo, cargas, meta_de_peso, registrar, subida_acumulada, series_feitas, escolher_exercicio, descanso_da_pessoa, seus_jogos, ficha_estreita, lembrete_util, compartilha_esporte, corrige_treino, medalha_e_campos, treinao_link, etapas_com_sinal, repetir_recente, meus_percursos, colagem, como_foi_a_prova, volta_da_pausa, recorde_de_carga, volta_na_ficha, suas_marcas, som_abertura, tour, ficha_salva, toque_duplo, ficha_link, aviso_ao_atualizar, abre_do_inicio, logo_mr, icones_registros, outro_esporte, sobre_a_prova, treino_na_hora, exercicio_por_tempo, em_andamento, cronometro_esquecido, recorde_sem_carro, erro_de_digitacao, conferir_carga, vira_o_dia, ficha_compacta, evolucao_exercicio, conta_piscinas, ja_treinou, aviso_no_campo, desfazer_exclusao, copia_antiga, campos_no_escuro, folhas_no_tema, barras_no_impacto, seus_dias, imagens_com_a_marca, contra_o_tempo, medalhas_por_familia, progresso_legivel, meta_de_hoje, juntar_atividades, marcar_volta, volta_pelas_telas, festa_sai_no_toque, historico_do_percurso, meta_com_tempo, percurso_se_desenha, gravacao_tudo_cabe, claro_na_marca, gravacao_esquecida, aparencia_padrao_primeiro, primeiro_uso_na_marca, deitado_e_tablet, voz_a_cada, letra_grande_no_topo, pausa_esquecida, por_do_sol, percurso_plano, pedal_nas_esquinas, pausa_em_outro_lugar, celular_desligou, menu_nas_outras_cores, cores_do_mapa, subida_no_plano, telas_vazias, cronometro_com_anel, anel_das_etapas, resumo_sem_trajeto, ultimo_trecho, qualidade_do_gps, pagina_do_link, parciais, ritmo_do_tiro, sinal_ruim, pausa_sozinha, letra_grande_inteira, cartao_da_prova, foto_deitada, aceite_na_marca, voz_no_alvo, alterna_caminhada, zona_na_hora, relogio_e_pausa, sem_sinal, grade_ferramentas, anel_descanso, series_em_linha, previsao_do_melhor, previsao_igual, carro_nao_treina, gpx_com_pausa, calculadora_ritmo, anilhas, etapas_na_volta, chegada_na_volta, desafios_anel, peso_claro, forca_na_volta, ritmo_no_plano, medalhas_meses, registrar_ritmo, desenho_do_treino, provas_curtas, equipamento_claro, desenho_em_todo_lugar, inicio_baixo, plano_inteiro, montar_semana, estrategia_ajuste, resultado_e_peso, primeira_semana, campo_acima_do_teclado, ritmo_pontos, ano_botao, largada_no_alto, textos_legiveis, tempo_horas, botoes_visiveis, treino_ao_vivo, forca_enxuta, forca_guiada_marcas, onde_treinar_visual, zippi_trajeto, meses_na_lista, media_nas_parciais, filtros_das_provas, cabecalho_da_prova, perfil_com_resumo, avatar_proprio, novidades, avatar_imagem_prova, modelos_sem_fundo, datas, volta_ao_app, menu_por_assunto, registro_em_um_toque, semana_em_barras, provas_abertas_a_vista, meus_dados_claro, convite_direto, sem_palavra_partida, previa_dos_treinos, detalhe_mais_claro, medalhas_em_grupos, gravar_esportes_primeiro, esteira_mostra_a_etapa, boneco3d, voz_para, visual_leve, instagram]
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     for bloco in BLOCOS[PARTE - 1::PARTES]:

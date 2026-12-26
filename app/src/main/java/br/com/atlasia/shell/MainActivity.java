@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean gpsAllowedApp() {
-        return getPackageName().endsWith(".saude");
+        return "saude".equals(BuildConfig.PRODUCT);
     }
 
     private static void gpsCall(String fn) {
@@ -521,7 +521,7 @@ public class MainActivity extends Activity {
     }
 
     static final String RACES_HOST = "raw.githubusercontent.com";
-    static final String RACES_PATH = "/RMainardi/atlas-apps/main/data/corridas.json";
+    static final String RACES_PATH = "/" + BuildConfig.REPO + "/main/data/corridas.json";
 
     private class Client extends WebViewClient {
         @Override
@@ -605,8 +605,7 @@ public class MainActivity extends Activity {
     }
 
     private void openProduct(String id, String fragment) {
-        String app = BuildConfig.APPLICATION_ID;
-        String pkg = app.substring(0, app.lastIndexOf('.')) + "." + id;
+        String pkg = "saude".equals(id) ? BuildConfig.PACOTE_RUN : BuildConfig.PREFIXO + "." + id;
         Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch != null) {
             if (fragment != null && fragment.matches("^[a-z]{1,20}$")) launch.putExtra("atlas.hash", fragment);
@@ -706,7 +705,7 @@ public class MainActivity extends Activity {
                 java.net.HttpURLConnection c = null;
                 try {
                     c = (java.net.HttpURLConnection) new java.net.URL("https://api.met.no/weatherapi/locationforecast/2.0/compact?" + q).openConnection();
-                    c.setRequestProperty("User-Agent", "saude.ia/" + BuildConfig.VERSION_NAME + " github.com/RMainardi/atlas-apps " + BuildConfig.EMAIL);
+                    c.setRequestProperty("User-Agent", "RUN-by-MR/" + BuildConfig.VERSION_NAME + " github.com/" + BuildConfig.REPO + " " + BuildConfig.EMAIL);
                     c.setRequestProperty("Accept-Encoding", "gzip");
                     c.setConnectTimeout(10000);
                     c.setReadTimeout(15000);

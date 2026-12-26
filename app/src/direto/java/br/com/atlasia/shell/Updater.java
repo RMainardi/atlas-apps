@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  */
 final class Updater {
     static final String ACTION = "br.com.atlasia.shell.UPDATE_STATUS";
-    private static final String BASE = "https://github.com/RMainardi/atlas-apps/releases/download/v";
+    private static final String BASE = "https://github.com/" + BuildConfig.REPO + "/releases/download/v";
     private static final Pattern VERSION = Pattern.compile("[0-9][0-9A-Za-z.\\-]{1,30}");
     private static final long MAX_BYTES = 80L * 1024 * 1024;
     private static final String PREFS = "atlas_update";
@@ -97,7 +97,7 @@ final class Updater {
                 if (LocationService.hasTrack(c)) throw new Fail("ocupado");
                 tell("baixando", 0);
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new Fail("espaco");
-                download(BASE + version + "/atlas-saude.apk", f);
+                download(BASE + version + "/" + BuildConfig.APK, f);
                 tell("conferindo", 100);
                 verify(c, f, version);
                 prefs(c).edit().clear().putString("ready", version).commit();
@@ -117,7 +117,7 @@ final class Updater {
         }).start();
     }
 
-    private static File file(Context c) { return new File(new File(c.getCacheDir(), "atualizacao"), "atlas-saude.apk"); }
+    private static File file(Context c) { return new File(new File(c.getCacheDir(), "atualizacao"), BuildConfig.APK); }
 
     /** Instala o arquivo já baixado e conferido por start. */
     static void apply(Context context) {

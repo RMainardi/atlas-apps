@@ -1,6 +1,6 @@
 # Turma (RUN by MR, ciclo 470)
 
-Grupos fechados, por convite, só para quem quiser e tiver 18 anos ou mais. Fica em Início › **Turma**. Régis pediu em 25/12/2026, na versão gratuita.
+Grupos fechados, por convite, só para quem quiser e tiver 18 anos ou mais. Fica em Início › **Turma**. Pedido de 25/12/2026, na versão gratuita.
 
 **Ligada em 25/12/2026**, no projeto gratuito `run-by-mr` do Supabase (São Paulo), da organização MR Group. Para desligar, deixe `turma.url` e `turma.key` vazios em `atlas.config.json`: a aba some, a política volta ao texto anterior e o Android bloqueia a rede.
 

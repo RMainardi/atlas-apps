@@ -12,7 +12,7 @@
         <package android:name="${atlasPrefix}.hub" />
         <package android:name="${atlasPrefix}.vida" />
         <package android:name="${atlasPrefix}.financas" />
-        <package android:name="${atlasPrefix}.saude" />
+        <package android:name="${pacoteRun}" />
         <package android:name="${atlasPrefix}.foco" />
         <package android:name="${atlasPrefix}.estudo" />
         <package android:name="${atlasPrefix}.casa" />

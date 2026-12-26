@@ -6,7 +6,9 @@ plugins {
 
 def cfg = new JsonSlurper().parse(rootProject.file('atlas.config.json'), 'UTF-8')
 def info = rootProject.file('build-web/build-info.json')
-def siteUrl = info.exists() ? (new JsonSlurper().parse(info, 'UTF-8').siteUrl ?: '') : ''
+def web = info.exists() ? new JsonSlurper().parse(info, 'UTF-8') : [:]
+def siteUrl = web.siteUrl ?: ''
+def pacoteRun = (cfg.products.find { it.id == 'saude' }['package'] ?: "${cfg.packagePrefix}.saude").toString() // código do RUN by MR no Android
 def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as Integer
 def ks = System.getenv('ATLAS_KEYSTORE')
 def loja = project.hasProperty('loja') // gradlew -Ploja bundleRelease: pacote da Play Store, sem instalar atualização por conta própria
@@ -20,8 +22,11 @@ android {
         targetSdk 36
         versionCode((cfg.baseVersionCode as Integer) + runNumber)
         versionName cfg.versionName
-        manifestPlaceholders = [atlasPrefix: cfg.packagePrefix]
+        manifestPlaceholders = [atlasPrefix: cfg.packagePrefix, pacoteRun: pacoteRun]
         buildConfigField 'String', 'TURMA_HOST', "\"${(cfg.turma?.url ?: '').replace('https://', '')}\"" // vazio: a Turma não acessa a rede
+        buildConfigField 'String', 'PREFIXO', "\"${cfg.packagePrefix}\""
+        buildConfigField 'String', 'PACOTE_RUN', "\"${pacoteRun}\""
+        buildConfigField 'String', 'REPO', "\"${web.repo ?: ''}\"" // dono/repositório de onde vêm o calendário e as versões novas
         buildConfigField 'String', 'EMAIL', "\"${cfg.privacyEmail}\""
         buildConfigField 'String', 'SITE_URL', "\"${loja ? '' : siteUrl}\"" // a página do site oferece APK: a versão da loja não leva a ela
     }
@@ -31,10 +36,11 @@ android {
         cfg.products.each { p ->
             create(p.id) {
                 dimension 'produto'
-                applicationId "${cfg.packagePrefix}.${p.id}"
+                applicationId p["package"] ?: "${cfg.packagePrefix}.${p.id}"
                 resValue 'string', 'app_name', p.name
                 if (p.versionName) versionName p.versionName
                 resValue 'color', 'atlas_brand', p.bar ?: p.color
+                buildConfigField 'String', 'APK', "\"${p.apk ?: "atlas-${p.id}.apk"}\""
                 buildConfigField 'String', 'PRODUCT', "\"${p.id}\""
             }
         }

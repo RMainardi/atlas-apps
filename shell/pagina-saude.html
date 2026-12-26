@@ -1,12 +1,12 @@
 <style>
 .pg-hero .mr-stage h1{color:#fff;font-size:44px;line-height:1;margin:0 0 6px}
-.mainardi-hub .pg-hero .mr-stage p{max-width:19ch}
+.mr-hub .pg-hero .mr-stage p{max-width:19ch}
 .pg-hero .actions{padding:20px 20px 0;flex-direction:column}
 .pg-hero .actions .btn{flex:none;width:100%;min-height:54px;font-size:17px}
 .pg-iphone .pg-hero .actions{flex-direction:column-reverse}
 .pg-note{margin:0;padding:12px 20px 20px;text-align:center;font-size:15px}
-.mainardi-hub main>section{margin-top:32px}
-.mainardi-hub main>section>h2{font-size:25px;line-height:1.15;margin:0 0 12px}
+.mr-hub main>section{margin-top:32px}
+.mr-hub main>section>h2{font-size:25px;line-height:1.15;margin:0 0 12px}
 .pg-shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0;padding:4px 4px 12px;list-style:none}
 .pg-shots li{flex:0 0 min(62vw,230px);scroll-snap-align:start}
 .pg-shots img{display:block;width:100%;height:auto;border-radius:16px}
@@ -17,13 +17,13 @@
 .pg-help details,.pg-more{border-top:1px solid #cfd8e6}.pg-help details:last-of-type{border-bottom:1px solid #cfd8e6}
 .pg-help summary,.pg-more summary{cursor:pointer;min-height:48px;padding:12px 0;font-weight:650}
 .pg-help details p{margin:0 0 12px}
-.pg-more{margin-top:32px;border-top:0}.mainardi-hub .pg-more .mr-development{margin-top:0}
+.pg-more{margin-top:32px;border-top:0}.mr-hub .pg-more .mr-development{margin-top:0}
 @media(min-width:700px){.pg-hero .actions{flex-direction:row}.pg-iphone .pg-hero .actions{flex-direction:row-reverse}.pg-hero .actions .btn{flex:1;width:auto}}
-.mainardi-hub main p a,.mainardi-hub .pg-list a{color:inherit;font-weight:600}
+.mr-hub main p a,.mr-hub .pg-list a{color:inherit;font-weight:600}
 @media(prefers-color-scheme:dark){.pg-help details,.pg-more,.pg-help details:last-of-type{border-color:#2a3a58}}
-.mainardi-hub header{background:#12032f!important;border-color:transparent!important}.mainardi-hub .pg-hero .mr-stage{background:linear-gradient(135deg,#2e0d6b,#1b0645)!important}.mainardi-hub .pg-hero .mr-available{color:#d7ff3f!important}
+.mr-hub header{background:#12032f!important;border-color:transparent!important}.mr-hub .pg-hero .mr-stage{background:linear-gradient(135deg,#2e0d6b,#1b0645)!important}.mr-hub .pg-hero .mr-available{color:#d7ff3f!important}
 .pg-hero .mr-track g>path[stroke="#1a2c50"]{stroke:#3d0f8f}.pg-hero .mr-track g>g{stroke:#7d4bea}.pg-hero .mr-track :is(.mr-lap,circle){stroke:#d7ff3f}
-.mainardi-hub .pg-hero .actions .btn.primary{background:#5b1fd6!important;border-color:#5b1fd6!important;color:#fff!important;border-radius:99px}.mainardi-hub .pg-hero .actions .btn{border-radius:99px}
+.mr-hub .pg-hero .actions .btn.primary{background:#5b1fd6!important;border-color:#5b1fd6!important;color:#fff!important;border-radius:99px}.mr-hub .pg-hero .actions .btn{border-radius:99px}
 </style>
 <article class="card mr-featured pg-hero" id="saude">
   <div class="mr-stage">{{TRACK}}<h1>RUN by MR</h1><p>Corrida, treinos e provas, no seu ritmo</p><small class="mr-available">Disponível em beta</small></div>
@@ -60,7 +60,7 @@
   <p>O app ainda não está na Play Store. Por isso, o Android pede algumas confirmações a mais.</p>
   <ol class="pg-steps">
     <li>Toque em <strong>Baixar para Android</strong>. Se o navegador avisar que o arquivo pode ser perigoso, confirme que quer baixar.</li>
-    <li>Abra o arquivo <strong>atlas-saude.apk</strong> pela notificação ou em Downloads.</li>
+    <li>Abra o arquivo <strong>{{ARQUIVO}}</strong> pela notificação ou em Downloads.</li>
     <li>Se o Android pedir, ligue <strong>Permitir desta fonte</strong> e volte.</li>
     <li>Toque em <strong>Instalar</strong> e depois em <strong>Abrir</strong>.</li>
     <li>Aceite os termos e toque em <strong>Gravar</strong> para a primeira atividade. A localização só é pedida nessa hora.</li>

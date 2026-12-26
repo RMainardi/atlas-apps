@@ -51,7 +51,7 @@ box.innerHTML='<label for="nm">Seu nome</label><input id="nm" maxlength="60" aut
 let pick='';
 box.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;pick=b.dataset.x;box.querySelectorAll('[data-x]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const g=document.getElementById('go');g.disabled=false;g.textContent='Pedir '+new Date(pick.slice(0,10)+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+' às '+pick.slice(11)+' pelo WhatsApp'});
 document.getElementById('go').onclick=()=>{const nm=document.getElementById('nm').value.trim(),tl=document.getElementById('tl').value.trim();if(nm.length<2){document.getElementById('nm').focus();document.getElementById('go').textContent='Digite seu nome para continuar';return}
- const dd=pick.slice(8,10)+'/'+pick.slice(5,7),msg='Olá! Quero agendar *'+d.s+'* em '+dd+' às '+pick.slice(11)+'.\nNome: '+nm.slice(0,60)+(tl?'\nTel: '+tl.slice(0,20):'')+'\nCódigo: ATLAS-'+d.c+' '+dd+' '+pick.slice(11);
+ const dd=pick.slice(8,10)+'/'+pick.slice(5,7),msg='Olá! Quero agendar *'+d.s+'* em '+dd+' às '+pick.slice(11)+'.\nNome: '+nm.slice(0,60)+(tl?'\nTel: '+tl.slice(0,20):'')+'\nCódigo: MR-'+d.c+' '+dd+' '+pick.slice(11);
  location.href='https://wa.me/'+d.w+'?text='+encodeURIComponent(msg)};
 })();
 </script>

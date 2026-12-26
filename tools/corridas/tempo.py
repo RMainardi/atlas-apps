@@ -25,7 +25,7 @@ from lugar import lugares
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'data/corridas.json'
 # a MET Norway pede que o programa se identifique; é o mesmo endereço público do app
-UA = os.environ.get('MR_UA') or 'MR-calendario-corridas/1.0 (+https://rmainardi.github.io/atlas-apps/)'
+UA = os.environ.get('MR_UA') or 'MR-calendario-corridas/1.0 (+https://www.instagram.com/mrgroup.ia; mrgroup.hub@gmail.com)'
 URL = 'https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={:.2f}&lon={:.2f}'
 DIAS, MAX = 9, 40  # alcance da previsão e máximo de cidades por vez
 BR = {'AC': -5, 'AM': -4, 'MT': -4, 'MS': -4, 'RO': -4, 'RR': -4}  # o Brasil não tem horário de verão

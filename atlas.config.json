@@ -1,8 +1,9 @@
 {
   "packagePrefix": "br.com.atlasia",
-  "versionName": "1.0.0-beta.83",
+  "versionName": "1.0.0-beta.84",
   "baseVersionCode": 100,
   "controller": "MR, de Régis Mainardi",
+  "controllerPublic": "MR Group",
   "privacyEmail": "mrgroup.hub@gmail.com",
   "policyVersion": "2026-12-25.1",
   "downloadSiteUrl": "",
@@ -82,6 +83,7 @@
     {
       "id": "saude",
       "file": "saude.html",
+      "apk": "atlas-saude.apk",
       "name": "RUN by MR",
       "short": "Treinos, provas e recordes",
       "color": "#5b1fd6",
