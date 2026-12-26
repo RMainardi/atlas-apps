@@ -2940,7 +2940,8 @@ def inicio_enxuto(b):
       mutate(s=>{s.prof84={mods:[{sp:'run',obj:'cond',lvl:'ama'}]}})}""")
     check(p.evaluate(ordem) == 'ini115,mais122', 'início: antes da primeira atividade, sem semana zerada nem missão repetida')
     p.evaluate("()=>{A64.saveAct(__a('h',0,5));A64.saveAct(__a('v',-20,8));mutate(s=>{s.act64.goal={...s.act64.goal,run:20}})}")
-    check(p.evaluate(ordem) == 'mis122,rit89,mais122' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
+    check(p.evaluate(ordem) == 'mis122,rit89,mais122,ig410' and p.locator('#mis122 [data-a69=hub]').is_visible(), 'início: sem plano, a missão abre a tela e oferece escolher um plano')
+    p.click('#ig410 [data-c410=nao]')  # Ciclo 410: o convite do Instagram vem por último e sai no primeiro toque
     t = p.inner_text('#rit89').replace('\u00a0', ' ')
     check('Meta da semana' in t and '5 de 20 km' in t and '25%' in t and '1 atividade, 30 min' in t, f'início: tempo e meta falam da mesma semana {t[:90]!r}')
     check(p.evaluate("(()=>{const g=document.querySelector('#rit89 .mi122 .go').getAttribute('stroke-dasharray').split(' ').map(Number);return Math.abs(g[0]/g[1]-.25)<.01})()"), 'início: a pista pequena mostra a mesma fração da meta')
