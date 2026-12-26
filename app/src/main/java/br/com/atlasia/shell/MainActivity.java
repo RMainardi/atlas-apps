@@ -360,7 +360,11 @@ public class MainActivity extends Activity {
      * Com keep, o aviso interrompido e os que esperavam voltam depois, menos os que já passaram da hora.
      */
     private void speakFirstNow(String text, boolean keep) {
-        if (!ttsReady) { speakNow(text); return; }
+        if (!ttsReady) {
+            if (!keep) ttsQueue.clear(); // tocar várias vezes enquanto a voz abre não pode enfileirar a mesma fala
+            speakNow(text);
+            return;
+        }
         List<Voice> old = new ArrayList<>(voices.values());
         voices.clear(); // antes do stop: o aviso de fala interrompida não pode encontrar nada aqui
         tts.stop();

@@ -28,3 +28,8 @@ As posições **não foram revisadas por um profissional de educação física**
 - Para incluir um exercício: uma chamada `g(nome, músculos, como fazer, evite, posições)`. A mão pode ser dada pelo que segura: `g` ponto fixo, `gv` a partir do ombro, `c` presa ao peito, `h` presa ao quadril.
 
 Textos e posições também **não foram revisados por um profissional de educação física**.
+
+## Explicação falada (ciclo 481)
+
+- Fala pedida por botão usa `A64.ouve(texto)`, e não `A64.say`: tocar de novo recomeça (não enfileira), e trocar de tela, fechar ou sair do app cala.
+- `A64.say` é para os avisos do treino. Eles interrompem a explicação e não são cortados pela troca de tela.
