@@ -1935,10 +1935,10 @@ function track(){const h=$('summary');if(!h||!h.querySelector('strong'))return;l
 const SEL='.pf84g button span,.a64-sports button span,.tmr84e,.atlas-tico,.atlas-empty-ico,.cal84>span:first-child,#act64 summary,#act64 .a64-row>button,.a64-itxt>b,.pf84b b,.pf84c button,.pf84m legend,.wk85r>small,#act64 summary>span,#rresh81,#rdv81,.rgm82,#rgeo81,main .card button.primary,.gl71,.a64-row>button,#chal78 button,.cl78w b,.cbd78 li>span,#a64body>.muted:first-child,.yr84p,.yr84l li>span,.tr114>.muted,.cd114>.muted,.a64-pr,#wxp87,.a64-semr,.rt109,.ph81add>span,.fm166 b,.rcic81,.mt86>p,.lg184';
 function icons(){for(const e of document.querySelectorAll(SEL)){const t=e.firstChild;if(!t||t.nodeType!==3)continue;const v=t.nodeValue.replace(/^\s+/,''),k=KEYS.find(x=>v.startsWith(x));if(!k)continue;t.nodeValue=v.slice(k.length).replace(/^[\uFE0F\s]+/,'');e.insertAdjacentHTML('afterbegin',svg(k))}}
 function flags(){const n=(state.act64?.acts||[]).length,b=document.body.classList;b.toggle('has88',!!window.MOD84?.prof());b.toggle('gps88',n>0&&!(state.rows||[]).length);document.querySelectorAll('main .atlas-dash').forEach(d=>d.classList.add('zero88'));$('act64')?.classList.toggle('one88',window.M85?.goals().length===1)}
-let q=0;function all(){q=0;try{flags();track();icons()}catch(e){console.error('mr88',e)}}
+let q=0,pronto=false;function all(){q=0;pronto=true;try{flags();track();icons()}catch(e){console.error('mr88',e)}}
 const soon=()=>{if(!q)q=requestAnimationFrame(all)};
 // Antes do próximo quadro, e não na hora: medir a tela no meio da abertura obrigava o celular a montar a página inteira duas vezes.
-{const r=render;render=function(){r();flags();soon()}}
+{const r=render;render=function(){r();flags();if(pronto)icons();soon()}}
 new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});addEventListener('resize',soon);flags();soon();
 window.MR88={ICON,lap,track,all,mini};})();
 // Ciclo 89 — "Seu ritmo": pontos, nível, semanas seguidas, missão do dia, medalhas e próxima prova perto de você;
